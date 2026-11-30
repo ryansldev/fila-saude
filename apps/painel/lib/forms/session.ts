@@ -48,6 +48,23 @@ export function bandsText(s: SavedTime, timeZone: string) {
   return bandsForScreen(s, timeZone).map((b) => `${b.start}–${b.end}`);
 }
 
+const HOUR = /^([01]\d|2[0-3]):([0-5]\d)$/;
+const toMin = (h: string) => {
+  const m = HOUR.exec(h);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+};
+const fromMin = (min: number) =>
+  `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+
+/** Mudar o início da faixa leva o fim junto, mantendo a duração (12:00–13:00 → 12:30–13:30); o fim para em 23:59. */
+export function withStart(band: BandInput, start: string): BandInput {
+  const before = toMin(band.start);
+  const end = toMin(band.end);
+  const after = toMin(start);
+  if (before === null || end === null || after === null || end <= before) return { ...band, start };
+  return { start, end: fromMin(Math.min(after + (end - before), 23 * 60 + 59)) };
+}
+
 type SavedTime = { start: string; end: string; breaks: { start: string; end: string }[] };
 
 /** As faixas gravadas da sessão, em ISO e em ordem, como a API recebe. */

@@ -41,6 +41,7 @@ import {
   todayInTimeZone,
   type Visibility,
   validDay,
+  withStart,
 } from "@/lib/forms/session";
 import { useList } from "@/lib/use-list";
 
@@ -122,8 +123,9 @@ function Bands({
   error: string | undefined;
   onChange: (bands: BandInput[]) => void;
 }) {
+  // O início leva o fim junto (mesma duração); o fim muda sozinho.
   const swap = (i: number, part: keyof BandInput, hour: string) =>
-    onChange(bands.map((b, k) => (k === i ? { ...b, [part]: hour } : b)));
+    onChange(bands.map((b, k) => (k !== i ? b : part === "start" ? withStart(b, hour) : { ...b, end: hour })));
   // A próxima faixa começa uma hora depois do fim da última (o almoço comum) e dura quatro.
   const next = (): BandInput => {
     const [h = 12, m = 0] = (bands.at(-1)?.end ?? "12:00").split(":").map(Number);

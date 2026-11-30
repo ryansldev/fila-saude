@@ -18,6 +18,7 @@ import {
   timeForScreen,
   timeForSending,
   validDay,
+  withStart,
 } from "@/lib/forms/session";
 import { servicesForStage } from "@/lib/forms/station";
 import { configForSending, inheritedField } from "@/lib/forms/unit";
@@ -207,6 +208,18 @@ describe("sessão em faixas (RN-SES-06)", () => {
     const form = bandsForScreen(odd, TZ);
     expect(sameBands(form, odd, TZ)).toBe(true);
     expect(sameBands([{ start: "08:00", end: "12:30" }], odd, TZ)).toBe(false);
+  });
+
+  it("mudar o início da faixa leva o fim junto, mantendo a duração", () => {
+    expect(withStart({ start: "12:00", end: "13:00" }, "12:30")).toEqual({ start: "12:30", end: "13:30" });
+    expect(withStart({ start: "08:00", end: "12:00" }, "07:15")).toEqual({ start: "07:15", end: "11:15" });
+    // Não passa da meia-noite: o fim para em 23:59.
+    expect(withStart({ start: "20:00", end: "23:00" }, "22:00")).toEqual({ start: "22:00", end: "23:59" });
+    // Faixa incompleta ou início apagado: só troca o início.
+    expect(withStart({ start: "08:00", end: "" }, "09:00")).toEqual({ start: "09:00", end: "" });
+    expect(withStart({ start: "08:00", end: "12:00" }, "")).toEqual({ start: "", end: "12:00" });
+    // Faixa invertida (o fim digitado antes): só troca o início, para ela poder ser consertada.
+    expect(withStart({ start: "10:00", end: "02:00" }, "01:00")).toEqual({ start: "01:00", end: "02:00" });
   });
 
   it("a lista mostra cada faixa", () => {
