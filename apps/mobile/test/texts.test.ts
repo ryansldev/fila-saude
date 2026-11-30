@@ -415,7 +415,7 @@ describe("pausa da estação no app (RN-EST-06, fatia 4 da pausa)", () => {
     });
   });
 
-  it("PM2: a pausa à frente não aparece; sem hora de volta, o tempo não vale", () => {
+  it("PM2: a pausa à frente não aparece; sem hora de volta, o tempo vai até ela começar (RV-PM2)", () => {
     const withBack = paused(T + 30 * MIN, T + 90 * MIN);
     const s1 = entrySituation(withBack, T);
     expect(s1).toMatchObject({ kind: "position", minutes: 70 });
@@ -425,8 +425,31 @@ describe("pausa da estação no app (RN-EST-06, fatia 4 da pausa)", () => {
     const noBack = paused(T + 30 * MIN, null);
     const s2 = entrySituation(noBack, T);
     expect(s2).not.toHaveProperty("pause");
-    expect(s2).toMatchObject({ noTime: true });
-    expect(nextStep(noBack, s2, T)).toBe("sem previsão por enquanto: avisamos quando a fila andar.");
+    expect(s2).toMatchObject({ kind: "position", minutes: 30, pauseAhead: true });
+    expect(nextStep(noBack, s2, T)).toBe("pode esperar em casa. avisamos a hora de sair.");
+  });
+
+  it("RV-PM2: sem hora de volta, o tempo é o até a pausa começar (nunca menos de 1 min)", () => {
+    const at = (from: number, minutes: number): MyEntry => ({
+      ...base,
+      estimate: { kind: "position", position: 2, minutes, pause: { from, until: null } },
+    });
+    // A fila daria 10 min, mas a pausa sem fim começa em 30: o app diz 30, o tempo até ela.
+    expect(entrySituation(at(T + 30 * MIN, 10), T)).toMatchObject({ minutes: 30 });
+    expect(entrySituation(at(T + 20_000, 40), T)).toMatchObject({ minutes: 1 });
+  });
+
+  it("RV-PM2: pausa pendente sem hora de volta não vira '0 min' (ela começa quando o atendimento acabar)", () => {
+    const pending: MyEntry = {
+      ...base,
+      estimate: {
+        kind: "position",
+        position: 3,
+        minutes: 40,
+        pause: { from: T - 5 * MIN, until: null, pending: true },
+      },
+    };
+    expect(entrySituation(pending, T)).toMatchObject({ minutes: 40, pauseAhead: true });
   });
 
   it("PM2: a pausa pendente (a sala ainda atende antes de pausar) não aparece; o tempo já a soma", () => {
@@ -451,11 +474,6 @@ describe("pausa da estação no app (RN-EST-06, fatia 4 da pausa)", () => {
       },
     };
     expect(entrySituation(held, T)).toMatchObject({ pause: { beforeTurn: true } });
-  });
-
-  it("sem hora de volta à frente, quem tinha 'saia de casa' não ouve que a hora de sair mudou", () => {
-    const s = paused(T + 30 * MIN, null, { leaveHome: true });
-    expect(nextStep(s, entrySituation(s, T), T)).toBe("sem previsão por enquanto: avisamos quando a fila andar.");
   });
 
   it("em pausa, o selo é 'em pausa' (amarelo); o próximo passo diz quando avisamos", () => {

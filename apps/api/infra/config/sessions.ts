@@ -36,6 +36,11 @@ export async function forSession(db: TenantDatabase, s: Row): Promise<Session> {
     start: s.start.toISOString(),
     end: s.end.toISOString(),
     breaks: s.breaks,
+    bands: toBands(
+      s.start.getTime(),
+      s.end.getTime(),
+      s.breaks.map((b) => ({ start: Date.parse(b.start), end: Date.parse(b.end) })),
+    ).map((b) => ({ start: new Date(b.start).toISOString(), end: new Date(b.end).toISOString() })),
     slots: s.slots,
     taken: s.taken,
     visibility: s.visibility,

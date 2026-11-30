@@ -120,7 +120,8 @@ describe("a pausa no app (RN-EST-06, RN-ETA)", () => {
         },
         ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
       });
-      return { status: r.status, body: await r.json() };
+      // biome-ignore lint/suspicious/noExplicitAny: resposta lida pelo teste, sem schema.
+      return { status: r.status, body: (await r.json()) as any };
     };
     expect(
       (await app("POST", `/sessions/${t.sessionId}/sign-ups`, { forWhom: { kind: "me" }, answers: ROUTINE })).status,

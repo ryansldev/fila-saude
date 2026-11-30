@@ -168,7 +168,11 @@ describe("horário em faixas (RN-SES-06, HF1)", () => {
   it("cria e edita com duas faixas; ao abrir, o vão é a pausa de todas as estações", async () => {
     // Em qualquer ordem: a API ordena.
     const r = await create(base({ bands: [...twoBands].reverse() }));
-    expect(r).toMatchObject({ status: 201, body: { start: H("11:00"), end: H("15:00"), breaks: lunch } });
+    // RV-HF1: a resposta traz também as faixas, como foram enviadas (em ordem).
+    expect(r).toMatchObject({
+      status: 201,
+      body: { start: H("11:00"), end: H("15:00"), breaks: lunch, bands: twoBands },
+    });
     const half = { start: H("12:30"), end: H("13:30") };
     const later = [
       { start: H("11:00"), end: H("12:30") },

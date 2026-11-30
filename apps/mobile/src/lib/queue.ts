@@ -60,7 +60,7 @@ export type QueueHighlight = {
   room?: string;
   /** RN-EST-06: uma pausa atrasa a vez; o tempo já a soma (sem `minutes`, a pausa não tem hora de volta). */
   paused?: true;
-  /** PM2: a pausa à frente atrasa a vez sem aparecer; o tempo já a soma (sem `minutes`, não há previsão). */
+  /** PM2: a pausa à frente atrasa a vez sem aparecer; o tempo já a soma. */
   ahead?: true;
 };
 
@@ -70,10 +70,7 @@ export type QueueHighlight = {
  */
 export function waitFigure(h: QueueHighlight): { value: string; legend: string } {
   const minutes = h.minutes ?? 0;
-  if (h.ahead) {
-    if (h.minutes === undefined) return { value: "sem previsão", legend: "avisamos quando a fila andar" };
-    return { value: `~${minutes} min`, legend: "para a sua vez" };
-  }
+  if (h.ahead) return { value: `~${minutes} min`, legend: "para a sua vez" };
   if (h.paused) {
     if (h.minutes === undefined) return { value: "sem previsão", legend: "a pausa não tem hora de volta" };
     return { value: `~${minutes} min`, legend: "para a sua vez" };
@@ -108,8 +105,7 @@ export function queueHighlight(en: MyEntry, sit: Situation): QueueHighlight {
           ? { tone: "yellow", label: title, ticket, position: sit.position, paused: true }
           : { tone: "yellow", label: title, ticket, position: sit.position, minutes: sit.minutes, paused: true };
       }
-      // PM2: a pausa à frente não aparece; sem hora de volta, o tempo não vale.
-      if (sit.noTime) return { tone: "blue", label: "sua senha", ticket, position: sit.position, ahead: true };
+      // PM2: a pausa à frente não aparece; o tempo já a soma (sem hora de volta, vai até ela começar, RV-PM2).
       if (sit.pauseAhead)
         return { tone: "blue", label: "sua senha", ticket, position: sit.position, minutes: sit.minutes, ahead: true };
       return { tone: "blue", label: "sua senha", ticket, position: sit.position, minutes: sit.minutes };

@@ -150,11 +150,9 @@ function InQueue({ en, sit }: { en: MyEntry; sit: Situation }) {
           ticket={en.ticket}
           position={sit.position}
           detail={
-            sit.noTime
-              ? "sem previsão por enquanto"
-              : sit.pause?.noReturn
-                ? sit.pause.title
-                : missing(sit.position, sit.minutes, sit.pause !== undefined || sit.pauseAhead === true)
+            sit.pause?.noReturn
+              ? sit.pause.title
+              : missing(sit.position, sit.minutes, sit.pause !== undefined || sit.pauseAhead === true)
           }
         />
       );

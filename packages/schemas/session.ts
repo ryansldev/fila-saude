@@ -57,6 +57,8 @@ export const sessionSchema = z.object({
   start: z.iso.datetime(),
   end: z.iso.datetime(),
   breaks: z.array(sessionBreakSchema),
+  /** RV-HF1: as faixas do horário, como a API recebe (o mesmo que início, fim e intervalos). */
+  bands: z.array(z.object({ start: z.iso.datetime(), end: z.iso.datetime() })),
   taken: z.number().int().min(0),
   state: sessionStateSchema,
   version: z.number().int().min(0),

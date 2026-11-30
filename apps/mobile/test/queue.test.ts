@@ -168,9 +168,17 @@ describe("tela da fila em pausa (RN-EST-06)", () => {
       ahead: true,
     });
     expect(waitFigure(highlight(ahead(NOW + 3_600_000)))).toEqual({ value: "~60 min", legend: "para a sua vez" });
+    // Sem hora de volta (RV-PM2): o tempo até a pausa começar (10 min).
     const noBack = highlight(ahead(null));
-    expect(noBack).toEqual({ tone: "blue", label: "sua senha", ticket: "V-002", position: 1, ahead: true });
-    expect(waitFigure(noBack)).toEqual({ value: "sem previsão", legend: "avisamos quando a fila andar" });
+    expect(noBack).toEqual({
+      tone: "blue",
+      label: "sua senha",
+      ticket: "V-002",
+      position: 1,
+      minutes: 10,
+      ahead: true,
+    });
+    expect(waitFigure(noBack)).toEqual({ value: "~10 min", legend: "para a sua vez" });
   });
 
   it("o número do tempo: sem hora de volta, sem previsão; em pausa, o tempo mesmo no 1º lugar", () => {

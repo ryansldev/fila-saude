@@ -17,8 +17,6 @@ export type Situation =
       pause?: StagePause;
       /** PM2: uma pausa à frente atrasa a vez, mas o app não a mostra antes de começar (o tempo já a soma). */
       pauseAhead?: true;
-      /** PM2: a pausa à frente não tem hora de volta: o tempo não vale. */
-      noTime?: true;
     }
   /** Sessão ainda planejada e antes do horário. */
   | { kind: "waiting" }
@@ -51,14 +49,22 @@ export type StagePause = {
 
 type EstimatePause = { from: number; until: number | null; beforeTurn?: true; alone?: true; pending?: true };
 
-/** PM2: só a pausa em curso aparece; a que ainda vai começar só atrasa o tempo (sem hora de volta, tira o tempo). */
-function pauseOf(p: EstimatePause | undefined, now: number, timeZone: string) {
-  if (!p) return {};
+/**
+ * PM2: só a pausa em curso aparece; a que ainda vai começar só atrasa o tempo, que já a soma. Sem hora de volta, o
+ * tempo vai até ela começar (RV-PM2).
+ */
+function pauseOf(p: EstimatePause | undefined, minutes: number, now: number, timeZone: string) {
+  if (!p) return { minutes };
   // A que ainda vai começar, ou que espera a sala terminar o atendimento (`pending`), não aparece.
   // A pausa antes da vez (opção C, com a justificativa) aparece sempre: a pessoa já foi avisada.
-  if (p.from > now || (p.pending && !p.beforeTurn))
-    return p.until === null ? { pauseAhead: true as const, noTime: true as const } : { pauseAhead: true as const };
-  return { pause: stagePause(p, timeZone) };
+  if (p.from > now || (p.pending && !p.beforeTurn)) {
+    // Pendente (a sala ainda atende), a pausa começa quando o atendimento acabar: o tempo não é cortado em zero.
+    // Sem hora de volta, o tempo é o até a pausa começar (RV-PM2), nunca menos de 1 min.
+    const untilPause = Math.max(1, Math.ceil((p.from - now) / 60_000));
+    const cut = p.until === null && p.from > now;
+    return { minutes: cut ? untilPause : minutes, pauseAhead: true as const };
+  }
+  return { minutes, pause: stagePause(p, timeZone) };
 }
 
 /** RN-EST-06: "pausa, volta às 13h32" ou "pausa por tempo indeterminado". */
@@ -105,10 +111,9 @@ export function entrySituation(e: MyEntry, now: number): Situation {
     return {
       kind: "position",
       position: est.position,
-      minutes: est.minutes,
       present,
       leave: !present && e.leaveHome,
-      ...pauseOf(est.pause, now, e.timeZone),
+      ...pauseOf(est.pause, est.minutes, now, e.timeZone),
     };
   }
   if (e.session?.state === "planned") return beforeStart ? { kind: "waiting" } : { kind: "late" };
@@ -299,8 +304,6 @@ export function nextStep(e: MyEntry, sit: Situation, now: number): string {
         return "a unidade pausou. se já saiu, pode vir e esperar lá. avisamos quando a fila voltar.";
       // Uma pausa marcada vai atrasar a vez: sair agora seria esperar a pausa na unidade (o "venha agora" ainda
       // sai). O app não fala da pausa antes de ela começar (PM2).
-      // Sem hora de volta à frente não há hora de sair (nem a de antes, nem uma nova).
-      if (sit.noTime) return "sem previsão por enquanto: avisamos quando a fila andar.";
       if (sit.leave && sit.pauseAhead)
         return "a hora de sair mudou. pode esperar em casa: avisamos quando for para vir.";
       if (sit.leave) return "saia agora para chegar a tempo.";
