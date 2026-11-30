@@ -83,6 +83,15 @@ describe("a aba hoje", () => {
     expect(rowFor({ kind: "waiting" })).toEqual({ box: null, sentence: "a fila ainda não abriu" });
   });
 
+  it("PM2: com a pausa à frente, o tempo vale mesmo no 1º lugar; sem hora de volta, sem previsão", () => {
+    const sit = { kind: "position", position: 1, minutes: 60, present: false, leave: false } as const;
+    expect(rowFor({ ...sit, pauseAhead: true })).toEqual({ box: "1º", sentence: "cerca de 60 min" });
+    expect(rowFor({ ...sit, pauseAhead: true, noTime: true })).toEqual({
+      box: "1º",
+      sentence: "sem previsão por enquanto",
+    });
+  });
+
   it("frases que não se contradizem: 5º não é 'o próximo'; reserva e sua vez não são 'a fila não abriu'", () => {
     expect(rowFor({ kind: "position", position: 5, minutes: 0, present: false, leave: false })).toEqual({
       box: "5º",
@@ -118,9 +127,7 @@ describe("pausa na aba hoje (RN-EST-06)", () => {
     leave: false,
     pause: {
       title: noReturn ? "pausa por tempo indeterminado" : "pausa, volta às 13h32",
-      started: true,
       noReturn,
-      at: "12h32",
       back: noReturn ? null : "13h32",
     },
   });
@@ -146,9 +153,7 @@ describe("pausa na aba hoje (RN-EST-06)", () => {
       leave: false,
       pause: {
         title: "pausa, volta às 13h32",
-        started: true,
         noReturn: false,
-        at: "12h32",
         back: "13h32",
         beforeTurn: true,
       },

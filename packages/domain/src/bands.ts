@@ -38,14 +38,3 @@ export function toBands(start: number, end: number, breaks: readonly Band[]): Ba
   bands.push({ start: from, end });
   return bands;
 }
-
-/** O erro dos intervalos gravados com a sessão (dentro do horário, cada um com fim depois do início, sem se sobrepor). */
-export function breaksError(start: number, end: number, breaks: readonly Band[]): string | null {
-  if (breaks.some((b) => b.end <= b.start)) return END_AFTER;
-  if (breaks.some((b) => b.start <= start || b.end >= end)) return "o intervalo fica dentro do horário da sessão";
-  const sorted = [...breaks].sort((a, b) => a.start - b.start);
-  for (let k = 1; k < sorted.length; k++) {
-    if ((sorted[k] as Band).start <= (sorted[k - 1] as Band).end) return OVERLAP;
-  }
-  return null;
-}

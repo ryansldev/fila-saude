@@ -68,7 +68,7 @@ export async function unitSignalAlerts(ctx: ActionContext, unitId: string): Prom
     .where(and(eq(service.unitId, unitId), eq(session.state, "open")));
   if (open.length === 0) return [];
   const tvs = await ctx.db
-    .select({ id: tv.id, at: tv.lastSignalAt })
+    .select({ id: tv.id, name: tv.name, at: tv.lastSignalAt })
     .from(tv)
     .where(and(eq(tv.unitId, unitId), isNull(tv.revokedAt), isNotNull(tv.pairedAt)))
     .orderBy(asc(tv.pairedAt));
@@ -77,7 +77,10 @@ export async function unitSignalAlerts(ctx: ActionContext, unitId: string): Prom
     .from(station)
     .where(and(eq(station.unitId, unitId), isNull(station.archivedAt)))
     .orderBy(asc(station.createdAt));
-  const names = new Map(stations.map((e) => [e.id, e.name]));
+  const names = new Map<string, string | null>([
+    ...tvs.map((t) => [t.id, t.name] as const),
+    ...stations.map((e) => [e.id, e.name] as const),
+  ]);
   return signalAlerts({
     sessions: open.map((s) => ({ day: s.day as SessionDay, start: s.start.getTime(), end: s.end.getTime() })),
     tvs: tvs.map((t) => ({ id: t.id, signalAt: time(t.at) })),

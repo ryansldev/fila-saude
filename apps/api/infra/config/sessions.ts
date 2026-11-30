@@ -1,20 +1,23 @@
 import {
-  breaksError,
   changeVisibility,
   fillFromReserve,
+  fromBands,
   INACTIVE_ENTRY_STATES,
   type ServiceMode,
   type SessionConfig,
+  toBands,
   validateSession,
 } from "@fila-saude/domain";
 import type { Session, SessionEdit, SessionInput, VisibilityInput } from "@fila-saude/schemas/session";
 import { and, asc, eq, gte, inArray, isNull, lt, notInArray } from "drizzle-orm";
 import { entry } from "infra/database/municipal/schema/entry";
+import { notice } from "infra/database/municipal/schema/notice";
 import { service } from "infra/database/municipal/schema/service";
 import { session, sessionStation } from "infra/database/municipal/schema/session";
 import { station, stationService } from "infra/database/municipal/schema/station";
 import type { TenantDatabase } from "infra/database/tenants";
 import { ApiError, domainFields } from "infra/errors";
+import { hoursChangedText } from "infra/notices/outbox";
 import { type ActionContext, runAction } from "infra/panel/action";
 import { inSession } from "infra/queue/day";
 import { CONFIGURE, requireUnit, SESSION } from "./common";
@@ -91,14 +94,22 @@ export async function requireSession(db: TenantDatabase, id: string) {
 
 type Breaks = { start: string; end: string }[];
 
-/** RN-SES-06: os intervalos ficam dentro do horário, em ordem e sem se sobrepor. */
-function checkBreaks(start: Date, end: Date, breaks: Breaks) {
-  const ms = breaks.map((b) => ({ start: Date.parse(b.start), end: Date.parse(b.end) }));
-  const error = breaksError(start.getTime(), end.getTime(), ms);
-  if (error) throw new ApiError(400, "invalid_input", { breaks: [error] });
+/**
+ * RN-SES-06 (HF1): as faixas recebidas → o início da primeira, o fim da última e os intervalos entre elas, como a
+ * sessão guarda; sobrepostas ou encostadas, 400 no campo `bands`.
+ */
+function fromInput(bands: { start: string; end: string }[]): { start: Date; end: Date; breaks: Breaks } {
+  const r = fromBands(bands.map((b) => ({ start: Date.parse(b.start), end: Date.parse(b.end) })));
+  if (!r.ok) throw new ApiError(400, "invalid_input", { bands: [r.error] });
+  const iso = (t: number) => new Date(t).toISOString();
+  return {
+    start: new Date(r.start),
+    end: new Date(r.end),
+    breaks: r.breaks.map((b) => ({ start: iso(b.start), end: iso(b.end) })),
+  };
 }
 
-/** Os intervalos em ordem e no formato da resposta (ISO normalizado). */
+/** Os intervalos gravados em ordem e no formato da resposta (ISO normalizado). */
 const sorted = (breaks: Breaks): Breaks =>
   breaks
     .map((b) => ({ start: new Date(b.start).toISOString(), end: new Date(b.end).toISOString() }))
@@ -111,14 +122,14 @@ export async function createSession(ctx: ActionContext, unitId: string, data: Se
   if (!s || s.unitId !== unitId) throw new ApiError(400, "invalid_input", { serviceId: ["serviço desta unidade"] });
   return runAction(ctx, { action: CONFIGURE, target: { kind: "session", id: (x) => x.id }, unitId }, async (tx) => {
     await verify(tx, s, data);
-    checkBreaks(new Date(data.start), new Date(data.end), data.breaks);
+    const { start, end, breaks } = fromInput(data.bands);
     const [row] = await tx
       .insert(session)
       .values({
         serviceId: s.id,
-        start: new Date(data.start),
-        end: new Date(data.end),
-        breaks: sorted(data.breaks),
+        start,
+        end,
+        breaks,
         slots: data.slots,
         visibility: data.visibility,
         waivesPreRegistration: data.waivesPreRegistration,
@@ -150,20 +161,19 @@ export async function editSession(ctx: ActionContext, id: string, data: SessionE
   const { s: current, service: srv } = await requireSession(ctx.db, id);
   return runAction(ctx, { action: CONFIGURE, target: { kind: "session", id }, unitId: srv.unitId }, async (tx) => {
     lock(current, data.version);
-    const start = data.start ? new Date(data.start) : current.start;
-    const end = data.end ? new Date(data.end) : current.end;
-    // O jsonb devolve as chaves em outra ordem: os dois lados vão normalizados para comparar.
-    const breaks = sorted(data.breaks ?? current.breaks);
+    const time = data.bands
+      ? fromInput(data.bands)
+      : { start: current.start, end: current.end, breaks: sorted(current.breaks) };
+    const { start, end, breaks } = time;
     const changedTime =
       start.getTime() !== current.start.getTime() ||
       end.getTime() !== current.end.getTime() ||
+      // O jsonb devolve as chaves em outra ordem: os dois lados vão normalizados para comparar.
       JSON.stringify(breaks) !== JSON.stringify(sorted(current.breaks));
     if (changedTime && current.state !== "planned") throw new ApiError(409, "forbidden_transition");
     // Com a sessão aberta, as estações já estão no dia: tirar uma com paciente chamado travaria o encerramento.
     if (data.stations && current.state !== "planned")
       throw new ApiError(409, "forbidden_transition", undefined, "As estações só mudam antes de abrir a sessão.");
-    if (end <= start) throw new ApiError(400, "invalid_input", { end: ["fim deve ser depois do início"] });
-    checkBreaks(start, end, breaks);
     const slots = data.slots !== undefined ? data.slots : current.slots;
     if (slots !== null && slots < current.taken) {
       throw new ApiError(409, "slots_below_taken", undefined, undefined, { taken: current.taken });
@@ -188,6 +198,7 @@ export async function editSession(ctx: ActionContext, id: string, data: SessionE
       ...(data.professional !== undefined ? { professional: data.professional } : {}),
     });
     if (data.stations) await switchStations(tx, id, data.stations);
+    if (changedTime) await noticeHoursChanged(tx, row, srv.unitId, { start, end, breaks });
     // RN-PUB-02: vaga a mais vai ao primeiro da reserva.
     const slotMore = current.slots !== null && (slots === null || slots > current.slots);
     if (slotMore && row.visibility === "public" && (row.state === "planned" || row.state === "open")) {
@@ -201,6 +212,53 @@ export async function editSession(ctx: ActionContext, id: string, data: SessionE
     }
     return forSession(tx, row);
   });
+}
+
+/** HF3: o horário da sessão planejada mudou: um aviso a cada inscrito com conta (quem veio pelo balcão, não). */
+async function noticeHoursChanged(
+  tx: TenantDatabase,
+  row: Row,
+  unitId: string,
+  time: { start: Date; end: Date; breaks: Breaks },
+) {
+  const u = await requireUnit(tx, unitId);
+  const people = await tx
+    .select({ id: entry.id, guardian: entry.guardianPatientId })
+    .from(entry)
+    .where(and(eq(entry.sessionId, row.id), notInArray(entry.state, [...INACTIVE_ENTRY_STATES])));
+  const breaks = time.breaks.map((b) => ({ start: Date.parse(b.start), end: Date.parse(b.end) }));
+  const bands = toBands(time.start.getTime(), time.end.getTime(), breaks);
+  const rows = people.flatMap((p) =>
+    p.guardian
+      ? [
+          {
+            ...hoursChangedText(
+              { entryId: p.id, sessionId: row.id, version: row.version },
+              { unit: u.name, timeZone: u.timeZone },
+              bands,
+            ),
+            patientId: p.guardian,
+            entryId: p.id,
+          },
+        ]
+      : [],
+  );
+  if (rows.length === 0) return;
+  // O aviso anterior que ainda não saiu teria o horário velho: perde a vez para o novo.
+  await tx
+    .update(notice)
+    .set({ state: "stale" })
+    .where(
+      and(
+        eq(notice.kind, "hours_changed"),
+        eq(notice.state, "pending"),
+        inArray(
+          notice.entryId,
+          rows.map((r) => r.entryId),
+        ),
+      ),
+    );
+  await tx.insert(notice).values(rows).onConflictDoNothing({ target: notice.key });
 }
 
 // RN-PUB-03: privada perde a dispensa; pública não vale em serviço regulado.

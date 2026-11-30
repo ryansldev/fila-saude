@@ -633,7 +633,8 @@
                                       "from": { "type": "number" },
                                       "until": { "type": ["number", "null"] },
                                       "beforeTurn": { "type": "boolean", "enum": [true] },
-                                      "alone": { "type": "boolean", "enum": [true] }
+                                      "alone": { "type": "boolean", "enum": [true] },
+                                      "pending": { "type": "boolean", "enum": [true] }
                                     },
                                     "required": ["from", "until"],
                                     "additionalProperties": false
@@ -1742,17 +1743,8 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "start": {
-                    "type": "string",
-                    "format": "date-time",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                  },
-                  "end": {
-                    "type": "string",
-                    "format": "date-time",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                  },
-                  "breaks": {
+                  "bands": {
+                    "minItems": 1,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -8389,6 +8381,63 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
+      },
+      "patch": {
+        "summary": "Dar nome à TV",
+        "tags": ["Painel"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "name": { "type": "string", "minLength": 1, "maxLength": 40 } },
+                "required": ["name"]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+            "in": "path",
+            "name": "tvId",
+            "required": true,
+            "description": "uuid"
+          }
+        ],
+        "security": [{ "panelCookie": [] }],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "id": { "type": "string" } },
+                  "required": ["id"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_input",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          },
+          "401": {
+            "description": "not_authenticated",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          },
+          "403": {
+            "description": "no_permission",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          },
+          "404": {
+            "description": "unknown_municipality, not_found",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          }
+        }
       }
     },
     "/v1/panel/units": {
@@ -9672,18 +9721,8 @@
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
-                  "start": {
-                    "type": "string",
-                    "format": "date-time",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                  },
-                  "end": {
-                    "type": "string",
-                    "format": "date-time",
-                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                  },
-                  "breaks": {
-                    "default": [],
+                  "bands": {
+                    "minItems": 1,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -9719,8 +9758,7 @@
                 },
                 "required": [
                   "serviceId",
-                  "start",
-                  "end",
+                  "bands",
                   "slots",
                   "visibility",
                   "waivesPreRegistration",
@@ -10634,8 +10672,11 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": { "code": { "type": "string", "pattern": "^\\d{6}$" } },
-                "required": ["code"]
+                "properties": {
+                  "code": { "type": "string", "pattern": "^\\d{6}$" },
+                  "name": { "type": "string", "minLength": 1, "maxLength": 40 }
+                },
+                "required": ["code", "name"]
               }
             }
           }
@@ -10710,6 +10751,7 @@
                         "format": "uuid",
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                       },
+                      "name": { "type": ["string", "null"] },
                       "pairedAt": {
                         "type": "string",
                         "format": "date-time",
@@ -10727,7 +10769,7 @@
                       },
                       "online": { "type": "boolean" }
                     },
-                    "required": ["id", "pairedAt", "lastSignalAt", "online"],
+                    "required": ["id", "name", "pairedAt", "lastSignalAt", "online"],
                     "additionalProperties": false
                   }
                 }

@@ -15,27 +15,28 @@ export const sessionConfigFields = {
  */
 export const sessionBreakSchema = z.object({ start: z.iso.datetime(), end: z.iso.datetime() });
 
-export const sessionInputSchema = z
-  .object({
-    serviceId: z.uuid(),
-    start: z.iso.datetime(),
-    end: z.iso.datetime(),
-    /** Os intervalos entre as faixas; vazio (o padrão), uma faixa só. */
-    breaks: z.array(sessionBreakSchema).default([]),
-    ...sessionConfigFields,
-  })
-  .refine((s) => Date.parse(s.end) > Date.parse(s.start), { message: "fim deve ser depois do início", path: ["end"] });
+/** RN-SES-06 (HF1): uma faixa do horário, como a API recebe; a sessão é uma ou mais faixas sem sobreposição. */
+export const sessionBandSchema = z
+  .object({ start: z.iso.datetime(), end: z.iso.datetime() })
+  .refine((b) => Date.parse(b.end) > Date.parse(b.start), { message: "fim deve ser depois do início", path: ["end"] });
+
+const bandsSchema = z.array(sessionBandSchema).min(1, { message: "inclua um horário" });
+
+export const sessionInputSchema = z.object({
+  serviceId: z.uuid(),
+  /** As faixas do horário, em qualquer ordem; uma só é o caso comum. */
+  bands: bandsSchema,
+  ...sessionConfigFields,
+});
 
 export type SessionInput = z.infer<typeof sessionInputSchema>;
 
 export const sessionStateSchema = z.enum(["planned", "open", "closed", "cancelled"]);
 
-// Edição: horário e configuração; `versao` é a trava otimista (PD-37).
+// Edição: horário (as faixas, só planejada) e configuração; `versao` é a trava otimista (PD-37).
 export const sessionEditSchema = z
   .object({
-    start: z.iso.datetime(),
-    end: z.iso.datetime(),
-    breaks: z.array(sessionBreakSchema),
+    bands: bandsSchema,
     slots: sessionConfigFields.slots,
     professional: sessionConfigFields.professional,
     stations: sessionConfigFields.stations,

@@ -28,6 +28,7 @@ import {
   reopenStation,
   resumeStation,
   type SessionDay,
+  scheduledUntil,
   serveBeforePause,
   sessionOrigin,
   showedUp,
@@ -206,7 +207,8 @@ const isoOrNull = (t: number | null) => (t === null ? null : iso(t));
 function pauseOf(p: StationPause, asked?: Asked): PausePanel {
   switch (p.state) {
     case "scheduled":
-      return { state: p.state, from: iso(p.from), until: isoOrNull(p.until) };
+      // PE1: com a volta em minutos e o atendimento passando da hora, a volta anda com ele.
+      return { state: p.state, from: iso(p.from), until: isoOrNull(asked ? scheduledUntil(p, asked.now) : p.until) };
     case "paused":
       return { state: p.state, from: iso(p.since), until: isoOrNull(p.until) };
     case "serving":

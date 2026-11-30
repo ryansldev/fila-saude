@@ -2,13 +2,12 @@
 
 Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha curto (ver "Limpeza" no `CLAUDE.md` da raiz).
 
-## Onde estamos (2026-11-27)
+## Onde estamos (2026-11-30)
 
 - **v0.1 na `main`** (PR #33, fatias 0 a 4). Falta a fatia 5 (pré-cadastro).
 - **Docs públicas da API na `main`** (PR #34; AD-066 a AD-069): guias e a referência da API v1 em `/docs` do `apps/web`, gerada das rotas (`npm run docs:openapi`).
 - **Revisão de UI com o design system em andamento.** Feitas no painel: Agendamento, Fila do dia, QR de entrada e unidade no menu, Estação (com "Compareceu"), TV. No app: página da unidade, entrar, criar conta, aba "hoje" (bilhete), mapa das unidades, inscrição (com a relação para outra pessoa). Designs em [features/design-system/](features/design-system/).
-- **Código em inglês** pela tabela de [nomes no código](specs/nomes-no-codigo.md); telas e specs em português. Migrações recriadas do zero (NC2); o banco de dev já está no conjunto novo (2026-11-18).
-- **Testes (2026-11-25):** API 462, domínio 500, painel 171, app 173, schemas 76, design 9; lint limpo. Review antes de cada commit.
+- **Testes (2026-11-30):** API 496, domínio 592, painel 200, app 186, schemas 78, design 9, web 8; lint limpo. Review antes de cada commit.
 
 ## Esperando você
 
@@ -17,11 +16,11 @@ Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha c
 - **Turnstile:** widget criado (2026-11-18); as chaves estão no seu cofre. No deploy de produção, `TURNSTILE_SITE_KEY` e `TURNSTILE_SECRET_KEY` na API, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` no painel e `EXPO_PUBLIC_TURNSTILE_SITE_KEY` no app. Em dev seguem as chaves de teste.
 - **Push no Android na `main`** (PR #35; AD-071 a AD-074). Rodar `npm run db:migrate`. **Na produção, a API só depois do app novo instalado** (o canal do push mudou para `avisos`). iOS pede o `bundleIdentifier` e a conta da Apple.
 - **RV7, perder a vez e queda percebida na `main`** (PRs #36 a #38; AD-075, AD-076). Confirmar a leitura da lei com o advogado (D5). Fonte do sinal e sinal parado julgado por fonte e no giro na `main` (PRs #39 e #40, QP7).
-- **Pausa e fechar a estação** (AD-077 a AD-079; [plano executado](arquivo/planos/mvp-filas/plano-pausa-e-fechar.md)), na PR #47 de `feat/pause-and-close`: decisões revisadas em 2026-11-30 (AD-079); falta aplicar as que mudaram (PE1, PM2, OC7, OC11, HF1, HF3, HF4, AS3) antes do merge. Rodar `npm run db:migrate` (coluna `breaks`).
+- **Pausa e fechar a estação** (AD-077 a AD-079; [plano executado](arquivo/planos/mvp-filas/plano-pausa-e-fechar.md)), na PR #47 de `feat/pause-and-close` (rascunho): os 8 ajustes da revisão de 2026-11-30 (AD-079) feitos; falta clicar no painel (editar o horário, nome da TV) e tirar o rascunho. Rodar `npm run db:migrate` (colunas `breaks` e `tv.name`). Revisar RV-PM1 a RV-PM3, RV-OC1, RV-HF1, RV-HF3 e RV-AS3 em [decisoes-para-revisar](features/mvp-filas/decisoes-para-revisar.md).
 
 ## Próximo passo
 
-Aplicar a AD-079 na PR #47 e fechá-la. Depois, numa branch própria, o WebSocket (D1; com ele, PE4). Depois, a triagem numa sala só, com a sessão dizendo se tem classificação de risco ([plano](features/mvp-filas/plano-triagem-sala-unica.md); substitui a AD-061 e a OC9). Depois, a urgência confirmada que não chega recebe 2 "venha agora" e sai da fila com falta (PA5). Depois, a revisão de UI do app (designs da caixa de avisos e da tela da fila com o check-in em [design-system](features/design-system/)) e o plano da fatia 5 (pré-cadastro).
+Fechar a PR #47. Depois, numa branch própria, o WebSocket (D1; com ele, PE4). Depois, a triagem numa sala só, com a sessão dizendo se tem classificação de risco ([plano](features/mvp-filas/plano-triagem-sala-unica.md); substitui a AD-061 e a OC9). Depois, a urgência confirmada que não chega recebe 2 "venha agora" e sai da fila com falta (PA5). Depois, a revisão de UI do app (designs da caixa de avisos e da tela da fila com o check-in em [design-system](features/design-system/)) e o plano da fatia 5 (pré-cadastro).
 
 ## Fora do código
 

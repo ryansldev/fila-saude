@@ -20,7 +20,7 @@ const joined = (parts: string[]) =>
 
 /**
  * QP2: o texto da faixa do painel. Um aviso só: o nome e há quanto tempo; vários: uma faixa só com os nomes, sem
- * o tempo. A TV não tem nome ("TV"; duas ou mais, "2 TVs"). Sem alerta, nenhuma faixa.
+ * o tempo. A TV com nome aparece pelo nome (AS3); sem nome, "TV" (duas ou mais, "2 TVs"). Sem alerta, nenhuma faixa.
  */
 export function signalBand(alerts: SignalAlertOutput[], now: number): SignalBand | null {
   if (alerts.length === 0) return null;
@@ -30,10 +30,12 @@ export function signalBand(alerts: SignalAlertOutput[], now: number): SignalBand
   const text = tvs.length > 1 ? TV_MANY : tvs.length === 1 ? TV_ONE : stations.length > 1 ? STATION_MANY : STATION_ONE;
   const [only] = alerts;
   if (alerts.length === 1 && only) {
-    return { tone, title: `${only.kind === "tv" ? "TV" : only.name} sem sinal ${elapsed(only.since, now)}`, text };
+    return { tone, title: `${only.name ?? "TV"} sem sinal ${elapsed(only.since, now)}`, text };
   }
+  const unnamed = tvs.filter((t) => t.name === null).length;
   const names = [
-    ...(tvs.length === 1 ? ["TV"] : tvs.length > 1 ? [`${tvs.length} TVs`] : []),
+    ...tvs.flatMap((t) => (t.name === null ? [] : [t.name])),
+    ...(unnamed === 1 ? ["TV"] : unnamed > 1 ? [`${unnamed} TVs`] : []),
     ...stations.map((s) => s.name ?? ""),
   ];
   return { tone, title: `${joined(names)} sem sinal`, text };

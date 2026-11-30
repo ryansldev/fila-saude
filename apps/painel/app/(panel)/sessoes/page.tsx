@@ -30,11 +30,14 @@ import {
   adjustVisibility,
   allowedVisibilities,
   type BandInput,
+  bandsForScreen,
   bandsForSending,
   bandsText,
   readSlots,
+  sameBands,
   serviceStations,
   sessionsOfDayPath,
+  timeForScreen,
   todayInTimeZone,
   type Visibility,
   validDay,
@@ -240,12 +243,10 @@ function NewSessionPanel({
     const slots = formSlots(v.withoutLimit, v.slots);
     if (!slots.ok) return setErrors({ general: null, fields: { slots: slots.error } });
     const time = bandsForSending(day, v.bands, timeZone);
-    if (!time.ok) return setErrors({ general: null, fields: { breaks: time.error } });
+    if (!time.ok) return setErrors({ general: null, fields: { bands: time.error } });
     const body = {
       serviceId: v.serviceId,
-      start: time.start,
-      end: time.end,
-      breaks: time.breaks,
+      bands: time.bands,
       slots: slots.slots,
       visibility: v.visibility,
       waivesPreRegistration: v.visibility === "public" && v.waivesPreRegistration,
@@ -290,11 +291,7 @@ function NewSessionPanel({
             }}
           />
         </FormField>
-        <Bands
-          bands={v.bands}
-          error={errors.fields.breaks ?? errors.fields.start ?? errors.fields.end}
-          onChange={(bands) => setV({ ...v, bands })}
-        />
+        <Bands bands={v.bands} error={errors.fields.bands} onChange={(bands) => setV({ ...v, bands })} />
       </Section>
       <Section title="Vagas">
         <SlotField
@@ -355,6 +352,8 @@ function NewSessionPanel({
 }
 
 type EditValues = {
+  /** HF3: o horário em faixas; só muda com a sessão planejada. */
+  bands: BandInput[];
   withoutLimit: boolean;
   slots: string;
   visibility: Visibility;
@@ -362,8 +361,9 @@ type EditValues = {
   professional: string;
 };
 
-function fromSession(s: Session): EditValues {
+function fromSession(s: Session, timeZone: string): EditValues {
   return {
+    bands: bandsForScreen(s, timeZone),
     withoutLimit: s.slots === null,
     slots: s.slots === null ? "" : String(s.slots),
     visibility: s.visibility,
@@ -379,8 +379,10 @@ function PanelEditSession({
   services,
   cancel,
   onSave,
+  timeZone,
 }: {
   session: Session | null;
+  timeZone: string;
   onClose: () => void;
   title: string;
   services: Service[];
@@ -396,7 +398,7 @@ function PanelEditSession({
   // biome-ignore lint/correctness/useExhaustiveDependencies: só ao abrir outra sessão.
   useEffect(() => {
     if (session) {
-      setV(fromSession(session));
+      setV(fromSession(session, timeZone));
       setErrors(WITHOUT_ERRORS);
       setSavedVersion(null);
     }
@@ -412,7 +414,13 @@ function PanelEditSession({
     if (!slots.ok) return setErrors({ general: null, fields: { slots: slots.error } });
     const professional = v.professional.trim() || null;
     // Só vai o que mudou; `versao` é a trava otimista.
-    const edit: { slots?: number | null; professional?: string | null } = {};
+    const edit: { bands?: { start: string; end: string }[]; slots?: number | null; professional?: string | null } = {};
+    // O horário só é conferido e enviado se mudou (uma sessão gravada pela API pode não caber no formulário).
+    if (session.state === "planned" && !sameBands(v.bands, session, timeZone)) {
+      const time = bandsForSending(timeForScreen(session.start, timeZone).data, v.bands, timeZone);
+      if (!time.ok) return setErrors({ general: null, fields: { bands: time.error } });
+      edit.bands = time.bands;
+    }
     if (slots.slots !== session.slots) edit.slots = slots.slots;
     if (professional !== session.professional) edit.professional = professional;
     const waives = v.visibility === "public" && v.waivesPreRegistration;
@@ -485,6 +493,11 @@ function PanelEditSession({
     >
       {v ? (
         <>
+          {session?.state === "planned" ? (
+            <Section title="Horário" description="Quem já se inscreveu recebe um aviso com o horário novo.">
+              <Bands bands={v.bands} error={errors.fields.bands} onChange={(bands) => setV({ ...v, bands })} />
+            </Section>
+          ) : null}
           <Section title="Vagas">
             <SlotField
               withoutLimit={v.withoutLimit}
@@ -667,6 +680,7 @@ export default function Sessions() {
         title={editing ? `${name(editing.serviceId, services)}, ${time(editing)}.` : ""}
         services={services}
         cancel={cancel}
+        timeZone={timeZone}
         onSave={() => {
           setNotice(null);
           setOk("Sessão salva.");

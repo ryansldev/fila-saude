@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breaksError, fromBands, toBands } from "../src/bands.ts";
+import { fromBands, toBands } from "../src/bands.ts";
 
 const H = 3_600_000;
 const D = Date.UTC(2026, 10, 30);
@@ -36,22 +36,5 @@ describe("horário em faixas (RN-SES-06)", () => {
     expect(fromBands(touching)).toEqual({ ok: false, error: "as faixas não podem se sobrepor" });
     expect(fromBands([{ start: at(12), end: at(8) }])).toEqual({ ok: false, error: "fim deve ser depois do início" });
     expect(fromBands([])).toEqual({ ok: false, error: "inclua um horário" });
-  });
-
-  it("o intervalo gravado fica dentro da sessão, em ordem e sem se sobrepor", () => {
-    expect(breaksError(at(8), at(17), [{ start: at(12), end: at(13) }])).toBeNull();
-    expect(breaksError(at(8), at(17), [{ start: at(7), end: at(9) }])).toBe(
-      "o intervalo fica dentro do horário da sessão",
-    );
-    expect(breaksError(at(8), at(17), [{ start: at(8), end: at(9) }])).toBe(
-      "o intervalo fica dentro do horário da sessão",
-    );
-    expect(breaksError(at(8), at(17), [{ start: at(13), end: at(12) }])).toBe("fim deve ser depois do início");
-    expect(
-      breaksError(at(8), at(17), [
-        { start: at(12), end: at(14) },
-        { start: at(13), end: at(15) },
-      ]),
-    ).toBe("as faixas não podem se sobrepor");
   });
 });

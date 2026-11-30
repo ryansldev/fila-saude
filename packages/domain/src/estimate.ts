@@ -3,6 +3,7 @@ import {
   arrivalDeadlineEnd,
   DEFAULT_CONFIG,
   eligible,
+  extendedDeadlineEnd,
   lateness,
   type QueueItem,
   type SessionDay,
@@ -352,10 +353,27 @@ export function comeNowNotices(day: SessionDay, now: number, options: Options): 
   if (fresh.length === 0) return { day, events };
   const ids = new Set(fresh.map((i) => i.id));
   const kept = (day.comeNow ?? []).filter((a) => !ids.has(a.itemId));
-  return {
-    day: { ...day, comeNow: [...kept, ...fresh.map((i) => ({ itemId: i.id, stage: i.stage, at: now }))] },
-    events,
-  };
+  const notified = { ...day, comeNow: [...kept, ...fresh.map((i) => ({ itemId: i.id, stage: i.stage, at: now }))] };
+  return { day: { ...notified, stations: waitedByScheduled(notified, fresh, now) }, events };
+}
+
+/**
+ * OC11: quem recebe "venha agora" com uma pausa já marcada na etapa entra na lista dela, como quem estava a
+ * caminho quando ela foi marcada: se chegar no prazo e ninguém mais o chamar, a estação pergunta na hora da pausa.
+ */
+function waitedByScheduled(day: SessionDay, fresh: QueueItem[], now: number): SessionDay["stations"] {
+  return day.stations.map((e) => {
+    const p = e.pause;
+    if (p?.state !== "scheduled" || !e.services.includes(day.serviceId)) return e;
+    // Um novo "venha agora" troca o prazo de quem já estava na lista.
+    const add = fresh
+      .filter((i) => i.stage === e.stage)
+      .map((i) => ({ id: i.id, by: extendedDeadlineEnd(day, i, now) }))
+      .filter((w): w is { id: string; by: number } => w.by !== null);
+    if (add.length === 0) return e;
+    const ids = new Set(add.map((w) => w.id));
+    return { ...e, pause: { ...p, waitFor: [...(p.waitFor ?? []).filter((w) => !ids.has(w.id)), ...add] } };
+  });
 }
 
 /**

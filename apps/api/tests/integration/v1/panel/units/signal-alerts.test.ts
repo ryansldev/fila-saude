@@ -51,6 +51,9 @@ describe("QP2: alerta de sinal no painel da unidade", () => {
       { kind: "station", id: c.e1, name: "Sala 1", since: opened.toISOString() },
       { kind: "station", id: c.e2, name: "Sala 2", since: opened.toISOString() },
     ]);
+    // AS3: a TV antiga, sem nome, vai sem nome ("TV" no painel); com nome, o alerta leva o nome.
+    await db().update(tv).set({ name: "TV do corredor" }).where(eq(tv.tokenHash, "hash-alerta"));
+    expect((await alerts()).body[0]).toMatchObject({ kind: "tv", name: "TV do corredor" });
 
     // A tela da estação aberta dá sinal: sai do alerta.
     await c.request("GET", `/v1/panel/stations/${c.e1}/operation`, c.nurse);

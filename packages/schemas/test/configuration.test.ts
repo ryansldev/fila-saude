@@ -232,10 +232,10 @@ describe("stationInputSchema", () => {
 });
 
 describe("sessionInputSchema", () => {
+  const band = { start: "2026-03-02T08:00:00.000Z", end: "2026-03-02T12:00:00.000Z" };
   const s = {
     serviceId: id,
-    start: "2026-03-02T08:00:00.000Z",
-    end: "2026-03-02T12:00:00.000Z",
+    bands: [band],
     slots: 10,
     visibility: "public",
     waivesPreRegistration: false,
@@ -249,13 +249,14 @@ describe("sessionInputSchema", () => {
     expect(ok(sessionInputSchema, { ...s, slots: 1 })).toBe(true);
     expect(ok(sessionInputSchema, { ...s, slots: null })).toBe(true);
   });
-  it("o erro de fim antes do início fica no campo end", () => {
-    const r = sessionInputSchema.safeParse({ ...s, end: s.start });
-    expect(r.error?.issues[0]?.path).toEqual(["end"]);
+  it("HF1: sem faixa recusado", () => expect(ok(sessionInputSchema, { ...s, bands: [] })).toBe(false));
+  it("HF1: o erro de fim antes do início fica no campo end da faixa", () => {
+    const r = sessionInputSchema.safeParse({ ...s, bands: [{ ...band, end: band.start }] });
+    expect(r.error?.issues[0]?.path).toEqual(["bands", 0, "end"]);
   });
-  it("fim antes ou igual ao início recusado", () => {
-    expect(ok(sessionInputSchema, { ...s, end: s.start })).toBe(false);
-    expect(ok(sessionInputSchema, { ...s, end: "2026-03-02T07:00:00.000Z" })).toBe(false);
+  it("HF1: início e fim soltos não valem mais", () => {
+    const { bands: _, ...old } = s;
+    expect(ok(sessionInputSchema, { ...old, start: band.start, end: band.end })).toBe(false);
   });
 });
 
@@ -281,6 +282,12 @@ describe("seriesInputSchema", () => {
   it("dtstart com fuso/segundos recusado", () => {
     expect(ok(seriesInputSchema, { ...s, dtstart: "2026-03-03T08:00:00Z" })).toBe(false);
     expect(ok(seriesInputSchema, { ...s, dtstart: "2026-03-03" })).toBe(false);
+  });
+  it("HF4: intervalos em minutos do início; omitidos viram vazio, valores negativos recusados", () => {
+    expect(ok(seriesInputSchema, { ...s, breaks: [{ offsetMin: 120, lengthMin: 60 }] })).toBe(true);
+    expect(ok(seriesInputSchema, { ...s, breaks: [{ offsetMin: -1, lengthMin: 60 }] })).toBe(false);
+    expect(ok(seriesInputSchema, { ...s, breaks: [{ offsetMin: 120, lengthMin: 0 }] })).toBe(false);
+    expect(seriesInputSchema.parse(s)).toMatchObject({ breaks: [] });
   });
   it("exdate/rdate são locais; omitidos viram vazio", () => {
     expect(ok(seriesInputSchema, { ...s, exdate: ["x"] })).toBe(false);

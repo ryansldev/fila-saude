@@ -154,6 +154,25 @@ describe("tela da fila em pausa (RN-EST-06)", () => {
     });
   });
 
+  it("PM2: a pausa à frente não aparece no destaque; o tempo já a soma, e sem hora de volta não há previsão", () => {
+    const ahead = (until: number | null): MyEntry => ({
+      ...base,
+      estimate: { kind: "position", position: 1, minutes: 60, pause: { from: NOW + 600_000, until } },
+    });
+    expect(highlight(ahead(NOW + 3_600_000))).toEqual({
+      tone: "blue",
+      label: "sua senha",
+      ticket: "V-002",
+      position: 1,
+      minutes: 60,
+      ahead: true,
+    });
+    expect(waitFigure(highlight(ahead(NOW + 3_600_000)))).toEqual({ value: "~60 min", legend: "para a sua vez" });
+    const noBack = highlight(ahead(null));
+    expect(noBack).toEqual({ tone: "blue", label: "sua senha", ticket: "V-002", position: 1, ahead: true });
+    expect(waitFigure(noBack)).toEqual({ value: "sem previsão", legend: "avisamos quando a fila andar" });
+  });
+
   it("o número do tempo: sem hora de volta, sem previsão; em pausa, o tempo mesmo no 1º lugar", () => {
     expect(waitFigure({ tone: "yellow", label: "", ticket: "V", position: 5, paused: true })).toEqual({
       value: "sem previsão",

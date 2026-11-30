@@ -72,16 +72,19 @@ export function rowFor(sit: Situation): { box: string | null; sentence: string }
       return {
         box: `${sit.position}º`,
         // Como na tela da fila: "o próximo" só na 1ª posição; tempo zero mais atrás é "já já".
-        // Com pausa, o tempo (que a soma) vale mesmo no 1º lugar; sem hora de volta, a pausa é o que se sabe.
-        sentence: sit.pause?.noReturn
-          ? sit.pause.title
-          : sit.pause
-            ? `cerca de ${sit.minutes} min`
-            : sit.position <= 1
-              ? "você é o próximo"
-              : sit.minutes <= 0
-                ? "já já"
-                : `cerca de ${sit.minutes} min`,
+        // Com pausa, o tempo (que a soma) vale mesmo no 1º lugar; sem hora de volta, a pausa é o que se sabe. A
+        // pausa à frente não aparece (PM2): sem hora de volta, não há previsão.
+        sentence: sit.noTime
+          ? "sem previsão por enquanto"
+          : sit.pause?.noReturn
+            ? sit.pause.title
+            : sit.pause || sit.pauseAhead
+              ? `cerca de ${sit.minutes} min`
+              : sit.position <= 1
+                ? "você é o próximo"
+                : sit.minutes <= 0
+                  ? "já já"
+                  : `cerca de ${sit.minutes} min`,
       };
     case "come":
       return { box: null, sentence: "venha agora" };

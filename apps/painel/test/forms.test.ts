@@ -8,9 +8,11 @@ import { averageTimeText, MINUTES_FIELD, serviceForSending, showsTriageTime } fr
 import {
   adjustVisibility,
   allowedVisibilities,
+  bandsForScreen,
   bandsForSending,
   bandsText,
   readSlots,
+  sameBands,
   serviceStations,
   sessionsOfDayPath,
   timeForScreen,
@@ -140,7 +142,7 @@ describe("serviço e estação", () => {
 
 describe("sessão em faixas (RN-SES-06)", () => {
   const TZ = "America/Sao_Paulo";
-  it("duas faixas vão como início da primeira, fim da última e o intervalo entre elas", () => {
+  it("HF1: as faixas vão como a API recebe, em ordem e no fuso da unidade", () => {
     expect(
       bandsForSending(
         "2026-11-12",
@@ -152,9 +154,10 @@ describe("sessão em faixas (RN-SES-06)", () => {
       ),
     ).toEqual({
       ok: true,
-      start: "2026-11-12T11:00:00.000Z",
-      end: "2026-11-12T20:00:00.000Z",
-      breaks: [{ start: "2026-11-12T15:00:00.000Z", end: "2026-11-12T16:00:00.000Z" }],
+      bands: [
+        { start: "2026-11-12T11:00:00.000Z", end: "2026-11-12T15:00:00.000Z" },
+        { start: "2026-11-12T16:00:00.000Z", end: "2026-11-12T20:00:00.000Z" },
+      ],
     });
   });
   it("faixa incompleta, invertida ou sobreposta aponta o erro nas faixas", () => {
@@ -181,6 +184,31 @@ describe("sessão em faixas (RN-SES-06)", () => {
       error: "horário inválido",
     });
   });
+  it("HF3: a sessão gravada volta ao formulário como as faixas digitadas", () => {
+    const two = {
+      start: "2026-11-12T11:00:00.000Z",
+      end: "2026-11-12T20:00:00.000Z",
+      breaks: [{ start: "2026-11-12T15:00:00.000Z", end: "2026-11-12T16:00:00.000Z" }],
+    };
+    expect(bandsForScreen(two, TZ)).toEqual([
+      { start: "08:00", end: "12:00" },
+      { start: "13:00", end: "17:00" },
+    ]);
+    // Sem mexer, é o mesmo horário (não conta como mudar).
+    expect(sameBands(bandsForScreen(two, TZ), two, TZ)).toBe(true);
+    const moved = [
+      { start: "08:00", end: "12:30" },
+      { start: "13:30", end: "17:00" },
+    ];
+    expect(sameBands(moved, two, TZ)).toBe(false);
+  });
+  it("HF3: horário gravado com segundos, sem mexer no formulário, não conta como mudança", () => {
+    const odd = { start: "2026-11-12T11:00:30.000Z", end: "2026-11-12T15:00:00.000Z", breaks: [] };
+    const form = bandsForScreen(odd, TZ);
+    expect(sameBands(form, odd, TZ)).toBe(true);
+    expect(sameBands([{ start: "08:00", end: "12:30" }], odd, TZ)).toBe(false);
+  });
+
   it("a lista mostra cada faixa", () => {
     const one = { start: "2026-11-12T11:00:00.000Z", end: "2026-11-12T15:00:00.000Z", breaks: [] };
     expect(bandsText(one, TZ)).toEqual(["08:00–12:00"]);

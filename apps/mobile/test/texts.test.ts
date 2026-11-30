@@ -408,20 +408,54 @@ describe("pausa da estação no app (RN-EST-06, fatia 4 da pausa)", () => {
       kind: "position",
       position: 5,
       minutes: 70,
-      pause: { title: "pausa, volta às 13h32", started: true, noReturn: false },
+      pause: { title: "pausa, volta às 13h32", noReturn: false },
     });
     expect(entrySituation(paused(T - 10 * MIN, null), T)).toMatchObject({
-      pause: { title: "pausa por tempo indeterminado", started: true, noReturn: true },
+      pause: { title: "pausa por tempo indeterminado", noReturn: true },
     });
   });
 
-  it("pausa à frente (começa antes da vez): diz quando começa", () => {
-    expect(entrySituation(paused(T + 30 * MIN, T + 90 * MIN), T)).toMatchObject({
-      pause: { title: "pausa às 13h02, volta às 14h02", started: false, noReturn: false },
-    });
-    expect(entrySituation(paused(T + 30 * MIN, null), T)).toMatchObject({
-      pause: { title: "pausa às 13h02, sem hora de volta", started: false, noReturn: true },
-    });
+  it("PM2: a pausa à frente não aparece; sem hora de volta, o tempo não vale", () => {
+    const withBack = paused(T + 30 * MIN, T + 90 * MIN);
+    const s1 = entrySituation(withBack, T);
+    expect(s1).toMatchObject({ kind: "position", minutes: 70 });
+    expect(s1).not.toHaveProperty("pause");
+    expect(entrySummary(withBack, s1, T)).toMatchObject({ badge: "na fila" });
+    expect(nextStep(withBack, s1, T)).toBe("pode esperar em casa. avisamos a hora de sair.");
+    const noBack = paused(T + 30 * MIN, null);
+    const s2 = entrySituation(noBack, T);
+    expect(s2).not.toHaveProperty("pause");
+    expect(s2).toMatchObject({ noTime: true });
+    expect(nextStep(noBack, s2, T)).toBe("sem previsão por enquanto: avisamos quando a fila andar.");
+  });
+
+  it("PM2: a pausa pendente (a sala ainda atende antes de pausar) não aparece; o tempo já a soma", () => {
+    const pending: MyEntry = {
+      ...base,
+      estimate: { kind: "position", position: 1, minutes: 30, pause: { from: T, until: T + 30 * MIN, pending: true } },
+    };
+    const s = entrySituation(pending, T);
+    expect(s).not.toHaveProperty("pause");
+    expect(s).toMatchObject({ pauseAhead: true });
+  });
+
+  it("a pausa antes da vez (com a justificativa) aparece mesmo pendente (outra sala ainda atende)", () => {
+    const held: MyEntry = {
+      ...base,
+      itemState: "present",
+      estimate: {
+        kind: "position",
+        position: 1,
+        minutes: 30,
+        pause: { from: T - MIN, until: T + 30 * MIN, beforeTurn: true, pending: true },
+      },
+    };
+    expect(entrySituation(held, T)).toMatchObject({ pause: { beforeTurn: true } });
+  });
+
+  it("sem hora de volta à frente, quem tinha 'saia de casa' não ouve que a hora de sair mudou", () => {
+    const s = paused(T + 30 * MIN, null, { leaveHome: true });
+    expect(nextStep(s, entrySituation(s, T), T)).toBe("sem previsão por enquanto: avisamos quando a fila andar.");
   });
 
   it("em pausa, o selo é 'em pausa' (amarelo); o próximo passo diz quando avisamos", () => {
@@ -443,12 +477,10 @@ describe("pausa da estação no app (RN-EST-06, fatia 4 da pausa)", () => {
     expect(nextStep(leftBack, entrySituation(leftBack, T), T)).toBe(
       "a unidade pausou. se já saiu, pode vir e esperar lá. avisamos quando a fila voltar.",
     );
-    // Recebeu "saia de casa" e uma pausa marcada vai atrasar a vez: não manda sair agora.
+    // Recebeu "saia de casa" e uma pausa marcada vai atrasar a vez: não manda sair agora, sem falar da pausa (PM2).
     const ahead = paused(T + 30 * MIN, T + 90 * MIN, { leaveHome: true });
     const s3 = entrySituation(ahead, T);
-    expect(nextStep(ahead, s3, T)).toBe(
-      "a unidade pausa às 13h02. pode esperar em casa: avisamos quando for para vir.",
-    );
+    expect(nextStep(ahead, s3, T)).toBe("a hora de sair mudou. pode esperar em casa: avisamos quando for para vir.");
     expect(entrySummary(ahead, s3, T)).toMatchObject({ badge: "na fila" });
     // Na unidade, segue "na unidade": a pessoa já está lá.
     const present = paused(T - 10 * MIN, null, { itemState: "present" });

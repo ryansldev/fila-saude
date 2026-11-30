@@ -12,9 +12,10 @@ import type { Event } from "./result.ts";
 /**
  * A pausa da etapa, para a estimativa: desde `from`; `until` nulo, sem hora de volta. `beforeTurn`: a pessoa
  * chegou no prazo e a estação pausou antes de chamá-la (opção C, com a justificativa); `alone`, e só ela está
- * segurada na etapa (a vez dela vem logo na volta).
+ * segurada na etapa (a vez dela vem logo na volta). `pending`: a conta já a considera, mas alguma estação ainda
+ * atende (antes de pausar, ou passando da hora marcada); o app não a mostra antes de começar (PM2).
  */
-export type Pause = { from: number; until: number | null; beforeTurn?: true; alone?: true };
+export type Pause = { from: number; until: number | null; beforeTurn?: true; alone?: true; pending?: true };
 
 type Interval = { start: number; end: number };
 
@@ -219,18 +220,27 @@ export function closeNotices(day: SessionDay, e: Station, now: number): Event[] 
   return who.map((i) => turnAfterPause(day, e, i, until, now, who.length === 1 && !heldElsewhere));
 }
 
-/** Quem da lista da pausa marcada chegou no próprio prazo (e antes da hora da pausa) e espera; atrasado não entra. */
-function arrivedInTime(day: SessionDay, e: Station, p: Extract<OwnPause, { state: "scheduled" }>): string[] {
+/**
+ * Quem da lista da pausa marcada chegou no próprio prazo (e antes de a pausa começar de verdade, `since`: a hora
+ * marcada, ou o fim do atendimento que passou dela) e espera; atrasado não entra.
+ */
+function arrivedInTime(
+  day: SessionDay,
+  e: Station,
+  p: Extract<OwnPause, { state: "scheduled" }>,
+  since: number,
+): string[] {
   const by = new Map((p.waitFor ?? []).map((w) => [w.id, w.by]));
   return waitingIn(day, e, [...by.keys()])
-    .filter((i) => i.presentSince != null && i.presentSince <= Math.min(p.from, by.get(i.id) ?? p.from))
+    .filter((i) => i.presentSince != null && i.presentSince <= Math.min(since, by.get(i.id) ?? since))
     .map((i) => i.id);
 }
 
 /**
  * O relógio da pausa: aplica as transições por tempo (e pelo estado da fila) até `now`.
  * - Marcada, na hora e com a estação livre: desde a hora marcada, ou desde agora se o atendimento acabou de
- *   terminar (`callEnded`). Se a volta passou durante o atendimento, a pausa não aconteceu. Com alguém que estava
+ *   terminar (`callEnded`). Com a volta em minutos, a pausa anda inteira (PE1); em horário, se a volta passou
+ *   durante o atendimento, a pausa não aconteceu. Com alguém que estava
  *   a caminho esperando (chegou no prazo) e nenhuma outra estação da etapa chamando, pergunta (opção C); senão,
  *   entra em pausa.
  * - Perguntando: sem mais ninguém esperando, entra em pausa (desde quando passou a perguntar); na hora da volta, sai.
@@ -247,19 +257,21 @@ export function advance(day: SessionDay, e: Station, now: number, callEnded = fa
     if (p.state === "scheduled") {
       if (now < p.from || s.calledItemId !== null) return s;
       const since = callEnded ? now : p.from;
-      if (p.until !== null && p.until <= since) {
+      // PE1: volta em minutos, a pausa anda inteira com o atendimento; em horário, a volta fica fixa.
+      const until = p.length === undefined ? p.until : since + p.length;
+      if (until !== null && until <= since) {
         move(s, "A volta passa durante o atendimento");
         return withoutPause(s);
       }
-      const waitFor = arrivedInTime(day, s, p);
+      const waitFor = arrivedInTime(day, s, p, since);
       if (onlyHere(day, s, waitFor, now).length > 0) {
         move(s, "Hora da pausa com quem chegou no prazo esperando");
         // Segue: a hora da volta pode já ter passado (a varredura viu tarde).
-        s = { ...s, pause: { state: "asking", since, askedAt: now, until: p.until, waitFor } };
+        s = { ...s, pause: { state: "asking", since, askedAt: now, until, waitFor } };
         continue;
       }
       move(s, "Hora da pausa com a estação livre");
-      s = { ...s, pause: { state: "paused", since, until: p.until } };
+      s = { ...s, pause: { state: "paused", since, until } };
       continue;
     }
     if (p.state === "serving") {
@@ -322,8 +334,8 @@ const breaks = (day: SessionDay): Interval[] => (day.breaks ?? []).map((b) => ({
 /**
  * Quando a estação não chama, visto em `at`: as paradas encerradas, a pausa dela (em pausa ou perguntando; ou
  * marcada, desde a hora marcada: com paciente em atendimento ela começa ao fim dele, mas ninguém mais é chamado
- * antes) e as pausas planejadas da sessão. Atendendo antes (opção C), a pausa começa quando o atendimento acabar:
- * no previsto (`from`), ou desde `origin` (o agora de quem pergunta) se ele passou, com a mesma duração.
+ * antes) e as pausas planejadas da sessão. Atendendo antes (opção C), a pausa conta desde `origin` (o agora de
+ * quem pergunta), com a mesma duração (OC7).
  */
 function timeline(day: SessionDay, e: Station, at: number, withBreaks = true, origin = at): Interval[] {
   const s = advance(day, e, at);
@@ -331,16 +343,26 @@ function timeline(day: SessionDay, e: Station, at: number, withBreaks = true, or
   return [...(s.stops ?? []), ...(own ? [own] : []), ...(withBreaks ? breaks(day) : [])];
 }
 
+/**
+ * A volta da pausa marcada, vista em `now` (PE1): com a volta em minutos e o atendimento passando da hora da
+ * pausa, ela anda inteira (de agora); em horário, fica a marcada.
+ */
+export function scheduledUntil(p: Extract<OwnPause, { state: "scheduled" }>, now: number): number | null {
+  return p.length !== undefined && now > p.from ? now + p.length : p.until;
+}
+
 function ownInterval(p: OwnPause | undefined, origin: number): Interval | null {
   if (!p) return null;
   switch (p.state) {
-    case "scheduled":
-      return { start: p.from, end: p.until ?? NEVER };
-    case "serving": {
-      // Previsto para o fim do atendimento; se ele passa da previsão, a pausa segue à frente, contada de agora.
-      const start = Math.max(p.from, origin);
-      return { start, end: p.length === null ? NEVER : start + p.length };
+    case "scheduled": {
+      // PE1: volta em minutos e o atendimento passando da hora marcada: a pausa inteira conta de agora.
+      const start = p.length !== undefined && origin > p.from ? origin : p.from;
+      return { start, end: scheduledUntil(p, origin) ?? NEVER };
     }
+    case "serving":
+      // OC7: enquanto o atendimento antes dura, a pausa conta como já começada (contada de agora), para ninguém
+      // receber "venha agora" e chegar nela se a consulta passar da média.
+      return { start: origin, end: p.length === null ? NEVER : origin + p.length };
     default:
       return { start: p.since, end: p.until ?? NEVER };
   }
@@ -439,7 +461,8 @@ export function stagePause(day: SessionDay, stage: Stage, now: number, origin = 
     if (!lists.every((l) => covering(l, t) !== undefined)) continue;
     const from = Math.max(...lists.map((l) => pausedSince(l, t)));
     const until = Math.min(...lists.map((l) => resumesAt(l, t)));
-    return { from, until: until === NEVER ? null : until };
+    const pending = from <= origin && stations.some((e) => !pausedAt(day, e, origin));
+    return { from, until: until === NEVER ? null : until, ...(pending ? { pending: true as const } : {}) };
   }
   return null;
 }

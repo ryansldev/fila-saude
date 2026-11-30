@@ -45,4 +45,13 @@ describe("QP2: a faixa de alerta de sinal no painel", () => {
       text: "Os pacientes não veem as chamadas nem o QR. Confira se elas estão ligadas e com internet.",
     });
   });
+
+  it("AS3: a TV com nome aparece pelo nome; sem nome, 'TV' (ou '2 TVs')", () => {
+    const named = { kind: "tv" as const, id: "t9", name: "TV do corredor", since: ago(5) };
+    expect(signalBand([named], NOW)?.title).toBe("TV do corredor sem sinal há 5 min");
+    expect(signalBand([named, tv("t1", 4), station("Consultório 1", 3)], NOW)?.title).toBe(
+      "TV do corredor, TV e Consultório 1 sem sinal",
+    );
+    expect(signalBand([named, tv("t1", 4), tv("t2", 4)], NOW)?.title).toBe("TV do corredor e 2 TVs sem sinal");
+  });
 });

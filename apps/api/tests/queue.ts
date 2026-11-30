@@ -40,8 +40,7 @@ export async function queueScenario(options: { slots?: number; triage?: boolean 
   const s = await request("POST", `/v1/panel/units/${unitId}/sessions`, admin, {
     serviceId,
     // Começou há 1 min: "hoje" no fuso da unidade a qualquer hora (1 h antes falhava depois da meia-noite).
-    start: new Date(now - 60_000).toISOString(),
-    end: new Date(now + 3 * 3600_000).toISOString(),
+    bands: [{ start: new Date(now - 60_000).toISOString(), end: new Date(now + 3 * 3600_000).toISOString() }],
     slots: options.slots ?? 20,
     visibility: "public",
     waivesPreRegistration: false,

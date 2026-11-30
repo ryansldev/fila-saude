@@ -93,8 +93,8 @@ export const todaySummarySchema = z.object({
 export type TodaySummary = z.infer<typeof todaySummarySchema>;
 
 /**
- * QP2: a TV ou a estação sem sinal na unidade, para a faixa do painel. `name`: o da estação (a TV não tem
- * nome); `since`: desde quando está em silêncio.
+ * QP2: a TV ou a estação sem sinal na unidade, para a faixa do painel. `name`: o da estação ou o da TV (AS3;
+ * nulo na TV pareada antes do nome, que o painel mostra como "TV"); `since`: desde quando está em silêncio.
  */
 export const signalAlertSchema = z.object({
   kind: z.enum(["tv", "station"]),

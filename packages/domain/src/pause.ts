@@ -1,5 +1,4 @@
 import { callItem } from "./call.ts";
-import { averageTime } from "./estimate.ts";
 import { inManualMode, pendingOutage } from "./outage.ts";
 import {
   advance,
@@ -24,7 +23,16 @@ import {
 } from "./queue.ts";
 import { type Event, failure, ok, type Result } from "./result.ts";
 
-export { advancePauses, callingAt, heldNow, type Pause, pausedAt, pauseState, stagePause } from "./pause-time.ts";
+export {
+  advancePauses,
+  callingAt,
+  heldNow,
+  type Pause,
+  pausedAt,
+  pauseState,
+  scheduledUntil,
+  stagePause,
+} from "./pause-time.ts";
 
 type Cmd = { stationId: string };
 /** A volta: num horário, em minutos contados do início da pausa, ou sem hora (nulo). */
@@ -85,7 +93,8 @@ export function pauseStation(day: SessionDay, cmd: Cmd & { back: PauseBack }, no
   if (until !== null && !(Number.isFinite(until) && until > from)) return failure("pause_back_before_start");
   // Opção C: quem está a caminho fica guardado; se chegar e não for chamado antes da pausa, a estação pergunta.
   const waitFor = coming.until === null ? {} : { waitFor: coming.who };
-  const scheduled = advance(day, { ...e, pause: { state: "scheduled", from, until, ...waitFor } }, now);
+  const length = back !== null && "inMin" in back ? { length: back.inMin * MIN } : {};
+  const scheduled = advance(day, { ...e, pause: { state: "scheduled", from, until, ...length, ...waitFor } }, now);
   return ok(withStation(day, scheduled), [{ kind: "station_paused", stationId: e.id, data: { from, until } }]);
 }
 
@@ -181,11 +190,9 @@ export function serveBeforePause(
   if (!next) return pauseAsking(day, e, "Ninguém dos que esperam pode ser chamado aqui", now);
   move(e, "Atender antes de pausar");
   const length = p.until === null ? null : p.until - p.since;
-  // A pausa começa ao fim deste atendimento: previsto pelo tempo médio da etapa.
-  const from = now + averageTime(day, e.stage, day.serviceId, now) * MIN;
   // O tempo perguntando a estação não chamou: vira parada, e o silêncio conta de agora.
   const stopped = { ...e, ...withStop(e, { start: p.since, end: now }), callingSince: now };
-  const serving = withStation(day, { ...stopped, pause: { state: "serving", from, length, waitFor: p.waitFor } });
+  const serving = withStation(day, { ...stopped, pause: { state: "serving", length, waitFor: p.waitFor } });
   return callItem(serving, e.id, next, now);
 }
 

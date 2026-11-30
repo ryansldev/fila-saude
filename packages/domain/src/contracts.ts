@@ -1304,7 +1304,8 @@ export const PAUSE_TRANSITIONS: Transition<PauseState>[] = [
     de: "scheduled",
     event: "A volta passa durante o atendimento",
     for: "none",
-    condition: "O atendimento começou antes da pausa e terminou depois da volta",
+    condition:
+      "Volta num horário; o atendimento começou antes da pausa e terminou depois da volta (em minutos, a pausa anda)",
     effects: "A pausa não aconteceu",
     rule: "",
     spec: "chamada",

@@ -33,8 +33,7 @@ beforeAll(async () => {
   dressingsId = (
     await c.request("POST", `/v1/panel/units/${c.unitId}/sessions`, c.admin, {
       serviceId: service,
-      start: new Date(now - 60_000).toISOString(),
-      end: new Date(now + 3 * 3600_000).toISOString(),
+      bands: [{ start: new Date(now - 60_000).toISOString(), end: new Date(now + 3 * 3600_000).toISOString() }],
       slots: 10,
       visibility: "public",
       waivesPreRegistration: false,

@@ -18,14 +18,14 @@ export type BandInput = { start: string; end: string };
 const iso = (t: number) => new Date(t).toISOString();
 
 /**
- * RN-SES-06: as faixas digitadas no dia (em qualquer ordem) → o início da primeira, o fim da última e os intervalos
- * entre elas, como a API recebe. Faixa incompleta, invertida ou sobreposta volta com o erro.
+ * RN-SES-06 (HF1): as faixas digitadas no dia (em qualquer ordem) → as faixas em ordem, em ISO, como a API recebe.
+ * Faixa incompleta, invertida ou sobreposta volta com o erro.
  */
 export function bandsForSending(
   day: string,
   bands: BandInput[],
   timeZone: string,
-): { ok: true; start: string; end: string; breaks: { start: string; end: string }[] } | { ok: false; error: string } {
+): { ok: true; bands: { start: string; end: string }[] } | { ok: false; error: string } {
   if (bands.some((b) => !b.start || !b.end)) return { ok: false, error: "preencha o início e o fim de cada horário" };
   const at = (hour: string) => localToInstant(`${day}T${hour}`, timeZone);
   let typed: { start: number; end: number }[];
@@ -39,20 +39,34 @@ export function bandsForSending(
   if (!r.ok) return r;
   return {
     ok: true,
-    start: iso(r.start),
-    end: iso(r.end),
-    breaks: r.breaks.map((b) => ({ start: iso(b.start), end: iso(b.end) })),
+    bands: toBands(r.start, r.end, r.breaks).map((b) => ({ start: iso(b.start), end: iso(b.end) })),
   };
 }
 
 /** As faixas da sessão para a lista: ["08:00–12:00", "13:00–17:00"]. */
-export function bandsText(
-  s: { start: string; end: string; breaks: { start: string; end: string }[] },
-  timeZone: string,
-) {
-  const hour = (t: number) => timeForScreen(iso(t), timeZone).hour;
+export function bandsText(s: SavedTime, timeZone: string) {
+  return bandsForScreen(s, timeZone).map((b) => `${b.start}–${b.end}`);
+}
+
+type SavedTime = { start: string; end: string; breaks: { start: string; end: string }[] };
+
+/** As faixas gravadas da sessão, em ISO e em ordem, como a API recebe. */
+function savedBands(s: SavedTime) {
   const breaks = s.breaks.map((b) => ({ start: Date.parse(b.start), end: Date.parse(b.end) }));
-  return toBands(Date.parse(s.start), Date.parse(s.end), breaks).map((b) => `${hour(b.start)}–${hour(b.end)}`);
+  return toBands(Date.parse(s.start), Date.parse(s.end), breaks).map((b) => ({ start: iso(b.start), end: iso(b.end) }));
+}
+
+/** HF3: as faixas da sessão gravada para o formulário de edição ("08:00" às "12:00"). */
+export function bandsForScreen(s: SavedTime, timeZone: string): BandInput[] {
+  return savedBands(s).map((b) => ({
+    start: timeForScreen(b.start, timeZone).hour,
+    end: timeForScreen(b.end, timeZone).hour,
+  }));
+}
+
+/** HF3: as faixas do formulário são o horário já gravado, no minuto (sem mudança, não vai o horário). */
+export function sameBands(bands: BandInput[], s: SavedTime, timeZone: string): boolean {
+  return JSON.stringify(bands) === JSON.stringify(bandsForScreen(s, timeZone));
 }
 
 /** RN-PUB-03: privada perde a dispensa. */

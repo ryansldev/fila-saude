@@ -73,12 +73,19 @@ export type Station = {
    * A pausa (`PAUSE_TRANSITIONS`); `until` nulo, sem hora de volta. Marcada: `waitFor`, quem estava a caminho e
    * até quando podia chegar (`by`). Perguntando (opção C): na hora da pausa, quem chegou no prazo espera; parada
    * desde `since`, e a pergunta vista desde `askedAt` (os 3 min contam dela). Atendendo antes:
-   * `length`, a duração da pausa que começa ao fim do atendimento, previsto para `from` (pelo tempo médio).
+   * `length`, a duração da pausa que começa ao fim do atendimento (a estimativa a conta desde agora, OC7).
    */
   pause?:
-    | { state: "scheduled"; from: number; until: number | null; waitFor?: { id: string; by: number }[] }
+    | {
+        state: "scheduled";
+        from: number;
+        until: number | null;
+        /** A volta foi dada em minutos (PE1): se o atendimento passa da hora da pausa, ela anda inteira. */
+        length?: number;
+        waitFor?: { id: string; by: number }[];
+      }
     | { state: "asking"; since: number; askedAt: number; until: number | null; waitFor: string[] }
-    | { state: "serving"; from: number; length: number | null; waitFor: string[] }
+    | { state: "serving"; length: number | null; waitFor: string[] }
     | { state: "paused"; since: number; until: number | null };
   /** Voltou a chamar ("voltar agora" de uma pausa em curso, ou reaberta): o silêncio de antes não é queda. */
   callingSince?: number;

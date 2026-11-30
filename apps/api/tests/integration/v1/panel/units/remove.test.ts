@@ -61,8 +61,7 @@ describe("DELETE /v1/panel/units/:id", () => {
     const serviceId = await serviceAt(g.cookie, id);
     await request("POST", `/v1/panel/units/${id}/sessions`, g.cookie, {
       serviceId,
-      start: "2026-12-01T11:00:00.000Z",
-      end: "2026-12-01T15:00:00.000Z",
+      bands: [{ start: "2026-12-01T11:00:00.000Z", end: "2026-12-01T15:00:00.000Z" }],
       slots: null,
       visibility: "private",
       waivesPreRegistration: false,

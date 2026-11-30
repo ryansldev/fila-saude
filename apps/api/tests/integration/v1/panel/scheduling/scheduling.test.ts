@@ -34,8 +34,7 @@ async function privateOne(slots: number, inDays = 2) {
   const start = Date.now() + inDays * DAY;
   const r = await c.request("POST", `/v1/panel/units/${c.unitId}/sessions`, c.admin, {
     serviceId: c.serviceId,
-    start: new Date(start).toISOString(),
-    end: new Date(start + 4 * 3600_000).toISOString(),
+    bands: [{ start: new Date(start).toISOString(), end: new Date(start + 4 * 3600_000).toISOString() }],
     slots,
     visibility: "private",
     waivesPreRegistration: false,

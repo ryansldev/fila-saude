@@ -1,5 +1,5 @@
 import type { Event } from "@fila-saude/domain";
-import { hourText, noticeTarget, noticeText } from "infra/notices/outbox";
+import { hoursChangedText, hourText, noticeTarget, noticeText } from "infra/notices/outbox";
 import { describe, expect, it } from "vitest";
 
 describe("o item da fila na chave do aviso", () => {
@@ -93,5 +93,25 @@ describe("justificativa da pausa antes da vez (opção C)", () => {
   it("a hora no fuso da unidade", () => {
     expect(hourText(Date.UTC(2026, 10, 12, 16, 32), "America/Sao_Paulo")).toBe("13h32");
     expect(hourText(Date.UTC(2026, 10, 12, 10, 5), "America/Sao_Paulo")).toBe("7h05");
+  });
+});
+
+describe("HF3: o horário da sessão mudou", () => {
+  const TZ = "America/Sao_Paulo";
+  // Quinta, 03/12/2026: 08:00 às 12:30 e 13:30 às 17:00 em Brasília.
+  const at = (h: number, m = 0) => Date.UTC(2026, 11, 3, h + 3, m);
+  it("diz a unidade, o dia e as faixas novas, sem o serviço (RN-NOT-01); uma chave por versão da sessão", () => {
+    const bands = [
+      { start: at(8), end: at(12, 30) },
+      { start: at(13, 30), end: at(17) },
+    ];
+    expect(
+      hoursChangedText({ entryId: "en-1", sessionId: "s-1", version: 3 }, { unit: "UBS Centro", timeZone: TZ }, bands),
+    ).toEqual({
+      kind: "hours_changed",
+      key: "horario:en-1:s-1:3",
+      title: "o horário mudou",
+      body: "UBS Centro, quinta-feira, 03/12: das 8h às 12h30 e 13h30 às 17h. abra o app para ver.",
+    });
   });
 });

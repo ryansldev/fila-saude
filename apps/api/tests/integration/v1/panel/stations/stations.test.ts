@@ -71,8 +71,7 @@ describe("estações", () => {
     const start = Date.now() + 2 * 86400_000;
     const s = await request("POST", `/v1/panel/units/${unitId}/sessions`, admin, {
       serviceId: withoutTriage,
-      start: new Date(start).toISOString(),
-      end: new Date(start + 3600_000).toISOString(),
+      bands: [{ start: new Date(start).toISOString(), end: new Date(start + 3600_000).toISOString() }],
       slots: 5,
       visibility: "public",
       waivesPreRegistration: false,

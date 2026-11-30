@@ -264,7 +264,8 @@ export const estimateSchema = z.discriminatedUnion("kind", [
     /**
      * A pausa da etapa que atrasa a vez; `until` nulo, sem hora de volta (o tempo não a soma). `beforeTurn`: a
      * pessoa chegou no prazo e a estação pausou antes de chamá-la (opção C, com a justificativa); `alone`, e só ela
-     * está segurada na etapa (a vez dela vem logo na volta, como diz o push).
+     * está segurada na etapa (a vez dela vem logo na volta, como diz o push). `pending`: alguma estação ainda atende
+     * antes de pausar; o tempo já a soma, mas o app não a mostra antes de começar (PM2).
      */
     pause: z
       .object({
@@ -272,6 +273,7 @@ export const estimateSchema = z.discriminatedUnion("kind", [
         until: z.number().nullable(),
         beforeTurn: z.literal(true).optional(),
         alone: z.literal(true).optional(),
+        pending: z.literal(true).optional(),
       })
       .optional(),
   }),

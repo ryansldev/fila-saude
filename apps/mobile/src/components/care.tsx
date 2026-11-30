@@ -149,7 +149,13 @@ function InQueue({ en, sit }: { en: MyEntry; sit: Situation }) {
         <Position
           ticket={en.ticket}
           position={sit.position}
-          detail={sit.pause?.noReturn ? sit.pause.title : missing(sit.position, sit.minutes, sit.pause !== undefined)}
+          detail={
+            sit.noTime
+              ? "sem previsão por enquanto"
+              : sit.pause?.noReturn
+                ? sit.pause.title
+                : missing(sit.position, sit.minutes, sit.pause !== undefined || sit.pauseAhead === true)
+          }
         />
       );
     case "no_estimate":

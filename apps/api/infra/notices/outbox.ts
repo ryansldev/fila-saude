@@ -171,6 +171,37 @@ export function allocationText(ev: Event, local: NoticeLocal): Text | null {
   };
 }
 
+/** "8h", "12h30": a hora como o app mostra as faixas (HF6), no fuso da unidade. */
+function bandHour(at: number, timeZone: string): string {
+  return hourText(at, timeZone).replace(/h00$/, "h");
+}
+
+/**
+ * HF3: o horário de uma sessão planejada mudou; uma chave por versão da sessão (cada edição avisa uma vez). Só a
+ * unidade, o dia e as faixas: o serviço apareceria na tela bloqueada (RN-NOT-01).
+ */
+export function hoursChangedText(
+  ids: { entryId: string; sessionId: string; version: number },
+  local: { unit: string; timeZone: string },
+  bands: { start: number; end: number }[],
+): Text {
+  const first = bands[0]?.start ?? 0;
+  const f = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: local.timeZone,
+    weekday: "long",
+    day: "2-digit",
+    month: "2-digit",
+  }).formatToParts(new Date(first));
+  const p = (t: string) => f.find((x) => x.type === t)?.value ?? "";
+  const hours = bands.map((b) => `${bandHour(b.start, local.timeZone)} às ${bandHour(b.end, local.timeZone)}`);
+  return {
+    kind: "hours_changed",
+    key: `horario:${ids.entryId}:${ids.sessionId}:${ids.version}`,
+    title: "o horário mudou",
+    body: `${local.unit}, ${p("weekday")}, ${p("day")}/${p("month")}: das ${hours.join(" e ")}. abra o app para ver.`,
+  };
+}
+
 // PD-49: grava os avisos dos eventos na transação da fila; quem não tem conta (balcão) não recebe push.
 export async function saveNotices(
   tx: TenantTx,

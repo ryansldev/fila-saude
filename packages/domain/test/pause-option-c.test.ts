@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { callNext, closeStation, finish, noShow } from "../src/call.ts";
-import { estimate } from "../src/estimate.ts";
+import { comeNowNotices, estimate } from "../src/estimate.ts";
 import {
   advancePauses,
   heldNow,
@@ -42,13 +42,13 @@ const two = (day: SessionDay): SessionDay =>
 const kinds = (r: Result<SessionDay>) => (r.ok ? r.events.map((e) => [e.kind, e.itemId ?? null]) : r.error);
 
 /**
- * Bia recebe "venha agora" às 11:55 (prazo 12:25); a pausa é marcada às 12:00 para 12:30, volta em 1 h.
+ * Bia recebe "venha agora" às 11:55 (prazo 12:25); a pausa é marcada às 12:00 para 12:30, volta às 13:30.
  * Ana é atendida das 12:15 até 12:31; Bia chega às 12:20. Às 12:31 a Ana sai e a pausa já chegou.
  */
 const scene = (extra: (d: SessionDay) => SessionDay = (d) => d) => {
   let d = present(alreadyNotified(dayWith(["ana", "bia", "caio"]), "bia", T - 5 * MIN, 30), "ana");
   d = extra(d);
-  d = apply(pauseStation(d, { stationId: "e1", back: { inMin: 60 } }, T));
+  d = apply(pauseStation(d, { stationId: "e1", back: { at: T + 90 * MIN } }, T));
   d = apply(callNext(d, { stationId: "e1" }, T + 15 * MIN));
   d = apply(checkIn(d, { itemId: "bia" }, T + 20 * MIN));
   return apply(callNext(d, { stationId: "e1" }, T + 31 * MIN));
@@ -150,7 +150,7 @@ describe("quem estava a caminho chegou e não foi chamado antes da pausa (opçã
   it("com mais alguém esperando, ao finalizar a estação pergunta de novo (os 3 min contam de agora)", () => {
     let d = present(alreadyNotified(dayWith(["ana", "bia", "caio"]), "bia", T - 5 * MIN, 30), "ana");
     d = alreadyNotified(d, "caio", T - 5 * MIN, 30);
-    d = apply(pauseStation(d, { stationId: "e1", back: { inMin: 60 } }, T));
+    d = apply(pauseStation(d, { stationId: "e1", back: { at: T + 90 * MIN } }, T));
     d = apply(callNext(d, { stationId: "e1" }, T + 15 * MIN));
     d = apply(checkIn(d, { itemId: "bia" }, T + 20 * MIN));
     d = apply(checkIn(d, { itemId: "caio" }, T + 22 * MIN));
@@ -496,21 +496,33 @@ describe("quem estava a caminho chegou e não foi chamado antes da pausa (opçã
   });
 
   describe("revisão 3", () => {
-    it("atendendo antes, a pausa na estimativa começa depois do atendimento (pelo tempo médio) e não anda a cada consulta", () => {
+    it("OC7: atendendo antes, a estimativa trata a pausa como já começada (a volta anda com a consulta)", () => {
       let d = present(alreadyNotified(dayWith(["ana", "bia", "duda"]), "bia", T - 5 * MIN, 30), "ana");
       d = apply(pauseStation(d, { stationId: "e1", back: { inMin: 30 } }, T));
       d = apply(callNext(d, { stationId: "e1" }, T + 15 * MIN));
       d = apply(checkIn(d, { itemId: "bia" }, T + 20 * MIN));
       d = apply(callNext(d, { stationId: "e1" }, T + 31 * MIN));
       d = apply(serveBeforePause(d, { stationId: "e1" }, T + 31 * MIN));
-      const p = station(d).pause;
-      expect(p?.state === "serving" && p.from).toBeGreaterThan(T + 31 * MIN);
       const at = (t: number) => {
         const e = estimate(d, "duda", t, AUTO);
         return e.kind === "position" ? e.pause : undefined;
       };
-      expect(at(T + 32 * MIN)).toEqual(at(T + 35 * MIN));
-      expect(at(T + 32 * MIN)?.from).toBeGreaterThan(T + 32 * MIN);
+      // Pendente: a estação ainda atende; o app não mostra a pausa antes de ela começar (PM2).
+      expect(at(T + 32 * MIN)).toEqual({ from: T + 32 * MIN, until: T + 62 * MIN, pending: true });
+      expect(at(T + 40 * MIN)).toMatchObject({ from: T + 40 * MIN, until: T + 70 * MIN });
+    });
+
+    it("OC7: atendendo antes, ninguém da etapa recebe 'venha agora' enquanto a consulta dura", () => {
+      // Duda em casa, primeira da fila depois da Bia: sem a pausa, receberia "venha agora".
+      let d = present(alreadyNotified(dayWith(["ana", "bia", "duda"]), "bia", T - 5 * MIN, 30), "ana");
+      d = apply(pauseStation(d, { stationId: "e1", back: { inMin: 30 } }, T));
+      d = apply(callNext(d, { stationId: "e1" }, T + 15 * MIN));
+      d = apply(checkIn(d, { itemId: "bia" }, T + 20 * MIN));
+      d = apply(callNext(d, { stationId: "e1" }, T + 31 * MIN));
+      d = apply(serveBeforePause(d, { stationId: "e1" }, T + 31 * MIN));
+      // Prazo de chegada de 10 min: pela previsão antiga (pausa às 12:46), a Duda chegaria antes dela.
+      d = freeze({ ...d, config: { ...d.config, arrivalDeadlineMin: 10 } });
+      expect(comeNowNotices(d, T + 32 * MIN, AUTO).events.map((e) => e.itemId)).not.toContain("duda");
     });
 
     it("a pausa antes da vez vale só enquanto a estação que pausou está parada", () => {
@@ -617,8 +629,8 @@ describe("quem estava a caminho chegou e não foi chamado antes da pausa (opçã
             },
           ],
         });
-      const serving = day({ state: "serving", from: T + MIN, length: 5 * MIN, waitFor: [] });
-      // A pausa (12:01 a 12:06) acaba antes de a Bia chegar à consulta: a previsão da consulta não muda.
+      const serving = day({ state: "serving", length: 5 * MIN, waitFor: [] });
+      // A pausa (12:00 a 12:05) acaba antes de a Bia chegar à consulta: a previsão da consulta não muda.
       expect(estimate(serving, "bia", T, AUTO)).toEqual(estimate(day(), "bia", T, AUTO));
     });
 
@@ -892,5 +904,64 @@ describe("quem a outra estação pode chamar (OC9)", () => {
   it("na hora da pausa, com o Acolhimento aberto e a Bia acolhida esperando, a Classificação pergunta", () => {
     const d = triage({ state: "scheduled", from: T, until: T + 60 * MIN, waitFor: [{ id: "bia", by: T }] }, "bia");
     expect(pauseState(station(advancePauses(d, T + MIN), "t1"))).toBe("asking");
+  });
+});
+
+describe("OC11: a última estação a pausar pergunta por quem chegou no prazo", () => {
+  /**
+   * O Consultório 2 marca a pausa às 12:00 para 12:30 (o Caio estava a caminho) e atende a Ana das 12:01 às
+   * 12:31. O Consultório 1 ainda chamava às 12:05, e a Bia recebe "venha agora" (depois da pausa marcada); ela
+   * chega às 12:15 e o Consultório 1 fecha às 12:20. Na hora da pausa do 2, ninguém mais chama a Bia.
+   */
+  const scene = () => {
+    let d = present(alreadyNotified(two(dayWith(["ana", "bia", "caio"])), "caio", T - 5 * MIN, 30), "ana");
+    d = apply(pauseStation(d, { stationId: "e2", back: { at: T + 90 * MIN } }, T));
+    d = apply(callNext(d, { stationId: "e2" }, T + MIN));
+    const sent = comeNowNotices(d, T + 5 * MIN, AUTO);
+    expect(sent.events.map((e) => e.itemId)).toContain("bia");
+    d = apply(checkIn(freeze(sent.day), { itemId: "bia" }, T + 15 * MIN));
+    return apply(closeStation(d, { stationId: "e1", confirmed: true }, T + 20 * MIN));
+  };
+
+  it("quem recebeu 'venha agora' depois de a pausa ser marcada e chegou no prazo segura a pergunta", () => {
+    const d = apply(callNext(scene(), { stationId: "e2" }, T + 31 * MIN));
+    expect(station(d, "e2").pause).toMatchObject({ state: "asking", waitFor: ["bia"] });
+  });
+
+  it("pausa atrasada por um atendimento: quem chegou no prazo antes do fim dele também segura a pergunta", () => {
+    // O Consultório 2 marca às 12:00 para 12:30 e atende a Ana até 12:40; a Bia, avisada às 12:05, chega às 12:34.
+    let d = present(alreadyNotified(two(dayWith(["ana", "bia", "caio"])), "caio", T - 5 * MIN, 30), "ana");
+    d = apply(pauseStation(d, { stationId: "e2", back: { at: T + 120 * MIN } }, T));
+    d = apply(callNext(d, { stationId: "e2" }, T + MIN));
+    const sent = comeNowNotices(d, T + 5 * MIN, AUTO);
+    d = apply(checkIn(freeze(sent.day), { itemId: "bia" }, T + 34 * MIN));
+    d = apply(closeStation(d, { stationId: "e1", confirmed: true }, T + 36 * MIN));
+    d = apply(finish(d, { stationId: "e2" }, T + 40 * MIN));
+    expect(station(d, "e2").pause).toMatchObject({ state: "asking", waitFor: ["bia"] });
+  });
+
+  it("um novo 'venha agora' atualiza o prazo na lista da pausa marcada", () => {
+    let d = present(alreadyNotified(two(dayWith(["ana", "bia", "caio"])), "caio", T - 5 * MIN, 30), "ana");
+    d = apply(pauseStation(d, { stationId: "e2", back: { at: T + 120 * MIN } }, T));
+    d = freeze({
+      ...d,
+      stations: d.stations.map((e) =>
+        e.id === "e2" && e.pause?.state === "scheduled"
+          ? { ...e, pause: { ...e.pause, waitFor: [...(e.pause.waitFor ?? []), { id: "bia", by: T + MIN }] } }
+          : e,
+      ),
+    });
+    d = apply(callNext(d, { stationId: "e2" }, T + MIN));
+    const sent = comeNowNotices(d, T + 5 * MIN, AUTO);
+    expect(sent.events.map((e) => e.itemId)).toContain("bia");
+    const p = station(freeze(sent.day), "e2").pause;
+    expect(p?.state === "scheduled" && p.waitFor?.find((w) => w.id === "bia")?.by).toBe(T + 35 * MIN);
+  });
+
+  it("quem já estava na unidade antes de a pausa ser marcada, sem 'venha agora', não segura a pergunta", () => {
+    let d = present(two(dayWith(["ana", "duda"])), "ana", "duda");
+    d = apply(closeStation(d, { stationId: "e1", confirmed: true }, T - MIN));
+    d = apply(pauseStation(d, { stationId: "e2", back: { at: T + 90 * MIN } }, T));
+    expect(pauseState(station(d, "e2"))).toBe("paused");
   });
 });

@@ -52,12 +52,12 @@ async function tokenTv(db: TenantDatabase, token: string | null) {
   return row;
 }
 
-export async function pairTv(ctx: ActionContext, unitId: string, code: string): Promise<{ id: string }> {
+export async function pairTv(ctx: ActionContext, unitId: string, code: string, name: string): Promise<{ id: string }> {
   await requireUnit(ctx.db, unitId);
   return runAction(ctx, { action: CONFIGURE, target: { kind: "tv", id: (r) => r.id }, unitId }, async (tx) => {
     const [row] = await tx
       .update(tv)
-      .set({ unitId, pairedAt: new Date(ctx.now) })
+      .set({ unitId, name, pairedAt: new Date(ctx.now) })
       .where(and(eq(tv.code, code), ...pending(ctx.now)))
       .returning({ id: tv.id });
     if (!row) throw new ApiError(404, "invalid_code", undefined, "Código não encontrado ou vencido.");
@@ -72,10 +72,21 @@ export async function unitTvs(ctx: ActionContext, unitId: string): Promise<UnitT
     .where(and(eq(tv.unitId, unitId), isNull(tv.revokedAt), isNotNull(tv.pairedAt)));
   return rows.map((t) => ({
     id: t.id,
+    name: t.name,
     pairedAt: (t.pairedAt as Date).toISOString(),
     lastSignalAt: t.lastSignalAt?.toISOString() ?? null,
     online: t.lastSignalAt !== null && ctx.now - t.lastSignalAt.getTime() < ONLINE_MS,
   }));
+}
+
+/** AS3: dar ou trocar o nome da TV (as pareadas antes do nome ficam "TV" até aqui). */
+export async function renameTv(ctx: ActionContext, tvId: string, name: string): Promise<{ id: string }> {
+  const [t] = await ctx.db.select().from(tv).where(eq(tv.id, tvId));
+  if (!t?.unitId || t.revokedAt) throw new ApiError(404, "not_found");
+  return runAction(ctx, { action: CONFIGURE, target: { kind: "tv", id: tvId }, unitId: t.unitId }, async (tx) => {
+    await tx.update(tv).set({ name }).where(eq(tv.id, tvId));
+    return { id: tvId };
+  });
 }
 
 export async function revokeTv(ctx: ActionContext, tvId: string): Promise<{ id: string }> {

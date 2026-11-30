@@ -13,8 +13,12 @@ export type Situation =
       minutes: number;
       present: boolean;
       leave: boolean;
-      /** RN-EST-06: a pausa da etapa que atrasa a vez; sem hora de volta (`noReturn`), o tempo não vale. */
+      /** RN-EST-06: a pausa da etapa em curso; sem hora de volta (`noReturn`), o tempo não vale. */
       pause?: StagePause;
+      /** PM2: uma pausa à frente atrasa a vez, mas o app não a mostra antes de começar (o tempo já a soma). */
+      pauseAhead?: true;
+      /** PM2: a pausa à frente não tem hora de volta: o tempo não vale. */
+      noTime?: true;
     }
   /** Sessão ainda planejada e antes do horário. */
   | { kind: "waiting" }
@@ -33,13 +37,10 @@ export type Situation =
   | { kind: "left" }
   | { kind: "cancelled" };
 
-/** A pausa como o app mostra: o título (com a hora, no fuso da unidade), se já começou e se tem hora de volta. */
+/** A pausa em curso como o app mostra: o título (com a hora de volta, no fuso da unidade) e se tem hora de volta. */
 export type StagePause = {
   title: string;
-  started: boolean;
   noReturn: boolean;
-  /** Início, "13h02". */
-  at: string;
   /** A volta, "13h32"; nulo sem hora de volta. */
   back: string | null;
   /** Opção C: a pessoa chegou no prazo e a estação pausou antes de chamá-la (recebeu a justificativa). */
@@ -48,26 +49,24 @@ export type StagePause = {
   alone?: true;
 };
 
-/** RN-EST-06: "pausa, volta às 13h32", "pausa por tempo indeterminado" ou, à frente, "pausa às 13h02, …". */
-function stagePause(
-  p: { from: number; until: number | null; beforeTurn?: true; alone?: true },
-  now: number,
-  timeZone: string,
-): StagePause {
-  const at = (t: number) => hour(new Date(t).toISOString(), timeZone);
-  const started = p.from <= now;
-  const noReturn = p.until === null;
-  const back = p.until === null ? null : at(p.until);
-  const title = started
-    ? back === null
-      ? "pausa por tempo indeterminado"
-      : `pausa, volta às ${back}`
-    : `pausa às ${at(p.from)}, ${back === null ? "sem hora de volta" : `volta às ${back}`}`;
+type EstimatePause = { from: number; until: number | null; beforeTurn?: true; alone?: true; pending?: true };
+
+/** PM2: só a pausa em curso aparece; a que ainda vai começar só atrasa o tempo (sem hora de volta, tira o tempo). */
+function pauseOf(p: EstimatePause | undefined, now: number, timeZone: string) {
+  if (!p) return {};
+  // A que ainda vai começar, ou que espera a sala terminar o atendimento (`pending`), não aparece.
+  // A pausa antes da vez (opção C, com a justificativa) aparece sempre: a pessoa já foi avisada.
+  if (p.from > now || (p.pending && !p.beforeTurn))
+    return p.until === null ? { pauseAhead: true as const, noTime: true as const } : { pauseAhead: true as const };
+  return { pause: stagePause(p, timeZone) };
+}
+
+/** RN-EST-06: "pausa, volta às 13h32" ou "pausa por tempo indeterminado". */
+function stagePause(p: EstimatePause, timeZone: string): StagePause {
+  const back = p.until === null ? null : hour(new Date(p.until).toISOString(), timeZone);
   return {
-    title,
-    started,
-    noReturn,
-    at: at(p.from),
+    title: back === null ? "pausa por tempo indeterminado" : `pausa, volta às ${back}`,
+    noReturn: back === null,
     back,
     ...(p.beforeTurn ? { beforeTurn: true as const } : {}),
     ...(p.alone ? { alone: true as const } : {}),
@@ -109,7 +108,7 @@ export function entrySituation(e: MyEntry, now: number): Situation {
       minutes: est.minutes,
       present,
       leave: !present && e.leaveHome,
-      ...(est.pause ? { pause: stagePause(est.pause, now, e.timeZone) } : {}),
+      ...pauseOf(est.pause, now, e.timeZone),
     };
   }
   if (e.session?.state === "planned") return beforeStart ? { kind: "waiting" } : { kind: "late" };
@@ -202,9 +201,10 @@ export function entrySummary(
       case "position":
         if (sit.present) return { badge: "na unidade", tone: "green" as Tone, inQueue: true, stage: 2 };
         // A pausa em curso vence o "saia de casa" já recebido: ninguém está chamando.
-        if (sit.pause?.started) return { badge: "em pausa", tone: "yellow" as Tone, inQueue: true, stage: 1 };
+        if (sit.pause) return { badge: "em pausa", tone: "yellow" as Tone, inQueue: true, stage: 1 };
         // Uma pausa marcada vai atrasar a vez: o "saia de casa" de antes não vale mais.
-        if (sit.leave && !sit.pause) return { badge: "saia de casa", tone: "yellow" as Tone, inQueue: true, stage: 1 };
+        if (sit.leave && !sit.pause && !sit.pauseAhead)
+          return { badge: "saia de casa", tone: "yellow" as Tone, inQueue: true, stage: 1 };
         return { badge: "na fila", tone: "blue" as Tone, inQueue: true, stage: 1 };
       case "no_estimate":
         return sit.present
@@ -295,11 +295,14 @@ export function nextStep(e: MyEntry, sit: Situation, now: number): string {
       if (sit.present && sit.pause?.beforeTurn) return pauseBeforeTurn(sit.pause.back, sit.pause.alone === true);
       if (sit.present) return inUnit(e);
       // RN-EST-06: com a pausa em curso, o "saia de casa" de antes não vale; quem já saiu pode vir e esperar.
-      if (sit.leave && sit.pause?.started)
-        return "a unidade pausou. se já saiu, pode vir e esperar lá. avisamos quando a fila voltar.";
-      // Uma pausa marcada vai atrasar a vez: sair agora seria esperar a pausa na unidade (o "venha agora" ainda sai).
       if (sit.leave && sit.pause)
-        return `a unidade pausa às ${sit.pause.at}. pode esperar em casa: avisamos quando for para vir.`;
+        return "a unidade pausou. se já saiu, pode vir e esperar lá. avisamos quando a fila voltar.";
+      // Uma pausa marcada vai atrasar a vez: sair agora seria esperar a pausa na unidade (o "venha agora" ainda
+      // sai). O app não fala da pausa antes de ela começar (PM2).
+      // Sem hora de volta à frente não há hora de sair (nem a de antes, nem uma nova).
+      if (sit.noTime) return "sem previsão por enquanto: avisamos quando a fila andar.";
+      if (sit.leave && sit.pauseAhead)
+        return "a hora de sair mudou. pode esperar em casa: avisamos quando for para vir.";
       if (sit.leave) return "saia agora para chegar a tempo.";
       // Sem hora de volta não há hora de sair.
       return sit.pause?.noReturn

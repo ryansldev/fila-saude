@@ -401,3 +401,15 @@ Aprovadas na revisão de 2026-11-26 e levadas à **AD-078**: PA7, OC1, OC2, OC4,
 
 
 
+
+## Ajustes da revisão da PR da pausa (AD-079, 2026-11-30)
+
+| # | Contexto | O que foi feito | Alternativa | Custa se errado |
+| --- | --- | --- | --- | --- |
+| RV-PM1 | PM2: a pausa à frente não aparece, mas quem já recebeu "saia de casa" precisa saber que não é para sair. Ex.: a Bia recebeu "saia de casa" às 12:20 e a Dra. Ana marca a pausa para 12:40 | O próximo passo diz "a hora de sair mudou. pode esperar em casa: avisamos quando for para vir.", sem falar da pausa; o selo volta para "na fila" | Falar da pausa só nesse caso ("a unidade pausa às 12h40…") | Baixo: só o texto |
+| RV-PM2 | PM2: pausa à frente sem hora de volta. Ex.: o Consultório 1 marca a pausa para 12:40 sem hora de volta, e a Bia é a 3ª | O app mostra "sem previsão por enquanto" no lugar do tempo (o tempo não vale sem a volta) e "avisamos quando a fila andar" | Mostrar o tempo até a pausa | Baixo: só o texto |
+| RV-PM3 | PM2 com a OC7 e a PE1: a pausa que a conta já considera, mas a sala ainda atende (atender antes, ou consulta passando da hora). Ex.: às 12:31 a Dra. Ana atende a Bia antes de pausar; a Duda está em casa | A pausa vai "pendente" para o app, que não a mostra (o tempo já a soma), e ninguém recebe "venha agora". O "em pausa" aparece quando a sala pausa de verdade | Mostrar "em pausa" com a volta andando (como a OC7 descrevia) | Baixo: o selo aparece minutos depois |
+| RV-OC1 | OC11: "chegou no prazo" é quem estava a caminho depois de a pausa ser marcada (já avisado ou avisado depois) e chegou dentro do prazo. Ex.: o João chegou às 9h por conta própria e espera na unidade quando a pausa das 12h começa | O João não segura a pergunta "atender antes?"; só quem recebeu "venha agora" e veio | Toda pessoa presente esperando segura a pergunta | Médio: toda pausa com gente na sala de espera viraria pergunta |
+| RV-HF1 | HF1: só a entrada da API mudou. Ex.: quem integra cria a sessão com `bands` e lê a sessão com início, fim e intervalos | A sessão devolvida continua com início, fim e intervalos (o painel e o app leem assim) | Devolver `bands` também | Baixo: quem integra converte na leitura |
+| RV-HF3 | O texto do aviso quando o horário muda. Ex.: a sessão de quinta passa o almoço para 12:30 às 13:30 | Título "o horário mudou"; corpo "UBS Centro, quinta-feira, 03/12: das 8h às 12h30 e 13h30 às 17h. abra o app para ver." Sem o serviço, que apareceria na tela bloqueada (RN-NOT-01). Um aviso por edição; mudar só as vagas ou o profissional não avisa | Avisar também a troca de profissional | Baixo: só o texto |
+| RV-AS3 | O nome da TV no pareamento. Ex.: "TV da recepção" | Obrigatório na TV nova, até 40 letras; o painel mostra "Sem nome" nas antigas e a engrenagem da linha dá ou troca o nome | Opcional no pareamento | Baixo: um campo a mais ao parear |

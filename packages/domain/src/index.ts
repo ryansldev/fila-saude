@@ -1,4 +1,4 @@
-export { type Band, breaksError, fromBands, toBands } from "./bands.ts";
+export { type Band, fromBands, toBands } from "./bands.ts";
 export {
   awaitedItems,
   callNext,
@@ -103,6 +103,7 @@ export {
   pauseStation,
   reopenStation,
   resumeStation,
+  scheduledUntil,
   serveBeforePause,
   stagePause,
   waitingBeforePause,
@@ -135,7 +136,7 @@ export {
   verifyAndMark,
 } from "./queue.ts";
 export type { Occurrence, Series, Window } from "./recurrence.ts";
-export { expand, MATERIALIZATION_WINDOW_DAYS, materializationWindow } from "./recurrence.ts";
+export { expand, MATERIALIZATION_WINDOW_DAYS, materializationWindow, seriesBreaksError } from "./recurrence.ts";
 export type { ErrorCode, Event, EventKind, Result } from "./result.ts";
 export { ERROR_CODES, failure, ok } from "./result.ts";
 export type { ServiceMode } from "./service.ts";
