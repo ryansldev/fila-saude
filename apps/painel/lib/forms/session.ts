@@ -56,13 +56,62 @@ const toMin = (h: string) => {
 const fromMin = (min: number) =>
   `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 
-/** Mudar o início da faixa leva o fim junto, mantendo a duração (12:00–13:00 → 12:30–13:30); o fim para em 23:59. */
-export function withStart(band: BandInput, start: string): BandInput {
-  const before = toMin(band.start);
-  const end = toMin(band.end);
-  const after = toMin(start);
-  if (before === null || end === null || after === null || end <= before) return { ...band, start };
-  return { start, end: fromMin(Math.min(after + (end - before), 23 * 60 + 59)) };
+const LAST = 23 * 60 + 59;
+
+/**
+ * Editar uma hora da faixa leva junto o que vem depois, como o Google Agenda em cadeia: o início leva o fim da
+ * faixa (mesma duração), e o fim leva as faixas seguintes (o intervalo entre elas e a duração se mantêm). Ex.:
+ * 08:00–12:00 e 13:00–17:00 com o fim da manhã em 12:30 vira 08:00–12:30 e 13:30–17:30. Faixa incompleta ou
+ * invertida: muda só o campo editado. Se a cadeia não cabe no dia, o digitado vale e as outras ficam (o fim da
+ * própria faixa para em 23:59); `bandsProblem` avisa na hora se sobrepôs. O digitado nunca é reescrito. A conta
+ * parte sempre de `bands` como estavam antes da edição: o campo de hora avisa a cada tecla ("01:00", "14:00").
+ */
+export function editBand(bands: BandInput[], i: number, part: keyof BandInput, hour: string): BandInput[] {
+  const only = bands.map((b, k) => (k === i ? { ...b, [part]: hour } : b));
+  const band = bands[i];
+  const start = band ? toMin(band.start) : null;
+  const end = band ? toMin(band.end) : null;
+  const typed = toMin(hour);
+  if (start === null || end === null || typed === null || end <= start) return only;
+  // Esta faixa invertida pelo que foi digitado (ex.: o "01:00" no meio da digitação): só o campo, como está.
+  if (part === "end" && typed <= start) return only;
+  // As faixas que vêm depois desta andam o mesmo tanto (as anteriores e as incompletas ficam).
+  const delta = typed - (part === "start" ? start : end);
+  const own = part === "start" ? { start: typed, end: end + delta } : { start, end: typed };
+  const after = new Map(
+    bands.flatMap((b, k) => {
+      const s = toMin(b.start);
+      const e = toMin(b.end);
+      return k !== i && s !== null && e !== null && s >= end
+        ? [[k, { start: s + delta, end: e + delta }] as const]
+        : [];
+    }),
+  );
+  const all = [own, ...after.values()];
+  if (all.some((m) => m.start < 0 || m.end > LAST)) {
+    // Não cabe no dia: o digitado vale e nada mais anda (o aviso das faixas mostra se sobrepôs). O início ainda
+    // leva o fim da própria faixa, que para em 23:59.
+    if (part === "end") return only;
+    return bands.map((b, k) => (k === i ? { start: hour, end: fromMin(Math.min(own.end, LAST)) } : b));
+  }
+  return bands.map((b, k) => {
+    const m = k === i ? own : after.get(k);
+    return m ? { start: fromMin(m.start), end: fromMin(m.end) } : b;
+  });
+}
+
+/** O aviso na hora, abaixo das faixas: invertida ou sobreposta (encostadas também); a incompleta ainda não avisa. */
+export function bandsProblem(bands: BandInput[]): string | null {
+  const typed = bands.flatMap((b) => {
+    const s = toMin(b.start);
+    const e = toMin(b.end);
+    return s !== null && e !== null ? [{ start: s, end: e }] : [];
+  });
+  if (typed.some((b) => b.end <= b.start)) return "fim deve ser depois do início";
+  const sorted = [...typed].sort((a, b) => a.start - b.start);
+  return sorted.some((b, k) => k > 0 && b.start <= (sorted[k - 1] as { end: number }).end)
+    ? "as faixas não podem se sobrepor"
+    : null;
 }
 
 type SavedTime = { start: string; end: string; breaks: { start: string; end: string }[] };

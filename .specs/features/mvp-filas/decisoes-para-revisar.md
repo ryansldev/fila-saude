@@ -398,3 +398,11 @@ Aprovadas na revisão de 2026-11-26 e levadas à **AD-078**: PA7, OC1, OC2, OC4,
 | # | Contexto | O que foi feito | Alternativa | Custa se errado |
 | --- | --- | --- | --- | --- |
 | OC12 | **Substituída** (você, 2026-11-27): a triagem é numa sala só e a sessão diz se tem classificação de risco; sai a OC9 ([plano](plano-triagem-sala-unica.md)). Como saber quem opera a estação da triagem (OC9). Ex.: a técnica Carla abre o Acolhimento às 7h e ainda não chamou ninguém; às 12:30 a Classificação pausa com a Bia (acolhida) esperando | A estação guarda se classifica só quando alguém **faz uma ação** nela (chamar, finalizar, pausar…). Até a Carla chamar alguém, o Acolhimento conta como "classifica": a Bia não recebe a justificativa. E se a Carla passa a estação para uma enfermeira às 12:40, a Bia, que ficou sem quem a chame, não recebe aviso nessa hora | Gravar ao abrir a tela (testado e desfeito: quem só olha, como a supervisora, trocaria o valor, e com duas pessoas olhando a sessão seria gravada a cada 3 s); ou "entrar na estação" com um toque, que grava quem opera e manda as justificativas que mudarem | Médio: no começo do dia, ou na troca de turno, o acolhido pode esperar uma pausa sem aviso |
+
+## Horário em faixas no formulário (2026-11-30)
+
+Pedido seu: editar uma hora leva junto o que vem depois, como o Google Agenda em cadeia (o início leva o fim da faixa; o fim leva as faixas seguintes, mantendo o almoço e as durações).
+
+| # | Contexto | O que foi feito | Alternativa | Custa se errado |
+| --- | --- | --- | --- | --- |
+| FX1 | A cadeia não cabe no dia. Ex.: 08:00–12:00 e 13:00–17:00, e o fim da manhã digitado 19:30 (a tarde iria até 00:30) | O digitado vale e as outras faixas ficam (08:00–19:30 e 13:00–17:00); logo abaixo das faixas aparece na hora "as faixas não podem se sobrepor", antes de salvar. O campo que a pessoa digita nunca é reescrito (reescrever atrapalha a digitação no campo de hora) | Andar a cadeia só até caber (08:00–18:59 e 19:59–23:59), reescrevendo o campo | Baixo: só acontece com faixas perto da meia-noite |

@@ -10,7 +10,9 @@ import {
   allowedVisibilities,
   bandsForScreen,
   bandsForSending,
+  bandsProblem,
   bandsText,
+  editBand,
   readSlots,
   sameBands,
   serviceStations,
@@ -18,7 +20,6 @@ import {
   timeForScreen,
   timeForSending,
   validDay,
-  withStart,
 } from "@/lib/forms/session";
 import { servicesForStage } from "@/lib/forms/station";
 import { configForSending, inheritedField } from "@/lib/forms/unit";
@@ -210,16 +211,93 @@ describe("sessão em faixas (RN-SES-06)", () => {
     expect(sameBands([{ start: "08:00", end: "12:30" }], odd, TZ)).toBe(false);
   });
 
-  it("mudar o início da faixa leva o fim junto, mantendo a duração", () => {
-    expect(withStart({ start: "12:00", end: "13:00" }, "12:30")).toEqual({ start: "12:30", end: "13:30" });
-    expect(withStart({ start: "08:00", end: "12:00" }, "07:15")).toEqual({ start: "07:15", end: "11:15" });
-    // Não passa da meia-noite: o fim para em 23:59.
-    expect(withStart({ start: "20:00", end: "23:00" }, "22:00")).toEqual({ start: "22:00", end: "23:59" });
-    // Faixa incompleta ou início apagado: só troca o início.
-    expect(withStart({ start: "08:00", end: "" }, "09:00")).toEqual({ start: "09:00", end: "" });
-    expect(withStart({ start: "08:00", end: "12:00" }, "")).toEqual({ start: "", end: "12:00" });
-    // Faixa invertida (o fim digitado antes): só troca o início, para ela poder ser consertada.
-    expect(withStart({ start: "10:00", end: "02:00" }, "01:00")).toEqual({ start: "01:00", end: "02:00" });
+  describe("editar uma faixa leva as seguintes junto (como o Google Agenda, em cadeia)", () => {
+    const day = [
+      { start: "08:00", end: "12:00" },
+      { start: "13:00", end: "17:00" },
+    ];
+    it("o fim da manhã leva a tarde inteira (o almoço e as 4 h se mantêm)", () => {
+      expect(editBand(day, 0, "end", "12:30")).toEqual([
+        { start: "08:00", end: "12:30" },
+        { start: "13:30", end: "17:30" },
+      ]);
+    });
+    it("o início de uma faixa leva o fim dela e as seguintes", () => {
+      expect(editBand(day, 0, "start", "07:30")).toEqual([
+        { start: "07:30", end: "11:30" },
+        { start: "12:30", end: "16:30" },
+      ]);
+      expect(editBand(day, 1, "start", "13:30")).toEqual([
+        { start: "08:00", end: "12:00" },
+        { start: "13:30", end: "17:30" },
+      ]);
+    });
+    it("o fim da última faixa muda só ela; as anteriores não andam", () => {
+      expect(editBand(day, 1, "end", "18:00")).toEqual([
+        { start: "08:00", end: "12:00" },
+        { start: "13:00", end: "18:00" },
+      ]);
+    });
+    it("se a cadeia passaria de 23:59, só o campo editado muda (o digitado nunca é reescrito)", () => {
+      const r = editBand(day, 0, "end", "19:30");
+      expect(r).toEqual([
+        { start: "08:00", end: "19:30" },
+        { start: "13:00", end: "17:00" },
+      ]);
+      // E o formulário avisa na hora.
+      expect(bandsProblem(r)).toBe("as faixas não podem se sobrepor");
+    });
+    it("digitando tecla a tecla, a conta parte do horário de antes da edição (o '01:00' do meio não arrasta nada)", () => {
+      // O campo de hora avisa '01:00' e depois '14:00'; o formulário calcula cada passo a partir de `day`.
+      expect(editBand(day, 1, "start", "01:00")).toEqual([
+        { start: "08:00", end: "12:00" },
+        { start: "01:00", end: "05:00" },
+      ]);
+      expect(editBand(day, 1, "start", "14:00")).toEqual([
+        { start: "08:00", end: "12:00" },
+        { start: "14:00", end: "18:00" },
+      ]);
+    });
+    it("o início tarde no dia: o fim da faixa para em 23:59, e as seguintes que não cabem ficam", () => {
+      expect(editBand([{ start: "20:00", end: "23:00" }], 0, "start", "23:30")).toEqual([
+        { start: "23:30", end: "23:59" },
+      ]);
+      expect(
+        editBand(
+          [
+            { start: "08:00", end: "12:00" },
+            { start: "13:00", end: "21:00" },
+          ],
+          0,
+          "start",
+          "11:00",
+        ),
+      ).toEqual([
+        { start: "11:00", end: "15:00" },
+        { start: "13:00", end: "21:00" },
+      ]);
+    });
+    it("o aviso na hora: faixas sobrepostas ou invertidas; incompleta ainda não", () => {
+      expect(bandsProblem(day)).toBeNull();
+      expect(bandsProblem([{ start: "08:00", end: "" }])).toBeNull();
+      expect(bandsProblem([{ start: "12:00", end: "08:00" }])).toBe("fim deve ser depois do início");
+      expect(
+        bandsProblem([
+          { start: "13:00", end: "17:00" },
+          { start: "08:00", end: "13:00" },
+        ]),
+      ).toBe("as faixas não podem se sobrepor");
+    });
+    it("faixa incompleta ou invertida: muda só o campo editado", () => {
+      expect(editBand([{ start: "08:00", end: "" }], 0, "start", "09:00")).toEqual([{ start: "09:00", end: "" }]);
+      expect(editBand([{ start: "10:00", end: "02:00" }], 0, "start", "01:00")).toEqual([
+        { start: "01:00", end: "02:00" },
+      ]);
+      expect(editBand(day, 0, "end", "")).toEqual([
+        { start: "08:00", end: "" },
+        { start: "13:00", end: "17:00" },
+      ]);
+    });
   });
 
   it("a lista mostra cada faixa", () => {
