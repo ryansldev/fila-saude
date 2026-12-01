@@ -306,8 +306,13 @@ export const myEntrySchema = z.object({
   estimate: estimateSchema.nullable(),
   call: z.object({ station: z.string(), at: z.iso.datetime() }).nullable(),
   pendingChecks: z.array(z.string()),
-  /** RN-ETA-03: o "saia de casa" desta etapa já saiu; a tela diz o mesmo que o push. */
-  leaveHome: z.boolean(),
+  /**
+   * RN-ETA-03/RN-ETA-06 (AD-080): o "venha agora" desta etapa já saiu e a pessoa ainda está em casa: até quando
+   * chegar (o prazo estendido pelas quedas). A tela diz o mesmo que o push. `null` fora disso.
+   */
+  arrivalDeadline: z.iso.datetime().nullable(),
+  /** AD-076: em casa, perdeu o prazo do "venha agora": vai para o fim ao chegar e nenhum outro aviso sai. */
+  turnLost: z.boolean(),
   /** RN-CONF-01: alocada à espera da resposta; até quando confirmar. `null` fora disso. */
   confirmationDeadline: z.iso.datetime().nullable(),
   /** Fuso da unidade: o app mostra datas e horas nele. */

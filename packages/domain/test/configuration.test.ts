@@ -67,9 +67,9 @@ describe("validateConfig", () => {
     bad({ toleranceMin: 0 }, "toleranceMin");
     good({ toleranceMin: 1 });
   });
-  it("L-004: saia de casa 0 recusado e 1 aceito", () => {
-    bad({ leaveHomeMin: 0 }, "leaveHomeMin");
-    good({ leaveHomeMin: 1 });
+  it("L-004: prazo de chegada (o aviso único) 0 recusado e 1 aceito", () => {
+    bad({ arrivalDeadlineMin: 0 }, "arrivalDeadlineMin");
+    good({ arrivalDeadlineMin: 1 });
   });
   it("L-004: QR 9/10 e 300/301", () => {
     bad({ qrSeconds: 9 }, "qrSeconds");

@@ -15,11 +15,11 @@ import {
   DEFAULT_CONFIG,
   eligible,
   extendedDeadlineEnd,
-  lateness,
   type QueueItem,
   type SessionDay,
   type Stage,
   type Station,
+  withinDeadline,
 } from "./queue.ts";
 import { type Event, failure, ok, type Result } from "./result.ts";
 
@@ -63,7 +63,7 @@ function onTheWay(
   now: number,
 ): { who: { id: string; by: number }[]; until: number | null } {
   const who = day.items
-    .filter((i) => i.state === "remote" && i.stage === stage && lateness(day, i, now) !== "late")
+    .filter((i) => i.state === "remote" && i.stage === stage && withinDeadline(day, i, now))
     .map((i) => ({ id: i.id, by: extendedDeadlineEnd(day, i, now) }))
     .filter((w): w is { id: string; by: number } => w.by !== null);
   return { who, until: who.length > 0 ? Math.max(...who.map((w) => w.by)) : null };

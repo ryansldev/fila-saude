@@ -4,7 +4,6 @@ import {
   comeNowNotices,
   heldNow,
   inManualMode,
-  leaveHomeNotices,
   pauseAnswerTimeouts,
   remoteItems,
   type SessionDay,
@@ -32,8 +31,8 @@ export type Sender = (list: Sending[]) => Promise<SendingResult[]>;
 const MAX_ATTEMPTS = 5;
 const BATCH = 100;
 
-// RN-ETA-03 / RN-ETA-06 / AD-076: avisos que dependem do tempo; o domínio marca no dia o "saia de casa",
-// o "venha agora" (com a hora, AD-057) e o "perdeu a vez", e a chave da outbox impede o envio repetido. Uma varredura por município de cada vez.
+// RN-ETA-03 / RN-ETA-06 / AD-076: avisos que dependem do tempo; o domínio marca no dia o "venha agora" (o
+// aviso único, com a hora, AD-057 e AD-080) e o "perdeu a vez", e a chave da outbox impede o envio repetido. Uma varredura por município de cada vez.
 async function generateTimeNotices(
   db: TenantDb,
   now: number,
@@ -62,18 +61,12 @@ async function generateTimeNotices(
           const paused = pauseAnswerTimeouts(tracked, now);
           const day = paused.day;
           const mode = { manualMode: inManualMode(day) };
-          // AD-057: o "venha agora" fica registrado no dia com a hora; o prazo de chegada conta dela.
+          // AD-057/AD-080: o aviso único ("venha agora") fica registrado no dia com a hora; o prazo de chegada
+          // conta dela.
           const come = comeNowNotices(day, now, mode);
-          const leave = leaveHomeNotices(come.day, now, mode);
           // AD-076: quem passou do prazo do "venha agora" recebe "perdeu a vez".
-          const lost = turnLostNotices(leave.day, now, mode);
-          // Quem já é o próximo recebe só o "venha agora".
-          const events = [
-            ...paused.events,
-            ...come.events,
-            ...leave.events.filter((e) => !come.events.some((v) => v.itemId === e.itemId)),
-            ...lost.events,
-          ];
+          const lost = turnLostNotices(come.day, now, mode);
+          const events = [...paused.events, ...come.events, ...lost.events];
           // O dia sempre volta: guarda a hora do giro (a varredura parada é queda do servidor) e a queda.
           return { day: lost.day, events, result: null };
         });
@@ -110,7 +103,7 @@ export type QueueNow = { awaited: Set<string>; waiting: Map<string, string>; pre
  * criação) e o estado da fila, e devolve os avisos que perderam a hora:
  * - chamadas ("sua vez", rechamada) seguidas de um "pulado" (em qualquer estado) ou de uma chamada que ainda
  *   vale, ou de um item que a fila não espera mais entrar na sala (atendido, pulado, já na sala, outra etapa);
- * - "saia de casa", "venha agora" e "perdeu a vez" de quem não espera mais em casa naquela etapa (chamado,
+ * - "venha agora" e "perdeu a vez" de quem não espera mais em casa naquela etapa (chamado,
  *   atendido, saiu), ou seguidos de um "venha agora" ou "perdeu a vez" da mesma etapa que ainda vale.
  * Com o envio na hora, chamada e rechamada saem cada uma no seu momento; só as atrasadas juntas viram uma.
  */
@@ -138,7 +131,7 @@ export function staleNotices(claimed: NoticeRef[], history: NoticeRef[], queue: 
       continue;
     }
     if (target.kind === "waiting") {
-      // "Saia de casa" e um "venha agora" antigo não saem depois de um "venha agora" ("Vou sair" recomeça o
+      // Um "venha agora" antigo não sai depois de um "venha agora" ("Vou sair" recomeça o
       // aviso, AD-057) ou de um "perdeu a vez" (AD-076) da mesma etapa que ainda vale.
       const comeNowAfter = laterOf(a).some((x) => {
         const t = noticeTarget(x.key);

@@ -70,7 +70,7 @@ const KIND_LABEL: Record<string, string> = Object.fromEntries(KINDS.map((t) => [
 const RULES: Record<(typeof CONFIG_FIELDS)[number]["field"], { label: string; suffix: string }> = {
   windowK: { label: "Janela de chamada (K)", suffix: "pessoas" },
   toleranceMin: { label: "Tolerância", suffix: "min" },
-  leaveHomeMin: { label: 'Aviso "saia de casa"', suffix: "min" },
+  arrivalDeadlineMin: { label: 'Aviso "venha agora" e prazo de chegada', suffix: "min" },
   confirmationDeadlineHours: { label: "Prazo de confirmação", suffix: "h" },
 };
 const withUppercase = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);

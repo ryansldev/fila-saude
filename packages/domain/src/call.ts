@@ -98,8 +98,8 @@ export function awaitedItems(day: SessionDay): Set<string> {
 }
 
 /**
- * Quem ainda espera em casa (remoto), com a etapa em que espera. Os avisos de tempo ("saia de casa", "venha
- * agora") só saem para eles, na mesma etapa (AD-074): quem já chegou à unidade não precisa mais deles.
+ * Quem ainda espera em casa (remoto), com a etapa em que espera. Os avisos de tempo ("venha agora", "perdeu a
+ * vez") só saem para eles, na mesma etapa (AD-074): quem já chegou à unidade não precisa mais deles.
  */
 export function remoteItems(day: SessionDay): Map<string, Stage> {
   return new Map(day.items.filter((i) => i.state === "remote").map((i) => [i.id, i.stage]));

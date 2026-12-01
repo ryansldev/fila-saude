@@ -19,7 +19,7 @@ const features = [
   },
   {
     headline: "espere em casa, chegue na hora",
-    body: "No dia, o app mostra sua posição e o tempo. Quando a vez se aproxima, chega o aviso “saia de casa”. Na unidade, você lê o QR da TV pra confirmar a chegada, e a TV chama pela senha.",
+    body: "No dia, o app mostra sua posição e o tempo. Quando a vez se aproxima, chega o aviso “venha agora”, com o tempo para chegar. Na unidade, você lê o QR da TV pra confirmar a chegada, e a TV chama pela senha.",
     reverse: false,
     visual: <QueuePositionIllustration />,
   },

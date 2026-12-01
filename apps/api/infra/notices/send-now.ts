@@ -11,7 +11,7 @@ declare module "fastify" {
 
 /**
  * AD-074: o push sai logo depois do pedido que gravou o aviso (a transação já fechou quando a resposta sai).
- * A varredura de 60 s continua para as novas tentativas e os avisos do tempo ("saia de casa", "venha agora").
+ * A varredura de 60 s continua para as novas tentativas e os avisos do tempo ("venha agora", "perdeu a vez").
  */
 
 /**

@@ -47,7 +47,7 @@ export {
   singleTransition,
 } from "./contracts.ts";
 export type { Estimate } from "./estimate.ts";
-export { averageTime, comeNowNotices, estimate, leaveHomeNotices, turnLostNotices } from "./estimate.ts";
+export { averageTime, comeNowNotices, estimate, turnLostNotices } from "./estimate.ts";
 export type {
   Alarm,
   Answers,
@@ -133,6 +133,8 @@ export {
   givePriority,
   leaving,
   markAttendanceWithoutApp,
+  onTheWayUntil,
+  turnLost,
   verifyAndMark,
 } from "./queue.ts";
 export type { Occurrence, Series, Window } from "./recurrence.ts";

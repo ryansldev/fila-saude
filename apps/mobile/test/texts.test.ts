@@ -29,7 +29,8 @@ const base: MyEntry = {
   estimate: null,
   call: null,
   pendingChecks: [],
-  leaveHome: false,
+  arrivalDeadline: null,
+  turnLost: false,
   confirmationDeadline: null,
   serviceId: "00000000-0000-4000-8000-0000000000aa",
   forMe: true,
@@ -42,6 +43,67 @@ const base: MyEntry = {
   referred: false,
 };
 
+describe("AD-080: o 'venha agora' é o único aviso", () => {
+  const coming = { ...base, arrivalDeadline: "2026-11-12T13:30:00.000Z" };
+
+  it("diz até quando chegar; sem a hora (antes da varredura), que é o próximo", () => {
+    const s = sit({ ...coming, estimate: { kind: "come_now" } });
+    expect(nextStep(coming, s, 0)).toBe("venha agora: chegue até 10h30 e leia o QR da TV.");
+    expect(nextStep(base, sit({ ...base, estimate: { kind: "come_now" } }), 0)).toBe(
+      "venha agora. ao chegar, leia o QR da TV.",
+    );
+    expect(canCheckIn(s, "remote")).toBe(true);
+  });
+
+  it("UN3: passou do prazo, mas a vez ainda não chegou: venha o quanto antes, sem a hora que já passou", () => {
+    const late = Date.parse("2026-11-12T13:31:00.000Z");
+    const e = { ...coming, estimate: { kind: "position" as const, position: 2, minutes: 10 } };
+    const s = entrySituation(e, late);
+    expect(s).toEqual({ kind: "come", until: "10h30", overdue: true });
+    expect(nextStep(e, s, late)).toBe("venha o quanto antes: o prazo passou, mas a sua vez ainda não chegou.");
+    expect(entrySummary(e, s, late)).toMatchObject({ badge: "venha o quanto antes" });
+  });
+
+  it("com conferência pendente, segue 'passe na recepção', com a hora para chegar", () => {
+    const e = {
+      ...coming,
+      pendingChecks: ["account"],
+      estimate: { kind: "position" as const, position: 3, minutes: 20 },
+    };
+    const s = sit(e);
+    expect(s).toEqual({ kind: "reception", until: "10h30" });
+    expect(nextStep(e, s, 0)).toBe("venha agora: chegue até 10h30 e passe na recepção com um documento com foto.");
+    // Com o prazo já passado (a vez ainda não chegou): venha o quanto antes, sem a hora velha.
+    const lateAt = Date.parse("2026-11-12T13:31:00.000Z");
+    const overdue = entrySituation(e, lateAt);
+    expect(overdue).toEqual({ kind: "reception", overdue: true });
+    expect(nextStep(e, overdue, lateAt)).toBe("venha o quanto antes e passe na recepção com um documento com foto.");
+    // Em modo manual o prazo para: sem hora (RN-SES-05).
+    expect(sit({ ...e, estimate: { kind: "manual_mode" } })).toEqual({ kind: "reception" });
+    expect(nextStep(base, { kind: "reception" }, 0)).toBe(
+      "passe na recepção com um documento com foto. só na primeira vez.",
+    );
+  });
+
+  it("na unidade, o aviso de antes não vale mais", () => {
+    expect(
+      sit({ ...coming, itemState: "present", estimate: { kind: "position", position: 2, minutes: 5 } }),
+    ).toMatchObject({ kind: "position", present: true });
+  });
+
+  it("perdeu o prazo: diz o mesmo que o push, sem prometer outro aviso", () => {
+    const e = { ...base, turnLost: true, estimate: { kind: "position" as const, position: 6, minutes: 75 } };
+    const s = sit(e);
+    expect(s).toMatchObject({ kind: "position", lost: true });
+    expect(nextStep(e, s, 0)).toBe("você perdeu a vez. se ainda vier, leia o QR da TV: você vai para o fim da fila.");
+  });
+
+  it("em casa, antes do aviso: espera em casa", () => {
+    const e = { ...base, estimate: { kind: "position" as const, position: 4, minutes: 40 } };
+    expect(nextStep(e, sit(e), 0)).toBe("pode esperar em casa. avisamos a hora de sair.");
+  });
+});
+
 describe("minha fila: estado de cada entrada, como no design do app", () => {
   it("posição em casa e na unidade; venha agora; sua vez com a sala", () => {
     expect(sit({ ...base, estimate: { kind: "position", position: 4, minutes: 12 } })).toEqual({
@@ -49,11 +111,13 @@ describe("minha fila: estado de cada entrada, como no design do app", () => {
       position: 4,
       minutes: 12,
       present: false,
-      leave: false,
     });
-    // Já recebeu o push "hora de sair de casa": a tela diz o mesmo.
-    expect(sit({ ...base, leaveHome: true, estimate: { kind: "position", position: 4, minutes: 12 } })).toMatchObject({
-      leave: true,
+    // AD-080: já recebeu o "venha agora" (o aviso único): a tela diz o mesmo, com a hora para chegar, mesmo
+    // sem ser o próximo.
+    const coming = { ...base, arrivalDeadline: "2026-11-12T13:30:00.000Z" };
+    expect(sit({ ...coming, estimate: { kind: "position", position: 4, minutes: 12 } })).toEqual({
+      kind: "come",
+      until: "10h30",
     });
     expect(
       sit({ ...base, itemState: "present", estimate: { kind: "position", position: 2, minutes: 5 } }),
@@ -483,23 +547,11 @@ describe("pausa da estação no app (RN-EST-06, fatia 4 da pausa)", () => {
     expect(nextStep(withBack, s1, T)).toBe("pode esperar em casa. avisamos a hora de sair.");
     const noBack = paused(T - 10 * MIN, null);
     expect(nextStep(noBack, entrySituation(noBack, T), T)).toBe("sem hora de volta: avisamos quando a fila andar.");
-    // Já tinha recebido "saia de casa": com a pausa em curso, a pausa vence (ninguém está chamando).
-    const left = paused(T - 10 * MIN, null, { leaveHome: true });
+    // AD-080: o "venha agora" não tem volta: a pausa não muda o que a pessoa a caminho faz (chegar no prazo).
+    const left = paused(T - 10 * MIN, null, { arrivalDeadline: new Date(T + 20 * MIN).toISOString() });
     const s2 = entrySituation(left, T);
-    expect(entrySummary(left, s2, T)).toMatchObject({ badge: "em pausa" });
-    expect(nextStep(left, s2, T)).toBe(
-      "a unidade pausou. se já saiu, pode vir e esperar lá. avisamos quando a fila voltar.",
-    );
-    // Com hora de volta, também não manda quem já saiu ficar em casa.
-    const leftBack = paused(T - 10 * MIN, T + 60 * MIN, { leaveHome: true });
-    expect(nextStep(leftBack, entrySituation(leftBack, T), T)).toBe(
-      "a unidade pausou. se já saiu, pode vir e esperar lá. avisamos quando a fila voltar.",
-    );
-    // Recebeu "saia de casa" e uma pausa marcada vai atrasar a vez: não manda sair agora, sem falar da pausa (PM2).
-    const ahead = paused(T + 30 * MIN, T + 90 * MIN, { leaveHome: true });
-    const s3 = entrySituation(ahead, T);
-    expect(nextStep(ahead, s3, T)).toBe("a hora de sair mudou. pode esperar em casa: avisamos quando for para vir.");
-    expect(entrySummary(ahead, s3, T)).toMatchObject({ badge: "na fila" });
+    expect(s2).toMatchObject({ kind: "come" });
+    expect(entrySummary(left, s2, T)).toMatchObject({ badge: "venha agora" });
     // Na unidade, segue "na unidade": a pessoa já está lá.
     const present = paused(T - 10 * MIN, null, { itemState: "present" });
     expect(entrySummary(present, entrySituation(present, T), T)).toMatchObject({ badge: "na unidade" });

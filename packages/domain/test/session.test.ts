@@ -62,7 +62,6 @@ function plannedDay(partial: Partial<SessionDay> = {}): SessionDay {
     state: "planned",
     items: [],
     calls: [],
-    leaveHomeNotices: [],
     stations: [{ id: "e1", stage: "care", services: ["cli"], open: true, calledItemId: null }],
     config: DEFAULT_CONFIG,
     contingencies: [],

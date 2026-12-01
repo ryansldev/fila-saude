@@ -10,7 +10,7 @@ import {
 } from "./contracts.ts";
 import { type Entry, type Exit, type Origin, otherDateInSession, type Service, type SessionSlots } from "./list.ts";
 import { endOutages } from "./outage.ts";
-import { type ExitReason, lateness, type QueueItem, type SessionDay, type Stage } from "./queue.ts";
+import { deadlineClock, type ExitReason, type QueueItem, type SessionDay, type Stage } from "./queue.ts";
 import { type Event, failure, ok, type Result } from "./result.ts";
 import { alreadyInSession, byQueue, createdItem, free, hasSlot, situation, take, withOpening } from "./session.ts";
 import { sameDay } from "./time.ts";
@@ -102,7 +102,9 @@ type Outcome = "reassigned" | "no_show";
 function outcomeInClosing(day: SessionDay, x: QueueItem, now: number): { outcome: Outcome; condition: string } {
   if (x.attendedInStages.length > 0) return { outcome: "reassigned", condition: "Já atendido em etapa anterior" };
   if (x.state === "present") return { outcome: "reassigned", condition: "Na unidade" };
-  const late = lateness(day, x, now);
+  // O relógio do prazo, não a vez (AD-081): quem passou do prazo e não veio leva falta, tenha chegado a vez ou
+  // não; uma queda registrada, mesmo depois do "perdeu a vez", livra.
+  const late = deadlineClock(day, x, now);
   if (late === "on_time") return { outcome: "reassigned", condition: "A vez não passou" };
   if (late === "late_in_contingency") {
     return {

@@ -133,9 +133,9 @@ describe("municipalityConfigSchema", () => {
     expect(ok(municipalityConfigSchema, { toleranceMin: 1 })).toBe(true);
     expect(ok(municipalityConfigSchema, { toleranceMin: 1.5 })).toBe(false);
   });
-  it("saiaDeCasaMin 0/1", () => {
-    expect(ok(municipalityConfigSchema, { leaveHomeMin: 0 })).toBe(false);
-    expect(ok(municipalityConfigSchema, { leaveHomeMin: 1 })).toBe(true);
+  it("arrivalDeadlineMin 0/1 (o aviso único sai a esse tempo da vez, AD-080)", () => {
+    expect(ok(municipalityConfigSchema, { arrivalDeadlineMin: 0 })).toBe(false);
+    expect(ok(municipalityConfigSchema, { arrivalDeadlineMin: 1 })).toBe(true);
   });
   it("qrSegundos 9/10 e 300/301", () => {
     expect(ok(municipalityConfigSchema, { qrSeconds: 9 })).toBe(false);

@@ -14,7 +14,7 @@ Registro curto de cada decisão: o que, por quê e quais regras muda. A regra em
 | AD-006 | Sem pulo automático | ativa |
 | AD-007 | Triagem como etapa própria | ativa |
 | AD-008 | Protótipo com fluxo principal e modo livre | ativa |
-| AD-009 | Um "saia de casa" por etapa | ativa |
+| AD-009 | Um "saia de casa" por etapa | parcial (AD-080) |
 | AD-010 | Atraso pela ordem real | substituída por AD-076 |
 | AD-011 | Visibilidade por sessão | ativa |
 | AD-012 | TV só com senhas | ativa |
@@ -86,6 +86,7 @@ Registro curto de cada decisão: o que, por quê e quais regras muda. A regra em
 | AD-078 | Detalhes da pausa e do fechar aprovados na revisão de 2026-11-26 | ativa |
 | AD-079 | Revisão da PR da pausa: volta em minutos anda, faixas na API e na edição, nome da TV | ativa |
 | AD-080 | Um aviso só, 30 min antes da vez e sem volta; revisão das escolhas da AD-079 | ativa |
+| AD-081 | Detalhes do aviso único (UN1 a UN6) | ativa |
 | PD-01..PD-31 | Arquitetura do MVP | ativas (ver [plan](features/mvp-filas/plan.md); PD-14..PD-31 detalhadas nos planos das fases 1B e 2) |
 
 ## Produto
@@ -123,7 +124,7 @@ Serviço "exige triagem" + estação de triagem; mesma senha nas duas filas.
 Protótipo = apresentação + fluxo principal único + modo livre, com botão que avança o relógio.
 
 ### AD-009 · Um "saia de casa" por etapa
-2026-11-04 · ativa · Muda: RN-ETA-01c, RN-ETA-03, RN-TRI-05
+2026-11-04 · parcial (substituída em parte pela AD-080: o aviso por etapa agora é o "venha agora") · Muda: RN-ETA-01c, RN-ETA-03, RN-TRI-05
 Antes da triagem, o aviso usa só o tempo até a triagem; a previsão da consulta aparece à parte. **Por quê:** o aviso da consulta nunca disparava.
 
 ### AD-010 · Atraso pela ordem real
@@ -405,9 +406,12 @@ Revisão das decisões provisórias das fatias 2 a 5 da pausa, com um exemplo de
 Revisão das decisões provisórias da PR da pausa e do fechar, uma por uma, com um exemplo de cada caminho. **Mudaram:** (PE1) a pausa que chega com paciente em atendimento começa quando ele sai; se a volta foi dada em minutos, a pausa anda inteira (pausa de 30 min marcada para 12:00, consulta até 12:35: pausa das 12:35 às 13:05); se foi dada em horário, a volta fica fixa e, se o atendimento passa dela, não há pausa ("o correto é só começar a pausa depois que ela fechar o atendimento, então mantém o intervalo mas o horário muda", e depois: "depende do que ela digitou"). (PM2) o app só mostra a pausa quando ela começa; a pausa à frente continua somada na estimativa, sem a faixa "pausa às 13h02". (OC7) com "atender antes de pausar", a estimativa trata a pausa como já começada enquanto o atendimento dura: ninguém da etapa recebe "venha agora" nesse tempo. (OC11) a última estação da etapa a entrar em pausa sempre pergunta "atender antes?" por quem chegou no prazo e não foi chamado, mesmo quem recebeu o "venha agora" depois de a pausa ser marcada ("não podemos deixar a pessoa esperando para nada"); a estação que pausa com outra ainda chamando continua perguntando e não manda a justificativa. (HF1) a API recebe o horário como a lista de faixas, no lugar de início e fim (ainda ninguém integra: muda a v1). (HF3) "Editar sessão" edita o horário, com as faixas, enquanto a sessão não abriu; os inscritos recebem push com o horário novo e o app mostra. (HF4) a série de sessões que se repetem leva as faixas. (AS3) a TV ganha um nome no pareamento e a faixa de alerta mostra o nome; a TV antiga, sem nome, aparece como "TV" até alguém dar um. **Ficam como estão:** a consulta que atravessa o intervalo fica fora do tempo médio (PE2; a média com sessões anteriores segue pendente, G9/G10); a capacidade com todas em pausa sem volta (PE3); a volta antes do início da pausa é recusada (PZ2); o servidor calcula quando a pausa começa (PZ4); o remanejado pela triagem fechada libera a vaga para a reserva (FE3); outra estação fecha entre a tela carregar e o toque: avisa e o toque seguinte confirma (FE4); a previsão da volta no "atender antes?" (OC3); faixas encostadas são recusadas (HF2); "adicionar horário" sugere 1 h depois, com 4 h (HF5); o app mostra as duas faixas (HF6); alerta com a TV 2 min e a estação 3 min sem sinal (AS1; com o WebSocket, na próxima PR, fica quase instantâneo); a estação que nunca deu sinal entra no alerta 3 min depois da abertura (AS2); só quem tem ação da fila na unidade vê a faixa (AS4).
 
 ### AD-080 · Um aviso só, 30 min antes da vez e sem volta; revisão das escolhas da AD-079
-2026-11-30 · ativa · Muda: RN-ETA-03, RN-ORD-02, RN-EST-06, RN-SES-06 (o aviso único vem numa branch própria)
+2026-11-30 · ativa · Muda: RN-ETA-03, RN-ETA-06, RN-ORD-02, RN-EST-06, RN-SES-06
 **Aviso único:** sai o "saia de casa"; o "venha agora" é o único aviso, quando a vez da pessoa está a 30 min pelo tempo estimado (o prazo de chegada da unidade), e não tem volta: a partir dele o lugar fica guardado e a pausa não pega a pessoa (você, 2026-11-30: "só é pra ter UM aviso, 30min antes da vez da pessoa. E a partir do momento que esse aviso é disparado, não tem volta, pq tem toda a logística da pessoa ter saído de casa"). Ex.: a Bia é a 6ª, a sala atende uma a cada 10 min: o aviso sai quando ela é a 3ª. Substitui a RV-PM1 ("a hora de sair mudou"), que some com o aviso único. **Revisão das escolhas provisórias da AD-079:** aprovadas como estão a RV-PM3 (a pausa que a conta já considera, com a sala ainda atendendo, só aparece no app quando a sala para), a RV-OC1 (só quem recebeu "venha agora" e chegou no prazo segura a pergunta "atender antes?"; quem veio por conta própria espera a volta), a RV-HF3 (o push "o horário mudou", sem o serviço; trocar o profissional não avisa) e a RV-AS3 (nome obrigatório na TV nova, até 40 letras). **Mudaram:** (RV-PM2) com a pausa à frente sem hora de volta, o app mostra o tempo até a pausa começar, no lugar de "sem previsão" (quem tinha "saia de casa" lê "a hora de sair mudou", até o aviso único tirar esse caminho); (RV-HF1) a sessão que a API devolve traz também as faixas, além de início, fim e intervalos.
 
+### AD-081 · Detalhes do aviso único (UN1 a UN6)
+2026-12-01 · ativa · Muda: RN-ETA-03, RN-ETA-06, RN-ORD-04, RN-EST-06 (detalha a AD-080)
+Revisão das escolhas da implementação do aviso único, uma por uma, com uma cena de cada caminho (você, 2026-12-01). **Ficam como estão:** (UN1) um número só na unidade, "Aviso 'venha agora' e prazo de chegada": o aviso sai a esse tempo da vez e a pessoa tem esse tempo para chegar; (UN2) com a sala em pausa com volta, o aviso sai quando a vez, contando o resto da pausa, fica a menos do prazo; (UN4) a quem recebeu o aviso, o app mostra a senha e "chegue até 9h30" no lugar da posição; (UN5) o push diz "faltam cerca de 20 min para a sua vez… chegue até 10h30", e "você é o próximo" sem ninguém à frente; (UN6) o **Pausar** com gente a caminho começa depois do prazo da unidade (a enfermeira que toca às 10:00 pausa às 10:30), e ninguém que saiu de casa encontra a sala parada. **Mudou:** (UN3) quem passou do prazo só perde a vez quando a vez dele chega, ou seja, quando ninguém que ainda conta vem antes dele; depois do push "perdeu a vez", não há volta. Passado o prazo com gente à frente, o app diz "venha o quanto antes". Ex.: Caio recebe às 9:00 ("faltam cerca de 20 min"), uma consulta demora e às 9:31 ainda há 1 na frente: ele chega e mantém o lugar. No encerramento, quem recebeu o aviso, passou do prazo e não veio leva falta, como na AD-076.
 ## Arquitetura
 
 As decisões PD-01..PD-13 estão na tabela de decisões do [plan](features/mvp-filas/plan.md#1-decisões-de-arquitetura), com o porquê de cada uma. Todas ativas.

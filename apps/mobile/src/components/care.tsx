@@ -164,9 +164,25 @@ function InQueue({ en, sit }: { en: MyEntry; sit: Situation }) {
         />
       );
     case "come":
-      return <Position ticket={en.ticket} detail="você é o próximo" />;
+      return (
+        <Position
+          ticket={en.ticket}
+          detail={sit.overdue ? "venha o quanto antes" : sit.until ? `chegue até ${sit.until}` : "você é o próximo"}
+        />
+      );
     case "reception":
-      return <Position ticket={en.ticket} detail="mostre esta senha na recepção" />;
+      return (
+        <Position
+          ticket={en.ticket}
+          detail={
+            sit.overdue
+              ? "venha o quanto antes e mostre esta senha na recepção"
+              : sit.until
+                ? `chegue até ${sit.until} e mostre esta senha na recepção`
+                : "mostre esta senha na recepção"
+          }
+        />
+      );
     default:
       return null;
   }
@@ -594,7 +610,6 @@ export function useMyQueue() {
   };
 }
 
-/** Faixa dos avisos desligados (o "saia de casa" só chega com eles ligados). */
 /**
  * As abas de baixo do paciente, com o número em "atendimentos" em todas as telas. Quem já tem a lista
  * (hoje, atendimentos) passa `lista`; as outras abas buscam uma vez ao entrar na tela, sem repetir.

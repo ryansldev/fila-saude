@@ -36,7 +36,7 @@ O código, os campos da API e do banco, os comentários e os testes são em ingl
 | contingência | `contingency` |
 | auditoria | `audit` |
 | aviso (push) | `notice` (canal de push: `push`) |
-| "saia de casa" / "venha agora" | `leaveHome` / `comeNow` |
+| "venha agora" (o aviso único) / até quando chegar | `comeNow` / `arrivalDeadline` |
 | "vou sair" | `leaving` |
 | estimativa | `estimate` |
 | tempo médio | `averageTime` |

@@ -83,7 +83,7 @@ function HomeIllustration() {
           <House size={26} color={COLOR.warningInk} strokeWidth={2.5} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: FONT.extra, fontSize: 18, color: COLOR.ink }}>hora de sair de casa</Text>
+          <Text style={{ fontFamily: FONT.extra, fontSize: 18, color: COLOR.ink }}>venha agora</Text>
           <Text style={{ fontFamily: FONT.semi, fontSize: 15, color: COLOR.inkMuted }}>fila saúde · agora</Text>
         </View>
         <Bell size={22} color={COLOR.yellow} strokeWidth={2.75} />

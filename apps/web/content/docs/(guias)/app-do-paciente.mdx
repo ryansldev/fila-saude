@@ -66,7 +66,8 @@ sair da conta, use o [`DELETE`](/docs/api/atual/paciente/patient-push-delete).
 <Step>
 ### sair de casa
 
-Quando `leaveHome` vira `true`, ou `estimate.kind` é `come_now`, é hora de ir.
+Quando `arrivalDeadline` vem preenchido, ou `estimate.kind` é `come_now`, é hora de ir. `arrivalDeadline` é até
+quando a pessoa precisa chegar e ler o QR, senão perde a vez (a urgência confirmada não perde a vez pelo prazo). Se o prazo passa, `turnLost` vira `true`: a pessoa ainda pode vir, mas vai para o fim da fila e nenhum outro aviso sai.
 </Step>
 <Step>
 ### fazer check-in

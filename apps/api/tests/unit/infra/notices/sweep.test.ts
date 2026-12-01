@@ -39,17 +39,14 @@ describe("chamadas que perderam a hora antes do envio (AD-074)", () => {
       { awaited, waiting },
     );
 
-  it("'saia de casa' e 'venha agora' só saem enquanto a pessoa espera na mesma etapa", () => {
-    const leave = { id: "a", kind: "leave_home", state: "pending", entryId: "e1", key: "saia_de_casa:i1:care" };
+  it("'venha agora' só sai enquanto a pessoa espera na mesma etapa", () => {
     const come = { id: "b", kind: "come_now", state: "pending", entryId: "e1", key: "venha_agora:i1:care:5" };
-    const run = (waiting: Map<string, string>) =>
-      staleNotices([leave, come], [leave, come], { awaited: new Set(), waiting });
-    // Os dois atrasados juntos: vai só o mais novo ("venha agora").
-    expect(run(new Map([["i1", "care"]]))).toEqual(new Set(["a"]));
+    const run = (waiting: Map<string, string>) => staleNotices([come], [come], { awaited: new Set(), waiting });
+    expect(run(new Map([["i1", "care"]]))).toEqual(new Set());
     // Já chamada, atendida ou fora da fila:
-    expect(run(new Map())).toEqual(new Set(["a", "b"]));
+    expect(run(new Map())).toEqual(new Set(["b"]));
     // Passou para outra etapa:
-    expect(run(new Map([["i1", "triage"]]))).toEqual(new Set(["a", "b"]));
+    expect(run(new Map([["i1", "triage"]]))).toEqual(new Set(["b"]));
   });
 
   it("opção C: a justificativa só sai enquanto a pessoa espera na unidade, na mesma etapa", () => {
@@ -123,22 +120,6 @@ describe("chamadas que perderam a hora antes do envio (AD-074)", () => {
     expect(claim(["a", "b"], [n("a", "your_turn"), n("b", "skipped")])).toEqual(new Set(["a"]));
   });
 
-  it("'saia de casa' depois de um 'venha agora' da mesma etapa que ainda vale não sai", () => {
-    const leave = { id: "a", kind: "leave_home", state: "pending", entryId: "e1", key: "saia_de_casa:i1:care" };
-    const come = (state: string, stage = "care") => ({
-      id: "b",
-      kind: "come_now",
-      state,
-      entryId: "e1",
-      key: `venha_agora:i1:${stage}:5`,
-    });
-    const queue = { awaited: new Set<string>(), waiting: new Map([["i1", "care"]]) };
-    expect(staleNotices([leave], [leave, come("sent")], queue)).toEqual(new Set(["a"]));
-    expect(staleNotices([leave], [leave, come("pending")], queue)).toEqual(new Set(["a"]));
-    expect(staleNotices([leave], [leave, come("failed")], queue)).toEqual(new Set());
-    expect(staleNotices([leave], [leave, come("sent", "triage")], queue)).toEqual(new Set());
-  });
-
   it("'pulado' antigo não sai depois de uma chamada mais nova, em qualquer estado (a pessoa foi chamada de novo)", () => {
     for (const state of ["sent", "pending", "failed", "stale"])
       expect(claim(["a"], [n("a", "skipped"), n("b", "your_turn", state)])).toEqual(new Set(["a"]));
@@ -153,9 +134,8 @@ describe("chamadas que perderam a hora antes do envio (AD-074)", () => {
     expect(staleNotices([old1], [old1, new1("failed")], queue)).toEqual(new Set());
   });
 
-  it("'venha agora' e 'saia de casa' atrasados não saem depois do 'perdeu a vez' da mesma etapa", () => {
+  it("'venha agora' atrasado não sai depois do 'perdeu a vez' da mesma etapa", () => {
     const come = { id: "a", kind: "come_now", state: "pending", entryId: "e1", key: "venha_agora:i1:care:1" };
-    const leave = { id: "c", kind: "leave_home", state: "pending", entryId: "e1", key: "saia_de_casa:i1:care" };
     const lost = (state: string, stage = "care") => ({
       id: "b",
       kind: "turn_lost",
@@ -164,7 +144,7 @@ describe("chamadas que perderam a hora antes do envio (AD-074)", () => {
       key: `perdeu_a_vez:i1:${stage}:1`,
     });
     const queue = { awaited: new Set<string>(), waiting: new Map([["i1", "care"]]) };
-    expect(staleNotices([leave, come], [leave, come, lost("sent")], queue)).toEqual(new Set(["a", "c"]));
+    expect(staleNotices([come], [come, lost("sent")], queue)).toEqual(new Set(["a"]));
     expect(staleNotices([come], [come, lost("failed")], queue)).toEqual(new Set());
     expect(staleNotices([come], [come, lost("sent", "triage")], queue)).toEqual(new Set());
   });

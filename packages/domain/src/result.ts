@@ -60,7 +60,6 @@ export type EventKind =
   | "no_show"
   | "no_show_voided"
   | "reassigned"
-  | "leave_home"
   | "come_now"
   | "turn_lost"
   | "scheduler_alert"

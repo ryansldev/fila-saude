@@ -21,7 +21,8 @@ const base: MyEntry = {
   estimate: { kind: "position", position: 3, minutes: 20 },
   call: null,
   pendingChecks: [],
-  leaveHome: false,
+  arrivalDeadline: null,
+  turnLost: false,
   confirmationDeadline: null,
   serviceId: "00000000-0000-4000-8000-0000000000aa",
   forMe: true,
@@ -104,6 +105,7 @@ describe("tela da fila: o destaque (senha grande)", () => {
 
   it("é a sua vez: verde, com a sala", () => {
     const turn = { ...base, itemState: "called" as const, call: { station: "Sala 1", at: "" } };
+    expect(queueHighlight(base, { kind: "come", overdue: true })).toMatchObject({ label: "venha o quanto antes" });
     expect(highlight(turn)).toEqual({ tone: "green", label: "é a sua vez!", ticket: "V-002", room: "sala 1" });
   });
 

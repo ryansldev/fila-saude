@@ -91,7 +91,6 @@ export type UnitConfig = {
   /** Tamanho da janela protegida (K). */
   windowK: number;
   toleranceMin: number;
-  leaveHomeMin: number;
   /** Prazo para o remoto chegar depois do "venha agora" (RN-ETA-06, AD-057). */
   arrivalDeadlineMin: number;
   qrSeconds: number;

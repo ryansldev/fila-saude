@@ -62,7 +62,6 @@ export function dayWith(ids: string[], partial: Partial<SessionDay> = {}): Sessi
     state: "open",
     items: ids.map((id, i) => queueItem(id, i + 1)),
     calls: [],
-    leaveHomeNotices: [],
     stations: [{ id: "e1", stage: "care", services: ["cli"], open: true, calledItemId: null }],
     config: DEFAULT_CONFIG,
     contingencies: [],

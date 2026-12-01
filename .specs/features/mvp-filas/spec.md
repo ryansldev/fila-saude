@@ -43,7 +43,7 @@ P1 = sem ela o MVP não funciona; P2 = necessária para a operação real. Os cr
 | US-03 | P1 | Como paciente, quero enviar de casa a foto da requisição e ser avisado do aceite ou da recusa | RN-ENC-01..04 |
 | US-04 | P1 | Como agendador, quero preencher as vagas de uma sessão privada com a sugestão ordenada e seus motivos | RN-AL-01..06, RN-PERF-02 |
 | US-05 | P1 | Como paciente, quero confirmar a alocação; como agendador, quero ligar para quem não confirmou | RN-CONF-01..04 |
-| US-06 | P1 | Como paciente, quero entrar na fila remota ao abrir a sessão, ver posição e tempo, e receber "saia de casa" | RN-FILA-01..02, RN-ETA-01..05 |
+| US-06 | P1 | Como paciente, quero entrar na fila remota ao abrir a sessão, ver posição e tempo, e receber "venha agora" na hora de sair | RN-FILA-01..02, RN-ETA-01..05 |
 | US-07 | P1 | Como paciente, quero fazer check-in pelo QR (ou ser orientado a passar na recepção na 1ª ida) e sair com "Vou sair" sem perder a posição | RN-PRES-01..04, RN-FILA-05 |
 | US-08 | P1 | Como paciente presente, não quero ser ultrapassado por quem acabou de chegar | RN-ORD-01, RN-ORD-03..05 |
 | US-09 | P1 | Como paciente com urgência confirmada, quero passar à frente e, remoto, receber "venha agora" | RN-ORD-02 |

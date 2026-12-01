@@ -68,6 +68,8 @@ Com `state` em `in_queue`, dois campos contam onde a pessoa está.
 | `manual_mode` | Que a unidade está chamando pelo papel |
 | `out_of_queue` | Que está fora da fila |
 
-<Callout title="hora de sair">
-  Quando `leaveHome` vira `true`, mostre o aviso de sair de casa. É o mesmo que vai pelo push.
+<Callout title="venha agora">
+  O "venha agora" é o único aviso de saída: ele vai pelo push quando a vez está a menos do prazo de chegada da
+  unidade (30 min, em geral). Com ele, `arrivalDeadline` traz até quando a pessoa precisa chegar; mostre essa
+  hora, mesmo que `estimate` ainda traga uma posição.
 </Callout>
