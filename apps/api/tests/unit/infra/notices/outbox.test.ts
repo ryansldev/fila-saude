@@ -29,30 +29,33 @@ describe("o item da fila na chave do aviso", () => {
 
 describe("textos dos avisos da fila (AD-076)", () => {
   const ctx = { unit: "UBS Centro", ticket: "A12", station: () => "Consultório 1", time: () => "13h32" };
+  // O "venha agora" diz a hora de chegar: a hora do aviso mais o prazo (1 + 30 min) vira "10h30".
+  const at = (ms: number) => (ms === 1 + 30 * 60_000 ? "10h30" : "?");
+  const come = { ...ctx, time: at };
   const ev = (kind: Event["kind"], data: Record<string, unknown>): Event =>
     ({ kind, itemId: "item-1", entryId: "ent-1", data }) as Event;
 
   it("'venha agora' diz o prazo para chegar e que, sem chegar, perde a vez", () => {
-    expect(noticeText(ev("come_now", { stage: "care", at: 1, deadlineMin: 30 }), ctx)?.body).toBe(
-      "você é o próximo na UBS Centro. chegue em até 30 min e leia o QR da TV, senão perde a vez.",
+    expect(noticeText(ev("come_now", { stage: "care", at: 1, deadlineMin: 30 }), come)?.body).toBe(
+      "você é o próximo na UBS Centro. chegue até 10h30 e leia o QR da TV, senão perde a vez.",
     );
   });
 
   it("AD-080: o 'venha agora' antes de ser o próximo diz quanto falta para a vez", () => {
-    expect(noticeText(ev("come_now", { stage: "care", at: 1, deadlineMin: 30, minutes: 20 }), ctx)?.body).toBe(
-      "faltam cerca de 20 min para a sua vez na UBS Centro. chegue em até 30 min e leia o QR da TV, senão perde a vez.",
+    expect(noticeText(ev("come_now", { stage: "care", at: 1, deadlineMin: 30, minutes: 20 }), come)?.body).toBe(
+      "faltam cerca de 20 min para a sua vez na UBS Centro. chegue até 10h30 e leia o QR da TV, senão perde a vez.",
     );
     expect(
-      noticeText(ev("come_now", { stage: "care", at: 1, deadlineMin: 30, minutes: 20, losesTurn: false }), ctx)?.body,
-    ).toBe("faltam cerca de 20 min para a sua vez na UBS Centro. chegue em até 30 min e leia o QR da TV.");
-    expect(noticeText(ev("come_now", { stage: "care", at: 1, deadlineMin: 30, minutes: 0 }), ctx)?.body).toBe(
-      "você é o próximo na UBS Centro. chegue em até 30 min e leia o QR da TV, senão perde a vez.",
+      noticeText(ev("come_now", { stage: "care", at: 1, deadlineMin: 30, minutes: 20, losesTurn: false }), come)?.body,
+    ).toBe("faltam cerca de 20 min para a sua vez na UBS Centro. chegue até 10h30 e leia o QR da TV.");
+    expect(noticeText(ev("come_now", { stage: "care", at: 1, deadlineMin: 30, minutes: 0 }), come)?.body).toBe(
+      "você é o próximo na UBS Centro. chegue até 10h30 e leia o QR da TV, senão perde a vez.",
     );
   });
 
   it("'venha agora' para urgência confirmada não diz que perde a vez", () => {
-    expect(noticeText(ev("come_now", { stage: "care", at: 1, deadlineMin: 30, losesTurn: false }), ctx)?.body).toBe(
-      "você é o próximo na UBS Centro. chegue em até 30 min e leia o QR da TV.",
+    expect(noticeText(ev("come_now", { stage: "care", at: 1, deadlineMin: 30, losesTurn: false }), come)?.body).toBe(
+      "você é o próximo na UBS Centro. chegue até 10h30 e leia o QR da TV.",
     );
   });
 
@@ -106,6 +109,8 @@ describe("justificativa da pausa antes da vez (opção C)", () => {
   it("a hora no fuso da unidade", () => {
     expect(hourText(Date.UTC(2026, 10, 12, 16, 32), "America/Sao_Paulo")).toBe("13h32");
     expect(hourText(Date.UTC(2026, 10, 12, 10, 5), "America/Sao_Paulo")).toBe("7h05");
+    // Na hora cheia, como o app: "10h", não "10h00".
+    expect(hourText(Date.UTC(2026, 10, 12, 13, 0), "America/Sao_Paulo")).toBe("10h");
   });
 });
 

@@ -139,9 +139,9 @@ Em serviços com triagem, quem ainda não foi triado vê o tempo até a **triage
 Sem estação aberta, o app mostra "aguardando início do atendimento" em vez de um tempo.
 
 **RN-ETA-03 · Aviso único: "venha agora"**
-QUANDO o tempo estimado de um paciente remoto até a vez na etapa atual cair abaixo do prazo de chegada da unidade (padrão 30 min), O SISTEMA DEVE enviar o push **"venha agora"**, o único aviso de saída, uma vez por etapa, com quanto falta e o prazo (RN-ETA-06). O tempo já soma as pausas no caminho; com uma pausa sem hora de volta, não sai. Depois dele não há volta: o prazo corre, o lugar fica guardado e a pausa não pega a pessoa (RN-EST-06), mesmo que a fila piore. Suspenso em modo manual (RN-SES-05).
+QUANDO o tempo estimado de um paciente remoto até a vez na etapa atual cair abaixo do prazo de chegada da unidade (padrão 30 min), O SISTEMA DEVE enviar o push **"venha agora"**, o único aviso de saída, uma vez por etapa, com quanto falta e a hora até a qual chegar, a hora do aviso mais o prazo (RN-ETA-06). O tempo já soma as pausas no caminho; com uma pausa sem hora de volta, não sai. Depois dele não há volta: o prazo corre, o lugar fica guardado e a pausa não pega a pessoa (RN-EST-06), mesmo que a fila piore. Suspenso em modo manual (RN-SES-05).
 *Decisões: AD-009, AD-043, AD-080.*
-- *Dado* a Bia é a 6ª e a sala atende uma a cada 10 min, *quando* ela passa a 3ª (cerca de 20 min), *então* recebe "venha agora: faltam cerca de 20 min… chegue em até 30 min".
+- *Dado* a Bia é a 6ª e a sala atende uma a cada 10 min, *quando* ela passa a 3ª (cerca de 20 min) às 9h20, *então* recebe "venha agora: faltam cerca de 20 min… chegue até 9h50".
 
 **RN-ETA-04 · O que o app mostra**
 O paciente vê só a própria posição (RN-ETA-01 ou 01b) e o tempo estimado ("você é o 4º · ~12 min"), além dos contadores da TV. Remoto que já é o 1º, com estação aberta, vê **"venha agora"** em vez de "1º · ~0 min"; ele só é chamado depois de ler o QR.

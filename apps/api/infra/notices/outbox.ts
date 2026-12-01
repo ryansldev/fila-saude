@@ -96,7 +96,8 @@ export function noticeText(ev: Event, ctx: Context): Text | null {
         kind: "come_now",
         key: `${COME_NOW_KEY}:${item}:${d.stage}:${d.at}`, // "Vou sair" recomeça (AD-057)
         title: "venha agora",
-        body: `${when} chegue em até ${d.deadlineMin} min e leia o QR da TV${losesTurn}.`,
+        // A hora para chegar, como o app mostra ("chegue até 10h30"): a hora do aviso mais o prazo da unidade.
+        body: `${when} chegue até ${ctx.time(Number(d.at) + Number(d.deadlineMin) * 60_000)} e leia o QR da TV${losesTurn}.`,
       };
     }
     case "turn_lost":
@@ -133,7 +134,10 @@ export function noticeText(ev: Event, ctx: Context): Text | null {
 export function hourText(at: number, timeZone: string): string {
   const f = new Intl.DateTimeFormat("pt-BR", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   const p = f.formatToParts(new Date(at));
-  return `${Number(p.find((x) => x.type === "hour")?.value ?? 0)}h${p.find((x) => x.type === "minute")?.value ?? "00"}`;
+  const h = Number(p.find((x) => x.type === "hour")?.value ?? 0);
+  const m = p.find((x) => x.type === "minute")?.value ?? "00";
+  // Como o app (`hour` em apps/mobile/src/lib/dates.ts): na hora cheia, "10h".
+  return m === "00" ? `${h}h` : `${h}h${m}`;
 }
 
 /** Onde e quando é a sessão do evento, para os avisos que não têm item na fila (o "confirme"). */
