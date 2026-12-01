@@ -1,6 +1,6 @@
 "use client";
 
-import { pairingInputSchema, type UnitTv } from "@fila-saude/schemas/tv";
+import { pairingInputSchema, tvRenameSchema, type UnitTv } from "@fila-saude/schemas/tv";
 import { PlusIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
@@ -42,6 +42,9 @@ export default function Tvs() {
   const tvs = useQuery<UnitTv[]>(current ? `/v1/panel/units/${current}/tvs` : null, 15_000);
   const [pairing, setPairing] = useState(false);
   const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  // AS3: a TV que está ganhando (ou trocando) de nome.
+  const [renaming, setRenaming] = useState<UnitTv | null>(null);
   const [notice, setNotice] = useState<{ text: string; kind: "error" | "ok" } | null>(null);
   const [errors, setErrors] = useState<SendingErrors>(WITHOUT_ERRORS);
   const [sending, setSending] = useState(false);
@@ -50,13 +53,14 @@ export default function Tvs() {
 
   function openPairing() {
     setCode("");
+    setName("");
     setErrors(WITHOUT_ERRORS);
     setPairing(true);
   }
 
   async function pair() {
     if (!current) return;
-    const body = { code: code.trim() };
+    const body = { code: code.trim(), name: name.trim() };
     const invalid = validateClient(pairingInputSchema, body);
     setErrors(invalid ?? WITHOUT_ERRORS);
     if (invalid) return;
@@ -66,6 +70,32 @@ export default function Tvs() {
       setCode("");
       setPairing(false);
       setNotice({ text: "TV pareada. Ela já mostra a fila da unidade.", kind: "ok" });
+      tvs.reload();
+    } catch (err) {
+      const e = sendingErrors(err);
+      setErrors(e.general || Object.keys(e.fields).length > 0 ? e : { general: errorMessage(err), fields: {} });
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function openRenaming(t: UnitTv) {
+    setName(t.name ?? "");
+    setErrors(WITHOUT_ERRORS);
+    setRenaming(t);
+  }
+
+  async function rename() {
+    if (!renaming) return;
+    const body = { name: name.trim() };
+    const invalid = validateClient(tvRenameSchema, body);
+    setErrors(invalid ?? WITHOUT_ERRORS);
+    if (invalid) return;
+    setSending(true);
+    try {
+      await api.patch(`/v1/panel/tvs/${renaming.id}`, body);
+      setRenaming(null);
+      setNotice({ text: "Nome da TV salvo.", kind: "ok" });
       tvs.reload();
     } catch (err) {
       const e = sendingErrors(err);
@@ -108,22 +138,28 @@ export default function Tvs() {
       {notice ? <Notice text={notice.text} kind={notice.kind} /> : null}
       <Notice text={tvs.error} />
       {current && tvs.detail ? (
-        <DataTable header={["Pareada em", "Último sinal", "Situação", ""]}>
+        <DataTable header={["Nome", "Pareada em", "Último sinal", "Situação", ""]}>
           {tvs.detail.map((t) => (
             <TableRow key={t.id}>
+              <TableCell className="font-bold">
+                {t.name ?? <span className="font-normal text-slate-500">Sem nome</span>}
+              </TableCell>
               <TableCell>{when(t.pairedAt, timeZone)}</TableCell>
               <TableCell>{when(t.lastSignalAt, timeZone)}</TableCell>
               <TableCell>
                 <Situation online={t.online} />
               </TableCell>
               <TableCell>
-                <RowActions exclude={{ label: "Revogar TV", onClick: () => revoke(t.id) }} />
+                <RowActions
+                  exclude={{ label: "Revogar TV", onClick: () => revoke(t.id) }}
+                  edit={{ label: "Dar nome à TV", onClick: () => openRenaming(t) }}
+                />
               </TableCell>
             </TableRow>
           ))}
           {tvs.detail.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={4} className="py-8 text-center text-slate-500">
+              <TableCell colSpan={5} className="py-8 text-center text-slate-500">
                 Nenhuma TV pareada nesta unidade. Use "Parear TV".
               </TableCell>
             </TableRow>
@@ -139,6 +175,11 @@ export default function Tvs() {
         action="Parear"
         sending={sending || code.length !== 6}
       >
+        <Section title="Nome da TV" description="Aparece no aviso do painel quando a TV fica sem sinal.">
+          <FormField label="Nome" error={errors.fields.name}>
+            <Text placeholder="Ex.: TV da recepção" maxLength={40} value={name} onChange={setName} />
+          </FormField>
+        </Section>
         <Section
           title="Código da TV"
           description="Na TV, abra /tv neste mesmo endereço do painel e digite o código de 6 dígitos que aparece."
@@ -154,6 +195,22 @@ export default function Tvs() {
               onChange={setCode}
               mask={(t) => t.replace(/\D/g, "").slice(0, 6)}
             />
+          </FormField>
+        </Section>
+        <Notice text={errors.general} />
+      </SidePanel>
+      <SidePanel
+        open={renaming !== null}
+        onClose={() => setRenaming(null)}
+        title="Nome da TV"
+        description="Aparece no aviso do painel quando a TV fica sem sinal."
+        onSend={rename}
+        action="Salvar"
+        sending={sending}
+      >
+        <Section title="Nome">
+          <FormField label="Nome" error={errors.fields.name}>
+            <Text placeholder="Ex.: TV da recepção" maxLength={40} value={name} onChange={setName} />
           </FormField>
         </Section>
         <Notice text={errors.general} />

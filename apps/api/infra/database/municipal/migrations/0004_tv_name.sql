@@ -1,0 +1,1 @@
+ALTER TABLE "tv" ADD COLUMN "name" text;

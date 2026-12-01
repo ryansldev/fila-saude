@@ -5,7 +5,7 @@ A TV é **uma URL pareada**, uma por unidade, com todos os serviços juntos. No 
 ## TV
 
 **RN-TV-01 · Pareamento**
-A TV abre um endereço fixo e curto (ex.: `/tv`) e mostra um código de 6 dígitos. QUANDO o admin digitar o código no painel, O SISTEMA DEVE vincular a TV à unidade; ela fica autenticada até ser revogada e, QUANDO o admin revogar, DEVE voltar à tela de pareamento.
+A TV abre um endereço fixo e curto (ex.: `/tv`) e mostra um código de 6 dígitos. QUANDO o admin digitar o código e um nome ("TV do corredor") no painel, O SISTEMA DEVE vincular a TV à unidade; ela fica autenticada até ser revogada e, QUANDO o admin revogar, DEVE voltar à tela de pareamento. O nome aparece no alerta de sinal (RN-SES-07) e pode ser trocado depois; a TV pareada antes do nome aparece como "TV" até ganhar um (AD-079).
 
 **RN-TV-02 · Sem pareamento, nada**
 A URL sem pareamento não exibe nada da unidade. Isso protege o QR de entrada.

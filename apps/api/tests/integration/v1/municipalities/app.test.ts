@@ -20,8 +20,7 @@ beforeAll(async () => {
   privateId = (
     await c.request("POST", `/v1/panel/units/${c.unitId}/sessions`, c.admin, {
       serviceId: c.serviceId,
-      start: new Date(now + 86400_000).toISOString(),
-      end: new Date(now + 90000_000).toISOString(),
+      bands: [{ start: new Date(now + 86400_000).toISOString(), end: new Date(now + 90000_000).toISOString() }],
       slots: 5,
       visibility: "private",
       waivesPreRegistration: false,

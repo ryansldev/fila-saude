@@ -37,11 +37,21 @@ export const tvStateSchema = z.discriminatedUnion("state", [
 ]);
 export type TvState = z.infer<typeof tvStateSchema>;
 
-export const pairingInputSchema = z.object({ code: z.string().regex(/^\d{6}$/, "código de 6 dígitos") });
+/** AS3: o nome da TV, para o alerta de sinal dizer qual ("TV do corredor"). */
+const tvNameSchema = z.string().trim().min(1, "dê um nome à TV").max(40);
+
+export const pairingInputSchema = z.object({
+  code: z.string().regex(/^\d{6}$/, "código de 6 dígitos"),
+  name: tvNameSchema,
+});
+
+export const tvRenameSchema = z.object({ name: tvNameSchema });
 
 /** RN-TV-06: indicador online/offline no painel do admin. */
 export const unitTvSchema = z.object({
   id: z.uuid(),
+  /** Nula nas TVs pareadas antes do nome (AS3): o painel mostra "TV". */
+  name: z.string().nullable(),
   pairedAt: z.iso.datetime(),
   lastSignalAt: z.iso.datetime().nullable(),
   online: z.boolean(),

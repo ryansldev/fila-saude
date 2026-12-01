@@ -275,7 +275,7 @@ export async function seedExample(deps: {
     const office2 = await createStation(asAdmin, ubs.id, {
       name: "Consultório 2",
       stage: "care",
-      services: [dental.id],
+      services: [dental.id, general.id],
     });
     const procedures = await createStation(asAdmin, ubs.id, {
       name: "Sala de procedimentos",
@@ -287,8 +287,9 @@ export async function seedExample(deps: {
     const fromNow = fullHour(now);
     const currentSession = await createSession(asAdmin, ubs.id, {
       serviceId: dressings.id,
-      start: new Date(fromNow.instant).toISOString(),
-      end: new Date(fromNow.instant + 4 * 3600_000).toISOString(),
+      bands: [
+        { start: new Date(fromNow.instant).toISOString(), end: new Date(fromNow.instant + 4 * 3600_000).toISOString() },
+      ],
       slots: 10,
       visibility: "public",
       waivesPreRegistration: false,
@@ -298,19 +299,24 @@ export async function seedExample(deps: {
     // Fatia 3: Clínico geral "de agora" com triagem, para chamar na Triagem 1 e depois no Consultório 1.
     const currentGeneralCare = await createSession(asAdmin, ubs.id, {
       serviceId: general.id,
-      start: new Date(fromNow.instant).toISOString(),
-      end: new Date(fromNow.instant + 4 * 3600_000).toISOString(),
+      bands: [
+        { start: new Date(fromNow.instant).toISOString(), end: new Date(fromNow.instant + 4 * 3600_000).toISOString() },
+      ],
       slots: 10,
       visibility: "public",
       waivesPreRegistration: false,
       professional: "Dra. Helena",
-      stations: [triage1.id, office1.id],
+      // Dois consultórios: dá para fechar um e ver a fila seguir no outro (RN-EST-07).
+      stations: [triage1.id, office1.id, office2.id],
     });
     const afternoon = { ini: tomorrow(now, "13:00"), end: tomorrow(now, "17:00") };
+    // RN-SES-06: Clínico geral de amanhã em duas faixas (08:00 às 12:00 e 13:00 às 17:00), com o almoço no meio.
     await createSession(asAdmin, ubs.id, {
       serviceId: general.id,
-      start: new Date(morning.ini.instant).toISOString(),
-      end: new Date(morning.end.instant).toISOString(),
+      bands: [
+        { start: new Date(morning.ini.instant).toISOString(), end: new Date(morning.end.instant).toISOString() },
+        { start: new Date(afternoon.ini.instant).toISOString(), end: new Date(afternoon.end.instant).toISOString() },
+      ],
       slots: 20,
       visibility: "public",
       waivesPreRegistration: false,
@@ -319,8 +325,9 @@ export async function seedExample(deps: {
     });
     await createSession(asAdmin, ubs.id, {
       serviceId: dental.id,
-      start: new Date(afternoon.ini.instant).toISOString(),
-      end: new Date(afternoon.end.instant).toISOString(),
+      bands: [
+        { start: new Date(afternoon.ini.instant).toISOString(), end: new Date(afternoon.end.instant).toISOString() },
+      ],
       slots: 4,
       visibility: "private",
       waivesPreRegistration: false,
@@ -332,8 +339,7 @@ export async function seedExample(deps: {
     const after = { ini: tomorrow(now, "13:00", 3), end: tomorrow(now, "17:00", 3) };
     const laterDental = await createSession(asAdmin, ubs.id, {
       serviceId: dental.id,
-      start: new Date(after.ini.instant).toISOString(),
-      end: new Date(after.end.instant).toISOString(),
+      bands: [{ start: new Date(after.ini.instant).toISOString(), end: new Date(after.end.instant).toISOString() }],
       slots: 4,
       visibility: "private",
       waivesPreRegistration: false,

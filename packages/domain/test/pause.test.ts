@@ -4,7 +4,7 @@ import { applyTransition, PAUSE_TRANSITIONS } from "../src/contracts.ts";
 import { averageTime, comeNowNotices, estimate, leaveHomeNotices } from "../src/estimate.ts";
 import { stalledSince, trackOutage } from "../src/outage.ts";
 import { advancePauses, pauseState, pauseStation, reopenStation, resumeStation, stagePause } from "../src/pause.ts";
-import { advance } from "../src/pause-time.ts";
+import { advance, scheduledUntil } from "../src/pause-time.ts";
 import { checkIn, lateness, type SessionDay, type Station } from "../src/queue.ts";
 import type { Result } from "../src/result.ts";
 import { alreadyNotified, dayWith, freeze } from "./fixtures.ts";
@@ -24,7 +24,8 @@ const station = (day: SessionDay, id = "e1"): Station => {
   return e;
 };
 /** Quando a pausa da estação começa (marcada) ou começou (em pausa). */
-const startOf = (e: Station) => (e.pause?.state === "scheduled" ? e.pause.from : e.pause?.since);
+const startOf = (e: Station) =>
+  e.pause?.state === "scheduled" ? e.pause.from : e.pause && "since" in e.pause ? e.pause.since : undefined;
 const two = (day: SessionDay): SessionDay =>
   freeze({
     ...day,
@@ -175,9 +176,26 @@ describe("máquina de estados da pausa (PAUSE_TRANSITIONS)", () => {
     d = apply(pauseStation(d, { stationId: "e1", back: { at: T + 60 * MIN } }, T));
     d = apply(callNext(d, { stationId: "e1" }, T + 20 * MIN));
     // 12:30 chegou com a Ana na sala: ainda marcada, e a estação ainda conta como chamando.
-    expect(pauseState(advance(station(d), T + 35 * MIN))).toBe("scheduled");
+    expect(pauseState(advance(d, station(d), T + 35 * MIN))).toBe("scheduled");
     d = apply(finish(d, { stationId: "e1" }, T + 45 * MIN));
     expect(station(d).pause).toEqual({ state: "paused", since: T + 45 * MIN, until: T + 60 * MIN });
+  });
+
+  it("PE1: volta em horário que passa durante o atendimento: sem pausa", () => {
+    let d = present(alreadyNotified(dayWith(["ana", "bia", "caio"]), "caio", T - 5 * MIN, 30), "ana", "bia");
+    d = apply(pauseStation(d, { stationId: "e1", back: { at: T + 40 * MIN } }, T));
+    d = apply(callNext(d, { stationId: "e1" }, T + 20 * MIN));
+    d = apply(finish(d, { stationId: "e1" }, T + 45 * MIN));
+    expect(station(d).pause).toBeUndefined();
+  });
+
+  it("PE1: volta em minutos anda inteira quando o atendimento passa da hora da pausa", () => {
+    let d = present(alreadyNotified(dayWith(["ana", "bia", "caio"]), "caio", T - 5 * MIN, 30), "ana", "bia");
+    // Pausa de 30 min às 12:30; a Ana entra às 12:20 e sai às 13:05, já depois da volta prevista (13:00).
+    d = apply(pauseStation(d, { stationId: "e1", back: { inMin: 30 } }, T));
+    d = apply(callNext(d, { stationId: "e1" }, T + 20 * MIN));
+    d = apply(finish(d, { stationId: "e1" }, T + 65 * MIN));
+    expect(station(d).pause).toEqual({ state: "paused", since: T + 65 * MIN, until: T + 95 * MIN });
   });
 });
 
@@ -778,8 +796,34 @@ describe("queda percebida com a pausa (QP6)", () => {
         pause: { state: "scheduled" as const, from: T + 10 * MIN, until: T + 40 * MIN },
       })),
     });
-    expect(stagePause(d, "care", T + 15 * MIN)).toEqual({ from: T + 10 * MIN, until: T + 40 * MIN });
-    expect(stagePause(d, "care", T + 16 * MIN)).toEqual({ from: T + 10 * MIN, until: T + 40 * MIN });
+    // Pendente: a estação ainda atende, a pausa não começou de verdade (o app não a mostra, PM2).
+    const pending = { from: T + 10 * MIN, until: T + 40 * MIN, pending: true };
+    expect(stagePause(d, "care", T + 15 * MIN)).toEqual(pending);
+    expect(stagePause(d, "care", T + 16 * MIN)).toEqual(pending);
+  });
+
+  it("PE1: a volta da pausa marcada, vista agora: em minutos anda com o atendimento; em horário, fica", () => {
+    const minutes = { state: "scheduled" as const, from: T + 10 * MIN, until: T + 40 * MIN, length: 30 * MIN };
+    expect(scheduledUntil(minutes, T)).toBe(T + 40 * MIN);
+    expect(scheduledUntil(minutes, T + 41 * MIN)).toBe(T + 71 * MIN);
+    const clock = { state: "scheduled" as const, from: T + 10 * MIN, until: T + 40 * MIN };
+    expect(scheduledUntil(clock, T + 41 * MIN)).toBe(T + 40 * MIN);
+  });
+
+  it("PE1: pausa em minutos com o atendimento passando da hora: a estimativa a conta inteira, desde agora", () => {
+    let d = present(dayWith(["ana", "bia"]), "ana", "bia");
+    d = apply(callNext(d, { stationId: "e1" }, T));
+    d = freeze({
+      ...d,
+      stations: d.stations.map((e) => ({
+        ...e,
+        pause: { state: "scheduled" as const, from: T + 10 * MIN, until: T + 40 * MIN, length: 30 * MIN },
+      })),
+    });
+    // Antes da hora: a pausa prevista, das 12:10 às 12:40.
+    expect(stagePause(d, "care", T)).toEqual({ from: T + 10 * MIN, until: T + 40 * MIN });
+    // 12:41, ainda atendendo: a pausa inteira conta de agora (até 13:11), e não acabou às 12:40.
+    expect(stagePause(d, "care", T + 41 * MIN)).toEqual({ from: T + 41 * MIN, until: T + 71 * MIN, pending: true });
   });
 
   it("pausa planejada da sessão (almoço, TV desligada): o silêncio da TV conta da volta", () => {

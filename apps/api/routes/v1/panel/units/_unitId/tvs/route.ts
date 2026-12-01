@@ -20,7 +20,7 @@ export default async function (app: FastifyInstance) {
     errors: { 404: ["invalid_code"] },
   });
   typed.post("/", { config: { action: CONFIGURE }, schema: pair }, async (req, reply) =>
-    reply.status(201).send(await pairTv(await panelContext(req), req.params.unitId, req.body.code)),
+    reply.status(201).send(await pairTv(await panelContext(req), req.params.unitId, req.body.code, req.body.name)),
   );
   const list = panelSchema({ summary: "TVs da unidade", params, response: { 200: z.array(unitTvSchema) } });
   typed.get("/", { preHandler: canConfigureUnit, schema: list }, async (req) =>

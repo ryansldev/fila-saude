@@ -19,7 +19,8 @@ async function fromTv(method: string, path: string, token?: string) {
   return { status: r.status, body: text ? JSON.parse(text) : undefined };
 }
 const screen = (token = tv.token) => fromTv("GET", "/v1/tv/screen", token);
-const pair = (code: string, cookie = c.admin) => c.request("POST", `/v1/panel/units/${c.unitId}/tvs`, cookie, { code });
+const pair = (code: string, cookie = c.admin, name = "TV da recepção") =>
+  c.request("POST", `/v1/panel/units/${c.unitId}/tvs`, cookie, { code, name });
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -41,6 +42,8 @@ describe("pareamento da TV (RN-TV-01, RN-TV-02)", () => {
 
   it("só quem configura a unidade pareia; código errado → codigo_invalido", async () => {
     expect((await pair(tv.code, reception)).status).toBe(403);
+    // AS3: a TV nova ganha um nome no pareamento (para o alerta de sinal dizer qual).
+    expect((await pair(tv.code, c.admin, "  ")).status).toBe(400);
     expect((await pair(tv.code === "000000" ? "111111" : "000000")).body.error).toBe("invalid_code");
     const r = await pair(tv.code);
     expect(r.status).toBe(201);
@@ -59,7 +62,16 @@ describe("pareamento da TV (RN-TV-01, RN-TV-02)", () => {
     });
     expect(Math.abs(Date.parse((await screen()).body.now) - Date.now())).toBeLessThan(60_000);
     const list = await c.request("GET", `/v1/panel/units/${c.unitId}/tvs`, c.admin);
-    expect(list.body).toEqual([expect.objectContaining({ id: tvId, online: true })]);
+    expect(list.body).toEqual([expect.objectContaining({ id: tvId, name: "TV da recepção", online: true })]);
+  });
+
+  it("AS3: quem configura a unidade renomeia a TV (e dá nome à antiga, pareada sem nome)", async () => {
+    const rename = (name: string, cookie = c.admin) => c.request("PATCH", `/v1/panel/tvs/${tvId}`, cookie, { name });
+    expect((await rename("TV do corredor", reception)).status).toBe(403);
+    expect((await rename(" ")).status).toBe(400);
+    expect(await rename("TV do corredor")).toMatchObject({ status: 200, body: { id: tvId } });
+    const list = await c.request("GET", `/v1/panel/units/${c.unitId}/tvs`, c.admin);
+    expect(list.body).toEqual([expect.objectContaining({ id: tvId, name: "TV do corredor" })]);
   });
 });
 

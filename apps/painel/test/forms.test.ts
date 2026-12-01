@@ -8,7 +8,13 @@ import { averageTimeText, MINUTES_FIELD, serviceForSending, showsTriageTime } fr
 import {
   adjustVisibility,
   allowedVisibilities,
+  bandsForScreen,
+  bandsForSending,
+  bandsProblem,
+  bandsText,
+  editBand,
   readSlots,
+  sameBands,
   serviceStations,
   sessionsOfDayPath,
   timeForScreen,
@@ -136,6 +142,176 @@ describe("serviço e estação", () => {
   });
 });
 
+describe("sessão em faixas (RN-SES-06)", () => {
+  const TZ = "America/Sao_Paulo";
+  it("HF1: as faixas vão como a API recebe, em ordem e no fuso da unidade", () => {
+    expect(
+      bandsForSending(
+        "2026-11-12",
+        [
+          { start: "13:00", end: "17:00" },
+          { start: "08:00", end: "12:00" },
+        ],
+        TZ,
+      ),
+    ).toEqual({
+      ok: true,
+      bands: [
+        { start: "2026-11-12T11:00:00.000Z", end: "2026-11-12T15:00:00.000Z" },
+        { start: "2026-11-12T16:00:00.000Z", end: "2026-11-12T20:00:00.000Z" },
+      ],
+    });
+  });
+  it("faixa incompleta, invertida ou sobreposta aponta o erro nas faixas", () => {
+    expect(bandsForSending("2026-11-12", [{ start: "08:00", end: "" }], TZ)).toEqual({
+      ok: false,
+      error: "preencha o início e o fim de cada horário",
+    });
+    expect(bandsForSending("2026-11-12", [{ start: "12:00", end: "08:00" }], TZ)).toEqual({
+      ok: false,
+      error: "fim deve ser depois do início",
+    });
+    expect(
+      bandsForSending(
+        "2026-11-12",
+        [
+          { start: "08:00", end: "12:00" },
+          { start: "11:00", end: "17:00" },
+        ],
+        TZ,
+      ),
+    ).toEqual({ ok: false, error: "as faixas não podem se sobrepor" });
+    expect(bandsForSending("2026-11-12", [{ start: "08:00:00", end: "12:00" }], TZ)).toEqual({
+      ok: false,
+      error: "horário inválido",
+    });
+  });
+  it("HF3: a sessão gravada volta ao formulário como as faixas digitadas", () => {
+    const two = {
+      start: "2026-11-12T11:00:00.000Z",
+      end: "2026-11-12T20:00:00.000Z",
+      breaks: [{ start: "2026-11-12T15:00:00.000Z", end: "2026-11-12T16:00:00.000Z" }],
+    };
+    expect(bandsForScreen(two, TZ)).toEqual([
+      { start: "08:00", end: "12:00" },
+      { start: "13:00", end: "17:00" },
+    ]);
+    // Sem mexer, é o mesmo horário (não conta como mudar).
+    expect(sameBands(bandsForScreen(two, TZ), two, TZ)).toBe(true);
+    const moved = [
+      { start: "08:00", end: "12:30" },
+      { start: "13:30", end: "17:00" },
+    ];
+    expect(sameBands(moved, two, TZ)).toBe(false);
+  });
+  it("HF3: horário gravado com segundos, sem mexer no formulário, não conta como mudança", () => {
+    const odd = { start: "2026-11-12T11:00:30.000Z", end: "2026-11-12T15:00:00.000Z", breaks: [] };
+    const form = bandsForScreen(odd, TZ);
+    expect(sameBands(form, odd, TZ)).toBe(true);
+    expect(sameBands([{ start: "08:00", end: "12:30" }], odd, TZ)).toBe(false);
+  });
+
+  describe("editar uma faixa leva as seguintes junto (como o Google Agenda, em cadeia)", () => {
+    const day = [
+      { start: "08:00", end: "12:00" },
+      { start: "13:00", end: "17:00" },
+    ];
+    it("o fim da manhã leva a tarde inteira (o almoço e as 4 h se mantêm)", () => {
+      expect(editBand(day, 0, "end", "12:30")).toEqual([
+        { start: "08:00", end: "12:30" },
+        { start: "13:30", end: "17:30" },
+      ]);
+    });
+    it("o início de uma faixa leva o fim dela e as seguintes", () => {
+      expect(editBand(day, 0, "start", "07:30")).toEqual([
+        { start: "07:30", end: "11:30" },
+        { start: "12:30", end: "16:30" },
+      ]);
+      expect(editBand(day, 1, "start", "13:30")).toEqual([
+        { start: "08:00", end: "12:00" },
+        { start: "13:30", end: "17:30" },
+      ]);
+    });
+    it("o fim da última faixa muda só ela; as anteriores não andam", () => {
+      expect(editBand(day, 1, "end", "18:00")).toEqual([
+        { start: "08:00", end: "12:00" },
+        { start: "13:00", end: "18:00" },
+      ]);
+    });
+    it("se a cadeia passaria de 23:59, só o campo editado muda (o digitado nunca é reescrito)", () => {
+      const r = editBand(day, 0, "end", "19:30");
+      expect(r).toEqual([
+        { start: "08:00", end: "19:30" },
+        { start: "13:00", end: "17:00" },
+      ]);
+      // E o formulário avisa na hora.
+      expect(bandsProblem(r)).toBe("as faixas não podem se sobrepor");
+    });
+    it("digitando tecla a tecla, a conta parte do horário de antes da edição (o '01:00' do meio não arrasta nada)", () => {
+      // O campo de hora avisa '01:00' e depois '14:00'; o formulário calcula cada passo a partir de `day`.
+      expect(editBand(day, 1, "start", "01:00")).toEqual([
+        { start: "08:00", end: "12:00" },
+        { start: "01:00", end: "05:00" },
+      ]);
+      expect(editBand(day, 1, "start", "14:00")).toEqual([
+        { start: "08:00", end: "12:00" },
+        { start: "14:00", end: "18:00" },
+      ]);
+    });
+    it("o início tarde no dia: o fim da faixa para em 23:59, e as seguintes que não cabem ficam", () => {
+      expect(editBand([{ start: "20:00", end: "23:00" }], 0, "start", "23:30")).toEqual([
+        { start: "23:30", end: "23:59" },
+      ]);
+      expect(
+        editBand(
+          [
+            { start: "08:00", end: "12:00" },
+            { start: "13:00", end: "21:00" },
+          ],
+          0,
+          "start",
+          "11:00",
+        ),
+      ).toEqual([
+        { start: "11:00", end: "15:00" },
+        { start: "13:00", end: "21:00" },
+      ]);
+    });
+    it("o aviso na hora: faixas sobrepostas ou invertidas; incompleta ainda não", () => {
+      expect(bandsProblem(day)).toBeNull();
+      expect(bandsProblem([{ start: "08:00", end: "" }])).toBeNull();
+      expect(bandsProblem([{ start: "12:00", end: "08:00" }])).toBe("fim deve ser depois do início");
+      expect(
+        bandsProblem([
+          { start: "13:00", end: "17:00" },
+          { start: "08:00", end: "13:00" },
+        ]),
+      ).toBe("as faixas não podem se sobrepor");
+    });
+    it("faixa incompleta ou invertida: muda só o campo editado", () => {
+      expect(editBand([{ start: "08:00", end: "" }], 0, "start", "09:00")).toEqual([{ start: "09:00", end: "" }]);
+      expect(editBand([{ start: "10:00", end: "02:00" }], 0, "start", "01:00")).toEqual([
+        { start: "01:00", end: "02:00" },
+      ]);
+      expect(editBand(day, 0, "end", "")).toEqual([
+        { start: "08:00", end: "" },
+        { start: "13:00", end: "17:00" },
+      ]);
+    });
+  });
+
+  it("a lista mostra cada faixa", () => {
+    const one = { start: "2026-11-12T11:00:00.000Z", end: "2026-11-12T15:00:00.000Z", breaks: [] };
+    expect(bandsText(one, TZ)).toEqual(["08:00–12:00"]);
+    const two = {
+      start: "2026-11-12T11:00:00.000Z",
+      end: "2026-11-12T20:00:00.000Z",
+      breaks: [{ start: "2026-11-12T15:00:00.000Z", end: "2026-11-12T16:00:00.000Z" }],
+    };
+    expect(bandsText(two, TZ)).toEqual(["08:00–12:00", "13:00–17:00"]);
+  });
+});
+
 describe("sessão", () => {
   it("08:00 de 12/11/2026 em America/Sao_Paulo vai como 2026-11-12T11:00:00Z e volta como 08:00", () => {
     const iso = timeForSending("2026-11-12", "08:00", "America/Sao_Paulo");
@@ -194,12 +370,15 @@ describe("erros que sumiam (revisão 2026-11-13)", () => {
 
   it("códigos de conflito com mensagem própria", () => {
     expect(errorMessage(new ApiError(409, "station_has_call"))).toMatch(/paciente chamado/);
+    // Vale para encerrar a sessão, fechar e pausar a estação: não fala de uma ação só.
+    expect(errorMessage(new ApiError(409, "station_has_call"))).not.toMatch(/encerrar/);
     expect(errorMessage(new ApiError(400, "reason_required"))).toMatch(/motivo/);
     expect(errorMessage(new ApiError(409, "station_in_use"))).toMatch(/sessão/);
     expect(errorMessage(new ApiError(409, "session_closed"))).toMatch(/sessão/);
     expect(errorMessage(new ApiError(409, "station_paused"))).toMatch(/em pausa/);
     expect(errorMessage(new ApiError(409, "pause_back_before_start"))).toMatch(/volta/);
     expect(errorMessage(new ApiError(409, "station_already_paused"))).toMatch(/já tem uma pausa/);
+    expect(errorMessage(new ApiError(409, "pause_has_waiting"))).toMatch(/chegou no prazo/);
     expect(errorMessage(new ApiError(409, "session_break"))).toMatch(/intervalo/);
     expect(errorMessage(new ApiError(409, "pause_during_outage"))).toMatch(/sem sinal/);
   });

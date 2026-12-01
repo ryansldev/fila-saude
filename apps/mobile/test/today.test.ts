@@ -83,6 +83,11 @@ describe("a aba hoje", () => {
     expect(rowFor({ kind: "waiting" })).toEqual({ box: null, sentence: "a fila ainda não abriu" });
   });
 
+  it("PM2: com a pausa à frente, o tempo vale mesmo no 1º lugar", () => {
+    const sit = { kind: "position", position: 1, minutes: 60, present: false, leave: false } as const;
+    expect(rowFor({ ...sit, pauseAhead: true })).toEqual({ box: "1º", sentence: "cerca de 60 min" });
+  });
+
   it("frases que não se contradizem: 5º não é 'o próximo'; reserva e sua vez não são 'a fila não abriu'", () => {
     expect(rowFor({ kind: "position", position: 5, minutes: 0, present: false, leave: false })).toEqual({
       box: "5º",
@@ -106,5 +111,53 @@ describe("o número nas abas de baixo", () => {
   it("sem nada pendente, nenhuma aba tem número", () => {
     expect(tabCount(de("today", "closed"))).toEqual({});
     expect(tabCount([])).toEqual({});
+  });
+});
+
+describe("pausa na aba hoje (RN-EST-06)", () => {
+  const inPause = (noReturn: boolean, position = 5, minutes = 70): Situation => ({
+    kind: "position",
+    position,
+    minutes,
+    present: false,
+    leave: false,
+    pause: {
+      title: noReturn ? "pausa por tempo indeterminado" : "pausa, volta às 13h32",
+      noReturn,
+      back: noReturn ? null : "13h32",
+    },
+  });
+
+  it("o bilhete diz a pausa na faixa; a linha mostra o tempo, ou a pausa sem hora de volta", () => {
+    expect(ticketCardFor({ ticket: "C-005", itemState: "remote" }, inPause(false))).toEqual({
+      banner: "pausa, volta às 13h32",
+      ticket: "C-005",
+      button: "qr",
+    });
+    expect(rowFor(inPause(false))).toEqual({ box: "5º", sentence: "cerca de 70 min" });
+    expect(rowFor(inPause(true))).toEqual({ box: "5º", sentence: "pausa por tempo indeterminado" });
+    // 1º da fila com a pausa em curso: o tempo (que soma a pausa) vale mais que "você é o próximo".
+    expect(rowFor(inPause(false, 1, 60))).toEqual({ box: "1º", sentence: "cerca de 60 min" });
+  });
+
+  it("opção C: na unidade, quem recebeu a justificativa vê 'pausa antes da sua vez' na faixa", () => {
+    const held: Situation = {
+      kind: "position",
+      position: 1,
+      minutes: 60,
+      present: true,
+      leave: false,
+      pause: {
+        title: "pausa, volta às 13h32",
+        noReturn: false,
+        back: "13h32",
+        beforeTurn: true,
+      },
+    };
+    expect(ticketCardFor({ ticket: "C-005", itemState: "present" }, held)).toEqual({
+      banner: "pausa antes da sua vez",
+      ticket: "C-005",
+      button: null,
+    });
   });
 });

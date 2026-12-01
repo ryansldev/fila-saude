@@ -1,3 +1,4 @@
+export { type Band, fromBands, toBands } from "./bands.ts";
 export {
   awaitedItems,
   callNext,
@@ -90,14 +91,22 @@ export { inManualMode, trackOutage, type UnitSignal } from "./outage.ts";
 export {
   advancePauses,
   callingAt,
+  heldNow,
+  operateStation,
+  PAUSE_ANSWER_MS,
   type Pause,
   type PauseBack,
+  pauseAnswerTimeouts,
   pausedAt,
+  pauseNow,
   pauseState,
   pauseStation,
   reopenStation,
   resumeStation,
+  scheduledUntil,
+  serveBeforePause,
   stagePause,
+  waitingBeforePause,
 } from "./pause.ts";
 export type { Action, Cell, MatrixRow, Profile } from "./permissions.ts";
 export { can, cellText, conditions, MATRIX, OPERATE_CAVEAT_STAGE, PROFILES } from "./permissions.ts";
@@ -127,7 +136,7 @@ export {
   verifyAndMark,
 } from "./queue.ts";
 export type { Occurrence, Series, Window } from "./recurrence.ts";
-export { expand, MATERIALIZATION_WINDOW_DAYS, materializationWindow } from "./recurrence.ts";
+export { expand, MATERIALIZATION_WINDOW_DAYS, materializationWindow, seriesBreaksError } from "./recurrence.ts";
 export type { ErrorCode, Event, EventKind, Result } from "./result.ts";
 export { ERROR_CODES, failure, ok } from "./result.ts";
 export type { ServiceMode } from "./service.ts";
@@ -149,6 +158,13 @@ export {
   ticketOf,
   triageClosed,
 } from "./session.ts";
+export {
+  type OpenSession,
+  type SignalAlert,
+  STATION_ALERT_MS,
+  signalAlerts,
+  TV_ALERT_MS,
+} from "./signal-alerts.ts";
 export type { Assignments, Occupation, Role, ScopedProfile, ScopedRole, UnitLink } from "./staff.ts";
 export { assignmentUnitKey, canRegister, OCCUPATIONS, ROLES, rolesOf, staffProblems } from "./staff.ts";
 export { ageAt, eve, instantToLocal, localToInstant, sameDay } from "./time.ts";

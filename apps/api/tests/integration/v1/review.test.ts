@@ -31,8 +31,7 @@ const m = () => `/v1/municipalities/${c.slug}`;
 const session = (start: number, end: number, stations = [c.e1]) =>
   c.request("POST", `/v1/panel/units/${c.unitId}/sessions`, c.admin, {
     serviceId: c.serviceId,
-    start: new Date(start).toISOString(),
-    end: new Date(end).toISOString(),
+    bands: [{ start: new Date(start).toISOString(), end: new Date(end).toISOString() }],
     slots: 10,
     visibility: "public",
     waivesPreRegistration: false,

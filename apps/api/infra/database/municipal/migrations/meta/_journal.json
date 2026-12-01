@@ -22,6 +22,20 @@
       "when": 1795470597646,
       "tag": "0002_notice_seq_entry_idx",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795710617372,
+      "tag": "0003_session_breaks",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796054797219,
+      "tag": "0004_tv_name",
+      "breakpoints": true
     }
   ]
 }

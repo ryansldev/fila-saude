@@ -4,8 +4,8 @@ import type { Service as ServiceSchema } from "@fila-saude/schemas/service";
 import type { Session } from "@fila-saude/schemas/session";
 
 import { sessionEditSchema, sessionInputSchema, visibilityInputSchema } from "@fila-saude/schemas/session";
-import { PlusIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { PlusIcon, XIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import {
   Bookings,
@@ -29,11 +29,17 @@ import { errorMessage, type SendingErrors, sendingErrors, validateClient } from 
 import {
   adjustVisibility,
   allowedVisibilities,
+  type BandInput,
+  bandsForScreen,
+  bandsForSending,
+  bandsProblem,
+  bandsText,
+  editBand,
   readSlots,
+  sameBands,
   serviceStations,
   sessionsOfDayPath,
   timeForScreen,
-  timeForSending,
   todayInTimeZone,
   type Visibility,
   validDay,
@@ -45,15 +51,6 @@ type Service = Pick<ServiceSchema, "id" | "name" | "mode">;
 type Station = { id: string; name: string; stage: "triage" | "care"; services: string[] };
 
 const WITHOUT_ERRORS: SendingErrors = { general: null, fields: {} };
-
-/** Horário digitado → ISO; vazio ou inválido vira "" para o schema apontar o campo. */
-function timeOrEmpty(data: string, hour: string, timeZone: string): string {
-  try {
-    return timeForSending(data, hour, timeZone);
-  } catch {
-    return "";
-  }
-}
 
 /** Vagas do formulário: "sem limite" ligado vale null; desligado precisa de um inteiro ≥ 1. */
 function formSlots(
@@ -114,10 +111,102 @@ function SlotField({
   );
 }
 
+/**
+ * RN-SES-06: o horário em faixas ("das 08:00 às 12:00" e "das 13:00 às 17:00"); o vão entre duas faixas é o
+ * intervalo, em que nenhuma estação chama.
+ */
+function Bands({
+  bands,
+  error,
+  onChange,
+}: {
+  bands: BandInput[];
+  error: string | undefined;
+  onChange: (bands: BandInput[]) => void;
+}) {
+  // O que vem depois anda junto (editBand): o início leva o fim, e o fim leva as faixas seguintes. A conta parte das
+  // faixas de quando o campo ganhou o foco: o campo de hora avisa a cada tecla ("01:00" antes de "14:00").
+  // Se as faixas mudaram por fora (o formulário recarregou), a conta volta a partir delas.
+  const [before, setBefore] = useState<BandInput[] | null>(null);
+  const sent = useRef<BandInput[] | null>(null);
+  // O aviso na hora só depois de mexer: a sessão gravada pela API pode não caber no formulário.
+  const [touched, setTouched] = useState(false);
+  const swap = (i: number, part: keyof BandInput, hour: string) => {
+    const base = before !== null && bands === sent.current ? before : bands;
+    if (base === bands) setBefore(bands);
+    const next = editBand(base, i, part, hour);
+    sent.current = next;
+    setTouched(true);
+    onChange(next);
+  };
+  const editing = { onFocus: () => setBefore(bands), onBlur: () => setBefore(null) };
+  // A próxima faixa começa uma hora depois do fim da última (o almoço comum) e dura quatro.
+  const next = (): BandInput => {
+    const [h = 12, m = 0] = (bands.at(-1)?.end ?? "12:00").split(":").map(Number);
+    const at = (plus: number) => `${String(Math.min(h + plus, 23)).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    return { start: at(1), end: at(5) };
+  };
+  return (
+    <FormField label="Horário" error={error ?? (touched ? bandsProblem(bands) : null) ?? undefined}>
+      <div className="flex flex-col gap-2">
+        {bands.map((b, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: faixas editáveis sem id próprio
+          <div key={i} className="flex items-center gap-2">
+            <Text
+              type="time"
+              required
+              aria-label={`Início do horário ${i + 1}`}
+              className="w-28"
+              value={b.start}
+              onChange={(hour) => swap(i, "start", hour)}
+              {...editing}
+            />
+            <span className="text-sm text-slate-500">às</span>
+            <Text
+              type="time"
+              required
+              aria-label={`Fim do horário ${i + 1}`}
+              className="w-28"
+              value={b.end}
+              onChange={(hour) => swap(i, "end", hour)}
+              {...editing}
+            />
+            {bands.length > 1 ? (
+              <Button
+                type="button"
+                variant="text"
+                size="icon"
+                aria-label={`Remover o horário ${i + 1}`}
+                title="Remover horário"
+                onClick={() => onChange(bands.filter((_, k) => k !== i))}
+              >
+                <XIcon />
+              </Button>
+            ) : null}
+          </div>
+        ))}
+        <Button
+          type="button"
+          variant="secondary"
+          size="compact"
+          className="self-start"
+          onClick={() => onChange([...bands, next()])}
+        >
+          <PlusIcon data-icon="inline-start" />
+          Adicionar horário
+        </Button>
+        {bands.length > 1 ? (
+          <p className="text-sm text-slate-500">No intervalo entre os horários, nenhuma estação chama.</p>
+        ) : null}
+      </div>
+    </FormField>
+  );
+}
+
 type NewValues = {
   serviceId: string;
-  start: string;
-  end: string;
+  /** RN-SES-06: as faixas do horário; o vão entre duas é o intervalo da sessão. */
+  bands: BandInput[];
   withoutLimit: boolean;
   slots: string;
   visibility: Visibility;
@@ -128,8 +217,7 @@ type NewValues = {
 
 const NEW: NewValues = {
   serviceId: "",
-  start: "08:00",
-  end: "12:00",
+  bands: [{ start: "08:00", end: "12:00" }],
   withoutLimit: true,
   slots: "",
   visibility: "private",
@@ -172,10 +260,11 @@ function NewSessionPanel({
   async function onSend() {
     const slots = formSlots(v.withoutLimit, v.slots);
     if (!slots.ok) return setErrors({ general: null, fields: { slots: slots.error } });
+    const time = bandsForSending(day, v.bands, timeZone);
+    if (!time.ok) return setErrors({ general: null, fields: { bands: time.error } });
     const body = {
       serviceId: v.serviceId,
-      start: timeOrEmpty(day, v.start, timeZone),
-      end: timeOrEmpty(day, v.end, timeZone),
+      bands: time.bands,
       slots: slots.slots,
       visibility: v.visibility,
       waivesPreRegistration: v.visibility === "public" && v.waivesPreRegistration,
@@ -220,14 +309,7 @@ function NewSessionPanel({
             }}
           />
         </FormField>
-        <div className="grid gap-x-5 gap-y-5 sm:grid-cols-2">
-          <FormField label="Início" error={errors.fields.start}>
-            <Text type="time" required value={v.start} onChange={(start) => setV({ ...v, start })} />
-          </FormField>
-          <FormField label="Fim" error={errors.fields.end}>
-            <Text type="time" required value={v.end} onChange={(end) => setV({ ...v, end })} />
-          </FormField>
-        </div>
+        <Bands bands={v.bands} error={errors.fields.bands} onChange={(bands) => setV({ ...v, bands })} />
       </Section>
       <Section title="Vagas">
         <SlotField
@@ -288,6 +370,8 @@ function NewSessionPanel({
 }
 
 type EditValues = {
+  /** HF3: o horário em faixas; só muda com a sessão planejada. */
+  bands: BandInput[];
   withoutLimit: boolean;
   slots: string;
   visibility: Visibility;
@@ -295,8 +379,9 @@ type EditValues = {
   professional: string;
 };
 
-function fromSession(s: Session): EditValues {
+function fromSession(s: Session, timeZone: string): EditValues {
   return {
+    bands: bandsForScreen(s, timeZone),
     withoutLimit: s.slots === null,
     slots: s.slots === null ? "" : String(s.slots),
     visibility: s.visibility,
@@ -312,8 +397,10 @@ function PanelEditSession({
   services,
   cancel,
   onSave,
+  timeZone,
 }: {
   session: Session | null;
+  timeZone: string;
   onClose: () => void;
   title: string;
   services: Service[];
@@ -329,7 +416,7 @@ function PanelEditSession({
   // biome-ignore lint/correctness/useExhaustiveDependencies: só ao abrir outra sessão.
   useEffect(() => {
     if (session) {
-      setV(fromSession(session));
+      setV(fromSession(session, timeZone));
       setErrors(WITHOUT_ERRORS);
       setSavedVersion(null);
     }
@@ -345,7 +432,13 @@ function PanelEditSession({
     if (!slots.ok) return setErrors({ general: null, fields: { slots: slots.error } });
     const professional = v.professional.trim() || null;
     // Só vai o que mudou; `versao` é a trava otimista.
-    const edit: { slots?: number | null; professional?: string | null } = {};
+    const edit: { bands?: { start: string; end: string }[]; slots?: number | null; professional?: string | null } = {};
+    // O horário só é conferido e enviado se mudou (uma sessão gravada pela API pode não caber no formulário).
+    if (session.state === "planned" && !sameBands(v.bands, session, timeZone)) {
+      const time = bandsForSending(timeForScreen(session.start, timeZone).data, v.bands, timeZone);
+      if (!time.ok) return setErrors({ general: null, fields: { bands: time.error } });
+      edit.bands = time.bands;
+    }
     if (slots.slots !== session.slots) edit.slots = slots.slots;
     if (professional !== session.professional) edit.professional = professional;
     const waives = v.visibility === "public" && v.waivesPreRegistration;
@@ -418,6 +511,11 @@ function PanelEditSession({
     >
       {v ? (
         <>
+          {session?.state === "planned" ? (
+            <Section title="Horário" description="Quem já se inscreveu recebe um aviso com o horário novo.">
+              <Bands bands={v.bands} error={errors.fields.bands} onChange={(bands) => setV({ ...v, bands })} />
+            </Section>
+          ) : null}
           <Section title="Vagas">
             <SlotField
               withoutLimit={v.withoutLimit}
@@ -495,7 +593,7 @@ export default function Sessions() {
   }, [current]);
 
   const name = (id: string, list: { id: string; name: string }[]) => list.find((x) => x.id === id)?.name ?? "?";
-  const time = (s: Session) => `${timeForScreen(s.start, timeZone).hour}–${timeForScreen(s.end, timeZone).hour}`;
+  const time = (s: Session) => bandsText(s, timeZone).join(" e ");
 
   async function cancel(s: Session): Promise<boolean> {
     const yes = await confirm({
@@ -542,7 +640,13 @@ export default function Sessions() {
         <DataTable header={["Horário", "Serviço", "Vagas", "Visibilidade", "Profissional", "Estado", ""]}>
           {sessions.items.map((s) => (
             <TableRow key={s.id}>
-              <TableCell className="font-semibold text-slate-900">{time(s)}</TableCell>
+              <TableCell className="font-semibold text-slate-900">
+                {bandsText(s, timeZone).map((b) => (
+                  <span key={b} className="block">
+                    {b}
+                  </span>
+                ))}
+              </TableCell>
               <TableCell>{name(s.serviceId, services)}</TableCell>
               <TableCell>{s.slots === null ? `${s.taken} / sem limite` : `${s.taken} / ${s.slots}`}</TableCell>
               <TableCell>
@@ -594,6 +698,7 @@ export default function Sessions() {
         title={editing ? `${name(editing.serviceId, services)}, ${time(editing)}.` : ""}
         services={services}
         cancel={cancel}
+        timeZone={timeZone}
         onSave={() => {
           setNotice(null);
           setOk("Sessão salva.");

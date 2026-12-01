@@ -30,6 +30,11 @@ export type Series = {
   rdate: string[];
   /** Fuso IANA da unidade. */
   timeZone: string;
+  /**
+   * HF4 (RN-SES-06): os intervalos entre as faixas, contados do início de cada ocorrência (ex.: 08:00 às 12:00 e
+   * 13:00 às 17:00 são `durationMin` 540 com `{ offsetMin: 240, lengthMin: 60 }`). Vazio ou ausente, uma faixa só.
+   */
+  breaks?: { offsetMin: number; lengthMin: number }[];
 };
 
 export type Occurrence = {
@@ -37,6 +42,8 @@ export type Occurrence = {
   key: string;
   start: number;
   end: number;
+  /** HF4: os intervalos da ocorrência, como a sessão guarda; só quando a série tem faixas. */
+  breaks?: { start: number; end: number }[];
 };
 
 export type Window = { de: number; until: number };
@@ -136,10 +143,27 @@ export function expand(series: Series, window: Window): Occurrence[] {
   return seriesLocal(series, de, until)
     .map((key) => {
       const start = localToInstant(key, series.timeZone);
-      return { key, start, end: start + series.durationMin * MIN };
+      const breaks = (series.breaks ?? [])
+        .map((b) => ({ start: start + b.offsetMin * MIN, end: start + (b.offsetMin + b.lengthMin) * MIN }))
+        .sort((a, b) => a.start - b.start);
+      return { key, start, end: start + series.durationMin * MIN, ...(breaks.length > 0 ? { breaks } : {}) };
     })
     .filter((o) => o.start >= window.de && o.start < window.until)
     .sort((a, b) => a.start - b.start);
+}
+
+/** HF4: o erro dos intervalos da série (dentro da ocorrência, sem encostar nas pontas, sem se sobrepor), ou nulo. */
+export function seriesBreaksError(series: Series): string | null {
+  const breaks = [...(series.breaks ?? [])].sort((a, b) => a.offsetMin - b.offsetMin);
+  if (breaks.some((b) => b.lengthMin <= 0)) return "fim deve ser depois do início";
+  if (breaks.some((b) => b.offsetMin <= 0 || b.offsetMin + b.lengthMin >= series.durationMin))
+    return "o intervalo fica dentro do horário da sessão";
+  for (let k = 1; k < breaks.length; k++) {
+    const before = breaks[k - 1] as { offsetMin: number; lengthMin: number };
+    if ((breaks[k] as { offsetMin: number }).offsetMin <= before.offsetMin + before.lengthMin)
+      return "as faixas não podem se sobrepor";
+  }
+  return null;
 }
 
 /** Ocorrências da série em `janela` cuja chave ainda não foi materializada (idempotência, PD-26). */

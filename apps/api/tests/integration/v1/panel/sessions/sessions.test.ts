@@ -1,5 +1,6 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { session } from "infra/database/municipal/schema/session";
+import { sessionDay } from "infra/database/municipal/schema/session-day";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, municipalityWithUnit, unitManagerRoles } from "tests/panel";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -39,8 +40,7 @@ const request = (m: string, c: string, cookie: string, body?: unknown) =>
   orchestrator.panelRequest(slug, m, c, { cookie, ...(body !== undefined ? { body } : {}) });
 const base = (extra: object = {}) => ({
   serviceId,
-  start: "2026-12-01T11:00:00.000Z",
-  end: "2026-12-01T15:00:00.000Z",
+  bands: [{ start: "2026-12-01T11:00:00.000Z", end: "2026-12-01T15:00:00.000Z" }],
   slots: 20,
   visibility: "public",
   waivesPreRegistration: false,
@@ -101,7 +101,10 @@ describe("sessões avulsas", () => {
     });
     await db.update(session).set({ state: "open" }).where(eq(session.id, s.id));
     expect(
-      await request("PATCH", `/v1/panel/sessions/${s.id}`, admin, { start: "2026-12-01T12:00:00.000Z", version: 1 }),
+      await request("PATCH", `/v1/panel/sessions/${s.id}`, admin, {
+        bands: [{ start: "2026-12-01T12:00:00.000Z", end: "2026-12-01T15:00:00.000Z" }],
+        version: 1,
+      }),
     ).toMatchObject({ status: 409, body: { error: "forbidden_transition" } });
   });
 
@@ -146,5 +149,137 @@ describe("sessões avulsas", () => {
       status: 409,
       body: { error: "session_has_patients" },
     });
+  });
+});
+
+describe("horário em faixas (RN-SES-06, HF1)", () => {
+  const H = (h: string) => `2026-12-01T${h}:00.000Z`;
+  const lunch = [{ start: H("12:00"), end: H("13:00") }];
+  const twoBands = [
+    { start: H("11:00"), end: H("12:00") },
+    { start: H("13:00"), end: H("15:00") },
+  ];
+
+  it("uma faixa só não tem intervalo", async () => {
+    const r = await create(base());
+    expect(r.body).toMatchObject({ start: H("11:00"), end: H("15:00"), breaks: [] });
+  });
+
+  it("cria e edita com duas faixas; ao abrir, o vão é a pausa de todas as estações", async () => {
+    // Em qualquer ordem: a API ordena.
+    const r = await create(base({ bands: [...twoBands].reverse() }));
+    // RV-HF1: a resposta traz também as faixas, como foram enviadas (em ordem).
+    expect(r).toMatchObject({
+      status: 201,
+      body: { start: H("11:00"), end: H("15:00"), breaks: lunch, bands: twoBands },
+    });
+    const half = { start: H("12:30"), end: H("13:30") };
+    const later = [
+      { start: H("11:00"), end: H("12:30") },
+      { start: H("13:30"), end: H("15:00") },
+    ];
+    const edited = await request("PATCH", `/v1/panel/sessions/${r.body.id}`, admin, { bands: later, version: 0 });
+    expect(edited).toMatchObject({ status: 200, body: { breaks: [half] } });
+    expect((await request("POST", `/v1/panel/sessions/${r.body.id}/open`, admin)).status).toBe(200);
+    const [row] = await orchestrator
+      .municipalityDatabase(slug)
+      .select({ day: sessionDay.day })
+      .from(sessionDay)
+      .where(eq(sessionDay.sessionId, r.body.id));
+    expect(row?.day.breaks).toEqual([{ start: Date.parse(half.start), end: Date.parse(half.end) }]);
+    // Reenviar as mesmas faixas com outra mudança não conta como mudar o horário.
+    const db = orchestrator.municipalityDatabase(slug);
+    const version = async () =>
+      (await db.select({ v: session.version }).from(session).where(eq(session.id, r.body.id)))[0]?.v ?? -1;
+    const same = await request("PATCH", `/v1/panel/sessions/${r.body.id}`, admin, {
+      bands: later,
+      slots: 30,
+      version: await version(),
+    });
+    expect(same).toMatchObject({ status: 200, body: { slots: 30 } });
+    // Sem mandar as faixas (só as vagas), também não.
+    const onlySlots = await request("PATCH", `/v1/panel/sessions/${r.body.id}`, admin, {
+      slots: 31,
+      version: await version(),
+    });
+    expect(onlySlots).toMatchObject({ status: 200, body: { slots: 31 } });
+    // Aberta, o horário não muda mais.
+    const again = await request("PATCH", `/v1/panel/sessions/${r.body.id}`, admin, {
+      bands: [{ start: H("11:00"), end: H("15:00") }],
+      version: await version(),
+    });
+    expect(again).toMatchObject({ status: 409, body: { error: "forbidden_transition" } });
+  });
+
+  it("HF3: mudar o horário avisa quem tem conta na sessão, uma vez por edição; mudar só as vagas, não", async () => {
+    const db = orchestrator.municipalityDatabase(slug);
+    const s = (await create(base({ bands: twoBands }))).body;
+    const { joinWaitlist } = await import("infra/queue/entries");
+    const { entry } = await import("infra/database/municipal/schema/entry");
+    const { notice } = await import("infra/database/municipal/schema/notice");
+    const join = async (name: string, guardianPatientId: string | null) => {
+      const r = await joinWaitlist(db, {
+        serviceId,
+        person: { name, birthDate: "1990-01-01", cpf: null, patientId: null },
+        guardianPatientId,
+        answers: { ...answers, alarms: [], conditions: [], groups: [] },
+        now: Date.now(),
+      });
+      if (!r.ok) throw new Error(r.error);
+      await db.update(entry).set({ sessionId: s.id, state: "confirmed" }).where(eq(entry.id, r.state.id));
+      return r.state.id;
+    };
+    const bia = await join("Bia Horario", "conta-bia-horario");
+    await join("Caio Balcao", null);
+    const later = [
+      { start: H("11:00"), end: H("12:30") },
+      { start: H("13:30"), end: H("15:00") },
+    ];
+    expect((await request("PATCH", `/v1/panel/sessions/${s.id}`, admin, { bands: later, version: 0 })).status).toBe(
+      200,
+    );
+    expect((await request("PATCH", `/v1/panel/sessions/${s.id}`, admin, { slots: 25, version: 1 })).status).toBe(200);
+    const sent = await db.select().from(notice).where(eq(notice.kind, "hours_changed"));
+    // Só quem tem conta recebe (o Caio, do balcão, não), e só a mudança de horário.
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ entryId: bia, patientId: "conta-bia-horario", title: "o horário mudou" });
+    expect(sent[0]?.body).toContain("das 8h às 9h30 e 10h30 às 12h");
+    // Corrigido antes de o aviso sair: só o horário novo vai; o anterior perde a vez.
+    const fixed = [
+      { start: H("11:00"), end: H("12:00") },
+      { start: H("13:00"), end: H("15:00") },
+    ];
+    expect((await request("PATCH", `/v1/panel/sessions/${s.id}`, admin, { bands: fixed, version: 2 })).status).toBe(
+      200,
+    );
+    const pending = await db
+      .select()
+      .from(notice)
+      .where(and(eq(notice.kind, "hours_changed"), eq(notice.state, "pending")));
+    expect(pending).toHaveLength(1);
+    expect(pending[0]?.body).toContain("das 8h às 9h e 10h às 12h");
+  });
+
+  it("faixas sobrepostas, encostadas, invertidas ou nenhuma → 400 no campo bands", async () => {
+    const overlap = await create(
+      base({
+        bands: [
+          { start: H("11:00"), end: H("13:00") },
+          { start: H("12:30"), end: H("15:00") },
+        ],
+      }),
+    );
+    expect(overlap).toMatchObject({ status: 400, body: { fields: { bands: ["as faixas não podem se sobrepor"] } } });
+    const touching = await create(
+      base({
+        bands: [
+          { start: H("11:00"), end: H("12:00") },
+          { start: H("12:00"), end: H("15:00") },
+        ],
+      }),
+    );
+    expect(touching).toMatchObject({ status: 400, body: { fields: { bands: ["as faixas não podem se sobrepor"] } } });
+    expect((await create(base({ bands: [{ start: H("15:00"), end: H("11:00") }] }))).status).toBe(400);
+    expect((await create(base({ bands: [] }))).status).toBe(400);
   });
 });

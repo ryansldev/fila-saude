@@ -11,6 +11,8 @@ export const seriesInputSchema = z.object({
   rrule: z.string().min(1),
   exdate: z.array(localSchema).default([]),
   rdate: z.array(localSchema).default([]),
+  /** HF4 (RN-SES-06): os intervalos entre as faixas, em minutos contados do início de cada ocorrência. */
+  breaks: z.array(z.object({ offsetMin: z.number().int().min(1), lengthMin: z.number().int().min(1) })).default([]),
   ...sessionConfigFields,
 });
 

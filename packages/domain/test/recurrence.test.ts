@@ -6,6 +6,7 @@ import {
   newOccurrences,
   type Series,
   separateMaterialized,
+  seriesBreaksError,
   splitSeries,
 } from "../src/recurrence.ts";
 import { instantToLocal, localToInstant } from "../src/time.ts";
@@ -432,5 +433,42 @@ describe("ocorrenciasNovas / dividirSerie / separarMaterializadas", () => {
       "2026-12-08T08:00",
       "2026-12-15T08:00",
     ]);
+  });
+});
+
+describe("série em faixas (HF4, RN-SES-06)", () => {
+  it("cada ocorrência leva o intervalo entre as faixas: 08:00 às 12:00 e 13:00 às 17:00", () => {
+    const s = series({ durationMin: 540, breaks: [{ offsetMin: 240, lengthMin: 60 }] });
+    const [first] = expand(s, NOVEMBER);
+    expect(first).toEqual({
+      key: "2026-11-03T08:00",
+      start: Date.UTC(2026, 10, 3, 11, 0),
+      end: Date.UTC(2026, 10, 3, 20, 0),
+      breaks: [{ start: Date.UTC(2026, 10, 3, 15, 0), end: Date.UTC(2026, 10, 3, 16, 0) }],
+    });
+  });
+
+  it("intervalo fora da ocorrência, encostado nas pontas ou sobreposto é recusado", () => {
+    expect(seriesBreaksError(series({ breaks: [{ offsetMin: 0, lengthMin: 60 }] }))).toBe(
+      "o intervalo fica dentro do horário da sessão",
+    );
+    expect(seriesBreaksError(series({ breaks: [{ offsetMin: 200, lengthMin: 40 }] }))).toBe(
+      "o intervalo fica dentro do horário da sessão",
+    );
+    expect(
+      seriesBreaksError(
+        series({
+          breaks: [
+            { offsetMin: 60, lengthMin: 30 },
+            { offsetMin: 80, lengthMin: 30 },
+          ],
+        }),
+      ),
+    ).toBe("as faixas não podem se sobrepor");
+    expect(seriesBreaksError(series({ breaks: [{ offsetMin: 120, lengthMin: 0 }] }))).toBe(
+      "fim deve ser depois do início",
+    );
+    expect(seriesBreaksError(series({ breaks: [{ offsetMin: 120, lengthMin: 60 }] }))).toBeNull();
+    expect(seriesBreaksError(series())).toBeNull();
   });
 });
