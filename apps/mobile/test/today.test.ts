@@ -49,6 +49,10 @@ describe("a aba hoje", () => {
       ticket: "C-003",
       button: "qr",
     });
+    // UN3: passou do prazo, com gente à frente.
+    expect(ticketCardFor({ ticket: "C-003", itemState: "remote" }, { kind: "come", overdue: true })).toMatchObject({
+      banner: "venha o quanto antes!",
+    });
     expect(ticketCardFor({ ticket: "V-002", itemState: "remote" }, positioned(2))).toEqual({
       banner: "você está na fila",
       ticket: "V-002",
@@ -80,6 +84,14 @@ describe("a aba hoje", () => {
     expect(rowFor(positioned(1))).toEqual({ box: "1º", sentence: "você é o próximo" });
     expect(rowFor({ kind: "come" })).toEqual({ box: null, sentence: "venha agora" });
     expect(rowFor({ kind: "come", until: "10h30" })).toEqual({ box: null, sentence: "chegue até 10h30" });
+    expect(rowFor({ kind: "reception", overdue: true })).toEqual({
+      box: null,
+      sentence: "venha o quanto antes e mostre na recepção",
+    });
+    expect(rowFor({ kind: "come", until: "10h30", overdue: true })).toEqual({
+      box: null,
+      sentence: "venha o quanto antes",
+    });
     expect(rowFor({ kind: "reception", until: "10h30" })).toEqual({
       box: null,
       sentence: "chegue até 10h30 e mostre na recepção",

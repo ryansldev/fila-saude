@@ -493,6 +493,17 @@ describe("estimativa e avisos com a pausa (RN-ETA)", () => {
     expect(comeNowNotices(d, T + MIN, AUTO).events).toEqual([]);
   });
 
+  it("UN3: quem passou do prazo e ainda guarda o lugar não segura a pausa (já não está no prazo)", () => {
+    // Caio recebeu às 9:20; Ana espera na unidade à frente dele; às 10:00 o prazo dele já passou.
+    let d = alreadyNotified(dayWith(["ana", "caio"]), "caio", T - 40 * MIN, 30);
+    d = apply(checkIn(d, { itemId: "ana" }, T - 40 * MIN));
+    const caio = d.items.find((i) => i.id === "caio");
+    if (!caio) throw new Error("caio");
+    expect(lateness(d, caio, T)).toBe("overdue");
+    const paused = apply(pauseStation(d, { stationId: "e1", back: null }, T));
+    expect(paused.stations[0]?.pause).toMatchObject({ state: "paused" });
+  });
+
   it("AD-080: uma pausa sem volta depois de outra com volta, no caminho, também segura o 'venha agora'", () => {
     // Intervalo da sessão das 10:01 às 10:03; a Ana está a caminho até 10:05, então a pausa sem volta do
     // consultório, marcada às 10:00, começa às 10:05.

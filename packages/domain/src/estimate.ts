@@ -11,6 +11,7 @@ import {
   type Station,
   stageOrder,
   turnPassed,
+  withinDeadline,
 } from "./queue.ts";
 import type { Event } from "./result.ts";
 
@@ -145,8 +146,7 @@ function stagedPause(
   // Já com "venha agora" e a caminho (PA6): a pausa do consultório começa depois do prazo dele, então só o
   // intervalo da sessão, que não espera ninguém, entra no tempo. Uma queda que comece depois de marcada a pausa
   // pode fazê-lo chegar e esperar a volta (PA4).
-  const onTheWay =
-    item.state === "remote" && arrivalDeadlineEnd(day, item) !== null && lateness(day, item, now) !== "late";
+  const onTheWay = item.state === "remote" && withinDeadline(day, item, now);
   if (onTheWay) {
     const sessionOnly = { ...day, stations: day.stations.map(({ pause: _, ...e }) => e) };
     const wait = pausedWait(sessionOnly, item.stage, now, queue * MIN, 0);
@@ -175,7 +175,11 @@ function stagedPause(
 function readyIn(day: SessionDay, inStage: QueueItem[], item: QueueItem, now: number): number {
   const others = inStage.filter((i) => i.id !== item.id && lateness(day, i, now) !== "late");
   if (others.some((i) => i.state === "present")) return 0;
-  const arrivals = others.map((i) => arrivalDeadlineEnd(day, i)).filter((e): e is number => e !== null);
+  // Só quem ainda está no prazo tem hora prevista para chegar; quem passou dele (UN3) não entra na conta.
+  const arrivals = others
+    .filter((i) => withinDeadline(day, i, now))
+    .map((i) => arrivalDeadlineEnd(day, i))
+    .filter((e): e is number => e !== null);
   if (arrivals.length > 0) return Math.max(0, Math.min(...arrivals) - now);
   return (day.config.arrivalDeadlineMin ?? DEFAULT_CONFIG.arrivalDeadlineMin) * MIN;
 }

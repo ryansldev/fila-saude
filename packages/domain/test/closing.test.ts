@@ -203,6 +203,18 @@ describe("encerramento (RN-SES-01..04, RN-FALTA-01)", () => {
     expect(events(r).some((e) => e.kind === "no_show")).toBe(false);
   });
 
+  it("RN-CONT-03: com o 'perdeu a vez' já enviado, a queda registrada depois ainda livra da falta", () => {
+    const base = brunoAttended();
+    const sent = freeze({
+      ...base,
+      comeNow: (base.comeNow ?? []).map((a) => (a.itemId === "ana" ? { ...a, turnLostAt: T + 31 * MIN } : a)),
+      contingencies: [{ start: T, end: T + 5 * H, reason: "queda" }],
+    });
+    const r = close(sent, inQueue(["ana", "bruno", "caio"]), T + 5 * H, WITHOUT_NOTICE);
+    expect(item(apply(r).day, "ana").state).toBe("reassigned");
+    expect(events(r).some((e) => e.kind === "no_show")).toBe(false);
+  });
+
   it("RN-CONT-03: contingência registrada depois do encerramento apaga a falta e remaneja", () => {
     // Prazo de Ana das 07:00 às 07:30 (Brasília); sessão encerrada às 12:00 com falta dela.
     const closed = apply(close(brunoAttended(), inQueue(["ana", "bruno", "caio"]), T + 5 * H, WITHOUT_NOTICE));

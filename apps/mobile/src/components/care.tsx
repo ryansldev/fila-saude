@@ -164,13 +164,22 @@ function InQueue({ en, sit }: { en: MyEntry; sit: Situation }) {
         />
       );
     case "come":
-      return <Position ticket={en.ticket} detail={sit.until ? `chegue até ${sit.until}` : "você é o próximo"} />;
+      return (
+        <Position
+          ticket={en.ticket}
+          detail={sit.overdue ? "venha o quanto antes" : sit.until ? `chegue até ${sit.until}` : "você é o próximo"}
+        />
+      );
     case "reception":
       return (
         <Position
           ticket={en.ticket}
           detail={
-            sit.until ? `chegue até ${sit.until} e mostre esta senha na recepção` : "mostre esta senha na recepção"
+            sit.overdue
+              ? "venha o quanto antes e mostre esta senha na recepção"
+              : sit.until
+                ? `chegue até ${sit.until} e mostre esta senha na recepção`
+                : "mostre esta senha na recepção"
           }
         />
       );

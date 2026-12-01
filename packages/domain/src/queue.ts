@@ -282,12 +282,10 @@ export function arrivalDeadlineEnd(day: SessionDay, x: QueueItem): number | null
 }
 
 /**
- * AD-076: remoto que recebeu "venha agora" e não chegou no prazo perdeu a vez ("late"); chamadas de
- * outras pessoas não contam. O relógio do prazo para durante as quedas, registradas pela recepção
- * (AD-033) ou percebidas pelo sistema (`outages`, PV5 da AD-076): passado o prazo normal, mas não o estendido pela queda, está "late_in_contingency" e
- * ainda pode chegar. Presente, ou sem "venha agora", está "on_time".
+ * Como o relógio vê o prazo de X, sem olhar a fila nem o "perdeu a vez" já enviado (AD-076, PV5). A falta no
+ * encerramento julga por ele: ninguém é punido pela queda (RN-CONT-03).
  */
-export function lateness(day: SessionDay, x: QueueItem, now: number): "on_time" | "late" | "late_in_contingency" {
+export function deadlineClock(day: SessionDay, x: QueueItem, now: number): "on_time" | "late" | "late_in_contingency" {
   if (x.state !== "remote") return "on_time";
   const window = arrivalWindow(day, x);
   if (window === null || now < window.end) return "on_time";
@@ -298,6 +296,52 @@ export function lateness(day: SessionDay, x: QueueItem, now: number): "on_time" 
   // A queda começaria no último sinal, ou na volta da pausa se veio depois.
   const signalAt = stalledSince(day, now) ?? Number.NEGATIVE_INFINITY;
   return pendingOutage(day, now) && signalAt < end ? "late_in_contingency" : "late";
+}
+
+/**
+ * AD-076 e UN3 (AD-081): remoto que recebeu "venha agora", não chegou no prazo e cuja vez chegou (ninguém da
+ * etapa que ainda conta vem antes dele) perdeu a vez ("late"); depois do push "perdeu a vez", não tem volta.
+ * Passado o prazo com gente à frente, ainda guarda o lugar ("overdue"). Chamadas de outras pessoas não contam.
+ * O relógio do prazo para durante as quedas, registradas pela recepção (AD-033) ou percebidas pelo sistema
+ * (`outages`, PV5 da AD-076): passado o prazo normal, mas não o estendido pela queda, está "late_in_contingency"
+ * e ainda pode chegar. Presente, ou sem "venha agora", está "on_time".
+ */
+export function lateness(
+  day: SessionDay,
+  x: QueueItem,
+  now: number,
+): "on_time" | "late" | "late_in_contingency" | "overdue" {
+  // Depois do push "perdeu a vez", não tem volta, nem com uma queda registrada depois que estenderia o prazo.
+  if (x.state === "remote" && lostNoticeSent(day, x)) return "late";
+  const clock = deadlineClock(day, x, now);
+  if (clock !== "late") return clock;
+  // Uma passada na ordem da etapa: quem perdeu a vez não conta à frente de quem vem depois.
+  const inStage = day.items.filter((i) => i.stage === x.stage && (i.state === "remote" || i.state === "present"));
+  let ahead = false;
+  for (const i of stageOrder(day, x.stage, inStage)) {
+    // Quem já recebeu o "perdeu a vez" segue fora, mesmo que uma queda registrada depois estenda o prazo.
+    const sent = i.state === "remote" && lostNoticeSent(day, i);
+    const lost = sent || (deadlineClock(day, i, now) === "late" && !ahead);
+    if (i.id === x.id) return lost ? "late" : "overdue";
+    if (!lost) ahead = true;
+  }
+  return "late";
+}
+
+/**
+ * X está a caminho dentro do prazo do "venha agora" (estendido pelas quedas): a pausa espera por ele e a
+ * estimativa conta a chegada dele. Quem passou do prazo e ainda guarda o lugar (UN3) não está mais no prazo.
+ */
+export function withinDeadline(day: SessionDay, x: QueueItem, now: number): boolean {
+  if (x.state !== "remote" || arrivalWindow(day, x) === null || lostNoticeSent(day, x)) return false;
+  return deadlineClock(day, x, now) !== "late";
+}
+
+/** O push "perdeu a vez" deste "venha agora" já saiu: daí não tem volta. */
+function lostNoticeSent(day: SessionDay, x: QueueItem): boolean {
+  const window = arrivalWindow(day, x);
+  const notice = day.comeNow?.find((a) => a.itemId === x.id && a.stage === x.stage);
+  return window !== null && notice?.turnLostAt !== undefined;
 }
 
 /** O fim do prazo de chegada estendido pelas quedas até `now` (a aberta vai até agora); nulo sem "venha agora". */

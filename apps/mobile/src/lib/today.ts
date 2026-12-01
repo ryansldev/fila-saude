@@ -39,7 +39,7 @@ export function ticketCardFor(en: { ticket: string | null; itemState: string | n
   const qr = atHome ? ("qr" as const) : null;
   switch (sit.kind) {
     case "come":
-      return { banner: "venha agora!", ticket: en.ticket, button: qr };
+      return { banner: sit.overdue ? "venha o quanto antes!" : "venha agora!", ticket: en.ticket, button: qr };
     case "reception":
       return { banner: "mostre na recepção", ticket: en.ticket, button: null };
     case "position":
@@ -85,8 +85,10 @@ export function rowFor(sit: Situation): { box: string | null; sentence: string }
                 : `cerca de ${sit.minutes} min`,
       };
     case "come":
+      if (sit.overdue) return { box: null, sentence: "venha o quanto antes" };
       return { box: null, sentence: sit.until ? `chegue até ${sit.until}` : "venha agora" };
     case "reception":
+      if (sit.overdue) return { box: null, sentence: "venha o quanto antes e mostre na recepção" };
       return { box: null, sentence: sit.until ? `chegue até ${sit.until} e mostre na recepção` : "mostre na recepção" };
     case "no_estimate":
       return { box: null, sentence: sit.manual ? "modo manual: procure a recepção" : "sem previsão agora" };

@@ -55,6 +55,15 @@ describe("AD-080: o 'venha agora' é o único aviso", () => {
     expect(canCheckIn(s, "remote")).toBe(true);
   });
 
+  it("UN3: passou do prazo, mas a vez ainda não chegou: venha o quanto antes, sem a hora que já passou", () => {
+    const late = Date.parse("2026-11-12T13:31:00.000Z");
+    const e = { ...coming, estimate: { kind: "position" as const, position: 2, minutes: 10 } };
+    const s = entrySituation(e, late);
+    expect(s).toEqual({ kind: "come", until: "10h30", overdue: true });
+    expect(nextStep(e, s, late)).toBe("venha o quanto antes: o prazo passou, mas a sua vez ainda não chegou.");
+    expect(entrySummary(e, s, late)).toMatchObject({ badge: "venha o quanto antes" });
+  });
+
   it("com conferência pendente, segue 'passe na recepção', com a hora para chegar", () => {
     const e = {
       ...coming,
@@ -64,6 +73,11 @@ describe("AD-080: o 'venha agora' é o único aviso", () => {
     const s = sit(e);
     expect(s).toEqual({ kind: "reception", until: "10h30" });
     expect(nextStep(e, s, 0)).toBe("venha agora: chegue até 10h30 e passe na recepção com um documento com foto.");
+    // Com o prazo já passado (a vez ainda não chegou): venha o quanto antes, sem a hora velha.
+    const lateAt = Date.parse("2026-11-12T13:31:00.000Z");
+    const overdue = entrySituation(e, lateAt);
+    expect(overdue).toEqual({ kind: "reception", overdue: true });
+    expect(nextStep(e, overdue, lateAt)).toBe("venha o quanto antes e passe na recepção com um documento com foto.");
     // Em modo manual o prazo para: sem hora (RN-SES-05).
     expect(sit({ ...e, estimate: { kind: "manual_mode" } })).toEqual({ kind: "reception" });
     expect(nextStep(base, { kind: "reception" }, 0)).toBe(

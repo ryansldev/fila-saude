@@ -254,13 +254,18 @@ describe("avisos por push (T3.8, T2.4)", () => {
     const start = Date.now();
     const later = start + 45 * 60_000;
     const e = sender();
+    // AD-081 (UN3): com a Ana esperando na unidade à frente dela, a Carla ainda guarda o lugar depois do prazo.
     await sweepUntil(start, later, e.send);
+    expect(await patientOf("Carla")).toEqual(["queue_opened", "come_now"]);
+    // A Ana é chamada: a vez da Carla chegou e ela não está, então perde a vez.
+    await c.request("POST", `/v1/panel/stations/${c.e1}/call`, c.nurse, {});
+    await sweepUntil(later + 60_000, later + 60_000, e.send);
     expect(await patientOf("Carla")).toEqual(["queue_opened", "come_now", "turn_lost"]);
     expect(e.sent.filter((x) => x.data.kind === "turn_lost").map((x) => x.for)).toEqual(["ExponentPushToken[Carla]"]);
     const day = await readDay(db(), c.sessionId);
     const carla = day?.items.find((i) => i.entryId === entries.Carla);
     expect(day?.comeNow?.find((a) => a.itemId === carla?.id)?.turnLostAt).toBeGreaterThan(start);
-    await sweepUntil(later + 60_000, later + 60_000);
+    await sweepUntil(later + 2 * 60_000, later + 2 * 60_000);
     expect(await patientOf("Carla")).toEqual(["queue_opened", "come_now", "turn_lost"]);
   });
 

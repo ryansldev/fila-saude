@@ -94,7 +94,7 @@ export function queueHighlight(en: MyEntry, sit: Situation): QueueHighlight {
         room: sit.station?.toLowerCase() ?? "veja a sala na TV",
       };
     case "come":
-      return { tone: "yellow", label: "venha agora", ticket };
+      return { tone: "yellow", label: sit.overdue ? "venha o quanto antes" : "venha agora", ticket };
     case "reception":
       return { tone: "yellow", label: "mostre na recepção", ticket };
     case "position":

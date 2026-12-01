@@ -198,7 +198,8 @@ describe("RN-ETA-03/AD-080: o aviso único ('venha agora' 30 min antes da vez)",
     // O prazo dele continua contando da hora do aviso.
     const joao = d.items.find((i) => i.id === "joao");
     if (!joao) throw new Error("joao");
-    expect(lateness(d, joao, T + 30 * MIN)).toBe("late");
+    // Passado o prazo, com gente à frente, a vez ainda não chegou (UN3): não perde o lugar.
+    expect(lateness(d, joao, T + 30 * MIN)).toBe("overdue");
   });
 
   it("a caminho até: a hora do aviso mais o prazo (estendido pelas quedas); nulo em casa sem aviso, presente ou atrasado", () => {
@@ -451,6 +452,46 @@ describe("RN-ETA-06/AD-057: prazo de chegada depois do 'venha agora'", () => {
       { itemId: "bruno", stage: "care", at: T },
       { itemId: "ana", stage: "care", at: T + 31 * MIN },
     ]);
+  });
+
+  it("UN3: passado o prazo, só perde a vez quando a vez chega (ninguém à frente)", () => {
+    // Caio recebe às 10:00; Ana e Bruno estão na unidade, à frente dele.
+    let d = alreadyNotified(dayWith(["ana", "bruno", "caio"]), "caio", T);
+    d = apply(checkInAt(d, "ana", T));
+    d = apply(checkInAt(d, "bruno", T));
+    // 10:31: uma consulta demorou e os dois ainda esperam; o Caio chega e mantém o lugar.
+    expect(turnLost(d, "caio", T + DEADLINE + MIN)).toBe(false);
+    expect(lost(checkInAt(d, "caio", T + DEADLINE + MIN))).toBe(false);
+    expect(turnLostNotices(d, T + DEADLINE + MIN, AUTO).events).toEqual([]);
+    // Ana e Bruno são chamados: a vez do Caio chegou e ele não está: perde a vez.
+    d = callAt(callAt(d, T + DEADLINE), T + DEADLINE);
+    expect(turnLost(d, "caio", T + DEADLINE + MIN)).toBe(true);
+    expect(lost(checkInAt(d, "caio", T + DEADLINE + MIN))).toBe(true);
+    const r = turnLostNotices(d, T + DEADLINE + MIN, AUTO);
+    expect(r.events.map((e) => e.itemId)).toEqual(["caio"]);
+    // Depois do "perdeu a vez", não tem volta: uma urgência que chega na frente não devolve o lugar.
+    const dora = queueItem("dora", 9, { confirmedUrgency: true, state: "present" });
+    const after = freeze({ ...r.day, items: [...r.day.items, dora] });
+    expect(turnLost(after, "caio", T + DEADLINE + 2 * MIN)).toBe(true);
+    // Nem uma queda registrada depois do push, que estenderia o prazo, devolve o lugar.
+    const fell = freeze({ ...r.day, contingencies: [{ start: T + 20 * MIN, end: T + 40 * MIN }] });
+    expect(turnLost(fell, "caio", T + DEADLINE + 2 * MIN)).toBe(true);
+  });
+
+  it("UN3: quem já recebeu 'perdeu a vez' não volta a contar à frente, nem com uma queda registrada depois", () => {
+    // Ana recebeu às 10:00 e Bruno às 9:45; nenhum dos dois veio. Às 10:31 a Ana recebe o "perdeu a vez".
+    let d = alreadyNotified(alreadyNotified(dayWith(["ana", "bruno"]), "ana", T), "bruno", T - 15 * MIN);
+    // Só o registro da Ana (o Bruno ainda não foi julgado neste giro).
+    d = freeze({
+      ...d,
+      comeNow: (d.comeNow ?? []).map((a) => (a.itemId === "ana" ? { ...a, turnLostAt: T + 31 * MIN } : a)),
+    });
+    // A recepção registra uma queda das 10:20 às 10:40: estenderia o prazo da Ana até 10:50 (o do Bruno acabou
+    // às 10:15, antes dela). A Ana não volta a contar à frente, então às 10:35 a vez do Bruno chegou.
+    d = freeze({ ...d, contingencies: [{ start: T + 20 * MIN, end: T + 40 * MIN }] });
+    const bruno = d.items.find((i) => i.id === "bruno");
+    if (!bruno) throw new Error("bruno");
+    expect(lateness(d, bruno, T + 35 * MIN)).toBe("late");
   });
 
   it("modo manual não registra nem avisa", () => {

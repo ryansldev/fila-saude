@@ -6,9 +6,12 @@ import { hour, isToday, shortDay } from "./dates";
 export type Situation =
   | { kind: "turn"; ticket: string; station: string | null }
   /** RN-FILA-05: passe na recepção; `until`, a hora para chegar se o "venha agora" já saiu (AD-080). */
-  | { kind: "reception"; until?: string }
-  /** AD-080: o "venha agora" saiu; `until`, a hora para chegar (sem ela, o app ainda espera a varredura). */
-  | { kind: "come"; until?: string }
+  | { kind: "reception"; until?: string; overdue?: true }
+  /**
+   * AD-080: o "venha agora" saiu; `until`, a hora para chegar (sem ela, o app ainda espera a varredura).
+   * `overdue`: o prazo passou, mas a vez ainda não chegou (UN3): segue com o lugar.
+   */
+  | { kind: "come"; until?: string; overdue?: true }
   | {
       kind: "position";
       position: number;
@@ -109,10 +112,18 @@ export function entrySituation(e: MyEntry, now: number): Situation {
   // Em modo manual o prazo para (RN-SES-05): a tela não mostra hora para chegar.
   const coming = e.arrivalDeadline && e.estimate?.kind !== "manual_mode" ? e.arrivalDeadline : null;
   if (e.itemState === "remote" && e.pendingChecks.length > 0)
-    return coming ? { kind: "reception", until: hour(coming, e.timeZone) } : { kind: "reception" };
+    // Com o prazo já passado e a vez ainda por vir (UN3): venha o quanto antes, sem a hora velha.
+    return !coming
+      ? { kind: "reception" }
+      : Date.parse(coming) <= now
+        ? { kind: "reception", overdue: true }
+        : { kind: "reception", until: hour(coming, e.timeZone) };
   const est = e.estimate;
   // AD-080: o "venha agora" não tem volta: a caminho, a tela diz até quando chegar (em modo manual, a recepção).
-  if (e.itemState === "remote" && coming) return { kind: "come", until: hour(coming, e.timeZone) };
+  if (e.itemState === "remote" && coming)
+    return Date.parse(coming) <= now
+      ? { kind: "come", until: hour(coming, e.timeZone), overdue: true }
+      : { kind: "come", until: hour(coming, e.timeZone) };
   if (est?.kind === "come_now") return { kind: "come" };
   if (est?.kind === "position") {
     const present = e.itemState === "present";
@@ -210,7 +221,12 @@ export function entrySummary(
       case "reception":
         return { badge: "recepção", tone: "yellow" as Tone, inQueue: true, stage: 1 };
       case "come":
-        return { badge: "venha agora", tone: "yellow" as Tone, inQueue: true, stage: 1 };
+        return {
+          badge: sit.overdue ? "venha o quanto antes" : "venha agora",
+          tone: "yellow" as Tone,
+          inQueue: true,
+          stage: 1,
+        };
       case "position":
         if (sit.present) return { badge: "na unidade", tone: "green" as Tone, inQueue: true, stage: 2 };
         if (sit.pause) return { badge: "em pausa", tone: "yellow" as Tone, inQueue: true, stage: 1 };
@@ -313,10 +329,12 @@ export function nextStep(e: MyEntry, sit: Situation, now: number): string {
       if (sit.manual) return "atendimento em modo manual. procure a recepção.";
       return sit.present ? inUnit(e) : "a fila já começou. avisamos quando estiver perto.";
     case "come":
+      if (sit.overdue) return "venha o quanto antes: o prazo passou, mas a sua vez ainda não chegou.";
       return sit.until
         ? `venha agora: chegue até ${sit.until} e leia o QR da TV.`
         : "venha agora. ao chegar, leia o QR da TV.";
     case "reception":
+      if (sit.overdue) return "venha o quanto antes e passe na recepção com um documento com foto.";
       return sit.until
         ? `venha agora: chegue até ${sit.until} e passe na recepção com um documento com foto.`
         : "passe na recepção com um documento com foto. só na primeira vez.";
