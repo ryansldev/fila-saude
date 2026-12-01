@@ -494,6 +494,28 @@ describe("RN-ETA-06/AD-057: prazo de chegada depois do 'venha agora'", () => {
     expect(lateness(d, bruno, T + 35 * MIN)).toBe("late");
   });
 
+  it("UN3 com as vagas dos idosos: a vez é julgada na mesma ordem da posição (sem quem já perdeu a vez)", () => {
+    const prio = (groups: ("elderly" | "elderly80" | "pregnant")[]) => ({
+      priority: { groups, verified: true, verifiedAt: T - MIN },
+    });
+    // Xavier (60-79, #1, em casa), Gal (gestante, #2, na unidade) e Lia (80+, #3, em casa, já perdeu a vez).
+    let d = dayWith(["xavier", "gal", "lia"]);
+    d = withItem(
+      withItem(withItem(d, "xavier", prio(["elderly"])), "gal", prio(["pregnant"])),
+      "lia",
+      prio(["elderly80"]),
+    );
+    d = alreadyNotified(alreadyNotified(d, "xavier", T), "lia", T - 40 * MIN);
+    d = freeze({
+      ...d,
+      comeNow: (d.comeNow ?? []).map((a) => (a.itemId === "lia" ? { ...a, turnLostAt: T - 9 * MIN } : a)),
+    });
+    d = apply(checkInAt(d, "gal", T));
+    // Sem a Lia, Xavier vem antes da Gal: a posição dele é a 1ª, então a vez chegou e ele perde a vez.
+    expect(estimate(d, "xavier", T + DEADLINE - MIN, AUTO)).toEqual({ kind: "come_now" });
+    expect(turnLost(d, "xavier", T + DEADLINE + MIN)).toBe(true);
+  });
+
   it("modo manual não registra nem avisa", () => {
     const d = dayWith(["ana"]);
     const r = comeNowNotices(d, T, MANUAL);

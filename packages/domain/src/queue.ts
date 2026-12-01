@@ -315,17 +315,31 @@ export function lateness(
   if (x.state === "remote" && lostNoticeSent(day, x)) return "late";
   const clock = deadlineClock(day, x, now);
   if (clock !== "late") return clock;
-  // Uma passada na ordem da etapa: quem perdeu a vez não conta à frente de quem vem depois.
+  // A vez chegou quando ninguém que ainda conta vem antes de X, na mesma ordem da posição (`aheadIn` da
+  // estimativa): sem quem perdeu a vez, porque as vagas dos idosos (RV7) dependem de quem está na conta.
+  // Quem perde a vez sai da conta e a ordem é refeita, até ninguém mais sair.
   const inStage = day.items.filter((i) => i.stage === x.stage && (i.state === "remote" || i.state === "present"));
-  let ahead = false;
-  for (const i of stageOrder(day, x.stage, inStage)) {
-    // Quem já recebeu o "perdeu a vez" segue fora, mesmo que uma queda registrada depois estenda o prazo.
-    const sent = i.state === "remote" && lostNoticeSent(day, i);
-    const lost = sent || (deadlineClock(day, i, now) === "late" && !ahead);
-    if (i.id === x.id) return lost ? "late" : "overdue";
-    if (!lost) ahead = true;
+  const out = new Set(
+    inStage.filter((i) => i.id !== x.id && i.state === "remote" && lostNoticeSent(day, i)).map((i) => i.id),
+  );
+  for (let guard = 0; guard <= inStage.length; guard++) {
+    let ahead = false;
+    for (const i of stageOrder(
+      day,
+      x.stage,
+      inStage.filter((i) => !out.has(i.id)),
+    )) {
+      const lost = deadlineClock(day, i, now) === "late" && !ahead;
+      if (i.id === x.id) return lost ? "late" : "overdue";
+      if (lost) {
+        // Sai da conta e a ordem é refeita antes de julgar o próximo (as vagas dos idosos podem mudar).
+        out.add(i.id);
+        break;
+      }
+      ahead = true;
+    }
   }
-  return "late";
+  return "overdue";
 }
 
 /**

@@ -7,7 +7,7 @@ Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha c
 - **v0.1 na `main`** (PR #33, fatias 0 a 4). Falta a fatia 5 (pré-cadastro).
 - **Docs públicas da API na `main`** (PR #34; AD-066 a AD-069): guias e a referência da API v1 em `/docs` do `apps/web`, gerada das rotas (`npm run docs:openapi`).
 - **Revisão de UI com o design system em andamento.** Feitas no painel: Agendamento, Fila do dia, QR de entrada e unidade no menu, Estação (com "Compareceu"), TV. No app: página da unidade, entrar, criar conta, aba "hoje" (bilhete), mapa das unidades, inscrição (com a relação para outra pessoa). Designs em [features/design-system/](features/design-system/).
-- **Testes (2026-12-01):** API 496, domínio 602, painel 208, app 193, schemas 78, design 9, web 8; lint limpo. Review antes de cada commit.
+- **Testes (2026-12-01):** API 496, domínio 603, painel 208, app 193, schemas 78, design 9, web 8; lint limpo. Review antes de cada commit.
 
 ## Esperando você
 
@@ -21,7 +21,7 @@ Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha c
 
 ## Próximo passo
 
-Fechar a PR do aviso único (antes, um teste da UN3 com as vagas dos idosos: a vez julgada e a posição do app usam a mesma ordem?). Depois, o WebSocket (D1; com ele, PE4). Depois, a triagem numa sala só, com a sessão dizendo se tem classificação de risco ([plano](features/mvp-filas/plano-triagem-sala-unica.md); substitui a AD-061 e a OC9). Depois, a urgência confirmada que não chega recebe 2 "venha agora" e sai da fila com falta (PA5). Depois, a revisão de UI do app (designs da caixa de avisos e da tela da fila com o check-in em [design-system](features/design-system/)) e o plano da fatia 5 (pré-cadastro).
+Fechar a PR do aviso único. Depois, o WebSocket (D1; com ele, PE4). Depois, a triagem numa sala só, com a sessão dizendo se tem classificação de risco ([plano](features/mvp-filas/plano-triagem-sala-unica.md); substitui a AD-061 e a OC9). Depois, a urgência confirmada que não chega recebe 2 "venha agora" e sai da fila com falta (PA5). Depois, a revisão de UI do app (designs da caixa de avisos e da tela da fila com o check-in em [design-system](features/design-system/)) e o plano da fatia 5 (pré-cadastro).
 
 ## Fora do código
 
