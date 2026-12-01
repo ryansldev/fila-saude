@@ -5,14 +5,17 @@ import { hour, isToday, shortDay } from "./dates";
 /** Estado de uma entrada na tela "minha fila", na mesma divisão das telas do design do app. */
 export type Situation =
   | { kind: "turn"; ticket: string; station: string | null }
-  | { kind: "reception" }
-  | { kind: "come" }
+  /** RN-FILA-05: passe na recepção; `until`, a hora para chegar se o "venha agora" já saiu (AD-080). */
+  | { kind: "reception"; until?: string }
+  /** AD-080: o "venha agora" saiu; `until`, a hora para chegar (sem ela, o app ainda espera a varredura). */
+  | { kind: "come"; until?: string }
   | {
       kind: "position";
       position: number;
       minutes: number;
       present: boolean;
-      leave: boolean;
+      /** AD-076: perdeu o prazo do "venha agora"; vai para o fim ao chegar e nenhum outro aviso sai. */
+      lost?: true;
       /** RN-EST-06: a pausa da etapa em curso; sem hora de volta (`noReturn`), o tempo não vale. */
       pause?: StagePause;
       /** PM2: uma pausa à frente atrasa a vez, mas o app não a mostra antes de começar (o tempo já a soma). */
@@ -103,8 +106,13 @@ export function entrySituation(e: MyEntry, now: number): Situation {
   }
   if (e.state === "allocated" && e.session) return { kind: "allocated" };
   if (e.state === "waiting" || e.state === "allocated" || e.state === "awaiting_referral") return { kind: "list" };
-  if (e.itemState === "remote" && e.pendingChecks.length > 0) return { kind: "reception" };
+  // Em modo manual o prazo para (RN-SES-05): a tela não mostra hora para chegar.
+  const coming = e.arrivalDeadline && e.estimate?.kind !== "manual_mode" ? e.arrivalDeadline : null;
+  if (e.itemState === "remote" && e.pendingChecks.length > 0)
+    return coming ? { kind: "reception", until: hour(coming, e.timeZone) } : { kind: "reception" };
   const est = e.estimate;
+  // AD-080: o "venha agora" não tem volta: a caminho, a tela diz até quando chegar (em modo manual, a recepção).
+  if (e.itemState === "remote" && coming) return { kind: "come", until: hour(coming, e.timeZone) };
   if (est?.kind === "come_now") return { kind: "come" };
   if (est?.kind === "position") {
     const present = e.itemState === "present";
@@ -112,7 +120,7 @@ export function entrySituation(e: MyEntry, now: number): Situation {
       kind: "position",
       position: est.position,
       present,
-      leave: !present && e.leaveHome,
+      ...(!present && e.turnLost ? { lost: true as const } : {}),
       ...pauseOf(est.pause, est.minutes, now, e.timeZone),
     };
   }
@@ -205,11 +213,7 @@ export function entrySummary(
         return { badge: "venha agora", tone: "yellow" as Tone, inQueue: true, stage: 1 };
       case "position":
         if (sit.present) return { badge: "na unidade", tone: "green" as Tone, inQueue: true, stage: 2 };
-        // A pausa em curso vence o "saia de casa" já recebido: ninguém está chamando.
         if (sit.pause) return { badge: "em pausa", tone: "yellow" as Tone, inQueue: true, stage: 1 };
-        // Uma pausa marcada vai atrasar a vez: o "saia de casa" de antes não vale mais.
-        if (sit.leave && !sit.pause && !sit.pauseAhead)
-          return { badge: "saia de casa", tone: "yellow" as Tone, inQueue: true, stage: 1 };
         return { badge: "na fila", tone: "blue" as Tone, inQueue: true, stage: 1 };
       case "no_estimate":
         return sit.present
@@ -299,14 +303,7 @@ export function nextStep(e: MyEntry, sit: Situation, now: number): string {
     case "position":
       if (sit.present && sit.pause?.beforeTurn) return pauseBeforeTurn(sit.pause.back, sit.pause.alone === true);
       if (sit.present) return inUnit(e);
-      // RN-EST-06: com a pausa em curso, o "saia de casa" de antes não vale; quem já saiu pode vir e esperar.
-      if (sit.leave && sit.pause)
-        return "a unidade pausou. se já saiu, pode vir e esperar lá. avisamos quando a fila voltar.";
-      // Uma pausa marcada vai atrasar a vez: sair agora seria esperar a pausa na unidade (o "venha agora" ainda
-      // sai). O app não fala da pausa antes de ela começar (PM2).
-      if (sit.leave && sit.pauseAhead)
-        return "a hora de sair mudou. pode esperar em casa: avisamos quando for para vir.";
-      if (sit.leave) return "saia agora para chegar a tempo.";
+      if (sit.lost) return "você perdeu a vez. se ainda vier, leia o QR da TV: você vai para o fim da fila.";
       // Sem hora de volta não há hora de sair.
       return sit.pause?.noReturn
         ? "sem hora de volta: avisamos quando a fila andar."
@@ -316,9 +313,13 @@ export function nextStep(e: MyEntry, sit: Situation, now: number): string {
       if (sit.manual) return "atendimento em modo manual. procure a recepção.";
       return sit.present ? inUnit(e) : "a fila já começou. avisamos quando estiver perto.";
     case "come":
-      return "venha agora. ao chegar, leia o QR da TV.";
+      return sit.until
+        ? `venha agora: chegue até ${sit.until} e leia o QR da TV.`
+        : "venha agora. ao chegar, leia o QR da TV.";
     case "reception":
-      return "passe na recepção com um documento com foto. só na primeira vez.";
+      return sit.until
+        ? `venha agora: chegue até ${sit.until} e passe na recepção com um documento com foto.`
+        : "passe na recepção com um documento com foto. só na primeira vez.";
     case "completed":
       return "atendimento concluído. cuide-se!";
     case "referred":

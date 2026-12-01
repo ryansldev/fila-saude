@@ -14,7 +14,7 @@ const boolean = z.boolean().nullable().optional();
 export const configInputSchema = z.object({
   windowK: integer(1),
   toleranceMin: integer(1),
-  leaveHomeMin: integer(1),
+  arrivalDeadlineMin: integer(1),
   qrSeconds: integer(10, 300),
   tvHighlightSeconds: integer(3, 60),
   confirmationDeadlineHours: integer(1),

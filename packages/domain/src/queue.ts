@@ -131,8 +131,6 @@ export type SessionDay = {
   state: SessionState;
   items: QueueItem[];
   calls: Call[];
-  /** "Saia de casa" já enviados (RN-ETA-03): um por item e etapa; o estado carrega, o domínio não memoriza. */
-  leaveHomeNotices: { itemId: string; stage: Stage }[];
   /**
    * "Venha agora" dados (RN-ETA-06): um por item e etapa, com a hora; vale enquanto o item não
    * voltou a remoto depois dele. Ausente nos dias gravados antes da AD-057. `turnLostAt`: hora do aviso
@@ -181,7 +179,6 @@ export const DEFAULT_CONFIG: UnitConfig = {
   timeZone: "America/Sao_Paulo",
   windowK: 1,
   toleranceMin: 5,
-  leaveHomeMin: 30,
   arrivalDeadlineMin: 30,
   qrSeconds: 30,
   tvHighlightSeconds: 10,
@@ -319,6 +316,26 @@ export function extendedDeadlineEnd(day: SessionDay, x: QueueItem, now: number):
     cursor = c.end;
   }
   return end;
+}
+
+/**
+ * AD-080: X recebeu o "venha agora" desta etapa, ainda está em casa e não perdeu a vez: até quando chegar (o
+ * prazo estendido pelas quedas). Nulo fora disso. O app mostra "venha agora" com essa hora, como no push.
+ */
+export function onTheWayUntil(day: SessionDay, itemId: string, now: number): number | null {
+  const x = day.items.find((i) => i.id === itemId);
+  if (x?.state !== "remote" || lateness(day, x, now) === "late") return null;
+  return extendedDeadlineEnd(day, x, now);
+}
+
+/**
+ * AD-076/AD-080: X está em casa e perdeu o prazo do "venha agora" desta etapa: vai para o fim ao chegar, e
+ * nenhum outro aviso sai. O app diz o mesmo que o push "você perdeu a vez".
+ */
+export function turnLost(day: SessionDay, itemId: string, now: number): boolean {
+  const x = day.items.find((i) => i.id === itemId);
+  // Urgência confirmada não perde a vez pelo prazo (AD-076).
+  return x?.state === "remote" && !x.confirmedUrgency && turnPassed(day, x, now);
 }
 
 /** A vez de X passou: perdeu o prazo de chegada, fora de contingência (AD-076). */

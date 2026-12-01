@@ -81,7 +81,6 @@ export function validateConfig(c: PartialConfig): ValidationResult {
   };
   checks("windowK", (v: number) => integerBetween(v, 1), "K deve ser inteiro ≥ 1");
   checks("toleranceMin", (v: number) => integerBetween(v, 1), "tolerância deve ser ≥ 1 min");
-  checks("leaveHomeMin", (v: number) => integerBetween(v, 1), '"saia de casa" deve ser ≥ 1 min');
   checks("arrivalDeadlineMin", (v: number) => integerBetween(v, 1), "prazo de chegada deve ser ≥ 1 min");
   checks("qrSeconds", (v: number) => integerBetween(v, 10, 300), "QR deve ficar entre 10 e 300 s");
   checks("tvHighlightSeconds", (v: number) => integerBetween(v, 3, 60), "destaque da TV deve ficar entre 3 e 60 s");
@@ -92,7 +91,7 @@ export function validateConfig(c: PartialConfig): ValidationResult {
     "faltas e dias devem ser ≥ 1",
   );
   checks("timeZone", (v: string) => validTimeZone(v), "fuso IANA inválido");
-  // Com 0, toda estimativa dá 0 min e todo remoto recebe "saia de casa" na abertura.
+  // Com 0, toda estimativa dá 0 min e todo remoto recebe "venha agora" na abertura.
   checks("initialAverageTimeMin", (v: number) => integerBetween(v, 1, 480), "tempo médio inicial entre 1 e 480 min");
   checks("municipalityOrder", (v: string) => v === "risk" || v === "priority", "ordem deve ser risco ou prioridade");
   return Object.keys(fields).length === 0 ? { ok: true } : { ok: false, fields };

@@ -110,15 +110,16 @@ describe("avisos por push (T3.8, T2.4)", () => {
     expect(recalls[0]?.body).toMatch(/sala 1/);
   });
 
-  it("a varredura gera 'venha agora' e 'saia de casa' uma vez só e envia; sem token fica no_device", async () => {
+  it("a varredura gera o 'venha agora' uma vez só e envia; sem token fica no_device", async () => {
     await c.request("POST", `/v1/panel/stations/${c.e2}/call`, c.nurse, {});
     const e = sender();
     await sweepMunicipality(db(), Date.now(), e.send);
     expect(await patientOf("Carla")).toEqual(["queue_opened", "come_now"]);
-    expect(await patientOf("Davi")).toEqual(["queue_opened", "leave_home"]);
-    // A tela do app concorda com o push: "hora de sair de casa".
+    expect(await patientOf("Davi")).toEqual(["queue_opened", "come_now"]);
+    // A tela do app concorda com o push: "venha agora", com a hora para chegar (AD-080).
     const mine = await app("GET", `/v1/municipalities/${c.slug}/mine`, accounts.Davi?.cookie);
-    expect(mine.body[0]).toMatchObject({ leaveHome: true });
+    expect(mine.body[0]?.arrivalDeadline).toEqual(expect.any(String));
+    expect(mine.body[0]?.turnLost).toBe(false);
     expect(e.sent.map((x) => `${x.data.kind}:${x.for}`).sort()).toEqual([
       "come_now:ExponentPushToken[Carla]",
       "queue_opened:ExponentPushToken[Ana]",
@@ -136,13 +137,16 @@ describe("avisos por push (T3.8, T2.4)", () => {
     const other = sender();
     await sweepMunicipality(db(), Date.now(), other.send);
     expect(other.sent).toEqual([]);
-    expect((await notices()).length).toBe(10); // 4 da abertura + sua vez (2), 2 rechamadas, venha agora, saia de casa
+    expect((await notices()).length).toBe(10); // 4 da abertura + sua vez (2), 2 rechamadas, 2 "venha agora"
   });
 
   it("AD-057: a varredura grava a hora do 'venha agora' no dia; o prazo de chegada conta dela", async () => {
     const day = await readDay(db(), c.sessionId);
-    const carla = day?.items.find((i) => i.entryId === entries.Carla);
-    expect(day?.comeNow).toEqual([{ itemId: carla?.id, stage: "care", at: expect.any(Number) }]);
+    const id = (n: string) => day?.items.find((i) => i.entryId === entries[n])?.id;
+    expect(day?.comeNow).toEqual([
+      { itemId: id("Carla"), stage: "care", at: expect.any(Number) },
+      { itemId: id("Davi"), stage: "care", at: expect.any(Number) },
+    ]);
   });
 
   it("'você foi pulado' com nova tentativa quando o envio falha", async () => {

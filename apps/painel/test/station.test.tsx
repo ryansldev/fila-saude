@@ -160,7 +160,7 @@ describe("lib/estacao", () => {
     it("pausa marcada: a faixa diz quando começa, que segue chamando, e a volta", () => {
       expect(scheduledBand(at(30), at(90), TZ)).toEqual({
         title: "Pausa às 10:30",
-        text: "Chame normalmente até lá. Não sai mais 'venha agora' para quem chegaria durante a pausa.",
+        text: "Chame normalmente até lá. Quem já recebeu 'venha agora' ainda vem; se chegar no prazo, perguntamos se você atende antes.",
         pill: "volta às 11:30",
       });
       expect(scheduledBand(at(30), null, TZ).pill).toBeNull();

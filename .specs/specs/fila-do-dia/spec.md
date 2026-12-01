@@ -111,7 +111,7 @@ atraso (so pelo prazo de chegada):
 João está presente e é o próximo. Ana, que estava remota com posição igual ou melhor, faz check-in agora. João é chamado primeiro; Ana vem logo depois.
 
 **RN-ORD-02 · "Venha agora"**
-QUANDO um urgente confirmado estiver remoto, O SISTEMA DEVE enviar o aviso **"venha agora"** na hora, sem esperar o limite do "saia de casa".
+QUANDO um urgente confirmado estiver remoto, O SISTEMA DEVE enviar o aviso **"venha agora"** pela RN-ETA-03; como ele vem antes de todos, em geral é na hora. Atrás de outra urgência, espera a vez ficar a menos do prazo de chegada (senão o prazo venceria antes da vez).
 
 **RN-ORD-03 · Exemplo: check-ins seguidos (K = 1)**
 A ordem de inscrição é Bruno, Ana, João. João está presente e é o próximo. Ana faz check-in: ordem João, Ana. Bruno faz check-in a tempo: ordem **João, Bruno, Ana**. Bruno não furou a fila, porque sempre esteve à frente de Ana.
@@ -132,15 +132,16 @@ Posição = lugar na ordem de chamada real entre os elegíveis da etapa e do ser
 *Decisões: AD-002.*
 
 **RN-ETA-01c · Com triagem**
-Em serviços com triagem, quem ainda não foi triado vê o tempo até a **triagem** (é ele que dispara o "saia de casa") e, à parte, a previsão da consulta.
+Em serviços com triagem, quem ainda não foi triado vê o tempo até a **triagem** (é ele que dispara o "venha agora") e, à parte, a previsão da consulta.
 *Decisões: AD-009.*
 
 **RN-ETA-02 · Sem estação aberta**
 Sem estação aberta, o app mostra "aguardando início do atendimento" em vez de um tempo.
 
-**RN-ETA-03 · "Saia de casa"**
-QUANDO o tempo estimado de um paciente remoto até a etapa atual cair abaixo do limite da unidade (padrão 30 min), O SISTEMA DEVE enviar o push "saia de casa", uma vez por etapa. Suspenso em modo manual (RN-SES-05).
-*Decisões: AD-009, AD-043.*
+**RN-ETA-03 · Aviso único: "venha agora"**
+QUANDO o tempo estimado de um paciente remoto até a vez na etapa atual cair abaixo do prazo de chegada da unidade (padrão 30 min), O SISTEMA DEVE enviar o push **"venha agora"**, o único aviso de saída, uma vez por etapa, com quanto falta e o prazo (RN-ETA-06). O tempo já soma as pausas no caminho; com uma pausa sem hora de volta, não sai. Depois dele não há volta: o prazo corre, o lugar fica guardado e a pausa não pega a pessoa (RN-EST-06), mesmo que a fila piore. Suspenso em modo manual (RN-SES-05).
+*Decisões: AD-009, AD-043, AD-080.*
+- *Dado* a Bia é a 6ª e a sala atende uma a cada 10 min, *quando* ela passa a 3ª (cerca de 20 min), *então* recebe "venha agora: faltam cerca de 20 min… chegue em até 30 min".
 
 **RN-ETA-04 · O que o app mostra**
 O paciente vê só a própria posição (RN-ETA-01 ou 01b) e o tempo estimado ("você é o 4º · ~12 min"), além dos contadores da TV. Remoto que já é o 1º, com estação aberta, vê **"venha agora"** em vez de "1º · ~0 min"; ele só é chamado depois de ler o QR.
@@ -154,8 +155,8 @@ O paciente vê só a própria posição (RN-ETA-01 ou 01b) e o tempo estimado ("
 5. Com menos de 3 atendimentos válidos no dia, usa-se o tempo médio inicial do serviço.
 
 **RN-ETA-06 · Prazo de chegada**
-QUANDO um remoto passar a ser o próximo (sem ninguém à frente), O SISTEMA DEVE enviar o "venha agora" uma vez, com o prazo, e guardar a hora. A partir dela, a unidade dá um prazo de chegada (padrão 30 min). Antes do "venha agora", ninguém perde a vez porque a fila andou. Quem chega dentro do prazo mantém o lugar, sejam quais forem as chamadas feitas nesse tempo (a fila presencial não para). Quem não chega no prazo perde a vez (vai para o fim ao chegar), recebe uma vez o push "você perdeu a vez" e deixa de contar à frente dos outros, para a fila parada não travar o "venha agora" do seguinte. Urgência confirmada não perde a vez nem recebe esse push. "Vou sair" recomeça: o próximo "venha agora" abre outro prazo. Suspenso em modo manual (RN-SES-05).
-*Decisões: AD-057, AD-076.*
+QUANDO o "venha agora" sair (RN-ETA-03), O SISTEMA DEVE guardar a hora. A partir dela, a unidade dá um prazo de chegada (padrão 30 min). Antes do "venha agora", ninguém perde a vez porque a fila andou. Quem chega dentro do prazo mantém o lugar, sejam quais forem as chamadas feitas nesse tempo (a fila presencial não para). Quem não chega no prazo perde a vez (vai para o fim ao chegar), recebe uma vez o push "você perdeu a vez" e deixa de contar à frente dos outros, para a fila parada não travar o "venha agora" do seguinte. Urgência confirmada não perde a vez nem recebe esse push. "Vou sair" recomeça: o próximo "venha agora" abre outro prazo. Suspenso em modo manual (RN-SES-05).
+*Decisões: AD-057, AD-076, AD-080.*
 - *Dado* Ana remota é a próxima e recebe "venha agora" às 9:00 (prazo 30 min), *quando* Pedro, presente e depois dela, é chamado às 9:10 e Ana chega às 9:25, *então* Ana não perdeu a vez.
 - *Dado* o mesmo, *quando* Ana chega às 9:31, mesmo sem ninguém chamado, *então* Ana perdeu a vez e vai para o fim.
 - *Dado* Ana e Bia remotas e Pedro chamado pelo balcão antes de qualquer "venha agora", *quando* Bia chega, *então* Bia não perdeu a vez.

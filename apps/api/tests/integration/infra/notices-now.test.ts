@@ -76,16 +76,16 @@ describe("envio na hora do evento (AD-074)", () => {
   });
 
   it("leitura não dispara; escrita, mesmo com erro na resposta, leva o que ficou, na ordem", async () => {
-    await app.inject({ method: "GET", url: "/read/leave_home" });
+    await app.inject({ method: "GET", url: "/read/turn_lost" });
     await app.sendNow.idle(slug);
     expect(sent.map((x) => x.data.kind)).toEqual(["queue_opened"]);
     await app.inject({ method: "POST", url: "/write/skipped/409" });
     await app.sendNow.idle(slug);
-    expect(sent.map((x) => x.data.kind)).toEqual(["queue_opened", "leave_home", "skipped"]);
+    expect(sent.map((x) => x.data.kind)).toEqual(["queue_opened", "turn_lost", "skipped"]);
 
     await app.inject({ method: "POST", url: "/write/come_now/200" });
     await app.sendNow.idle(slug);
-    expect(sent.map((x) => x.data.kind)).toEqual(["queue_opened", "leave_home", "skipped", "come_now"]);
+    expect(sent.map((x) => x.data.kind)).toEqual(["queue_opened", "turn_lost", "skipped", "come_now"]);
     const states = await db().select().from(notice).orderBy(asc(notice.createdAt));
     expect(states.every((n) => n.state === "sent")).toBe(true);
   });
@@ -99,9 +99,9 @@ describe("envio na hora do evento (AD-074)", () => {
     expect(row?.state).toBe("pending");
     expect(row?.nextAttemptAt.getTime()).toBeGreaterThan(Date.now() + 60_000);
     const before = sent.length;
-    await app.inject({ method: "POST", url: "/write/leave_home/200" });
+    await app.inject({ method: "POST", url: "/write/turn_lost/200" });
     await app.sendNow.idle(slug);
-    expect(sent.slice(before).map((x) => x.data.kind)).toEqual(["leave_home"]);
+    expect(sent.slice(before).map((x) => x.data.kind)).toEqual(["turn_lost"]);
   });
 
   it("avisos gravados na mesma transação ficam na ordem em que foram gravados", async () => {

@@ -6,7 +6,7 @@ const ORIGINS: Record<string, string> = { default: "do padrão", municipality: "
 export const CONFIG_FIELDS = [
   { field: "windowK", label: "Janela de chamada (K)" },
   { field: "toleranceMin", label: "Tolerância (min)" },
-  { field: "leaveHomeMin", label: 'Aviso "saia de casa" (min)' },
+  { field: "arrivalDeadlineMin", label: 'Aviso "venha agora" e prazo de chegada (min)' },
   { field: "confirmationDeadlineHours", label: "Prazo de confirmação (h)" },
 ] as const;
 

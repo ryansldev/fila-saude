@@ -61,7 +61,7 @@ Cada nível herda o padrão do nível acima quando não define o seu.
 | Unidade | Endereço, coordenadas, fuso horário e horário de funcionamento | — (obrigatório) |
 | Unidade | Exige pré-cadastro (com foto do documento e do Cartão SUS) | Ligado (AD-053) |
 | Unidade | Só atende pacientes com cadastro validado na unidade (vínculo) | Desligado |
-| Unidade | Aviso "saia de casa": tempo estimado até a chamada | 30 min |
+| Unidade | Prazo de chegada: o "venha agora" sai a esse tempo da vez e a pessoa tem esse prazo para chegar (AD-080) | 30 min |
 | Unidade | Tolerância de chamada | 5 min |
 | Unidade | Tamanho da janela protegida (K) | 1 |
 | Unidade | Intervalo de troca do QR de entrada | 30 s |

@@ -2,25 +2,26 @@
 
 Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha curto (ver "Limpeza" no `CLAUDE.md` da raiz).
 
-## Onde estamos (2026-11-30)
+## Onde estamos (2026-12-01)
 
 - **v0.1 na `main`** (PR #33, fatias 0 a 4). Falta a fatia 5 (pré-cadastro).
 - **Docs públicas da API na `main`** (PR #34; AD-066 a AD-069): guias e a referência da API v1 em `/docs` do `apps/web`, gerada das rotas (`npm run docs:openapi`).
 - **Revisão de UI com o design system em andamento.** Feitas no painel: Agendamento, Fila do dia, QR de entrada e unidade no menu, Estação (com "Compareceu"), TV. No app: página da unidade, entrar, criar conta, aba "hoje" (bilhete), mapa das unidades, inscrição (com a relação para outra pessoa). Designs em [features/design-system/](features/design-system/).
-- **Testes (2026-11-30):** API 496, domínio 592, painel 200, app 186, schemas 78, design 9, web 8; lint limpo. Review antes de cada commit.
+- **Testes (2026-12-01):** API 496, domínio 597, painel 208, app 192, schemas 78, design 9, web 8; lint limpo. Review antes de cada commit.
 
 ## Esperando você
 
 - Clicar no [roteiro](features/mvp-filas/roteiro-v01.md) os formulários com erro por campo (cadastro, login, unidade, sessão), porque todas as rotas mudaram por dentro; revisar DA1 a DA12 em [decisoes-para-revisar](features/mvp-filas/decisoes-para-revisar.md).
 - Revisar as decisões provisórias em [decisoes-para-revisar](features/mvp-filas/decisoes-para-revisar.md) (I1–I8, I10, DS, QU, ES, TV, AU, EN, CA, HO, IN, NC, CP). Tentativas de login e captcha prontos (AD-062 a AD-065; valores de partida, a reajustar com o piloto). Alinhamento de 2026-11-19: aprovadas na AD-070; as que você comentou (G9/G10, H4, I10, E3, P1, DA1…) estão anotadas no topo do arquivo, sem mudança no código.
 - **Turnstile:** widget criado (2026-11-18); as chaves estão no seu cofre. No deploy de produção, `TURNSTILE_SITE_KEY` e `TURNSTILE_SECRET_KEY` na API, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` no painel e `EXPO_PUBLIC_TURNSTILE_SITE_KEY` no app. Em dev seguem as chaves de teste.
-- **Push no Android na `main`** (PR #35; AD-071 a AD-074). Rodar `npm run db:migrate`. **Na produção, a API só depois do app novo instalado** (o canal do push mudou para `avisos`). iOS pede o `bundleIdentifier` e a conta da Apple.
+- **Push no Android na `main`** (PR #35; AD-071 a AD-074). **Na produção, a API só depois do app novo instalado** (o canal do push mudou para `avisos`). iOS pede o `bundleIdentifier` e a conta da Apple.
 - **RV7, perder a vez e queda percebida na `main`** (PRs #36 a #38; AD-075, AD-076). Confirmar a leitura da lei com o advogado (D5). Fonte do sinal e sinal parado julgado por fonte e no giro na `main` (PRs #39 e #40, QP7).
-- **Pausa e fechar a estação** (AD-077 a AD-079; [plano executado](arquivo/planos/mvp-filas/plano-pausa-e-fechar.md)), na PR #47 de `feat/pause-and-close` (rascunho): os 8 ajustes da revisão de 2026-11-30 (AD-079) feitos; falta clicar no painel (editar o horário, nome da TV) e tirar o rascunho. Rodar `npm run db:migrate` (colunas `breaks` e `tv.name`). Decisões revisadas (AD-080).
+- **Pausa e fechar a estação na `main`** (PR #47; AD-077 a AD-080).
+- **Aviso único** (AD-080) em `feat/single-notice`: o "saia de casa" saiu; o "venha agora" sai a menos do prazo de chegada da vez e não tem volta. Clicar: na unidade, o campo Aviso "venha agora" e prazo de chegada; no app, o "chegue até 9h30". Revisar UN1 a UN6 em [decisoes-para-revisar](features/mvp-filas/decisoes-para-revisar.md) (UN3, o prazo que corre mesmo com a fila lenta, e UN6, a pausa que espera quem está a caminho, são as que mais pesam).
 
 ## Próximo passo
 
-Fechar a PR #47. Depois, numa branch própria, o aviso único (AD-080: só o "venha agora", 30 min antes da vez e sem volta). Depois, o WebSocket (D1; com ele, PE4). Depois, a triagem numa sala só, com a sessão dizendo se tem classificação de risco ([plano](features/mvp-filas/plano-triagem-sala-unica.md); substitui a AD-061 e a OC9). Depois, a urgência confirmada que não chega recebe 2 "venha agora" e sai da fila com falta (PA5). Depois, a revisão de UI do app (designs da caixa de avisos e da tela da fila com o check-in em [design-system](features/design-system/)) e o plano da fatia 5 (pré-cadastro).
+Fechar a PR do aviso único. Depois, o WebSocket (D1; com ele, PE4). Depois, a triagem numa sala só, com a sessão dizendo se tem classificação de risco ([plano](features/mvp-filas/plano-triagem-sala-unica.md); substitui a AD-061 e a OC9). Depois, a urgência confirmada que não chega recebe 2 "venha agora" e sai da fila com falta (PA5). Depois, a revisão de UI do app (designs da caixa de avisos e da tela da fila com o check-in em [design-system](features/design-system/)) e o plano da fatia 5 (pré-cadastro).
 
 ## Fora do código
 

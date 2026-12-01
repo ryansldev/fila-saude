@@ -100,11 +100,16 @@ const aheadIn = (day: SessionDay, set: QueueItem[], item: QueueItem): number =>
     (i) => i.id === item.id,
   );
 
+/** `unknown`: uma pausa sem hora de volta no caminho; não há como saber quando é a vez. */
+type Staged = { minutes: number; pause?: Pause; blocked: boolean; unknown?: true };
+
 /**
- * A pausa da etapa no tempo (plano-pausa-e-fechar): em pausa agora, soma o resto dela; o próximo em casa que
- * chegaria (prazo de chegada) dentro da pausa não recebe "venha agora" e espera a volta; quem seria chamado
- * depois do início de uma pausa à frente soma a duração. Sem hora de volta, o tempo não a soma.
+ * A pausa da etapa no tempo (plano-pausa-e-fechar): em pausa agora, soma o resto dela; a vez de quem está em casa
+ * que cairia a menos do prazo de chegada do início de uma pausa vai para a volta; quem seria chamado depois do
+ * início de uma pausa à frente soma a duração. Sem hora de volta, o tempo não a soma. O "venha agora" (AD-080) sai
+ * pelo tempo que daqui resulta.
  */
+
 function withPause(
   seen: SessionDay,
   item: QueueItem,
@@ -112,7 +117,7 @@ function withPause(
   queue: number,
   now: number,
   ready: number,
-): { minutes: number; pause?: Pause; blocked: boolean } {
+): Staged {
   const r = stagedPause(pendingFor(seen, item.id), item, ahead, queue, now, ready);
   // Opção C: quem recebeu a justificativa vê a pausa da estação que o segurou ("antes da sua vez"), mesmo fechada.
   const held = heldPause(seen, item.id, now);
@@ -136,7 +141,7 @@ function stagedPause(
   queue: number,
   now: number,
   ready: number,
-): { minutes: number; pause?: Pause; blocked: boolean } {
+): Staged {
   // Já com "venha agora" e a caminho (PA6): a pausa do consultório começa depois do prazo dele, então só o
   // intervalo da sessão, que não espera ninguém, entra no tempo. Uma queda que comece depois de marcada a pausa
   // pode fazê-lo chegar e esperar a volta (PA4).
@@ -152,13 +157,14 @@ function stagedPause(
   if (!p) return { minutes: queue, blocked: false };
   const deadline = (day.config.arrivalDeadlineMin ?? DEFAULT_CONFIG.arrivalDeadlineMin) * MIN;
   const remote = item.state === "remote";
-  // O primeiro em casa não recebe "venha agora" na pausa nem se o prazo de chegada cair nela.
+  // O app não mostra "venha agora" ao primeiro em casa na pausa nem se o prazo cair nela (o aviso sai pelo tempo).
   const blocked = p.from <= now || (remote && ahead === 0 && p.from <= now + deadline);
-  // Em casa, a vez vale com o prazo de chegada (o "venha agora" não sai se o prazo cai na pausa).
+  // Em casa, a vez vale com o prazo de chegada: a que cairia perto do início da pausa vai para a volta.
   const wait = pausedWait(day, item.stage, now, queue * MIN, remote ? deadline : 0, ready);
   if (!wait.pause) return { minutes: queue, blocked };
-  // Sem hora de volta: sem tempo (a pausa vai junto para o app dizer "por tempo indeterminado").
-  if (wait.end === null) return { minutes: queue, pause: wait.pause, blocked };
+  // Sem hora de volta no caminho (mesmo depois de outra pausa com volta): sem tempo. A 1ª pausa vai junto para o
+  // app; `unknown` segura o "venha agora".
+  if (wait.end === null) return { minutes: queue, pause: wait.pause, blocked, unknown: true };
   return { minutes: (wait.end - now) / MIN, pause: wait.pause, blocked };
 }
 
@@ -218,6 +224,17 @@ function pausedWait(
  * da fila; chamado vê a chamada. Item inexistente é erro de programação: lança.
  */
 export function estimate(stored: SessionDay, itemId: string, now: number, options: Options): Estimate {
+  return estimateDetail(stored, itemId, now, options, { unknown: false });
+}
+
+/** `out.unknown`: uma pausa sem hora de volta no caminho da vez (o "venha agora" não sai). */
+function estimateDetail(
+  stored: SessionDay,
+  itemId: string,
+  now: number,
+  options: Options,
+  out: { unknown: boolean },
+): Estimate {
   // O dia gravado pode estar um giro atrás (a pausa marcada que já pergunta, a volta que passou): o relógio da
   // pausa até agora, uma vez, para a fila e a pausa se verem do mesmo jeito.
   const day = advancePauses(stored, now);
@@ -253,7 +270,15 @@ export function estimate(stored: SessionDay, itemId: string, now: number, option
   const avg = averageTime(day, item.stage, day.serviceId, now);
   const n = capacity(stations, now + ((ahead * avg) / stations.length) * MIN);
   const queue = (ahead * avg) / n;
-  const { minutes, pause, blocked } = withPause(day, item, ahead, queue, now, readyIn(day, inStage, item, now));
+  const { minutes, pause, blocked, unknown } = withPause(
+    day,
+    item,
+    ahead,
+    queue,
+    now,
+    readyIn(day, inStage, item, now),
+  );
+  if (unknown) out.unknown = true;
   const comeNow = item.state === "remote" && ahead === 0 && !blocked;
   const primary: Estimate = comeNow
     ? { kind: "come_now" }
@@ -288,53 +313,25 @@ export function estimate(stored: SessionDay, itemId: string, now: number, option
 }
 
 /**
- * RN-ETA-03 (AD-009, AD-043): "saia de casa" para o remoto cujo tempo até a etapa atual caiu abaixo
- * do limite, uma vez por item e etapa. O que já foi enviado vive em `day.leaveHomeNotices`, então a
- * função devolve o novo dia junto com os eventos; em modo manual nada é enviado nem registrado.
- */
-export function leaveHomeNotices(day: SessionDay, now: number, options: Options): { day: SessionDay; events: Event[] } {
-  if (options.manualMode || day.state !== "open") return { day, events: [] };
-  const alreadySent = (i: QueueItem) => day.leaveHomeNotices.some((a) => a.itemId === i.id && a.stage === i.stage);
-  const fresh: QueueItem[] = [];
-  const events: Event[] = [];
-  for (const i of day.items) {
-    if (i.state !== "remote" || alreadySent(i)) continue;
-    const e = estimate(day, i.id, now, options);
-    // Pausa sem hora de volta: não há como saber a hora de sair.
-    const unknown = e.kind === "position" && e.pause?.until === null;
-    const minutes = e.kind === "come_now" ? 0 : e.kind === "position" && !unknown ? e.minutes : null;
-    if (minutes === null || minutes >= day.config.leaveHomeMin) continue;
-    fresh.push(i);
-    events.push({
-      kind: "leave_home",
-      itemId: i.id,
-      entryId: i.entryId,
-      sessionId: day.sessionId,
-      data: { stage: i.stage, minutes, at: now },
-    });
-  }
-  if (fresh.length === 0) return { day, events };
-  return {
-    day: {
-      ...day,
-      leaveHomeNotices: [...day.leaveHomeNotices, ...fresh.map((i) => ({ itemId: i.id, stage: i.stage }))],
-    },
-    events,
-  };
-}
-
-/**
- * RN-ETA-06 (AD-057): "venha agora" para o remoto sem ninguém à frente, uma vez por item e etapa
- * enquanto ele não volta a remoto ("Vou sair" recomeça). A hora fica em
- * `day.comeNow`: o prazo de chegada conta dela. Em modo manual nada é enviado nem registrado.
+ * RN-ETA-03/RN-ETA-06 (AD-057, AD-080): o aviso único. "Venha agora" para o remoto cuja vez está a menos do
+ * prazo de chegada da unidade, pelo tempo estimado (com as pausas no caminho; sem hora de volta, não sai), uma
+ * vez por item e etapa enquanto ele não volta a remoto ("Vou sair" recomeça). Urgência confirmada vem antes de
+ * todos e por isso, em geral, recebe na hora (RN-ORD-02). A hora fica em `day.comeNow`: o prazo de chegada conta dela e não tem volta. Em modo manual nada
+ * é enviado nem registrado.
  */
 export function comeNowNotices(day: SessionDay, now: number, options: Options): { day: SessionDay; events: Event[] } {
   if (options.manualMode || day.state !== "open") return { day, events: [] };
   const fresh: QueueItem[] = [];
   const events: Event[] = [];
+  const deadlineMin = day.config.arrivalDeadlineMin ?? DEFAULT_CONFIG.arrivalDeadlineMin;
   for (const i of day.items) {
     if (i.state !== "remote" || arrivalDeadlineEnd(day, i) !== null) continue;
-    if (estimate(day, i.id, now, options).kind !== "come_now") continue;
+    const out = { unknown: false };
+    const e = estimateDetail(day, i.id, now, options, out);
+    // Pausa sem hora de volta no caminho (a 1ª ou uma depois dela): não há como saber quando é a vez.
+    const known = e.kind === "position" && e.pause?.until !== null && !out.unknown;
+    const minutes = e.kind === "come_now" ? 0 : known ? e.minutes : null;
+    if (minutes === null || minutes >= deadlineMin) continue;
     fresh.push(i);
     events.push({
       kind: "come_now",
@@ -344,9 +341,11 @@ export function comeNowNotices(day: SessionDay, now: number, options: Options): 
       data: {
         stage: i.stage,
         at: now,
-        deadlineMin: day.config.arrivalDeadlineMin ?? DEFAULT_CONFIG.arrivalDeadlineMin,
+        deadlineMin,
         // Urgência confirmada não perde a vez pelo prazo (AD-076): o aviso não diz que perde.
         losesTurn: !i.confirmedUrgency,
+        // Quanto falta para a vez: o push diz "você é o próximo" ou "cerca de N min".
+        minutes,
       },
     });
   }

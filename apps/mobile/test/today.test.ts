@@ -7,7 +7,6 @@ const positioned = (position: number, present = false): Situation => ({
   position,
   minutes: position * 5,
   present,
-  leave: false,
 });
 
 describe("a aba hoje", () => {
@@ -80,16 +79,21 @@ describe("a aba hoje", () => {
     expect(rowFor(positioned(2))).toEqual({ box: "2º", sentence: "cerca de 10 min" });
     expect(rowFor(positioned(1))).toEqual({ box: "1º", sentence: "você é o próximo" });
     expect(rowFor({ kind: "come" })).toEqual({ box: null, sentence: "venha agora" });
+    expect(rowFor({ kind: "come", until: "10h30" })).toEqual({ box: null, sentence: "chegue até 10h30" });
+    expect(rowFor({ kind: "reception", until: "10h30" })).toEqual({
+      box: null,
+      sentence: "chegue até 10h30 e mostre na recepção",
+    });
     expect(rowFor({ kind: "waiting" })).toEqual({ box: null, sentence: "a fila ainda não abriu" });
   });
 
   it("PM2: com a pausa à frente, o tempo vale mesmo no 1º lugar", () => {
-    const sit = { kind: "position", position: 1, minutes: 60, present: false, leave: false } as const;
+    const sit = { kind: "position", position: 1, minutes: 60, present: false } as const;
     expect(rowFor({ ...sit, pauseAhead: true })).toEqual({ box: "1º", sentence: "cerca de 60 min" });
   });
 
   it("frases que não se contradizem: 5º não é 'o próximo'; reserva e sua vez não são 'a fila não abriu'", () => {
-    expect(rowFor({ kind: "position", position: 5, minutes: 0, present: false, leave: false })).toEqual({
+    expect(rowFor({ kind: "position", position: 5, minutes: 0, present: false })).toEqual({
       box: "5º",
       sentence: "já já",
     });
@@ -120,7 +124,6 @@ describe("pausa na aba hoje (RN-EST-06)", () => {
     position,
     minutes,
     present: false,
-    leave: false,
     pause: {
       title: noReturn ? "pausa por tempo indeterminado" : "pausa, volta às 13h32",
       noReturn,
@@ -146,7 +149,6 @@ describe("pausa na aba hoje (RN-EST-06)", () => {
       position: 1,
       minutes: 60,
       present: true,
-      leave: false,
       pause: {
         title: "pausa, volta às 13h32",
         noReturn: false,

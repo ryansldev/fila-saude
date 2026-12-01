@@ -54,8 +54,7 @@ QUANDO duas chamadas acontecerem ao mesmo tempo, O SISTEMA DEVE enfileirá-las; 
 | Lançado por serviço regulado: sua consulta está marcada (só conta verificada) | Paciente | Push + tela no app |
 | Alocação pendente de confirmação (destacada após 24 h) | Agendador | Lista de ligação no painel |
 | Sessão aberta: você está na fila remota | Paciente | Push |
-| Saia de casa (tempo estimado abaixo do limite) | Paciente | Push |
-| Venha agora (remoto sem ninguém na frente, AD-056) | Paciente | Push |
+| Venha agora, o único aviso de saída (a vez a menos do prazo de chegada, AD-080) | Paciente | Push |
 | Sua vez: senha, serviço e sala | Paciente | Push + TV |
 | Chamado de novo (rechamada): senha e sala | Paciente | Push + TV |
 | Você foi pulado / perdeu a vez | Paciente | Push |

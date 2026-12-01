@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { callNext, closeStation, finish } from "../src/call.ts";
 import { applyTransition, PAUSE_TRANSITIONS } from "../src/contracts.ts";
-import { averageTime, comeNowNotices, estimate, leaveHomeNotices } from "../src/estimate.ts";
+import { averageTime, comeNowNotices, estimate } from "../src/estimate.ts";
 import { stalledSince, trackOutage } from "../src/outage.ts";
 import { advancePauses, pauseState, pauseStation, reopenStation, resumeStation, stagePause } from "../src/pause.ts";
 import { advance, scheduledUntil } from "../src/pause-time.ts";
@@ -476,19 +476,34 @@ describe("estimativa e avisos com a pausa (RN-ETA)", () => {
       minutes: 40 + 15,
       pause: { from: T, until: T + 60 * MIN },
     });
-    // O primeiro não recebe "venha agora" durante a pausa.
+    // O primeiro não recebe "venha agora" com a volta a mais do prazo de chegada (AD-080: 30 min antes da vez).
     expect(estimate(d, "ana", T + 20 * MIN, AUTO)).toMatchObject({ kind: "position", position: 1, minutes: 40 });
     expect(comeNowNotices(d, T + 20 * MIN, AUTO).events).toEqual([]);
+    // A 25 min da volta, ainda na pausa, sai: chega quando a sala volta.
+    expect(comeNowNotices(d, T + 35 * MIN, AUTO).events.map((e) => e.itemId)).toEqual(["ana"]);
   });
 
-  it("em pausa sem hora de volta: posição sem previsão de tempo, sem 'saia de casa'", () => {
+  it("em pausa sem hora de volta: posição sem previsão de tempo, sem 'venha agora'", () => {
     const d = apply(pauseStation(dayWith(["ana", "bruno"]), { stationId: "e1", back: null }, T));
     expect(estimate(d, "bruno", T + MIN, AUTO)).toMatchObject({
       kind: "position",
       position: 2,
       pause: { from: T, until: null },
     });
-    expect(leaveHomeNotices(d, T + MIN, AUTO).events).toEqual([]);
+    expect(comeNowNotices(d, T + MIN, AUTO).events).toEqual([]);
+  });
+
+  it("AD-080: uma pausa sem volta depois de outra com volta, no caminho, também segura o 'venha agora'", () => {
+    // Intervalo da sessão das 10:01 às 10:03; a Ana está a caminho até 10:05, então a pausa sem volta do
+    // consultório, marcada às 10:00, começa às 10:05.
+    let d = alreadyNotified(
+      dayWith(["ana", "bruno"], { breaks: [{ start: T + MIN, end: T + 3 * MIN }] }),
+      "ana",
+      T - 25 * MIN,
+      30,
+    );
+    d = apply(pauseStation(d, { stationId: "e1", back: null }, T));
+    expect(comeNowNotices(d, T, AUTO).events.map((e) => e.itemId)).toEqual([]);
   });
 
   it("pausa à frente: quem seria atendido depois do início soma a pausa; o 'venha agora' não sai se o prazo cai nela", () => {
@@ -523,7 +538,7 @@ describe("estimativa e avisos com a pausa (RN-ETA)", () => {
     // com a pausa a menos de 30 min: ele só é chamado na volta.
     const d = present(dayWith(["ana", "bruno"], { breaks: [{ start: T + 20 * MIN, end: T + 80 * MIN }] }), "ana");
     expect(estimate(d, "bruno", T, AUTO)).toMatchObject({ kind: "position", position: 2, minutes: 80 });
-    expect(leaveHomeNotices(d, T, AUTO).events).toEqual([]);
+    expect(comeNowNotices(d, T, AUTO).events).toEqual([]);
   });
 
   it("pausa curta de uma estação (com volta) não corta a capacidade da fila; sem volta, corta", () => {

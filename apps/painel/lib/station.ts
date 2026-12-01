@@ -156,7 +156,7 @@ export function scheduledBand(
 ): { title: string; text: string; pill: string | null } {
   return {
     title: `Pausa às ${hhmm(Date.parse(from), timeZone)}`,
-    text: "Chame normalmente até lá. Não sai mais 'venha agora' para quem chegaria durante a pausa.",
+    text: "Chame normalmente até lá. Quem já recebeu 'venha agora' ainda vem; se chegar no prazo, perguntamos se você atende antes.",
     pill: until === null ? null : `volta às ${hhmm(Date.parse(until), timeZone)}`,
   };
 }

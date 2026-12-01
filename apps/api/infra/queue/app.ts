@@ -7,7 +7,9 @@ import {
   inManualMode,
   leaving,
   MAX_PER_ACCOUNT,
+  onTheWayUntil,
   refusalEnds,
+  turnLost,
 } from "@fila-saude/domain";
 import { normalizeCpf } from "@fila-saude/schemas/cpf";
 import type { MyEntry, PublicUnit, ScheduleSession, SignUpInput } from "@fila-saude/schemas/queue";
@@ -273,9 +275,11 @@ export async function mine(db: TenantDb, patientId: string, now: number): Promis
               Math.min(e.allocatedAt.getTime() + unitConfig(u).confirmationDeadlineHours * 3600_000, s.start.getTime()),
             ).toISOString()
           : null,
-      leaveHome:
-        item?.state === "remote" &&
-        Boolean(day?.leaveHomeNotices.some((a) => a.itemId === item.id && a.stage === item.stage)),
+      arrivalDeadline: (() => {
+        const until = day && item ? onTheWayUntil(day, item.id, now) : null;
+        return until === null ? null : new Date(until).toISOString();
+      })(),
+      turnLost: Boolean(day && item && turnLost(day, item.id, now)),
     });
   }
   return exit;

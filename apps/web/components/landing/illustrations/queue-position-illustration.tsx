@@ -121,7 +121,7 @@ export function QueuePositionIllustration() {
           >
             <div className="flex items-center justify-center gap-1.5 rounded-xl border border-b-[3px] border-green-700 bg-green-500 px-3 py-2 shadow-md">
               <Bell className="size-[0.9625rem] shrink-0 text-white" strokeWidth={3} />
-              <p className="text-[0.9625rem] font-extrabold text-white">saia de casa agora!</p>
+              <p className="text-[0.9625rem] font-extrabold text-white">venha agora!</p>
             </div>
           </motion.div>
         </motion.div>

@@ -94,7 +94,6 @@ export async function buildDay(db: TenantDatabase, sessionId: string): Promise<S
     state: "planned",
     items: [],
     calls: [],
-    leaveHomeNotices: [],
     initialTimeMin,
     stations,
     config: unitConfig(u),

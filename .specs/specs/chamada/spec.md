@@ -64,7 +64,7 @@ O atendimento é uma fila nova: o paciente entra com a mesma senha e um número 
 *Decisões: AD-056.*
 
 **RN-TRI-05 · Sair entre etapas**
-A regra de presença continua valendo entre as etapas: o paciente pode tocar "Vou sair" depois da triagem e recebe um novo "saia de casa" quando o atendimento se aproximar. Ao voltar, vale a regra de atraso.
+A regra de presença continua valendo entre as etapas: o paciente pode tocar "Vou sair" depois da triagem e recebe um novo "venha agora" quando o atendimento se aproximar. Ao voltar, vale a regra de atraso.
 *Decisões: AD-009, AD-076.*
 
 **RN-TRI-06 · Triagem cadenciada (proposta)**

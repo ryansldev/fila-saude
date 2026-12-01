@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Bell, DoorOpen, House, type LucideIcon, Megaphone } from "lucide-react-native";
+import { Bell, DoorOpen, type LucideIcon, Megaphone } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { Button, COLOR, FONT, Screen, SoftText, Title } from "@/components/ui";
@@ -7,7 +7,6 @@ import { noticeScreen } from "@/lib/notices";
 import { useSession } from "@/lib/session";
 
 const EXAMPLES: { text: string; Icon: LucideIcon; background: string; color: string }[] = [
-  { text: "hora de sair de casa", Icon: House, background: COLOR.warningBg, color: COLOR.warningInk },
   { text: "venha agora", Icon: DoorOpen, background: COLOR.primary50, color: COLOR.action },
   { text: "é a sua vez!", Icon: Megaphone, background: COLOR.successBg, color: COLOR.successInk },
 ];

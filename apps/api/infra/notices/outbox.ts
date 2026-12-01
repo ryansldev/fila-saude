@@ -18,7 +18,6 @@ const min = (s: string) => s.toLowerCase();
 // A chave dos avisos de chamada e de tempo leva o item da fila; `noticeTarget` a lê de volta (AD-074).
 const YOUR_TURN_KEY = "sua_vez";
 const RECALL_KEY = "rechamada";
-const LEAVE_HOME_KEY = "saia_de_casa";
 const COME_NOW_KEY = "venha_agora";
 const TURN_LOST_KEY = "perdeu_a_vez";
 const PAUSE_BEFORE_TURN_KEY = "pausa_antes";
@@ -29,15 +28,15 @@ export type NoticeTarget =
   | { kind: "present"; item: string; stage: string };
 
 /**
- * O que o aviso supõe da fila, pela chave: chamada ("sua vez", rechamada) supõe o item chamado; "saia de
- * casa", "venha agora" e "perdeu a vez" supõem o item esperando em casa naquela etapa; a justificativa da pausa
+ * O que o aviso supõe da fila, pela chave: chamada ("sua vez", rechamada) supõe o item chamado; "venha
+ * agora" e "perdeu a vez" supõem o item esperando em casa naquela etapa; a justificativa da pausa
  * (opção C), esperando na unidade. `null` nos outros.
  */
 export function noticeTarget(key: string): NoticeTarget | null {
   const [prefix, item, stage] = key.split(":");
   if (!item) return null;
   if (prefix === YOUR_TURN_KEY || prefix === RECALL_KEY) return { kind: "call", item };
-  const waiting = prefix === LEAVE_HOME_KEY || prefix === COME_NOW_KEY || prefix === TURN_LOST_KEY;
+  const waiting = prefix === COME_NOW_KEY || prefix === TURN_LOST_KEY;
   if (waiting && stage) return { kind: "waiting", item, stage };
   if (prefix === PAUSE_BEFORE_TURN_KEY && stage) return { kind: "present", item, stage };
   return null;
@@ -86,26 +85,20 @@ export function noticeText(ev: Event, ctx: Context): Text | null {
         title: "a fila de hoje abriu",
         body: `você está na fila da ${ctx.unit}, senha ${ctx.ticket}. fique em casa: avisamos a hora de sair.`,
       };
-    case "leave_home":
-      return {
-        kind: "leave_home",
-        key: `${LEAVE_HOME_KEY}:${item}:${d.stage}`,
-        title: "hora de sair de casa",
-        body: `faltam cerca de ${d.minutes} min para a sua vez na ${ctx.unit}. ao chegar, leia o QR da TV.`,
-      };
-    case "come_now":
+    case "come_now": {
+      // AD-080: o aviso único sai a menos do prazo de chegada da vez; sem ninguém à frente, "você é o próximo".
+      const when =
+        typeof d.minutes === "number" && d.minutes > 0
+          ? `faltam cerca de ${d.minutes} min para a sua vez na ${ctx.unit}.`
+          : `você é o próximo na ${ctx.unit}.`;
+      const losesTurn = d.losesTurn === false ? "" : ", senão perde a vez";
       return {
         kind: "come_now",
         key: `${COME_NOW_KEY}:${item}:${d.stage}:${d.at}`, // "Vou sair" recomeça (AD-057)
         title: "venha agora",
-        // Avisos gravados antes da AD-076 não têm o prazo no evento.
-        body:
-          typeof d.deadlineMin !== "number"
-            ? `você é o próximo na ${ctx.unit}. ao chegar, leia o QR da TV.`
-            : d.losesTurn === false
-              ? `você é o próximo na ${ctx.unit}. chegue em até ${d.deadlineMin} min e leia o QR da TV.`
-              : `você é o próximo na ${ctx.unit}. chegue em até ${d.deadlineMin} min e leia o QR da TV, senão perde a vez.`,
+        body: `${when} chegue em até ${d.deadlineMin} min e leia o QR da TV${losesTurn}.`,
       };
+    }
     case "turn_lost":
       return {
         kind: "turn_lost",

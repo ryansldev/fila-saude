@@ -85,9 +85,9 @@ export function rowFor(sit: Situation): { box: string | null; sentence: string }
                 : `cerca de ${sit.minutes} min`,
       };
     case "come":
-      return { box: null, sentence: "venha agora" };
+      return { box: null, sentence: sit.until ? `chegue até ${sit.until}` : "venha agora" };
     case "reception":
-      return { box: null, sentence: "mostre na recepção" };
+      return { box: null, sentence: sit.until ? `chegue até ${sit.until} e mostre na recepção` : "mostre na recepção" };
     case "no_estimate":
       return { box: null, sentence: sit.manual ? "modo manual: procure a recepção" : "sem previsão agora" };
     case "allocated":

@@ -8,8 +8,7 @@ describe("o item da fila na chave do aviso", () => {
     expect(noticeTarget("rechamada:item-2:1700000000000")).toEqual({ kind: "call", item: "item-2" });
   });
 
-  it("'saia de casa', 'venha agora' e 'perdeu a vez': o item e a etapa em que ele espera", () => {
-    expect(noticeTarget("saia_de_casa:item-1:care")).toEqual({ kind: "waiting", item: "item-1", stage: "care" });
+  it("'venha agora' e 'perdeu a vez': o item e a etapa em que ele espera", () => {
     expect(noticeTarget("perdeu_a_vez:item-1:care:5")).toEqual({ kind: "waiting", item: "item-1", stage: "care" });
     expect(noticeTarget("venha_agora:item-1:triage:1700000000000")).toEqual({
       kind: "waiting",
@@ -21,6 +20,8 @@ describe("o item da fila na chave do aviso", () => {
   it("outras chaves: nenhum", () => {
     expect(noticeTarget("teste:123")).toBeNull();
     expect(noticeTarget("pulado:item-1:1")).toBeNull();
+    // O "saia de casa" saiu com o aviso único (AD-080).
+    expect(noticeTarget("saia_de_casa:item-1:care")).toBeNull();
     expect(noticeTarget("fila_aberta:item-1")).toBeNull();
     expect(noticeTarget("pausa_antes:item-1:care:e1:7")).toEqual({ kind: "present", item: "item-1", stage: "care" });
   });
@@ -33,6 +34,18 @@ describe("textos dos avisos da fila (AD-076)", () => {
 
   it("'venha agora' diz o prazo para chegar e que, sem chegar, perde a vez", () => {
     expect(noticeText(ev("come_now", { stage: "care", at: 1, deadlineMin: 30 }), ctx)?.body).toBe(
+      "você é o próximo na UBS Centro. chegue em até 30 min e leia o QR da TV, senão perde a vez.",
+    );
+  });
+
+  it("AD-080: o 'venha agora' antes de ser o próximo diz quanto falta para a vez", () => {
+    expect(noticeText(ev("come_now", { stage: "care", at: 1, deadlineMin: 30, minutes: 20 }), ctx)?.body).toBe(
+      "faltam cerca de 20 min para a sua vez na UBS Centro. chegue em até 30 min e leia o QR da TV, senão perde a vez.",
+    );
+    expect(
+      noticeText(ev("come_now", { stage: "care", at: 1, deadlineMin: 30, minutes: 20, losesTurn: false }), ctx)?.body,
+    ).toBe("faltam cerca de 20 min para a sua vez na UBS Centro. chegue em até 30 min e leia o QR da TV.");
+    expect(noticeText(ev("come_now", { stage: "care", at: 1, deadlineMin: 30, minutes: 0 }), ctx)?.body).toBe(
       "você é o próximo na UBS Centro. chegue em até 30 min e leia o QR da TV, senão perde a vez.",
     );
   });
