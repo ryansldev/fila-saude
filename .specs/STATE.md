@@ -7,7 +7,7 @@ Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha c
 - **v0.1 na `main`** (PR #33, fatias 0 a 4). Falta a fatia 5 (pré-cadastro).
 - **Docs públicas da API na `main`** (PR #34; AD-066 a AD-069): guias e a referência da API v1 em `/docs` do `apps/web`, gerada das rotas (`npm run docs:openapi`).
 - **Revisão de UI com o design system em andamento.** Feitas no painel: Agendamento, Fila do dia, QR de entrada e unidade no menu, Estação (com "Compareceu"), TV. No app: página da unidade, entrar, criar conta, aba "hoje" (bilhete), mapa das unidades, inscrição (com a relação para outra pessoa). Designs em [features/design-system/](features/design-system/).
-- **Testes (2026-12-03):** API 549, domínio 622, painel 227, app 196, schemas 90, design 9, web 8; lint limpo. Review antes de cada commit.
+- **Testes (2026-12-03):** API 550, domínio 622, painel 227, app 196, schemas 90, design 9, web 8; lint limpo. Review antes de cada commit.
 
 ## Esperando você
 
@@ -22,7 +22,7 @@ Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha c
 
 ## Próximo passo
 
-Fechar a PR do tempo real (com a estação esperando a senha sair do destaque da TV). Depois, quem atende cada fila, configurado na sessão (as ocupações que chamam nela), e a escolha da sala antes de ver a fila na Estação, com uma análise de UI antes do plano; ver se isso deixa obsoleta a triagem numa sala só ([plano](features/mvp-filas/plano-triagem-sala-unica.md)). Depois, a urgência confirmada que não chega recebe 2 "venha agora" e sai da fila com falta (PA5). Depois, a revisão de UI do app (designs da caixa de avisos e da tela da fila com o check-in em [design-system](features/design-system/)) e o plano da fatia 5 (pré-cadastro).
+Fechar a PR do tempo real (com toda sala esperando a última senha da unidade sair do destaque da TV). Depois, quem atende cada fila, configurado na sessão (as ocupações que chamam nela), e a escolha da sala antes de ver a fila na Estação, com uma análise de UI antes do plano; ver se isso deixa obsoleta a triagem numa sala só ([plano](features/mvp-filas/plano-triagem-sala-unica.md)). Depois, a urgência confirmada que não chega recebe 2 "venha agora" e sai da fila com falta (PA5). Depois, a revisão de UI do app (designs da caixa de avisos e da tela da fila com o check-in em [design-system](features/design-system/)) e o plano da fatia 5 (pré-cadastro).
 
 ## Fora do código
 

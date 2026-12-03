@@ -2,6 +2,7 @@ import {
   type Action,
   advancePauses,
   averageTime,
+  type Call,
   callAgainAt,
   callNext,
   close,
@@ -41,12 +42,13 @@ import {
   waitingBeforePause,
 } from "@fila-saude/domain";
 import type { StationCommand, StationOperation } from "@fila-saude/schemas/queue";
-import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { SESSION } from "infra/config/common";
 import { requireStation } from "infra/config/stations";
 import { entry } from "infra/database/municipal/schema/entry";
 import { service } from "infra/database/municipal/schema/service";
 import { session, sessionStation } from "infra/database/municipal/schema/session";
+import { sessionDay } from "infra/database/municipal/schema/session-day";
 import { tv } from "infra/database/municipal/schema/tv";
 import { unit } from "infra/database/municipal/schema/unit";
 import type { TenantDatabase } from "infra/database/tenants";
@@ -172,9 +174,14 @@ async function build(
     toleranceMin: day?.config.toleranceMin ?? 0,
     notice,
     callAgainAt: await (async () => {
-      // Sem chamada desta estação, nada a esperar (e nenhuma consulta a mais).
-      if (!day?.calls.some((c) => c.stationId === e.id)) return null;
-      const at = callAgainAt(day, e.id, await tvHighlightSeconds(db, e.unitId));
+      // AD-083: a TV é da unidade; sem sessão (acabou de encerrar) ou sem TV pareada, nada a esperar.
+      if (!s) return null;
+      const highlight = await tvHighlightSeconds(db, e.unitId);
+      if (highlight === null) return null;
+      // As chamadas das outras sessões abertas da unidade (só a lista, não o dia inteiro); as desta, do dia como
+      // acabou de ficar (o comando ainda pode não ter gravado).
+      const others = await otherOpenCalls(db, e.unitId, s.id);
+      const at = callAgainAt([...others, ...(day?.calls ?? [])], highlight);
       return at === null ? null : new Date(at).toISOString();
     })(),
     now: new Date(now).toISOString(),
@@ -199,6 +206,17 @@ async function tvHighlightSeconds(db: TenantDatabase, unitId: string): Promise<n
     .from(unit)
     .where(eq(unit.id, unitId));
   return row?.hasTv ? unitConfig(row.u).tvHighlightSeconds : null;
+}
+
+/** AD-083: as chamadas das sessões abertas da unidade, fora `exceptSessionId`; só a lista de chamadas de cada dia. */
+async function otherOpenCalls(db: TenantDatabase, unitId: string, exceptSessionId: string): Promise<Call[]> {
+  const rows = await db
+    .select({ calls: sql<Call[]>`${sessionDay.day}->'calls'` })
+    .from(session)
+    .innerJoin(service, eq(session.serviceId, service.id))
+    .innerJoin(sessionDay, eq(sessionDay.sessionId, session.id))
+    .where(and(eq(service.unitId, unitId), eq(session.state, "open"), ne(session.id, exceptSessionId)));
+  return rows.flatMap((r) => r.calls ?? []);
 }
 
 const iso = (t: number) => new Date(t).toISOString();

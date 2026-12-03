@@ -674,33 +674,35 @@ describe("quem ainda espera em casa, por etapa (avisos de tempo, AD-074)", () =>
   });
 });
 
-describe("a estação espera a sua senha sair do destaque da TV para chamar de novo", () => {
+describe("toda sala espera a última senha chamada na unidade sair do destaque da TV (AD-083)", () => {
   const T = Date.UTC(2026, 11, 3, 12, 0);
-  const withCalls = dayWith(["ana", "bia"], {
+  const clinic = dayWith(["ana", "bia"], {
     calls: [
       { itemId: "ana", stage: "care", stationId: "e1", at: T },
       { itemId: "bia", stage: "care", stationId: "e2", at: T + 3_000 },
     ],
   });
 
-  it("com TV: a última chamada desta estação mais o destaque da TV (o da unidade, que a TV usa)", () => {
-    expect(callAgainAt(withCalls, "e1", 10)).toBe(T + 10_000);
-    expect(callAgainAt(withCalls, "e1", 20)).toBe(T + 20_000);
+  it("a última chamada de qualquer sala, mais o destaque da TV (o da unidade, que a TV usa)", () => {
+    expect(callAgainAt(clinic.calls, 10)).toBe(T + 13_000);
+    expect(callAgainAt(clinic.calls, 20)).toBe(T + 23_000);
   });
 
-  it("o Rechamar é um anúncio novo na TV: conta da última rechamada", () => {
+  it("a TV é da unidade: a chamada de outra sessão aberta (outro serviço) também conta", () => {
+    const dressings = dayWith(["caio"], { calls: [{ itemId: "caio", stage: "care", stationId: "e9", at: T + 5_000 }] });
+    expect(callAgainAt([...clinic.calls, ...dressings.calls], 10)).toBe(T + 15_000);
+  });
+
+  it("o Rechamar é um anúncio novo na TV: conta da rechamada", () => {
     const recalled = dayWith(["ana"], {
       calls: [{ itemId: "ana", stage: "care", stationId: "e1", at: T, recalls: [T + 30_000] }],
     });
-    expect(callAgainAt(recalled, "e1", 10)).toBe(T + 40_000);
+    expect(callAgainAt(recalled.calls, 10)).toBe(T + 40_000);
   });
 
-  it("a chamada de outra sala não bloqueia esta", () => {
-    expect(callAgainAt(withCalls, "e2", 10)).toBe(T + 13_000);
-    expect(callAgainAt(withCalls, "e3", 10)).toBeNull();
-  });
-
-  it("sem TV pareada não há o que esperar", () => {
-    expect(callAgainAt(withCalls, "e1", null)).toBeNull();
+  it("sem TV pareada ou sem chamada, não há o que esperar", () => {
+    expect(callAgainAt(clinic.calls, null)).toBeNull();
+    expect(callAgainAt(dayWith(["ana"]).calls, 10)).toBeNull();
+    expect(callAgainAt([], 10)).toBeNull();
   });
 });

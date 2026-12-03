@@ -226,7 +226,7 @@ export function servingBand(lengthMin: number | null): { title: string; text: st
 }
 
 /**
- * RN-TV-07 (AD-083): segundos até a senha desta estação sair do destaque da TV (arredondados para cima); `null` sem
+ * RN-TV-07 (AD-083): segundos até a última senha chamada na unidade sair do destaque da TV (arredondados para cima); `null` sem
  * espera. `now` é a hora do servidor (o relógio do computador pode estar errado).
  */
 export function callWait(callAgainAt: string | null, now: number): number | null {

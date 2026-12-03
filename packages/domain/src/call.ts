@@ -2,6 +2,7 @@ import { applyTransition, ITEM_TRANSITIONS, type ItemState } from "./contracts.t
 import { isUrgent, type RiskLevel } from "./kinds.ts";
 import { advance, closeNotices, dropWaiting, inBreak, leavePause, pausedAt, withHeld } from "./pause-time.ts";
 import {
+  type Call,
   eligible,
   orderKey,
   type QueueItem,
@@ -106,16 +107,16 @@ export function remoteItems(day: SessionDay): Map<string, Stage> {
 }
 
 /**
- * RN-TV-07 (AD-083): com TV, a estação só chama ou rechama de novo quando a senha que ela chamou sai do destaque da
- * TV; assim a fila de anúncios não segura a próxima. Cada "Rechamar" é um anúncio novo e conta dele. A chamada de
- * outra sala não bloqueia esta. `highlightSeconds`: o destaque da unidade, o mesmo que a TV usa; `null` sem TV
- * pareada. `null` também sem chamada desta estação.
+ * RN-TV-07 (AD-083): com TV, nenhuma sala chama ou rechama de novo enquanto a última senha chamada na unidade está
+ * em destaque; assim a fila de anúncios não segura a próxima. A TV é da unidade: contam as chamadas de todas as
+ * sessões abertas dela (`calls`), e cada "Rechamar" é um anúncio novo. `highlightSeconds`: o destaque da unidade, o
+ * mesmo que a TV usa; `null` sem TV pareada. `null` também sem chamada.
  */
-export function callAgainAt(day: SessionDay, stationId: string, highlightSeconds: number | null): number | null {
+export function callAgainAt(calls: Call[], highlightSeconds: number | null): number | null {
   if (highlightSeconds === null) return null;
-  const last = day.calls.findLast((c) => c.stationId === stationId);
-  if (!last) return null;
-  return Math.max(last.at, ...(last.recalls ?? [])) + highlightSeconds * 1000;
+  const times = calls.flatMap((c) => [c.at, ...(c.recalls ?? [])]);
+  if (times.length === 0) return null;
+  return Math.max(...times) + highlightSeconds * 1000;
 }
 
 /** Hora do "Compareceu" de quem está chamado na estação, ou `null`. */

@@ -215,7 +215,7 @@ describe("lib/estacao", () => {
 });
 
 describe("PainelDaEstacao", () => {
-  describe("RN-TV-07 (AD-083): chama de novo só quando a senha desta sala sai do destaque da TV", () => {
+  describe("RN-TV-07 (AD-083): chama de novo só quando a última senha da unidade sai do destaque da TV", () => {
     const at = (ms: number) => new Date(NOW + ms).toISOString();
 
     it("os segundos que faltam, arredondados para cima; nada a esperar sem hora ou já passada", () => {

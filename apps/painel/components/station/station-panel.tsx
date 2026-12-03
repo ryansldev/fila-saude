@@ -244,7 +244,7 @@ function Asking({
   now: number;
 }) {
   const zone = op.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
-  // AD-083: atender antes de pausar também chama: espera a senha anterior desta sala sair do destaque da TV.
+  // AD-083: atender antes de pausar também chama: espera a última senha da unidade sair do destaque da TV.
   const wait = callWait(op.callAgainAt, now);
   const notice = askingNotice(pause.waiting, pause.untilIfServed, zone, pause.canServe);
   return (
