@@ -398,19 +398,3 @@ Pedido seu: editar uma hora leva junto o que vem depois, como o Google Agenda em
 | # | Contexto | O que foi feito | Alternativa | Custa se errado |
 | --- | --- | --- | --- | --- |
 | FX1 | A cadeia não cabe no dia. Ex.: 08:00–12:00 e 13:00–17:00, e o fim da manhã digitado 19:30 (a tarde iria até 00:30) | O digitado vale e as outras faixas ficam (08:00–19:30 e 13:00–17:00); logo abaixo das faixas aparece na hora "as faixas não podem se sobrepor", antes de salvar. O campo que a pessoa digita nunca é reescrito (reescrever atrapalha a digitação no campo de hora) | Andar a cadeia só até caber (08:00–18:59 e 19:59–23:59), reescrevendo o campo | Baixo: só acontece com faixas perto da meia-noite |
-
-## Perdeu a vez no app (2026-12-03)
-
-| # | Contexto | O que foi feito | Alternativa | Custa se errado |
-| --- | --- | --- | --- | --- |
-| PV1 | No teste da PR do tempo real, a Ana (1ª da fila) perdeu a vez e o app seguiu com "venha agora!": o app só olhava a vez perdida quando havia posição, e para a próxima da fila a estimativa diz "venha agora" | Situação própria no app: selo vermelho "perdeu a vez", faixa "você perdeu a vez" com o QR (se vier, vai para o fim da fila), a frase de antes ("se ainda vier, leia o QR da TV…") e, no cartão, "você perdeu a vez" ao lado da senha | Esconder a senha e o QR, deixando só o aviso | Baixo: é texto e cor; o push "perdeu a vez" já saía certo |
-
-## A estação espera a senha sair do destaque da TV (AD-083, 2026-12-03)
-
-| # | Contexto | O que foi feito | Alternativa | Custa se errado |
-| --- | --- | --- | --- | --- |
-| DT1 | O "Rechamar" é um anúncio novo na TV | A espera conta da última chamada ou rechamada da sala: rechamou às 9:00:30, chama de novo às 9:00:40 | Contar só da chamada (o Rechamar ficaria livre, e a próxima senha esperaria na TV) | Baixo |
-| DT2 | "Atender Bia" (atender antes de pausar) também chama alguém | Espera como os outros botões que chamam: "Atender Bia (4 s)" | Deixar livre | Baixo |
-| DT3 | Duas abas da mesma estação, ou um clique pela API | O bloqueio é só da tela; a API não recusa a chamada | A API recusar com um erro "espere a TV" | Baixo: a senha só espera na fila da TV, como antes |
-| DT4 | A TV recebia a chamada 1 a 3 s depois (consulta, rede) e contava o destaque dali: a estação liberava antes de a TV | A TV conta o destaque da hora da chamada no servidor (ou de quando a anterior saiu, se esperou na fila), com pelo menos 3 s na tela | Contar de quando a TV recebe e somar uma folga na estação | Baixo: a senha recebida tarde fica um pouco menos em destaque |
-

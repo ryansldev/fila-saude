@@ -18,7 +18,7 @@ Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha c
 - **RV7, perder a vez e queda percebida na `main`** (PRs #36 a #38; AD-075, AD-076). Confirmar a leitura da lei com o advogado (D5). Fonte do sinal e sinal parado julgado por fonte e no giro na `main` (PRs #39 e #40, QP7).
 - **Pausa e fechar a estação na `main`** (PR #47; AD-077 a AD-080).
 - **Aviso único na `main`** (PR #48; AD-080, AD-081).
-- **Tempo real** (AD-082, AD-083) em `feat/websocket`, PR #49 em draft: o painel, a TV e o app recebem a tela pelo canal ao vivo (WebSocket puro), com a consulta como plano B; o giro passa a cada 5 s (o prazo vale na hora); o alerta da TV sem sinal sai com 1 min; a queda que começa logo antes da pausa fica guardada até a volta (PE4). Clicar: o roteiro da PR; no celular, rede móvel ruim e o app voltando do segundo plano (D1). WS1 a WS6 revistas (AD-082), com a revisão de recursos (ping de 25 s, só as telas da unidade, TV pelo QR, a hora do giro fora do dia) e a de operação (OP1 a OP3, aprovadas).
+- **Tempo real** (AD-082 a AD-084) em `feat/websocket`, PR #49 em draft: o painel, a TV e o app recebem a tela pelo canal ao vivo (WebSocket puro), com a consulta como plano B; o giro passa a cada 5 s (o prazo vale na hora); o alerta da TV sem sinal sai com 1 min; a queda que começa logo antes da pausa fica guardada até a volta (PE4). Clicar: o roteiro da PR; no celular, rede móvel ruim e o app voltando do segundo plano (D1). WS1 a WS6 revistas (AD-082), com a revisão de recursos (ping de 25 s, só as telas da unidade, TV pelo QR, a hora do giro fora do dia) e a de operação (OP1 a OP3, aprovadas).
 
 ## Próximo passo
 
