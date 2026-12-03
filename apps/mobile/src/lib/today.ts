@@ -11,6 +11,8 @@ function weight(sit: Situation): number {
       return 2;
     case "position":
       return sit.present ? 3 : 4;
+    case "lost":
+      return 4;
     case "no_estimate":
       return sit.present ? 3 : 5;
     case "allocated":
@@ -42,6 +44,8 @@ export function ticketCardFor(en: { ticket: string | null; itemState: string | n
       return { banner: sit.overdue ? "venha o quanto antes!" : "venha agora!", ticket: en.ticket, button: qr };
     case "reception":
       return { banner: "mostre na recepção", ticket: en.ticket, button: null };
+    case "lost":
+      return { banner: "você perdeu a vez", ticket: en.ticket, button: qr };
     case "position":
     case "no_estimate":
       // RN-SES-05: em modo manual, procure a recepção; o QR continua (a unidade sem TV pode tê-lo).
@@ -90,6 +94,8 @@ export function rowFor(sit: Situation): { box: string | null; sentence: string }
     case "reception":
       if (sit.overdue) return { box: null, sentence: "venha o quanto antes e mostre na recepção" };
       return { box: null, sentence: sit.until ? `chegue até ${sit.until} e mostre na recepção` : "mostre na recepção" };
+    case "lost":
+      return { box: null, sentence: "perdeu a vez" };
     case "no_estimate":
       return { box: null, sentence: sit.manual ? "modo manual: procure a recepção" : "sem previsão agora" };
     case "allocated":

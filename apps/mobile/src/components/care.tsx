@@ -172,6 +172,8 @@ function InQueue({ en, sit }: { en: MyEntry; sit: Situation }) {
           detail={sit.overdue ? "venha o quanto antes" : sit.until ? `chegue até ${sit.until}` : "você é o próximo"}
         />
       );
+    case "lost":
+      return <Position ticket={en.ticket} detail="você perdeu a vez" />;
     case "reception":
       return (
         <Position

@@ -398,3 +398,9 @@ Pedido seu: editar uma hora leva junto o que vem depois, como o Google Agenda em
 | # | Contexto | O que foi feito | Alternativa | Custa se errado |
 | --- | --- | --- | --- | --- |
 | FX1 | A cadeia não cabe no dia. Ex.: 08:00–12:00 e 13:00–17:00, e o fim da manhã digitado 19:30 (a tarde iria até 00:30) | O digitado vale e as outras faixas ficam (08:00–19:30 e 13:00–17:00); logo abaixo das faixas aparece na hora "as faixas não podem se sobrepor", antes de salvar. O campo que a pessoa digita nunca é reescrito (reescrever atrapalha a digitação no campo de hora) | Andar a cadeia só até caber (08:00–18:59 e 19:59–23:59), reescrevendo o campo | Baixo: só acontece com faixas perto da meia-noite |
+
+## Perdeu a vez no app (2026-12-03)
+
+| # | Contexto | O que foi feito | Alternativa | Custa se errado |
+| --- | --- | --- | --- | --- |
+| PV1 | No teste da PR do tempo real, a Ana (1ª da fila) perdeu a vez e o app seguiu com "venha agora!": o app só olhava a vez perdida quando havia posição, e para a próxima da fila a estimativa diz "venha agora" | Situação própria no app: selo vermelho "perdeu a vez", faixa "você perdeu a vez" com o QR (se vier, vai para o fim da fila), a frase de antes ("se ainda vier, leia o QR da TV…") e, no cartão, "você perdeu a vez" ao lado da senha | Esconder a senha e o QR, deixando só o aviso | Baixo: é texto e cor; o push "perdeu a vez" já saía certo |

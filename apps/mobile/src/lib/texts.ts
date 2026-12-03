@@ -17,13 +17,13 @@ export type Situation =
       position: number;
       minutes: number;
       present: boolean;
-      /** AD-076: perdeu o prazo do "venha agora"; vai para o fim ao chegar e nenhum outro aviso sai. */
-      lost?: true;
       /** RN-EST-06: a pausa da etapa em curso; sem hora de volta (`noReturn`), o tempo não vale. */
       pause?: StagePause;
       /** PM2: uma pausa à frente atrasa a vez, mas o app não a mostra antes de começar (o tempo já a soma). */
       pauseAhead?: true;
     }
+  /** AD-076 e UN3: passou do prazo e a vez chegou (o push "perdeu a vez" sai no giro); vai para o fim ao chegar. */
+  | { kind: "lost" }
   /** Sessão ainda planejada e antes do horário. */
   | { kind: "waiting" }
   /** Fila aberta, mas sem previsão (nenhuma estação aberta, modo manual, fora da ordem): nunca "vai começar". */
@@ -87,7 +87,8 @@ function stagePause(p: EstimatePause, timeZone: string): StagePause {
 
 /** O botão "cheguei na unidade": em casa e na fila, também em modo manual (a unidade sem TV ainda tem QR, QP5). */
 export function canCheckIn(sit: Situation, itemState: string | null): boolean {
-  return itemState === "remote" && (sit.kind === "position" || sit.kind === "come" || sit.kind === "no_estimate");
+  const kinds: Situation["kind"][] = ["position", "come", "no_estimate", "lost"];
+  return itemState === "remote" && kinds.includes(sit.kind);
 }
 
 /** T3.4 / RN-ETA / RN-FILA-05: o que a tela mostra para cada entrada, olhando o estado e o relógio. */
@@ -111,6 +112,8 @@ export function entrySituation(e: MyEntry, now: number): Situation {
   if (e.state === "waiting" || e.state === "allocated" || e.state === "awaiting_referral") return { kind: "list" };
   // Em modo manual o prazo para (RN-SES-05): a tela não mostra hora para chegar.
   const coming = e.arrivalDeadline && e.estimate?.kind !== "manual_mode" ? e.arrivalDeadline : null;
+  // Perdeu a vez vem antes de tudo o que é de quem está em casa: sendo a próxima, a estimativa diz "venha agora".
+  if (e.itemState === "remote" && e.turnLost) return { kind: "lost" };
   if (e.itemState === "remote" && e.pendingChecks.length > 0)
     // Com o prazo já passado e a vez ainda por vir (UN3): venha o quanto antes, sem a hora velha.
     return !coming
@@ -131,7 +134,6 @@ export function entrySituation(e: MyEntry, now: number): Situation {
       kind: "position",
       position: est.position,
       present,
-      ...(!present && e.turnLost ? { lost: true as const } : {}),
       ...pauseOf(est.pause, est.minutes, now, e.timeZone),
     };
   }
@@ -227,6 +229,8 @@ export function entrySummary(
           inQueue: true,
           stage: 1,
         };
+      case "lost":
+        return { badge: "perdeu a vez", tone: "red" as Tone, inQueue: true, stage: 1 };
       case "position":
         if (sit.present) return { badge: "na unidade", tone: "green" as Tone, inQueue: true, stage: 2 };
         if (sit.pause) return { badge: "em pausa", tone: "yellow" as Tone, inQueue: true, stage: 1 };
@@ -298,6 +302,8 @@ export function nextStep(e: MyEntry, sit: Situation, now: number): string {
   switch (sit.kind) {
     case "turn":
       return "é a sua vez! vá para a sala.";
+    case "lost":
+      return "você perdeu a vez. se ainda vier, leia o QR da TV: você vai para o fim da fila.";
     case "list":
       return "a unidade vai marcar a data e te avisar.";
     case "reserve":
@@ -319,7 +325,6 @@ export function nextStep(e: MyEntry, sit: Situation, now: number): string {
     case "position":
       if (sit.present && sit.pause?.beforeTurn) return pauseBeforeTurn(sit.pause.back, sit.pause.alone === true);
       if (sit.present) return inUnit(e);
-      if (sit.lost) return "você perdeu a vez. se ainda vier, leia o QR da TV: você vai para o fim da fila.";
       // Sem hora de volta não há hora de sair.
       return sit.pause?.noReturn
         ? "sem hora de volta: avisamos quando a fila andar."

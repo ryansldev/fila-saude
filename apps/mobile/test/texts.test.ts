@@ -94,8 +94,16 @@ describe("AD-080: o 'venha agora' é o único aviso", () => {
   it("perdeu o prazo: diz o mesmo que o push, sem prometer outro aviso", () => {
     const e = { ...base, turnLost: true, estimate: { kind: "position" as const, position: 6, minutes: 75 } };
     const s = sit(e);
-    expect(s).toMatchObject({ kind: "position", lost: true });
+    expect(s).toEqual({ kind: "lost" });
     expect(nextStep(e, s, 0)).toBe("você perdeu a vez. se ainda vier, leia o QR da TV: você vai para o fim da fila.");
+    expect(entrySummary(e, s, 0)).toMatchObject({ badge: "perdeu a vez", tone: "red", inQueue: true });
+    // Se ainda vier, faz o check-in (e vai para o fim da fila).
+    expect(canCheckIn(s, "remote")).toBe(true);
+  });
+
+  it("perdeu a vez sendo a próxima (o servidor diz 'venha agora'): não volta a dizer 'venha agora'", () => {
+    const e = { ...base, turnLost: true, estimate: { kind: "come_now" as const } };
+    expect(sit(e)).toEqual({ kind: "lost" });
   });
 
   it("em casa, antes do aviso: espera em casa", () => {

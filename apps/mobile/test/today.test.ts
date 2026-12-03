@@ -10,6 +10,15 @@ const positioned = (position: number, present = false): Situation => ({
 });
 
 describe("a aba hoje", () => {
+  it("perdeu a vez: a faixa diz isso, e o QR fica (se vier, vai para o fim da fila)", () => {
+    expect(ticketCardFor({ ticket: "V-001", itemState: "remote" }, { kind: "lost" })).toEqual({
+      banner: "você perdeu a vez",
+      ticket: "V-001",
+      button: "qr",
+    });
+    expect(rowFor({ kind: "lost" })).toEqual({ box: null, sentence: "perdeu a vez" });
+  });
+
   it("o que pede ação agora vira o bilhete", () => {
     const items: { id: string; sit: Situation }[] = [
       { id: "waiting", sit: { kind: "waiting" } },
