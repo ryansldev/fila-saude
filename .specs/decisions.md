@@ -90,6 +90,7 @@ Registro curto de cada decisão: o que, por quê e quais regras muda. A regra em
 | AD-082 | Tempo real por WebSocket puro, o giro de 5 s e a queda guardada na pausa (PE4) | ativa |
 | AD-083 | Toda sala espera a última senha da unidade sair do destaque da TV | ativa |
 | AD-084 | O app mostra a vez perdida, com a senha e o QR | ativa |
+| AD-085 | Salas genéricas: cada sala diz quem a opera e para onde manda; sem etapa fixa de triagem | ativa |
 | PD-01..PD-31 | Arquitetura do MVP | ativas (ver [plan](features/mvp-filas/plan.md); PD-14..PD-31 detalhadas nos planos das fases 1B e 2) |
 
 ## Produto
@@ -424,6 +425,9 @@ No teste da PR do tempo real (você, 2026-12-03): a enfermeira finalizava e cham
 ### AD-084 · O app mostra a vez perdida, com a senha e o QR
 2026-12-03 · ativa · Muda: RN-ETA-06 (detalha a AD-076 e a UN3 da AD-081)
 No teste da PR do tempo real (você, 2026-12-03): a Ana, 1ª da fila, perdeu a vez e o app seguiu com "venha agora!", porque só olhava a vez perdida quando havia posição. **Fica (PV1):** quem perdeu a vez vê o selo vermelho "perdeu a vez" e, no bilhete, na tela da fila e no cartão, "você perdeu a vez" com a senha, o QR e o "cheguei", e a frase "se ainda vier, leia o QR da TV: você vai para o fim da fila". A alternativa (só o aviso, sem senha e QR) escondia o caminho que a regra ainda permite.
+### AD-085 · Salas genéricas: cada sala diz quem a opera e para onde manda; sem etapa fixa de triagem
+2026-12-03 · ativa · Muda: a direção das etapas (triagem e atendimento), a AD-061 e a OC9 (o desenho entra no plano da branch)
+Você, 2026-12-03: o objetivo é só criar salas. Uma sala (e a sua fila) não tem categoria "triagem" ou não; o que ela é, dizem o nome e a descrição. Na sala se configura **quem a opera** (as ocupações que chamam nela) e, se quiser, **para qual fila manda** quem sai dela (como a triagem manda para o consultório). **Por quê:** menos lógica no código e mais extensível (curativo, vacina, coleta, triagem com ou sem classificação viram configuração, não código). **Descartado:** o plano da triagem numa sala só (2026-11-27), que a sala genérica deixa obsoleto. O desenho (a classificação de risco, a lei do Cofen, a migração das etapas de hoje) vem na análise de UI e no plano da branch `feat/rooms`.
 
 ## Arquitetura
 

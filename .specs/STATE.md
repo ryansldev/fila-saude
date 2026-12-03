@@ -18,11 +18,11 @@ Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha c
 - **RV7, perder a vez e queda percebida na `main`** (PRs #36 a #38; AD-075, AD-076). Confirmar a leitura da lei com o advogado (D5). Fonte do sinal e sinal parado julgado por fonte e no giro na `main` (PRs #39 e #40, QP7).
 - **Pausa e fechar a estação na `main`** (PR #47; AD-077 a AD-080).
 - **Aviso único na `main`** (PR #48; AD-080, AD-081).
-- **Tempo real** (AD-082 a AD-084) em `feat/websocket`, PR #49 em draft: o painel, a TV e o app recebem a tela pelo canal ao vivo (WebSocket puro), com a consulta como plano B; o giro passa a cada 5 s (o prazo vale na hora); o alerta da TV sem sinal sai com 1 min; a queda que começa logo antes da pausa fica guardada até a volta (PE4). Clicar: o roteiro da PR; no celular, rede móvel ruim e o app voltando do segundo plano (D1). WS1 a WS6 revistas (AD-082), com a revisão de recursos (ping de 25 s, só as telas da unidade, TV pelo QR, a hora do giro fora do dia) e a de operação (OP1 a OP3, aprovadas).
+- **Tempo real na `main`** (PR #49; AD-082 a AD-084): telas ao vivo por WebSocket, giro de 5 s, toda sala espera a última senha sair do destaque da TV, a vez perdida no app.
 
 ## Próximo passo
 
-Fechar a PR do tempo real (com toda sala esperando a última senha da unidade sair do destaque da TV). Depois, quem atende cada fila, configurado na sessão (as ocupações que chamam nela), e a escolha da sala antes de ver a fila na Estação, com uma análise de UI antes do plano; ver se isso deixa obsoleta a triagem numa sala só ([plano](features/mvp-filas/plano-triagem-sala-unica.md)). Depois, a urgência confirmada que não chega recebe 2 "venha agora" e sai da fila com falta (PA5). Depois, a revisão de UI do app (designs da caixa de avisos e da tela da fila com o check-in em [design-system](features/design-system/)) e o plano da fatia 5 (pré-cadastro).
+Salas genéricas (AD-085), em `feat/rooms`: sem etapa fixa de triagem e atendimento; cada sala tem a sua fila, diz quem a opera (as ocupações) e, se quiser, para qual fila manda quem sai dela; a estação escolhe a sala antes de ver a fila. Começa por uma análise de UI (a sala, a sessão e a estação) antes do plano. Depois, a urgência confirmada que não chega recebe 2 "venha agora" e sai da fila com falta (PA5). Depois, a revisão de UI do app (designs da caixa de avisos e da tela da fila com o check-in em [design-system](features/design-system/)) e o plano da fatia 5 (pré-cadastro).
 
 ## Fora do código
 
