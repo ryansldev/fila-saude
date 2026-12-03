@@ -1,3 +1,4 @@
+import type { LiveSocket } from "@fila-saude/schemas/live";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SignalBand } from "@/components/signal-band";
@@ -39,6 +40,37 @@ describe("QP2: a faixa de alerta de sinal no painel", () => {
     });
     expect(n).toBe(2);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("ao vivo, com o mesmo alerta (o servidor não manda de novo), o 'há N min' continua andando", async () => {
+    vi.useFakeTimers();
+    const socket: LiveSocket = {
+      send: () => {},
+      close: () => {},
+      onopen: null,
+      onmessage: null,
+      onclose: null,
+      onerror: null,
+    };
+    const api: Api = { ...apiWith(async () => [TV]), openLive: () => socket };
+    render(
+      <ApiProvider api={api}>
+        <SignalBand unitId="u1" profiles={["reception"]} />
+      </ApiProvider>,
+    );
+    act(() => {
+      socket.onopen?.();
+      socket.onmessage?.({ data: JSON.stringify({ type: "view", body: [TV] }) });
+    });
+    expect(screen.getByRole("alert").textContent).toContain("há 5 min");
+    // O canal segue vivo (ping a cada 25 s), sem tela nova: a consulta não volta.
+    for (let i = 0; i < 8; i++) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(15_000);
+        socket.onmessage?.({ data: JSON.stringify({ type: "ping" }) });
+      });
+    }
+    expect(screen.getByRole("alert").textContent).toContain("há 7 min");
   });
 
   it("sem ação da fila na unidade, nem consulta", async () => {

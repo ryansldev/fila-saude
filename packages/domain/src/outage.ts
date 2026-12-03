@@ -30,8 +30,9 @@ export function inManualMode(day: SessionDay): boolean {
 /**
  * Sinal recente da unidade, medido no giro da varredura. Mais velho que isso, com alguém chamando, pode ser uma
  * queda que ainda não se confirmou (2 min com TV, 10 sem), e a queda volta no tempo até o último sinal: o
- * atraso espera. A TV grava o sinal a cada 20 s; a estação também, mas a aba em segundo plano pode consultar
- * só uma vez por minuto (até ~80 s de idade com a unidade no ar).
+ * atraso espera. A TV grava o sinal a cada ~25 s (o ping do canal ao vivo; a cada 10 s consultando); a estação, a
+ * cada 20 a 25 s, mas a aba em segundo plano pode consultar só uma vez por minuto (até ~80 s de idade com a unidade
+ * no ar).
  */
 export const TV_FRESH_MS = 45_000;
 export const STATION_FRESH_MS = 100_000;
@@ -67,23 +68,40 @@ export function trackOutage(day: SessionDay, now: number, signal: UnitSignal): S
   const signalAt = useTv ? signal.tvSignalAt : signal.stationSignalAt;
   const silence = useTv ? OUTAGE_SILENCE_MS : NO_TV_SILENCE_MS;
   const anyCalling = callingStations(day, now);
+  // PE4: a pausa começou com o sinal já parado no último giro (queda pendente): guarda o último sinal até a volta.
+  const wasPending =
+    last !== undefined && !restarted && !open && callingStations(day, last) && pendingOutage(day, last);
+  const stalled = !anyCalling && wasPending ? stalledSince(day, last) : null;
+  let held: number | undefined = day.heldOutageSince ?? stalled ?? undefined;
   // Pausa que acabou: o silêncio conta da volta (a aba pode ter ficado fechada na pausa).
   const ref = expectedSince(day, signalAt, now);
   // A volta da pausa só adia a queda; "no ar" de verdade (a unidade começou) é o sinal recente.
   const live = ref !== null && now - ref <= silence;
   const signalLive = signalAt !== null && now - signalAt <= silence;
   const seen = day.liveSignalAt !== undefined;
-  if (!live && anyCalling && seen && !open && !restarted) {
+  const anyOpen = day.stations.some((e) => e.open && e.services.includes(day.serviceId));
+  if (held !== undefined) {
+    // Chegou um sinal depois do guardado (a unidade estava no ar) ou não sobrou estação aberta: não houve queda.
+    if ((signalAt !== null && signalAt > held) || !anyOpen) held = undefined;
+    else if (anyCalling && !open && !live && !restarted) {
+      // Passada a folga depois da volta (o silêncio conta da volta, AD-077) ainda sem sinal: a queda começa no
+      // último sinal, não na volta. Logo depois de o servidor reiniciar, espera o giro seguinte (como abaixo).
+      const after = Math.max(...outages.map((o) => o.end ?? 0), 0);
+      outages = [...outages, { start: Math.max(held, after), end: null }];
+      held = undefined;
+    }
+  } else if (!live && anyCalling && seen && !open && !restarted) {
     // Não volta para antes do fim da queda anterior (fechada quando ninguém chamava).
     const after = Math.max(...outages.map((o) => o.end ?? 0), 0);
     outages = [...outages, { start: Math.max(ref ?? now, after), end: null }];
   }
   // Só o sinal de verdade fecha a queda (a volta de uma pausa apenas adia abrir uma nova), ou não sobrar estação
   // aberta: pausa e intervalo não fecham (o prazo de quem está a caminho continua estendido).
-  const anyOpen = day.stations.some((e) => e.open && e.services.includes(day.serviceId));
   if (open && (signalLive || !anyOpen)) outages = outages.map((o) => (o === open ? { ...o, end: now } : o));
+  const { heldOutageSince: _, ...rest } = day;
   return {
-    ...day,
+    ...rest,
+    ...(held !== undefined ? { heldOutageSince: held } : {}),
     outages,
     lastSweepAt: now,
     unitSignalAt: signalAt,
@@ -112,6 +130,8 @@ function expectedSince(day: SessionDay, signalAt: number | null, now: number): n
 
 /** Desde quando o sinal que conta está parado (o último sinal, ou a volta da pausa, se veio depois). */
 export function stalledSince(day: SessionDay, now: number): number | null {
+  // PE4: com a queda guardada na pausa, ela começaria no último sinal de antes da pausa, não na volta.
+  if (day.heldOutageSince !== undefined) return day.heldOutageSince;
   return day.unitSignalAt === undefined ? null : expectedSince(day, day.unitSignalAt, now);
 }
 
@@ -126,6 +146,8 @@ export function pendingOutage(day: SessionDay, now: number): boolean {
   const at = day.unitSignalAt;
   const sweep = day.lastSweepAt;
   if (at === undefined || sweep === undefined || inManualMode(day) || day.liveSignalAt === undefined) return false;
+  // PE4: a queda guardada na pausa segura o atraso até a volta.
+  if (day.heldOutageSince !== undefined) return true;
   if (!callingStations(day, now)) return false;
   const ref = expectedSince(day, at, now);
   if (ref === null) return true;
@@ -134,8 +156,12 @@ export function pendingOutage(day: SessionDay, now: number): boolean {
   return sweep - ref > fresh || now - ref > fresh + SWEEP_MS || now - sweep > 2 * SWEEP_MS;
 }
 
-/** O fim da sessão (encerrada ou cancelada) fecha a queda aberta: o dia que acabou não fica em modo manual. */
+/**
+ * O fim da sessão (encerrada ou cancelada) fecha a queda aberta e esquece a guardada na pausa (PE4): o dia que
+ * acabou não fica em modo manual nem com o sinal parado.
+ */
 export function endOutages(day: SessionDay, now: number): SessionDay {
-  if (!inManualMode(day)) return day;
-  return { ...day, outages: (day.outages ?? []).map((o) => (o.end === null ? { ...o, end: now } : o)) };
+  const { heldOutageSince: _, ...rest } = day;
+  if (!inManualMode(rest)) return rest;
+  return { ...rest, outages: (rest.outages ?? []).map((o) => (o.end === null ? { ...o, end: now } : o)) };
 }

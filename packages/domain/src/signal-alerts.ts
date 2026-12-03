@@ -1,11 +1,16 @@
 import { pausedAt, resumedAt } from "./pause-time.ts";
 import type { SessionDay } from "./queue.ts";
 
-/** QP2: a TV sem sinal por mais de 2 min entra no alerta (o mesmo silêncio que é queda com TV, RN-SES-05). */
-export const TV_ALERT_MS = 2 * 60_000;
 /**
- * A estação grava o sinal a cada ~20 s, mas a aba em segundo plano pode consultar só uma vez por minuto (até
- * ~80 s com a tela no ar): 3 min sem sinal já é a tela fechada ou sem internet.
+ * QP2: a TV sem sinal por mais de 1 min entra no alerta. Com o canal ao vivo ela dá sinal a cada ~25 s (o pong),
+ * e sem ele consulta a cada 2 s (sinal gravado a cada 10 s): 1 min já é a TV desligada ou sem internet, antes de
+ * virar queda (2 min, RN-SES-05).
+ */
+export const TV_ALERT_MS = 60_000;
+/**
+ * A estação grava o sinal a cada ~20 s, mas sem o canal ao vivo (a rede que barra o WebSocket) a aba em segundo
+ * plano pode consultar só uma vez por minuto (até ~80 s com a tela no ar): 3 min sem sinal já é a tela fechada ou
+ * sem internet. O servidor não sabe se a estação está no canal, então o limite vale para as duas (WS4).
  */
 export const STATION_ALERT_MS = 3 * 60_000;
 

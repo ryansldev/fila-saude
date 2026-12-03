@@ -245,6 +245,33 @@ describe("envio à Expo", () => {
   });
 });
 
+describe("o giro na hora (plano do WebSocket)", () => {
+  it("roda a cada 5 s: o prazo que vence às 15:12:50 vale até as 15:12:55, não no minuto seguinte", async () => {
+    vi.useFakeTimers();
+    try {
+      let rounds = 0;
+      const stop = startSweep(
+        async () => {
+          rounds++;
+          return [];
+        },
+        async () => null,
+        () => {},
+        async () => [],
+      );
+      await vi.advanceTimersByTimeAsync(4_999);
+      expect(rounds).toBe(0);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(rounds).toBe(1);
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(rounds).toBe(2);
+      await stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("desligar a varredura", () => {
   it("espera a rodada em andamento antes de liberar o fechamento dos bancos", async () => {
     let open = () => {};

@@ -9,6 +9,7 @@ import database from "infra/database";
 import { tenantSource } from "infra/database/tenants";
 import env from "infra/env";
 import { handleError, notFound } from "infra/errors";
+import { registerLive } from "infra/live/route";
 import { sendAfterWrites } from "infra/notices/send-now";
 import { expoSender, type Sender, startSweep } from "infra/notices/sweep";
 import { serializerCompiler, validatorCompiler } from "infra/openapi/compilers";
@@ -76,15 +77,15 @@ export async function buildApp(
   }
 
   // PD-15: `app.requireTenant` resolve o tenant pelo Host e pelo caminho (`municipalities/:slug`).
-  app.register(tenantPlugin, {
-    pools,
-    config: {
-      mode: env.TENANT_MODE,
-      domainBase: env.TENANT_BASE_DOMAIN,
-      ...(env.TENANT_SLUG ? { fixedSlug: env.TENANT_SLUG } : {}),
-    },
-  });
+  const resolution = {
+    mode: env.TENANT_MODE,
+    domainBase: env.TENANT_BASE_DOMAIN,
+    ...(env.TENANT_SLUG ? { fixedSlug: env.TENANT_SLUG } : {}),
+  };
+  app.register(tenantPlugin, { pools, config: resolution });
   patientPlugin(app);
+  // Tempo real (plano do WebSocket): o canal `/v1/live`, fora da referência da API.
+  registerLive(app, { pools, config: resolution });
 
   // DOC2: a referência da API (`npm run docs:openapi`) sai das rotas registradas daqui em diante.
   if (options.openapi ?? process.env.NODE_ENV === "test") registerOpenApi(app);

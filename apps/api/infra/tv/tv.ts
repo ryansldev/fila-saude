@@ -13,7 +13,11 @@ import { qrFromOpen, unitOpen } from "infra/queue/qr";
 
 const CODE_VALIDITY_MS = 15 * 60_000;
 const ONLINE_MS = 60_000;
-const SIGNAL_MS = 20_000;
+/**
+ * O sinal de vida é gravado no máximo a cada 10 s. No canal ao vivo a TV remonta a cada ~25 s (ping) ou 30 s (QR):
+ * cada remontagem precisa contar, senão o sinal envelhece até ~45 s (`TV_FRESH_MS`) com a TV no ar.
+ */
+const SIGNAL_MS = 10_000;
 const LAST = 5;
 
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -104,7 +108,7 @@ export async function revokeTv(ctx: ActionContext, tvId: string): Promise<{ id: 
 // RN-TV-02..07: só a unidade pareada; só senhas, destino e números.
 export async function tvScreen(db: TenantDb, slug: string, token: string | null, now: number): Promise<TvState> {
   const t = await tokenTv(db, token);
-  // RN-TV-06: sinal de vida, gravado no máximo a cada 20 s.
+  // RN-TV-06: sinal de vida, gravado no máximo a cada 10 s (`SIGNAL_MS`).
   await db
     .update(tv)
     .set({ lastSignalAt: new Date(now) })

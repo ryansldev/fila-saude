@@ -1,5 +1,14 @@
+import { TV_FRESH_MS } from "@fila-saude/domain";
 import { describe, expect, it } from "vitest";
-import { advanceAnnouncements, EMPTY_ANNOUNCEMENTS, lastAnnounced, receiveCalls } from "@/lib/tv";
+import {
+  advanceAnnouncements,
+  EMPTY_ANNOUNCEMENTS,
+  forgetsToken,
+  lastAnnounced,
+  liveFreshness,
+  receiveCalls,
+  TV_SILENCE_MS,
+} from "@/lib/tv";
 
 const ch = (ticket: string, at: number) => ({
   id: `${ticket}:${at}`,
@@ -60,5 +69,36 @@ describe("TV (revisão 2026-11-13)", () => {
     e = receiveCalls(e, [ch("C-003", 3), ch("C-002", 2), ch("C-001", 1)]);
     const a = advanceAnnouncements(e, 10, 10_000).state; // C-002 em destaque, C-003 na fila
     expect(lastAnnounced(a, [ch("C-003", 3), ch("C-002", 2), ch("C-001", 1)]).map((c) => c.ticket)).toEqual(["C-001"]);
+  });
+});
+
+describe("tempo real da TV: quando esquecer o token (AD-082)", () => {
+  it("o canal fechou por falta de autenticação (4401) com o token que ainda está guardado: esquece", () => {
+    expect(forgetsToken(4401, "a", "a")).toBe(true);
+  });
+
+  it("um canal antigo, com o token revogado, não apaga o token novo já pareado", () => {
+    expect(forgetsToken(4401, "a", "b")).toBe(false);
+  });
+
+  it("outro fechamento não mexe no token", () => {
+    expect(forgetsToken(4404, "a", "a")).toBe(false);
+  });
+});
+
+describe("TV: consulta e canal ao vivo juntos", () => {
+  it("a resposta de uma consulta que saiu antes da última tela ao vivo é velha e fica de fora", () => {
+    const f = liveFreshness();
+    const before = f.start();
+    f.live();
+    expect(before()).toBe(false);
+    const after = f.start();
+    expect(after()).toBe(true);
+  });
+
+  it("o silêncio que derruba o canal da TV, somado à gravação do sinal (10 s) e à consulta, cabe antes de virar queda", () => {
+    // Sem isso, a TV ligada com o canal morto em silêncio ficaria 'em contingência' antes de perceber.
+    expect(TV_SILENCE_MS).toBeGreaterThan(25_000);
+    expect(TV_SILENCE_MS + 10_000 + 2_000).toBeLessThan(TV_FRESH_MS);
   });
 });

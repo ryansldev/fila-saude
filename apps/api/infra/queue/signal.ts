@@ -9,6 +9,7 @@ import { station } from "infra/database/municipal/schema/station";
 import { tv } from "infra/database/municipal/schema/tv";
 import type { TenantDatabase } from "infra/database/tenants";
 import type { ActionContext } from "infra/panel/action";
+import { storedDay } from "infra/queue/day";
 import { fromUnitStaff } from "infra/queue/panel";
 
 /** Grava o sinal de vida no máximo a cada 20 s, como a TV (RN-TV-06). */
@@ -61,7 +62,7 @@ export async function unitSignalAlerts(ctx: ActionContext, unitId: string): Prom
   await requireUnit(ctx.db, unitId);
   await fromUnitStaff(ctx, unitId);
   const open = await ctx.db
-    .select({ start: session.start, end: session.end, day: sessionDay.day })
+    .select({ start: session.start, end: session.end, day: storedDay })
     .from(session)
     .innerJoin(service, eq(session.serviceId, service.id))
     .innerJoin(sessionDay, eq(sessionDay.sessionId, session.id))

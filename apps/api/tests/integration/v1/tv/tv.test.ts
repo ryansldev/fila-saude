@@ -1,3 +1,6 @@
+import { eq } from "drizzle-orm";
+import { tv as tvTable } from "infra/database/municipal/schema/tv";
+import { tvScreen } from "infra/tv/tv";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, occupation } from "tests/panel";
 import { queueScenario, signUpPerson } from "tests/queue";
@@ -51,7 +54,24 @@ describe("pareamento da TV (RN-TV-01, RN-TV-02)", () => {
     expect((await pair(tv.code)).body.error).toBe("invalid_code");
   });
 
+  it("o sinal da TV é gravado de 10 em 10 s no máximo: no canal ao vivo ela remonta a cada ~25 s, e cada vez conta", async () => {
+    const db = orchestrator.municipalityDatabase(c.slug);
+    const at = async () => (await db.select().from(tvTable).where(eq(tvTable.id, tvId)))[0]?.lastSignalAt?.getTime();
+    const t = Date.now() + 60_000;
+    await tvScreen(db, c.slug, tv.token, t);
+    expect(await at()).toBe(t);
+    await tvScreen(db, c.slug, tv.token, t + 5_000);
+    expect(await at()).toBe(t);
+    await tvScreen(db, c.slug, tv.token, t + 15_000);
+    expect(await at()).toBe(t + 15_000);
+  });
+
   it("pareada: mostra a unidade; o painel lista a TV online", async () => {
+    // WS2: a tela da TV diz a unidade dela (o canal ao vivo só a remonta com aviso desta unidade).
+    const r = await fetch(`${orchestrator.tenantOrigin(c.slug)}/v1/tv/screen`, {
+      headers: { authorization: `Bearer ${tv.token}` },
+    });
+    expect(r.headers.get("x-live-topics")).toBe(`u:${c.unitId}`);
     expect((await screen()).body).toMatchObject({
       state: "paired",
       unit: { id: c.unitId },

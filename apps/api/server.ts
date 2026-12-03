@@ -1,9 +1,12 @@
 import database from "infra/database";
 import env from "infra/env";
+import { closeOnSignals } from "infra/shutdown";
 import { reservedMunicipalities } from "infra/tenant/reserved";
 import { buildApp } from "./app";
 
 const app = await buildApp();
+// Deploy: o sinal de parar fecha a API com calma (varredura, telas ao vivo e bancos) antes de sair.
+closeOnSignals(app);
 
 try {
   // AD-069 / DA12: município com nome reservado (`api`, `www`…) fica sem o painel e a TV (o Host não

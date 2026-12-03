@@ -1,4 +1,5 @@
 import { errorSchema } from "@fila-saude/schemas/errors";
+import type { LiveSocket } from "@fila-saude/schemas/live";
 
 /** Erro no formato único da API (PD-22): `{ erro, mensagem?, campos? }` mais o status HTTP. */
 export class ApiError extends Error {
@@ -31,7 +32,18 @@ export type Api = {
   patch<T = unknown>(path: string, body?: unknown): Promise<T>;
   put<T = unknown>(path: string, body?: unknown): Promise<T>;
   del<T = unknown>(path: string): Promise<T>;
+  /** Abre o canal do tempo real (`/v1/live`); ausente fora do navegador e nos testes (aí, só a consulta). */
+  openLive?: () => LiveSocket;
 };
+
+/**
+ * O canal do tempo real: na base da API com `ws` no lugar de `http` (`wss` no de `https`); com a API na mesma
+ * origem (produção, base vazia), na origem da página.
+ */
+export function liveUrl(base: string, page: { protocol: string; host: string }): string {
+  const origin = base || `${page.protocol}//${page.host}`;
+  return `${origin.replace(/^http/, "ws")}/v1/live`;
+}
 
 type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
@@ -85,5 +97,8 @@ export function createApi(base: string, fetcher: typeof fetch = fetch, onExpire?
     patch: (path, body) => request("PATCH", path, body),
     put: (path, body) => request("PUT", path, body),
     del: (path) => request("DELETE", path),
+    ...(typeof window !== "undefined" && typeof WebSocket !== "undefined"
+      ? { openLive: () => new WebSocket(liveUrl(base, window.location)) as unknown as LiveSocket }
+      : {}),
   };
 }

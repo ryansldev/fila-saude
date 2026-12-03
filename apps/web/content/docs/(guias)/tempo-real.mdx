@@ -1,0 +1,65 @@
+---
+title: tempo real
+description: Receber a tela atualizada sozinha, sem consultar de novo.
+icon: Radio
+section: fundamentos
+---
+
+As telas que mudam com a fila (a estação, a fila do dia, a faixa de sinal, a TV e a fila do paciente) também
+chegam por um canal ao vivo: `GET /v1/live`, um WebSocket (`wss://`). A tela que vem por ele é **a mesma da
+consulta**, com a mesma autenticação e o mesmo formato. As ações continuam pelas rotas de sempre.
+
+<Steps>
+<Step>
+### conecte e diga qual tela
+Abra `wss://…/v1/live` no mesmo endereço da consulta (o do município, para o painel e a TV) e mande:
+
+```json
+{ "type": "watch", "path": "/v1/tv/screen", "token": "…" }
+```
+
+O `path` é o caminho da consulta. O `token` é o da TV ou o do app; o painel vai pelo cookie da sessão.
+
+| Tela | `path` |
+| --- | --- |
+| Estação | `/v1/panel/stations/{stationId}/operation` |
+| Fila do dia | `/v1/panel/units/{unitId}/today-queue` |
+| Faixa de sinal | `/v1/panel/units/{unitId}/signal-alerts` |
+| TV | `/v1/tv/screen` |
+| Fila do paciente | `/v1/municipalities/{slug}/mine` |
+</Step>
+<Step>
+### receba a tela
+Logo depois, e de novo sempre que ela muda:
+
+```json
+{ "type": "view", "body": { "…": "a mesma resposta da consulta" } }
+```
+
+Se a consulta responderia com erro, chega `{ "type": "error", "status": 409, "body": { "error": "…" } }`, e o
+canal continua aberto.
+</Step>
+<Step>
+### responda o ping
+A cada 25 segundos chega `{ "type": "ping" }`. Responda `{ "type": "pong" }`: sem resposta em 20 segundos, o canal
+fecha. Se nada chegar em 45 segundos, a conexão caiu sem avisar: conecte de novo.
+</Step>
+</Steps>
+
+## quando o canal fecha
+
+| Código | Quer dizer | O que fazer |
+| --- | --- | --- |
+| 4400 | Mensagem errada, ou nenhum `watch` em 10 s | Corrija a mensagem |
+| 4401 | Sem autenticação (token vencido, TV revogada) | Entre de novo (a TV registra de novo) |
+| 4403 | Sem permissão para a tela | Não reconecte |
+| 4404 | Tela fora da lista acima | Use a consulta |
+| 4408 | Sem `pong` | Conecte de novo |
+
+Em qualquer outra queda, conecte de novo com espera crescente (1, 2, 4… até 30 segundos) e, enquanto não
+conecta, use a consulta.
+
+<Callout title="a rede bloqueia o canal?">
+  Alguns firewalls que inspecionam HTTPS barram o WebSocket. A tela continua funcionando pela consulta; para
+  ter o canal, peça para liberar o endereço da API na inspeção.
+</Callout>

@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { estimate, turnLostNotices } from "../src/estimate.ts";
-import { inManualMode, NO_TV_SILENCE_MS, OUTAGE_SILENCE_MS, SWEEP_GAP_MS, trackOutage } from "../src/outage.ts";
+import {
+  endOutages,
+  inManualMode,
+  NO_TV_SILENCE_MS,
+  OUTAGE_SILENCE_MS,
+  pendingOutage,
+  SWEEP_GAP_MS,
+  trackOutage,
+} from "../src/outage.ts";
 import { checkIn, lateness, type SessionDay } from "../src/queue.ts";
 import type { Result } from "../src/result.ts";
 import { alreadyNotified, dayWith, freeze } from "./fixtures.ts";
@@ -271,5 +279,81 @@ describe("PV5: o relógio do prazo para durante a queda percebida", () => {
   it("em modo manual a estimativa some (o app manda procurar a recepção)", () => {
     const d = track(alive(notified(), T + 20 * MIN), T + 23 * MIN, T + 20 * MIN);
     expect(estimate(d, "bruno", T + 23 * MIN, { manualMode: inManualMode(d) })).toEqual({ kind: "manual_mode" });
+  });
+});
+
+describe("PE4: o sinal que parou pouco antes da pausa", () => {
+  /** Ana recebeu o "venha agora" às 10:00 (prazo 10:30); a TV dá sinal até 10:29; intervalo das 10:30 às 11:00. */
+  const stalledBeforeBreak = () => {
+    const base = alreadyNotified(dayWith(["ana", "bruno"]), "ana", T, 30);
+    let d = alive(freeze({ ...base, breaks: [{ start: T + 30 * MIN, end: T + 60 * MIN }] }), T + 29 * MIN);
+    // Último giro antes do intervalo, 10:29:55: a TV calada há 55 s (mais que os 45 s dela) — queda pendente.
+    d = track(d, T + 29 * MIN + 55_000, T + 29 * MIN);
+    return d;
+  };
+
+  it("a queda pendente fica guardada na pausa e o atraso espera; na volta sem sinal, ela começa no último sinal", () => {
+    let d = track(stalledBeforeBreak(), T + 31 * MIN, T + 29 * MIN);
+    expect(d.outages ?? []).toEqual([]);
+    expect(lateness(d, d.items[0] as never, T + 31 * MIN)).toBe("late_in_contingency");
+    expect(turnLostNotices(d, T + 31 * MIN, AUTO).events).toEqual([]);
+    // A volta às 11:00: como na AD-077, o silêncio conta da volta (a TV pode estar sendo religada).
+    d = track(d, T + 60 * MIN + 5_000, T + 29 * MIN);
+    expect(d.outages ?? []).toEqual([]);
+    expect(turnLostNotices(d, T + 60 * MIN + 5_000, AUTO).events).toEqual([]);
+    // 11:02:10, ainda sem sinal: a queda vale desde o último sinal, não desde a volta.
+    d = track(d, T + 62 * MIN + 10_000, T + 29 * MIN);
+    expect(d.outages).toEqual([{ start: T + 29 * MIN, end: null }]);
+    expect(inManualMode(d)).toBe(true);
+  });
+
+  it("a TV religada logo depois da volta: não houve queda", () => {
+    let d = track(stalledBeforeBreak(), T + 31 * MIN, T + 29 * MIN);
+    d = track(d, T + 60 * MIN + 5_000, T + 29 * MIN);
+    d = track(d, T + 60 * MIN + 10_000, T + 60 * MIN + 8_000);
+    expect(d.outages ?? []).toEqual([]);
+    expect(inManualMode(d)).toBe(false);
+  });
+
+  it("o sinal volta durante a pausa: não houve queda, e o prazo acabado vale", () => {
+    let d = track(stalledBeforeBreak(), T + 31 * MIN, T + 29 * MIN);
+    d = track(d, T + 40 * MIN, T + 40 * MIN);
+    d = track(d, T + 60 * MIN + 5_000, T + 60 * MIN);
+    expect(d.outages ?? []).toEqual([]);
+    expect(turnLostNotices(d, T + 60 * MIN + 5_000, AUTO).events).toHaveLength(1);
+  });
+
+  it("a API reiniciada depois da volta: o primeiro giro espera as telas voltarem a dar sinal, como sem a pausa", () => {
+    let d = track(stalledBeforeBreak(), T + 31 * MIN, T + 29 * MIN);
+    d = track(d, T + 60 * MIN + 5_000, T + 29 * MIN);
+    // A API reinicia às 11:02 (fora do ar por menos de 3 min); o primeiro giro, 11:02:10, ainda sem sinal novo.
+    d = freeze(trackOutage(d, T + 62 * MIN + 10_000, signal(T + 29 * MIN, T + 62 * MIN)));
+    expect(d.outages ?? []).toEqual([]);
+    // A TV volta a dar sinal: não houve queda.
+    d = freeze(trackOutage(d, T + 62 * MIN + 15_000, signal(T + 62 * MIN + 12_000, T + 62 * MIN)));
+    expect(d.outages ?? []).toEqual([]);
+  });
+
+  it("com o sinal em dia no último giro antes da pausa, nada fica guardado (como antes)", () => {
+    const base = alreadyNotified(dayWith(["ana", "bruno"]), "ana", T, 30);
+    let d = alive(freeze({ ...base, breaks: [{ start: T + 30 * MIN, end: T + 60 * MIN }] }), T + 29 * MIN);
+    d = track(d, T + 29 * MIN + 55_000, T + 29 * MIN + 50_000);
+    d = track(d, T + 31 * MIN, T + 29 * MIN + 50_000);
+    expect(turnLostNotices(d, T + 31 * MIN, AUTO).events).toHaveLength(1);
+  });
+});
+
+describe("PE4: a queda guardada na pausa acaba com a sessão", () => {
+  const T = Date.UTC(2026, 11, 1, 15, 0);
+  it("encerrada com a queda guardada, o dia não fica com o sinal parado", () => {
+    const held = dayWith(["ana"], {
+      heldOutageSince: T - 60_000,
+      lastSweepAt: T,
+      unitSignalAt: T - 60_000,
+      liveSignalAt: T - 60_000,
+    });
+    const ended = endOutages(held, T);
+    expect(ended).not.toHaveProperty("heldOutageSince");
+    expect(pendingOutage({ ...ended, state: "closed" }, T + 60_000)).toBe(false);
   });
 });

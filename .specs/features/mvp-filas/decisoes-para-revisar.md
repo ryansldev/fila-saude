@@ -377,14 +377,6 @@ Decisões da migração das rotas para o schema no Fastify (DOC2, [plano](../../
 | DA11 | O que as docs públicas contam dos limites | Só os códigos e o que fazer em cada um; sem os números (tentativas, tempo, teto por hora) nem como a contagem funciona, que ficam nas specs (AD-064, AD-065). Também saíram os IDs internos das descrições do OpenAPI | Documentar os valores para quem integra | Baixo: quem integra trata pelo código, não pelo número |
 | DA12 | `api.filasaude.com.br` caía no tenant "api" (AD-069) | `api`, `www`, `homolog`, `docs` e `admin` são rótulos reservados, só no Host e na criação: o Host com eles não define município (o app manda o município no caminho) e não se cria município com esses nomes; o caminho e o modo single não mudam. Município antigo com esses nomes: a API sobe e avisa no log (o painel e a TV dele param). A homologação roda com `TENANT_BASE_DOMAIN=homolog.filasaude.com.br`. A referência da API lista produção, homologação e dev; o build das docs da homologação troca só os guias (`DOCS_API_URL`, `DOCS_PANEL_URL`), e na referência quem lê escolhe o servidor | Um domínio separado para a API do app (ex.: `filasaude-api.com.br`) | Baixo: um município não pode se chamar "api", "www", "homolog", "docs" ou "admin" |
 
-## Pausa da estação: detalhes do domínio (AD-077, 2026-11-24)
-
-| # | Contexto | O que foi feito | Alternativa | Custa se errado |
-| --- | --- | --- | --- | --- |
-| PE4 | **Fica para o WebSocket (D1)**, você, 2026-11-26. Sinal que parou pouco antes de a pausa começar (queda ainda não confirmada) | Na pausa, o silêncio não é queda, e na volta ele conta da volta (AD-077): a queda que só seria confirmada dentro da pausa não acontece, e quem tinha o prazo acabando na hora da pausa perde a vez se não chegou | Guardar a queda pendente da hora em que a estação parou de chamar e confirmá-la na volta, com início no último sinal | Médio: com a internet caindo minutos antes de uma pausa, quem estava a caminho no fim do prazo vai para o fim da fila em vez de esperar em contingência |
-
-
-
 ## Pausa marcada e o app (fatia 4 da pausa, 2026-11-25)
 
 | # | Contexto | O que foi feito | Alternativa | Custa se errado |

@@ -12,7 +12,7 @@ import type { TenantDatabase, TenantDb } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
 import type { ActionContext } from "infra/panel/action";
 import { conditionsInUnit } from "infra/panel/guard";
-import { inSession } from "./day";
+import { inSession, storedDay } from "./day";
 
 // Quem cuida da tela do QR na recepção (até a TV pareada da fatia 2).
 const QR_ACTIONS: Action[] = ["verify_and_mark_attendance", "open_cancel_close_session"];
@@ -20,7 +20,7 @@ const QR_ACTIONS: Action[] = ["verify_and_mark_attendance", "open_cancel_close_s
 /** As sessões abertas da unidade com o dia e o segredo do QR (a TV e a tela do QR leem daqui). */
 export async function unitOpen(db: TenantDatabase, unitId: string) {
   return db
-    .select({ id: session.id, service: service.name, secret: sessionDay.qrSecret, day: sessionDay.day })
+    .select({ id: session.id, service: service.name, secret: sessionDay.qrSecret, day: storedDay })
     .from(session)
     .innerJoin(service, eq(session.serviceId, service.id))
     .innerJoin(sessionDay, eq(sessionDay.sessionId, session.id))

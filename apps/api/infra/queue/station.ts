@@ -247,8 +247,14 @@ const operator = async (ctx: ActionContext, unitId: string): Promise<Operator> =
   closesSession: await allowed(ctx.actor.profiles, SESSION, unitId),
 });
 
-export async function stationOperation(ctx: ActionContext, stationId: string): Promise<StationOperation> {
+/** `onUnit`: a unidade da estação, para o canal ao vivo (WS2). */
+export async function stationOperation(
+  ctx: ActionContext,
+  stationId: string,
+  onUnit?: (unitId: string) => void,
+): Promise<StationOperation> {
   const e = await requireStation(ctx.db, stationId);
+  onUnit?.(e.unitId);
   if (!(await allowed(ctx.actor.profiles, OPERATE, e.unitId, caveatsOf(e)))) throw new ApiError(403, "no_permission");
   await stationSignal(ctx.db, stationId, ctx.now);
   const s = await openSession(ctx.db, stationId);

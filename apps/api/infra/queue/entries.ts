@@ -17,6 +17,7 @@ import { service } from "infra/database/municipal/schema/service";
 import { unit } from "infra/database/municipal/schema/unit";
 import type { TenantDatabase, TenantDb, TenantTx } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
+import { notifyPatient } from "infra/live/notify";
 
 export type InformedPerson = {
   name: string;
@@ -119,6 +120,8 @@ export async function insertEntry(
     archivedAt: data(e.archivedAt),
     refusedSessions: e.refusedSessions,
   });
+  // Tempo real: a inscrição nova da conta chega ao "meus" dela, mesmo numa unidade que a tela ainda não tinha.
+  if (e.guardianId) await notifyPatient(db, e.guardianId);
 }
 
 type Row = { e: typeof entry.$inferSelect; p: typeof localPerson.$inferSelect };
@@ -209,6 +212,7 @@ export async function joinWaitlist(db: TenantDb | TenantTx, cmd: CmdJoinWaitlist
 
 // O que o domínio pode mudar numa entrada existente (a pessoa e a data original nunca mudam, INV-09).
 export async function updateEntry(db: TenantDatabase, e: Entry): Promise<void> {
+  if (e.guardianId) await notifyPatient(db, e.guardianId);
   await db
     .update(entry)
     .set({

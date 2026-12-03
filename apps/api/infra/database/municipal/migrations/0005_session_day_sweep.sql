@@ -1,0 +1,1 @@
+ALTER TABLE "session_day" ADD COLUMN "sweep" jsonb;

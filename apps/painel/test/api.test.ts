@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ApiError, createApi } from "@/lib/api";
+import { ApiError, createApi, liveUrl } from "@/lib/api";
 
 type Call = { url: string; init: RequestInit };
 
@@ -115,5 +115,16 @@ describe("sessão expirada (revisão 2026-11-13)", () => {
     });
     await expect(api.get("/v1/panel/me")).rejects.toMatchObject({ status: 401 });
     expect(expired).toBe(1);
+  });
+});
+
+describe("tempo real: o endereço do canal (AD-082)", () => {
+  it("com a API em outra porta (dev), o dela; na mesma origem (produção), o da página", () => {
+    expect(liveUrl("http://exemplo.localhost:3333", { protocol: "http:", host: "exemplo.localhost:3001" })).toBe(
+      "ws://exemplo.localhost:3333/v1/live",
+    );
+    expect(liveUrl("", { protocol: "https:", host: "exemplo.filasaude.com.br" })).toBe(
+      "wss://exemplo.filasaude.com.br/v1/live",
+    );
   });
 });

@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyRequest, RouteOptions } from "fastify";
 import { audit } from "infra/database/municipal/schema/audit";
 import type { TenantDb, TenantTx } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
+import { notifyUnit } from "infra/live/notify";
 import { isPanelRoute } from "infra/routes/versions";
 import { allowed, type Caveats, isPanelAuth } from "./guard";
 import { type ScopedProfile, userProfiles } from "./profiles";
@@ -54,6 +55,9 @@ export async function runAction<T>(
       data: meta.data?.(r) ?? null,
       at: new Date(ctx.now),
     });
+    // Tempo real: uma ação do painel numa unidade (configurar estação, sessão, TV…) avisa as telas dela, que já não
+    // consultam a cada poucos segundos. Telas que não mudaram não recebem nada.
+    if (meta.unitId) await notifyUnit(tx, meta.unitId);
     return r;
   });
 }

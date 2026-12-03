@@ -7,7 +7,7 @@ Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha c
 - **v0.1 na `main`** (PR #33, fatias 0 a 4). Falta a fatia 5 (pré-cadastro).
 - **Docs públicas da API na `main`** (PR #34; AD-066 a AD-069): guias e a referência da API v1 em `/docs` do `apps/web`, gerada das rotas (`npm run docs:openapi`).
 - **Revisão de UI com o design system em andamento.** Feitas no painel: Agendamento, Fila do dia, QR de entrada e unidade no menu, Estação (com "Compareceu"), TV. No app: página da unidade, entrar, criar conta, aba "hoje" (bilhete), mapa das unidades, inscrição (com a relação para outra pessoa). Designs em [features/design-system/](features/design-system/).
-- **Testes (2026-12-01):** API 496, domínio 603, painel 208, app 193, schemas 78, design 9, web 8; lint limpo. Review antes de cada commit.
+- **Testes (2026-12-03):** API 548, domínio 618, painel 218, app 194, schemas 90, design 9, web 8; lint limpo. Review antes de cada commit.
 
 ## Esperando você
 
@@ -17,11 +17,12 @@ Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha c
 - **Push no Android na `main`** (PR #35; AD-071 a AD-074). **Na produção, a API só depois do app novo instalado** (o canal do push mudou para `avisos`). iOS pede o `bundleIdentifier` e a conta da Apple.
 - **RV7, perder a vez e queda percebida na `main`** (PRs #36 a #38; AD-075, AD-076). Confirmar a leitura da lei com o advogado (D5). Fonte do sinal e sinal parado julgado por fonte e no giro na `main` (PRs #39 e #40, QP7).
 - **Pausa e fechar a estação na `main`** (PR #47; AD-077 a AD-080).
-- **Aviso único** (AD-080, AD-081) em `feat/single-notice`: o "saia de casa" saiu; o "venha agora" sai a menos do prazo de chegada da vez e não tem volta; quem passa do prazo só perde a vez quando ela chega. Clicar: na unidade, o campo Aviso "venha agora" e prazo de chegada; no app, o "chegue até 9h30".
+- **Aviso único na `main`** (PR #48; AD-080, AD-081).
+- **Tempo real** (AD-082) em `feat/websocket`: o painel, a TV e o app recebem a tela pelo canal ao vivo (WebSocket puro), com a consulta como plano B; o giro passa a cada 5 s (o prazo vale na hora); o alerta da TV sem sinal sai com 1 min; a queda que começa logo antes da pausa fica guardada até a volta (PE4). Clicar: o roteiro da PR; no celular, rede móvel ruim e o app voltando do segundo plano (D1). WS1 a WS6 revistas (AD-082), com a revisão de recursos (ping de 25 s, só as telas da unidade, TV pelo QR, a hora do giro fora do dia) e a de operação (OP1 a OP3, aprovadas).
 
 ## Próximo passo
 
-Fechar a PR do aviso único. Depois, o WebSocket (D1; com ele, PE4). Depois, a triagem numa sala só, com a sessão dizendo se tem classificação de risco ([plano](features/mvp-filas/plano-triagem-sala-unica.md); substitui a AD-061 e a OC9). Depois, a urgência confirmada que não chega recebe 2 "venha agora" e sai da fila com falta (PA5). Depois, a revisão de UI do app (designs da caixa de avisos e da tela da fila com o check-in em [design-system](features/design-system/)) e o plano da fatia 5 (pré-cadastro).
+Fechar a PR do tempo real. Depois, quem atende cada fila, configurado na sessão (as ocupações que chamam nela), e a escolha da sala antes de ver a fila na Estação, com uma análise de UI antes do plano; ver se isso deixa obsoleta a triagem numa sala só ([plano](features/mvp-filas/plano-triagem-sala-unica.md)). Depois, a urgência confirmada que não chega recebe 2 "venha agora" e sai da fila com falta (PA5). Depois, a revisão de UI do app (designs da caixa de avisos e da tela da fila com o check-in em [design-system](features/design-system/)) e o plano da fatia 5 (pré-cadastro).
 
 ## Fora do código
 

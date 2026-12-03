@@ -1,6 +1,7 @@
 import { stationOperationSchema } from "@fila-saude/schemas/queue";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
+import { liveTopics, unitTopic } from "infra/live/scope";
 import { idParams, panelSchema } from "infra/openapi/schemas";
 import { panelContext } from "infra/panel/action";
 import { stationOperation } from "infra/queue/station";
@@ -14,5 +15,9 @@ export default async function (app: FastifyInstance) {
   });
   app
     .withTypeProvider<ZodTypeProvider>()
-    .get("/", { schema }, async (req) => stationOperation(await panelContext(req), req.params.stationId));
+    .get("/", { schema }, async (req, reply) =>
+      stationOperation(await panelContext(req), req.params.stationId, (unitId) =>
+        liveTopics(reply, [unitTopic(unitId)]),
+      ),
+    );
 }
