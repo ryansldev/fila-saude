@@ -162,6 +162,11 @@ export type SessionDay = {
   unitSignalAt?: number | null;
   /** De onde veio `unitSignalAt` no último giro: a TV ou as estações (cada uma tem a sua folga). */
   signalSource?: "tv" | "stations";
+  /**
+   * PE4: a queda pendente guardada quando a pausa começou com o sinal já parado (o último sinal). Na pausa o
+   * atraso espera; na volta, sem sinal, vira queda desde ele; com o sinal de volta, some.
+   */
+  heldOutageSince?: number;
   nextNumber: number;
   /** Prefixo de senha do serviço (RN-FILA-04), ex.: "C" → "C-001". */
   ticketPrefix: string;

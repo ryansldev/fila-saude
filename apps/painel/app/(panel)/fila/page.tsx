@@ -44,7 +44,9 @@ export default function DayQueue() {
     "operate_calls",
   ]);
   const timeZone = unit?.timeZone ?? "America/Sao_Paulo";
-  const queue = useQuery<TodayQueue>(current ? `/v1/panel/units/${current}/today-queue` : null, 3_000);
+  const queue = useQuery<TodayQueue>(current ? `/v1/panel/units/${current}/today-queue` : null, 3_000, {
+    live: true,
+  });
   const [filter, setFilter] = useState<string>("todas");
   const [term, setTerm] = useState("");
   const [notice, setNotice] = useState<string | null>(null);

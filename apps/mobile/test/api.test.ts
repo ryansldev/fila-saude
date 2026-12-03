@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ApiError, createApi, register, signIn } from "@/lib/api";
+import { ApiError, createApi, liveUrl, register, signIn } from "@/lib/api";
 
 type Request = { url: string; init: RequestInit };
 
@@ -105,5 +105,12 @@ describe("AD-062: token do captcha", () => {
     const h = requests[0]?.init.headers as Record<string, string>;
     expect(h["x-captcha-token"]).toBe("tok-cf");
     expect(h.authorization).toBe("Bearer tok");
+  });
+});
+
+describe("tempo real: o endereço do canal (plano do WebSocket)", () => {
+  it("o da API com ws no lugar de http, e wss no de https", () => {
+    expect(liveUrl("http://192.168.1.7:3333")).toBe("ws://192.168.1.7:3333/v1/live");
+    expect(liveUrl("https://api.fila-saude.com")).toBe("wss://api.fila-saude.com/v1/live");
   });
 });

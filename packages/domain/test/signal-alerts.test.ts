@@ -19,10 +19,12 @@ describe("QP2: alerta de sinal da TV e das estações no painel", () => {
     );
   });
 
-  it("TV sem sinal por mais de 2 min: alerta desde o último sinal; até 2 min, não", () => {
+  it("TV sem sinal por mais de 1 min: alerta desde o último sinal; até 1 min, não (com o ping, ela dá sinal a cada ~25 s)", () => {
     const at = (signalAt: number) =>
       signalAlerts({ sessions: [open()], tvs: [{ id: "tv1", signalAt }], stations: [], now: T });
+    expect(TV_ALERT_MS).toBe(MIN);
     expect(at(T - TV_ALERT_MS)).toEqual([]);
+    expect(at(T - MIN - 1)).toEqual([{ kind: "tv", id: "tv1", since: T - MIN - 1 }]);
     expect(at(T - 3 * MIN)).toEqual([{ kind: "tv", id: "tv1", since: T - 3 * MIN }]);
   });
 
@@ -43,9 +45,10 @@ describe("QP2: alerta de sinal da TV e das estações no painel", () => {
     ]);
   });
 
-  it("estação aberta e fora de pausa sem sinal por mais de 3 min; até 3 min, não", () => {
+  it("estação aberta e fora de pausa sem sinal por mais de 3 min; até 3 min, não (sem o canal, a aba em segundo plano consulta uma vez por minuto)", () => {
     const at = (signalAt: number) =>
       signalAlerts({ sessions: [open()], tvs: [], stations: [{ id: "e1", signalAt }], now: T });
+    expect(STATION_ALERT_MS).toBe(3 * MIN);
     expect(at(T - STATION_ALERT_MS)).toEqual([]);
     expect(at(T - 4 * MIN)).toEqual([{ kind: "station", id: "e1", since: T - 4 * MIN }]);
   });
@@ -71,11 +74,11 @@ describe("QP2: alerta de sinal da TV e das estações no painel", () => {
     const base = dayWith(["ana"]);
     const [e1] = base.stations;
     if (!e1) throw new Error("sem estação");
-    const back = freeze({ ...base, stations: [{ ...e1, stops: [{ start: T - 40 * MIN, end: T - 2 * MIN }] }] });
+    const back = freeze({ ...base, stations: [{ ...e1, stops: [{ start: T - 40 * MIN, end: T - MIN }] }] });
     const at = (now: number) =>
       signalAlerts({ sessions: [open(back)], tvs: [], stations: [{ id: "e1", signalAt: T - 40 * MIN }], now });
     expect(at(T)).toEqual([]);
-    expect(at(T + 2 * MIN)).toEqual([{ kind: "station", id: "e1", since: T - 2 * MIN }]);
+    expect(at(T + 3 * MIN)).toEqual([{ kind: "station", id: "e1", since: T - MIN }]);
   });
 
   it("estação que não atende o serviço da sessão aberta não alerta", () => {
@@ -102,13 +105,13 @@ describe("QP2: alerta de sinal da TV e das estações no painel", () => {
   });
 
   it("sessão aberta depois da hora marcada: o silêncio conta da abertura de verdade", () => {
-    const late = dayWith(["ana"], { openedAt: T - 2 * MIN });
+    const late = dayWith(["ana"], { openedAt: T - 30_000 });
     expect(
       signalAlerts({ sessions: [open(late)], tvs: [{ id: "tv1", signalAt: null }], stations: [], now: T }),
     ).toEqual([]);
     expect(
       signalAlerts({ sessions: [open(late)], tvs: [{ id: "tv1", signalAt: null }], stations: [], now: T + 2 * MIN }),
-    ).toEqual([{ kind: "tv", id: "tv1", since: T - 2 * MIN }]);
+    ).toEqual([{ kind: "tv", id: "tv1", since: T - 30_000 }]);
   });
 
   it("estação com paciente chamado no intervalo ou em pausa não alerta", () => {

@@ -8,6 +8,7 @@ import {
   askingNotice,
   backText,
   calledPhase,
+  callWait,
   closeBlocked,
   closeConfirm,
   closedText,
@@ -60,6 +61,7 @@ function operation(partial: Partial<StationOperation> = {}): StationOperation {
     upcoming: [{ ticket: "C-002", name: "Ana", presentSince: ago(12) }],
     onTheWay: [{ ticket: "C-003", name: "Carla" }],
     oldest: { presentSince: ago(12), targetTimeMin: 30 },
+    callAgainAt: null,
     now: new Date(NOW).toISOString(),
     classifies: true,
     canCloseSession: true,
@@ -213,6 +215,44 @@ describe("lib/estacao", () => {
 });
 
 describe("PainelDaEstacao", () => {
+  describe("RN-TV-07 (AD-083): chama de novo só quando a última senha da unidade sai do destaque da TV", () => {
+    const at = (ms: number) => new Date(NOW + ms).toISOString();
+
+    it("os segundos que faltam, arredondados para cima; nada a esperar sem hora ou já passada", () => {
+      expect(callWait(at(6_200), NOW)).toBe(7);
+      expect(callWait(at(0), NOW)).toBeNull();
+      expect(callWait(at(-1_000), NOW)).toBeNull();
+      expect(callWait(null, NOW)).toBeNull();
+    });
+
+    const button = (name: RegExp) => screen.getByRole("button", { name }) as HTMLButtonElement;
+
+    it("chamada: Rechamar espera, com os segundos", () => {
+      render(<StationPanel op={operation({ callAgainAt: at(7_000) })} {...props} />);
+      expect(button(/^Rechamar/).disabled).toBe(true);
+      expect(button(/^Rechamar/).textContent).toBe("Rechamar (7 s)");
+      expect(button(/^Compareceu/).disabled).toBe(false);
+    });
+
+    it("na sala: Finalizar e chamar espera; só finalizar não", () => {
+      const op = operation({ callAgainAt: at(7_000) });
+      const called = op.called && { ...op.called, showedUpAt: ago(1) };
+      render(<StationPanel op={{ ...op, called }} {...props} color="attention" />);
+      expect(button(/Finalizar e chamar o próximo/).disabled).toBe(true);
+      expect(button(/Finalizar e chamar o próximo/).textContent).toContain("(7 s)");
+      expect(button(/^só finalizar$/).disabled).toBe(false);
+    });
+
+    it("estação livre: Chamar o próximo espera; passada a hora, volta", () => {
+      const free = { called: null, waiting: 2 };
+      const { rerender } = render(<StationPanel op={operation({ ...free, callAgainAt: at(3_000) })} {...props} />);
+      expect(button(/^Chamar o próximo/).disabled).toBe(true);
+      rerender(<StationPanel op={operation({ ...free, callAgainAt: at(3_000) })} {...props} now={NOW + 3_000} />);
+      expect(button(/^Chamar o próximo/).disabled).toBe(false);
+      expect(button(/^Chamar o próximo/).textContent).toBe("Chamar o próximo");
+    });
+  });
+
   it("fase 1: Rechamar, Não compareceu e Compareceu; a classificação espera", () => {
     render(<StationPanel op={operation()} {...props} />);
     const names = screen.getAllByRole("button").map((b) => b.textContent?.trim());
@@ -433,6 +473,29 @@ describe("PainelDaEstacao", () => {
     screen.getByText("Atender Bia").click();
     screen.getByText("Pausar agora").click();
     expect(sent).toEqual(["serve-before-pause", "pause-now"]);
+  });
+
+  it("opção C (AD-083): atender antes de pausar também chama, e espera a senha anterior sair do destaque", () => {
+    const op = operation({
+      called: null,
+      callAgainAt: new Date(NOW + 4_000).toISOString(),
+      station: {
+        ...operation().station,
+        pause: {
+          state: "asking",
+          from: ago(1),
+          until: ago(-60),
+          waiting: [{ ticket: "C-007", name: "Bia Souza" }],
+          untilIfServed: ago(-75),
+          canServe: true,
+        },
+      },
+    });
+    render(<StationPanel op={op} {...props} />);
+    const serve = screen.getByRole("button", { name: /^Atender Bia/ }) as HTMLButtonElement;
+    expect(serve.disabled).toBe(true);
+    expect(serve.textContent).toBe("Atender Bia (4 s)");
+    expect((screen.getByRole("button", { name: "Pausar agora" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("opção C: atendendo antes, a faixa da pausa ao finalizar e o atendimento à vista", () => {

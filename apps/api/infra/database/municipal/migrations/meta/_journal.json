@@ -36,6 +36,13 @@
       "when": 1796054797219,
       "tag": "0004_tv_name",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796222759313,
+      "tag": "0005_session_day_sweep",
+      "breakpoints": true
     }
   ]
 }

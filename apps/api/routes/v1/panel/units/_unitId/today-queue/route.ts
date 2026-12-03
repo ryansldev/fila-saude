@@ -1,6 +1,7 @@
 import { todayQueueSchema } from "@fila-saude/schemas/queue";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
+import { liveTopics, unitTopic } from "infra/live/scope";
 import { idParams, panelSchema } from "infra/openapi/schemas";
 import { panelContext } from "infra/panel/action";
 import { todayQueue } from "infra/queue/panel";
@@ -13,7 +14,8 @@ export default async function (app: FastifyInstance) {
     response: { 200: todayQueueSchema },
     errors: { 404: ["not_found"] },
   });
-  app
-    .withTypeProvider<ZodTypeProvider>()
-    .get("/", { schema }, async (req) => todayQueue(await panelContext(req), req.params.unitId));
+  app.withTypeProvider<ZodTypeProvider>().get("/", { schema }, async (req, reply) => {
+    liveTopics(reply, [unitTopic(req.params.unitId)]);
+    return todayQueue(await panelContext(req), req.params.unitId);
+  });
 }

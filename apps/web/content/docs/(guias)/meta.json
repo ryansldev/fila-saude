@@ -19,6 +19,7 @@
     "autenticacao",
     "erros",
     "limites",
+    "tempo-real",
     "versoes"
   ]
 }

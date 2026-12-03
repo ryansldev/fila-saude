@@ -206,7 +206,13 @@ export async function signUpPatient(
 }
 
 // T3.4 / INV-06: só as entradas de que a conta é responsável; as finais ficam 12 h para o app mostrar o fim.
-export async function mine(db: TenantDb, patientId: string, now: number): Promise<MyEntry[]> {
+/** `onUnits`: as unidades das inscrições, para o canal ao vivo (WS2). */
+export async function mine(
+  db: TenantDb,
+  patientId: string,
+  now: number,
+  onUnits?: (unitIds: string[]) => void,
+): Promise<MyEntry[]> {
   const rows = await db
     .select({ e: entry, p: localPerson, s: session, srv: service, u: unit })
     .from(entry)
@@ -221,6 +227,7 @@ export async function mine(db: TenantDb, patientId: string, now: number): Promis
       ),
     )
     .orderBy(asc(entry.createdAt));
+  onUnits?.(rows.map(({ u }) => u.id));
   // Um dia por sessão (várias pessoas da conta costumam estar na mesma) e só as estações das chamadas.
   const sessionIds = [...new Set(rows.flatMap(({ s }) => (s ? [s.id] : [])))];
   const days = new Map(await Promise.all(sessionIds.map(async (id) => [id, await readDay(db, id)] as const)));

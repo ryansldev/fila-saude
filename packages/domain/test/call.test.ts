@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   awaitedItems,
+  callAgainAt,
   callNext,
   closeStation,
   finish,
@@ -670,5 +671,38 @@ describe("quem ainda espera em casa, por etapa (avisos de tempo, AD-074)", () =>
     const arrived = enter(day, "ana");
     expect(remoteItems(arrived)).toEqual(new Map([["bia", "care"]]));
     expect(remoteItems(call(arrived)).has("ana")).toBe(false);
+  });
+});
+
+describe("toda sala espera a última senha chamada na unidade sair do destaque da TV (AD-083)", () => {
+  const T = Date.UTC(2026, 11, 3, 12, 0);
+  const clinic = dayWith(["ana", "bia"], {
+    calls: [
+      { itemId: "ana", stage: "care", stationId: "e1", at: T },
+      { itemId: "bia", stage: "care", stationId: "e2", at: T + 3_000 },
+    ],
+  });
+
+  it("a última chamada de qualquer sala, mais o destaque da TV (o da unidade, que a TV usa)", () => {
+    expect(callAgainAt(clinic.calls, 10)).toBe(T + 13_000);
+    expect(callAgainAt(clinic.calls, 20)).toBe(T + 23_000);
+  });
+
+  it("a TV é da unidade: a chamada de outra sessão aberta (outro serviço) também conta", () => {
+    const dressings = dayWith(["caio"], { calls: [{ itemId: "caio", stage: "care", stationId: "e9", at: T + 5_000 }] });
+    expect(callAgainAt([...clinic.calls, ...dressings.calls], 10)).toBe(T + 15_000);
+  });
+
+  it("o Rechamar é um anúncio novo na TV: conta da rechamada", () => {
+    const recalled = dayWith(["ana"], {
+      calls: [{ itemId: "ana", stage: "care", stationId: "e1", at: T, recalls: [T + 30_000] }],
+    });
+    expect(callAgainAt(recalled.calls, 10)).toBe(T + 40_000);
+  });
+
+  it("sem TV pareada ou sem chamada, não há o que esperar", () => {
+    expect(callAgainAt(clinic.calls, null)).toBeNull();
+    expect(callAgainAt(dayWith(["ana"]).calls, 10)).toBeNull();
+    expect(callAgainAt([], 10)).toBeNull();
   });
 });

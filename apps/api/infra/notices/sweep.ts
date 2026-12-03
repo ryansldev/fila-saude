@@ -20,7 +20,7 @@ import { session } from "infra/database/municipal/schema/session";
 import { sessionDay } from "infra/database/municipal/schema/session-day";
 import type { TenantDb } from "infra/database/tenants";
 import { noticeTarget } from "infra/notices/outbox";
-import { inSession } from "infra/queue/day";
+import { inSession, storedDay } from "infra/queue/day";
 import { sessionSignal } from "infra/queue/signal";
 
 export type Sending = { for: string; title: string; body: string; data: Record<string, string> };
@@ -175,7 +175,7 @@ export function queueFrom(days: SessionDay[], now = Date.now()): QueueNow {
 async function queueNow(db: TenantDb, entryIds: string[]): Promise<QueueNow> {
   if (entryIds.length === 0) return queueFrom([]);
   const sessions = db.selectDistinct({ id: entry.sessionId }).from(entry).where(inArray(entry.id, entryIds));
-  const days = await db.select({ day: sessionDay.day }).from(sessionDay).where(inArray(sessionDay.sessionId, sessions));
+  const days = await db.select({ day: storedDay }).from(sessionDay).where(inArray(sessionDay.sessionId, sessions));
   return queueFrom(days.map((d) => d.day));
 }
 
@@ -453,7 +453,8 @@ export const expoSenderWith =
 export const expoSender: Sender = expoSenderWith(EXPO_TIMEOUT_MS);
 
 /**
- * PD-50: na v0.1 a varredura roda dentro do processo da API, a cada minuto, município por município.
+ * PD-50: na v0.1 a varredura roda dentro do processo da API, município por município. A cada 5 s (plano do
+ * WebSocket): o "venha agora", o "perdeu a vez" e a pausa valem na hora, não no minuto seguinte.
  * Devolve a função que para o intervalo e espera a rodada em andamento (antes de fechar os bancos).
  */
 export function startSweep(
@@ -461,7 +462,7 @@ export function startSweep(
   database: (slug: string) => Promise<TenantDb | null>,
   log: (error: unknown, slug: string) => void,
   send: Sender = expoSender,
-  intervalMs = 60_000,
+  intervalMs = 5_000,
 ): () => Promise<void> {
   let current: Promise<void> | null = null;
   const round = async () => {

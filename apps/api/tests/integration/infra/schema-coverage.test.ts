@@ -13,7 +13,7 @@ describe("rotas com schema (DOC2)", () => {
     expect(await r.json()).toEqual([]);
   });
 
-  it("uma rota sem schema ou sem resposta é apontada, em qualquer versão; HEAD, teste e login ficam de fora", async () => {
+  it("uma rota sem schema ou sem resposta é apontada, em qualquer versão; HEAD, teste, login e o canal ao vivo ficam de fora", async () => {
     const app = Fastify();
     registerRoutes(app);
     app.get("/v5/fake", async () => ({}));
@@ -28,6 +28,8 @@ describe("rotas com schema (DOC2)", () => {
     app.post("/v1/auth/*", async () => ({}));
     app.post("/v1/panel/auth/*", async () => ({}));
     app.post("/v2/test/eco", async () => ({}));
+    // O canal do tempo real é um protocolo (o guia explica), não uma rota da referência.
+    app.get("/v1/live", async () => ({}));
     await app.ready();
     expect(listRoutesWithoutSchema(app)).toEqual(["GET /v5/fake", "POST /v1/no-response"]);
     await app.close();

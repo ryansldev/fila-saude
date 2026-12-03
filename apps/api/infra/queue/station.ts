@@ -2,6 +2,8 @@ import {
   type Action,
   advancePauses,
   averageTime,
+  type Call,
+  callAgainAt,
   callNext,
   close,
   closeStage,
@@ -40,17 +42,20 @@ import {
   waitingBeforePause,
 } from "@fila-saude/domain";
 import type { StationCommand, StationOperation } from "@fila-saude/schemas/queue";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { SESSION } from "infra/config/common";
 import { requireStation } from "infra/config/stations";
 import { entry } from "infra/database/municipal/schema/entry";
 import { service } from "infra/database/municipal/schema/service";
 import { session, sessionStation } from "infra/database/municipal/schema/session";
+import { sessionDay } from "infra/database/municipal/schema/session-day";
+import { tv } from "infra/database/municipal/schema/tv";
+import { unit } from "infra/database/municipal/schema/unit";
 import type { TenantDatabase } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
 import { type ActionContext, runAction } from "infra/panel/action";
 import { allowed, type Caveats } from "infra/panel/guard";
-import { inSession, readDay, type SessionContext } from "./day";
+import { inSession, readDay, type SessionContext, unitConfig } from "./day";
 import { entryNames } from "./panel";
 import { stationSignal } from "./signal";
 
@@ -168,12 +173,50 @@ async function build(
     oldest: old ? { presentSince: since(old), targetTimeMin: targetTime(old) } : null,
     toleranceMin: day?.config.toleranceMin ?? 0,
     notice,
+    callAgainAt: await (async () => {
+      // AD-083: a TV é da unidade; sem sessão (acabou de encerrar) ou sem TV pareada, nada a esperar.
+      if (!s) return null;
+      const highlight = await tvHighlightSeconds(db, e.unitId);
+      if (highlight === null) return null;
+      // As chamadas das outras sessões abertas da unidade (só a lista, não o dia inteiro); as desta, do dia como
+      // acabou de ficar (o comando ainda pode não ter gravado).
+      const others = await otherOpenCalls(db, e.unitId, s.id);
+      const at = callAgainAt([...others, ...(day?.calls ?? [])], highlight);
+      return at === null ? null : new Date(at).toISOString();
+    })(),
     now: new Date(now).toISOString(),
     // RN-PERF-05: quem opera classifica o risco (enfermeiro); o técnico só acolhe.
     classifies: e.stage === "triage" && classifies,
     canCloseSession: who.closesSession,
     timeZone: day?.config.timeZone ?? null,
   };
+}
+
+/**
+ * AD-083: o destaque da TV da unidade (o valor de agora, o mesmo que a TV usa), numa consulta só; `null` sem TV
+ * pareada.
+ */
+async function tvHighlightSeconds(db: TenantDatabase, unitId: string): Promise<number | null> {
+  const paired = db
+    .select({ id: tv.id })
+    .from(tv)
+    .where(and(eq(tv.unitId, unit.id), isNull(tv.revokedAt), isNotNull(tv.pairedAt)));
+  const [row] = await db
+    .select({ u: unit, hasTv: sql<boolean>`exists (${paired})` })
+    .from(unit)
+    .where(eq(unit.id, unitId));
+  return row?.hasTv ? unitConfig(row.u).tvHighlightSeconds : null;
+}
+
+/** AD-083: as chamadas das sessões abertas da unidade, fora `exceptSessionId`; só a lista de chamadas de cada dia. */
+async function otherOpenCalls(db: TenantDatabase, unitId: string, exceptSessionId: string): Promise<Call[]> {
+  const rows = await db
+    .select({ calls: sql<Call[]>`${sessionDay.day}->'calls'` })
+    .from(session)
+    .innerJoin(service, eq(session.serviceId, service.id))
+    .innerJoin(sessionDay, eq(sessionDay.sessionId, session.id))
+    .where(and(eq(service.unitId, unitId), eq(session.state, "open"), ne(session.id, exceptSessionId)));
+  return rows.flatMap((r) => r.calls ?? []);
 }
 
 const iso = (t: number) => new Date(t).toISOString();
@@ -247,8 +290,14 @@ const operator = async (ctx: ActionContext, unitId: string): Promise<Operator> =
   closesSession: await allowed(ctx.actor.profiles, SESSION, unitId),
 });
 
-export async function stationOperation(ctx: ActionContext, stationId: string): Promise<StationOperation> {
+/** `onUnit`: a unidade da estação, para o canal ao vivo (WS2). */
+export async function stationOperation(
+  ctx: ActionContext,
+  stationId: string,
+  onUnit?: (unitId: string) => void,
+): Promise<StationOperation> {
   const e = await requireStation(ctx.db, stationId);
+  onUnit?.(e.unitId);
   if (!(await allowed(ctx.actor.profiles, OPERATE, e.unitId, caveatsOf(e)))) throw new ApiError(403, "no_permission");
   await stationSignal(ctx.db, stationId, ctx.now);
   const s = await openSession(ctx.db, stationId);

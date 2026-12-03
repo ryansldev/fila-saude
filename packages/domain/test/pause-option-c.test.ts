@@ -641,6 +641,15 @@ describe("quem estava a caminho chegou e não foi chamado antes da pausa (opçã
       expect(pauseAnswerTimeouts(back, T + 41 * MIN).events).toEqual([]);
       expect(pauseAnswerTimeouts(back, T + 43 * MIN).events.length).toBeGreaterThan(0);
     });
+
+    it("recursos: na queda, o relógio da pergunta é reiniciado no máximo uma vez por minuto (o giro é de 5 s)", () => {
+      const out = freeze({ ...scene(), outages: [{ start: T + 32 * MIN, end: null }] });
+      const first = pauseAnswerTimeouts(out, T + 40 * MIN).day;
+      // 5 s depois, nada muda: o dia não é regravado nem as telas remontadas a cada giro.
+      expect(pauseAnswerTimeouts(first, T + 40 * MIN + 5_000).day).toBe(first);
+      const minute = pauseAnswerTimeouts(first, T + 41 * MIN).day;
+      expect(minute).not.toBe(first);
+    });
   });
 
   describe("revisão 6", () => {

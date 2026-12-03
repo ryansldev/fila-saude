@@ -205,6 +205,9 @@ export function pauseNow(day: SessionDay, cmd: Cmd, now: number): Result<Session
   return pauseAsking(day, found.state, "Pausar agora", now);
 }
 
+/** Na queda, de quanto em quanto tempo o relógio da pergunta "pausar agora?" é reiniciado. */
+const ASKED_RESTART_MS = 60_000;
+
 /**
  * Varredura (opção C): o relógio da pausa e, perguntando há `PAUSE_ANSWER_MS` (desde que a pergunta foi vista)
  * sem resposta, entra em pausa e manda a justificativa, uma vez. Não com a unidade sem sinal.
@@ -213,10 +216,13 @@ export function pauseAnswerTimeouts(day: SessionDay, now: number): { day: Sessio
   let current = advancePauses(day, now);
   const events: Event[] = [];
   // Com a unidade sem sinal, a estação pode não estar conseguindo responder: ninguém pausa por ela, e os 3 min
-  // recomeçam quando o sinal voltar.
+  // recomeçam quando o sinal voltar (de 2 a 3 min depois). O relógio é reiniciado no máximo uma vez por minuto: com
+  // o giro de 5 s, reiniciar a cada giro regravaria o dia e remontaria as telas a cada 5 s durante a queda.
   if (inManualMode(current) || pendingOutage(current, now)) {
     const stations = current.stations.map((e) =>
-      e.pause?.state === "asking" ? { ...e, pause: { ...e.pause, askedAt: now } } : e,
+      e.pause?.state === "asking" && now - e.pause.askedAt >= ASKED_RESTART_MS
+        ? { ...e, pause: { ...e.pause, askedAt: now } }
+        : e,
     );
     return { day: stations.some((e, k) => e !== current.stations[k]) ? { ...current, stations } : current, events };
   }

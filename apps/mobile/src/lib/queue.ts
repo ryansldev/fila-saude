@@ -97,6 +97,8 @@ export function queueHighlight(en: MyEntry, sit: Situation): QueueHighlight {
       return { tone: "yellow", label: sit.overdue ? "venha o quanto antes" : "venha agora", ticket };
     case "reception":
       return { tone: "yellow", label: "mostre na recepção", ticket };
+    case "lost":
+      return { tone: "red", label: "você perdeu a vez", ticket };
     case "position":
       // RN-EST-06: a pausa troca o rótulo; sem hora de volta, o tempo não vale e sai.
       if (sit.pause) {

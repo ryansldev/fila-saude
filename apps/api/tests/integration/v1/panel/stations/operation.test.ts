@@ -1,6 +1,9 @@
 import { and, desc, eq } from "drizzle-orm";
 import { audit } from "infra/database/municipal/schema/audit";
 import { entry } from "infra/database/municipal/schema/entry";
+import { sessionDay } from "infra/database/municipal/schema/session-day";
+import { tv } from "infra/database/municipal/schema/tv";
+import { unit } from "infra/database/municipal/schema/unit";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, occupation } from "tests/panel";
 import { queueScenario, signUpPerson } from "tests/queue";
@@ -92,5 +95,68 @@ describe("estação de chamada (T3.7)", () => {
     for (let i = 0; i < 4 && r.body.notice === null; i++) r = await op(c.e1, c.nurse, "call");
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ called: null, notice: "nobody_waiting", waiting: 0 });
+  });
+
+  it("RN-TV-07 (AD-083): com TV, toda sala espera a última senha chamada na unidade sair do destaque; sem TV, nada", async () => {
+    expect((await op(c.e1, c.nurse)).body.callAgainAt).toBeNull();
+    const db = orchestrator.municipalityDatabase(c.slug);
+    await db.insert(tv).values({ code: "654321", tokenHash: "hash-destaque", unitId: c.unitId, pairedAt: new Date() });
+    const lastCall = async () => {
+      const [row] = await db
+        .select({ day: sessionDay.day })
+        .from(sessionDay)
+        .where(eq(sessionDay.sessionId, c.sessionId));
+      const calls = (row?.day as { calls: { at: number; recalls?: number[] }[] }).calls;
+      return Math.max(...calls.flatMap((x) => [x.at, ...(x.recalls ?? [])]));
+    };
+    const expected = new Date((await lastCall()) + 10_000).toISOString();
+    // A chamada de qualquer sala segura todas: as duas estações esperam a mesma hora.
+    expect((await op(c.e1, c.nurse)).body.callAgainAt).toBe(expected);
+    expect((await op(c.e2, c.nurse)).body.callAgainAt).toBe(expected);
+    // O destaque mudado com a sessão aberta vale na hora, como na TV.
+    await db
+      .update(unit)
+      .set({ config: { tvHighlightSeconds: 20 } })
+      .where(eq(unit.id, c.unitId));
+    expect((await op(c.e1, c.nurse)).body.callAgainAt).toBe(new Date((await lastCall()) + 20_000).toISOString());
+  });
+
+  it("RN-TV-07 (AD-083): a TV é da unidade; a chamada de outra sessão aberta (outro serviço) também segura", async () => {
+    const serviceId = (
+      await c.request("POST", `/v1/panel/units/${c.unitId}/services`, c.admin, {
+        name: "Curativos",
+        prefix: "V",
+        requiresTriage: false,
+        mode: "direct",
+        averageTimeMin: {},
+      })
+    ).body.id as string;
+    const e3 = (
+      await c.request("POST", `/v1/panel/units/${c.unitId}/stations`, c.admin, {
+        name: "Sala 3",
+        stage: "care",
+        services: [serviceId],
+      })
+    ).body.id as string;
+    const now = Date.now();
+    const other = (
+      await c.request("POST", `/v1/panel/units/${c.unitId}/sessions`, c.admin, {
+        serviceId,
+        bands: [{ start: new Date(now - 60_000).toISOString(), end: new Date(now + 3 * 3600_000).toISOString() }],
+        slots: 5,
+        visibility: "public",
+        waivesPreRegistration: false,
+        professional: null,
+        stations: [e3],
+      })
+    ).body.id as string;
+    const dora = (await signUpPerson(c.slug, other, "Dora")).id;
+    await c.request("POST", `/v1/panel/sessions/${other}/open`, c.admin);
+    await c.request("POST", `/v1/panel/sessions/${other}/attendance`, reception, { entryId: dora, result: "matches" });
+    const called = await op(e3, c.nurse, "call");
+    expect(called.body.called?.name).toBe("Dora");
+    // A Sala 1 (outra sessão) espera a senha da Dora sair do destaque, como a Sala 3.
+    expect((await op(c.e1, c.nurse)).body.callAgainAt).toBe(called.body.callAgainAt);
+    expect(Date.parse(called.body.callAgainAt) - Date.parse(called.body.called.calledAt)).toBe(20_000);
   });
 });

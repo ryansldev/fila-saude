@@ -224,3 +224,18 @@ export function servingBand(lengthMin: number | null): { title: string; text: st
     pill: lengthMin === null ? "sem hora de volta" : `${duration(lengthMin)} de pausa`,
   };
 }
+
+/**
+ * RN-TV-07 (AD-083): segundos até a última senha chamada na unidade sair do destaque da TV (arredondados para cima); `null` sem
+ * espera. `now` é a hora do servidor (o relógio do computador pode estar errado).
+ */
+export function callWait(callAgainAt: string | null, now: number): number | null {
+  if (callAgainAt === null) return null;
+  const ms = Date.parse(callAgainAt) - now;
+  return ms > 0 ? Math.ceil(ms / 1000) : null;
+}
+
+/** O rótulo do botão que chama, com os segundos que faltam: "Rechamar (7 s)". */
+export function waiting(text: string, wait: number | null): string {
+  return wait === null ? text : `${text} (${wait} s)`;
+}

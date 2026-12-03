@@ -21,12 +21,14 @@ import { stopwatch } from "@/lib/queue";
 import {
   askingNotice,
   calledPhase,
+  callWait,
   closedText,
   oldestPill,
   pausedPill,
   pausedText,
   scheduledBand,
   servingBand,
+  waiting,
   waitText,
 } from "@/lib/station";
 import { canRefer, levelColor, needsClassify, priorityText, TRIAGE_COLORS } from "@/lib/triage";
@@ -233,13 +235,17 @@ function Asking({
   pause,
   onCommand,
   sending,
+  now,
 }: {
   op: StationOperation;
   pause: AskingPause;
   onCommand: Props["onCommand"];
   sending: boolean;
+  now: number;
 }) {
   const zone = op.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  // AD-083: atender antes de pausar também chama: espera a última senha da unidade sair do destaque da TV.
+  const wait = callWait(op.callAgainAt, now);
   const notice = askingNotice(pause.waiting, pause.untilIfServed, zone, pause.canServe);
   return (
     <div className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-b-4 border-amber-300 bg-amber-50 px-5 py-4">
@@ -252,8 +258,12 @@ function Asking({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {notice.serve ? (
-          <Button icon={MegaphoneIcon} disabled={sending} onClick={() => onCommand("serve-before-pause")}>
-            {notice.serve}
+          <Button
+            icon={MegaphoneIcon}
+            disabled={sending || wait !== null}
+            onClick={() => onCommand("serve-before-pause")}
+          >
+            {waiting(notice.serve, wait)}
           </Button>
         ) : null}
         <Button variant="secondary" icon={PauseIcon} disabled={sending} onClick={() => onCommand("pause-now")}>
@@ -315,6 +325,7 @@ export function StationPanel({ op, color, onChooseColor, onCommand, sending, now
     );
   }
   const pause = op.station.pause;
+  const wait = callWait(op.callAgainAt, now);
   return (
     <div className="flex flex-col gap-3">
       {pause?.state === "scheduled" ? (
@@ -325,7 +336,7 @@ export function StationPanel({ op, color, onChooseColor, onCommand, sending, now
       ) : null}
       <StationQueue op={op} now={now} />
       {!called && pause?.state === "asking" ? (
-        <Asking op={op} pause={pause} onCommand={onCommand} sending={sending} />
+        <Asking op={op} pause={pause} onCommand={onCommand} sending={sending} now={now} />
       ) : !called && pause?.state === "paused" ? (
         <Paused op={op} from={pause.from} until={pause.until} onCommand={onCommand} sending={sending} now={now} />
       ) : called ? (
@@ -345,8 +356,8 @@ export function StationPanel({ op, color, onChooseColor, onCommand, sending, now
           title="Estação livre"
           text={op.waiting === 1 ? "1 pessoa aguardando na unidade." : `${op.waiting} pessoas aguardando na unidade.`}
           action={
-            <Button icon={MegaphoneIcon} disabled={sending} onClick={() => onCommand("call")}>
-              Chamar o próximo
+            <Button icon={MegaphoneIcon} disabled={sending || wait !== null} onClick={() => onCommand("call")}>
+              {waiting("Chamar o próximo", wait)}
             </Button>
           }
         />
@@ -386,6 +397,7 @@ function Called({
   // RN-PERF-05: só quem classifica (enfermeiro) vê as cores; o técnico finaliza o acolhimento sem cor.
   const classifies = op.classifies;
   const needsColor = needsClassify(op.station.stage, classifies, color);
+  const wait = callWait(op.callAgainAt, now);
   return (
     <>
       <section
@@ -430,8 +442,13 @@ function Called({
         <div className="flex flex-wrap gap-2">
           {phase === "called" ? (
             <>
-              <Button variant="secondary" icon={MegaphoneIcon} disabled={sending} onClick={() => onCommand("recall")}>
-                Rechamar
+              <Button
+                variant="secondary"
+                icon={MegaphoneIcon}
+                disabled={sending || wait !== null}
+                onClick={() => onCommand("recall")}
+              >
+                {waiting("Rechamar", wait)}
               </Button>
               <Button variant="outlineDanger" icon={XIcon} disabled={sending} onClick={() => onCommand("no-show")}>
                 Não compareceu
@@ -524,8 +541,15 @@ function Called({
               >
                 {triage && !classifies ? "Finalizar acolhimento" : "só finalizar"}
               </Button>
-              <Button icon={CheckIcon} disabled={sending || needsColor} onClick={() => onCommand("call")}>
-                {triage && !classifies ? "Finalizar acolhimento e chamar o próximo" : "Finalizar e chamar o próximo"}
+              <Button
+                icon={CheckIcon}
+                disabled={sending || needsColor || wait !== null}
+                onClick={() => onCommand("call")}
+              >
+                {waiting(
+                  triage && !classifies ? "Finalizar acolhimento e chamar o próximo" : "Finalizar e chamar o próximo",
+                  wait,
+                )}
               </Button>
             </div>
           </div>

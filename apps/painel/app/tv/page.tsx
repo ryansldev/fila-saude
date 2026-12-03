@@ -1,13 +1,24 @@
 "use client";
 
+import { LiveClient, type LiveSocket } from "@fila-saude/schemas/live";
 import type { TvRecord, TvState } from "@fila-saude/schemas/tv";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Logo } from "@/components/logo";
 import { TvPanel } from "@/components/tv/tv-panel";
 import { Button } from "@/components/ui/button";
+import { liveUrl } from "@/lib/api";
 import { styledQr } from "@/lib/qr";
 import { apiUrl } from "@/lib/tenant";
-import { type Announcements, advanceAnnouncements, EMPTY_ANNOUNCEMENTS, lastAnnounced, receiveCalls } from "@/lib/tv";
+import {
+  type Announcements,
+  advanceAnnouncements,
+  EMPTY_ANNOUNCEMENTS,
+  forgetsToken,
+  lastAnnounced,
+  liveFreshness,
+  receiveCalls,
+  TV_SILENCE_MS,
+} from "@/lib/tv";
 
 const KEY = "fila-saude:tv";
 const QUERY_MS = 2_000; // PD-48
@@ -60,6 +71,7 @@ export default function Tv() {
   // A hora do topo: o relógio da TV corrigido pela diferença para o servidor (o da TV pode estar errado).
   const [now, setNow] = useState(() => Date.now());
   const [skew, setSkew] = useState(0);
+  const skewRef = useRef(0);
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 10_000);
     return () => clearInterval(id);
@@ -83,30 +95,72 @@ export default function Tv() {
       return data.token;
     };
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const apply = (data: TvState) => {
+      if (!active) return;
+      setState(data);
+      setFailures(0);
+      if (data.state === "paired") {
+        const maxDelay = data.highlightSeconds * 2000;
+        // A chamada é "recente" pela hora do servidor, não pela da TV.
+        const serverNow = Date.parse(data.now);
+        skewRef.current = serverNow - Date.now();
+        setSkew(skewRef.current);
+        setAnnouncements((a) => receiveCalls(a, data.calls, serverNow, maxDelay));
+      }
+    };
+    // Ao vivo (plano do WebSocket): com o token, a TV assiste a tela pelo canal; conectada, a consulta para e
+    // volta sozinha quando ele cai. Revogada (4401): esquece o token e a consulta volta ao pareamento.
+    let live: LiveClient | null = null;
+    let watched: string | null = null;
+    let connected = false;
+    const fresh = liveFreshness();
+    const watch = (token: string) => {
+      if (typeof WebSocket === "undefined" || (live && watched === token)) return;
+      // Token novo (a TV registrou de novo): o canal do antigo sai.
+      live?.stop();
+      watched = token;
+      const client = new LiveClient({
+        url: liveUrl(base(), window.location),
+        path: "/v1/tv/screen",
+        token,
+        socket: (url) => new WebSocket(url) as unknown as LiveSocket,
+        onView: (body) => {
+          fresh.live();
+          apply(body as TvState);
+        },
+        silenceMs: TV_SILENCE_MS,
+        onConnected: (c) => {
+          connected = c;
+        },
+        onEnd: (code) => {
+          connected = false;
+          if (live === client) live = null;
+          if (forgetsToken(code, token, readToken())) saveToken(null);
+        },
+      });
+      live = client;
+      client.start();
+    };
     // Uma consulta por vez: a próxima só sai depois da resposta (senão duas leituras sem token
     // registravam duas TVs e o código piscava).
     const load = async () => {
-      try {
-        const token = readToken() ?? (await register());
-        const r = await fetch(`${base()}/v1/tv/screen`, { headers: { authorization: `Bearer ${token}` } });
-        // RN-TV-01: revogada, desconhecida ou código vencido (o servidor decide): volta ao pareamento.
-        if (r.status === 401) saveToken(null);
-        else {
-          if (!r.ok) throw new Error(String(r.status));
-          const data = (await r.json()) as TvState;
-          if (!active) return;
-          setState(data);
-          setFailures(0);
-          if (data.state === "paired") {
-            const maxDelay = data.highlightSeconds * 2000;
-            // A chamada é "recente" pela hora do servidor, não pela da TV.
-            const serverNow = Date.parse(data.now);
-            setSkew(serverNow - Date.now());
-            setAnnouncements((a) => receiveCalls(a, data.calls, serverNow, maxDelay));
+      if (!connected) {
+        try {
+          const token = readToken() ?? (await register());
+          // Uma tela ao vivo que chegar durante a consulta é mais nova: a resposta dela fica de fora.
+          const valid = fresh.start();
+          const r = await fetch(`${base()}/v1/tv/screen`, { headers: { authorization: `Bearer ${token}` } });
+          // RN-TV-01: revogada, desconhecida ou código vencido (o servidor decide): volta ao pareamento.
+          if (r.status === 401) saveToken(null);
+          else {
+            if (!r.ok) throw new Error(String(r.status));
+            const data = (await r.json()) as TvState;
+            if (valid()) apply(data);
+            if (active) watch(token);
           }
+        } catch {
+          if (active) setFailures((f) => f + 1);
         }
-      } catch {
-        if (active) setFailures((f) => f + 1);
       }
       if (active) timer = setTimeout(load, QUERY_MS);
     };
@@ -114,12 +168,17 @@ export default function Tv() {
     return () => {
       active = false;
       if (timer) clearTimeout(timer);
+      live?.stop();
     };
   }, [base]);
 
   const highlightMs = (paired?.highlightSeconds ?? 10) * 1000;
   useEffect(() => {
-    const id = setInterval(() => setAnnouncements((a) => advanceAnnouncements(a, Date.now(), highlightMs).state), 250);
+    // AD-083: na hora do servidor, a mesma das chamadas.
+    const id = setInterval(
+      () => setAnnouncements((a) => advanceAnnouncements(a, Date.now() + skewRef.current, highlightMs).state),
+      250,
+    );
     return () => clearInterval(id);
   }, [highlightMs]);
 

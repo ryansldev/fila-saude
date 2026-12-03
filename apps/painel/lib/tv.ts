@@ -41,7 +41,15 @@ export function lastAnnounced(e: Announcements, calls: CallInTv[]): CallInTv[] {
   return calls.filter((c) => !pending.has(c.id));
 }
 
-/** Cada anúncio fica `highlightMs` em destaque; ao trocar, a TV toca o aviso (RN-TV-04). */
+/** Recebida muito tarde (a TV consultando, ou voltando), a senha ainda fica este tempo em destaque. */
+const MIN_HIGHLIGHT_MS = 3_000;
+
+/**
+ * Cada anúncio fica `highlightMs` em destaque; ao trocar, a TV toca o aviso (RN-TV-04). AD-083: conta da hora da
+ * chamada no servidor (`now` também é a do servidor), ou de quando a anterior saiu, se esperou na fila: recebida uns
+ * segundos depois, a TV libera quando a estação libera. Atrás da chamada de outra sala, ou recebida muito tarde
+ * (fica ao menos 3 s), a TV libera depois da estação.
+ */
 export function advanceAnnouncements(
   e: Announcements,
   now: number,
@@ -50,5 +58,40 @@ export function advanceAnnouncements(
   if (e.current && now < e.current.until) return { state: e, tap: false };
   const [next, ...rest] = e.queue;
   if (!next) return { state: e.current ? { ...e, current: null } : e, tap: false };
-  return { state: { ...e, queue: rest, current: { call: next, until: now + highlightMs } }, tap: true };
+  const start = Math.max(Date.parse(next.at), e.current?.until ?? Number.NEGATIVE_INFINITY);
+  // Entre 3 s e o destaque inteiro a partir de agora (o relógio da TV pode pular).
+  const until = Math.min(Math.max(start + highlightMs, now + MIN_HIGHLIGHT_MS), now + highlightMs);
+  return { state: { ...e, queue: rest, current: { call: next, until } }, tap: true };
+}
+
+/**
+ * Tempo real (AD-082): o canal da TV fechou por falta de autenticação (4401). Esquece o token só se ele ainda é
+ * o guardado: um canal antigo, que reconectou com o token revogado, não apaga o novo que a consulta já registrou.
+ */
+export function forgetsToken(code: number, watched: string, current: string | null): boolean {
+  return code === 4401 && watched === current;
+}
+
+/**
+ * Sem mensagem nesse tempo, o canal da TV morreu calado (o ping vem a cada 25 s). Menor que o padrão (45 s): a TV
+ * grava o sinal ao remontar, e com o canal morto e sem perceber, o sinal envelheceria além da folga da queda
+ * (`TV_FRESH_MS`) com a TV ligada.
+ */
+export const TV_SILENCE_MS = 30_000;
+
+/**
+ * Consulta e canal ao vivo juntos (a TV consulta enquanto o canal reconecta): a resposta de uma consulta que saiu
+ * antes da última tela ao vivo é velha. `start` ao sair a consulta devolve se ela ainda vale; `live` a cada tela.
+ */
+export function liveFreshness() {
+  let generation = 0;
+  return {
+    live() {
+      generation++;
+    },
+    start() {
+      const mine = generation;
+      return () => mine === generation;
+    },
+  };
 }

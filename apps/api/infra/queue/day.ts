@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import {
+  BOOKKEEPING,
   DEFAULT_CONFIG,
   type Entry,
   type Event,
@@ -7,9 +8,11 @@ import {
   type Service,
   type SessionDay,
   type SessionSlots,
+  splitDay,
   type UnitConfig,
+  visibleChange,
 } from "@fila-saude/domain";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { PgTransaction } from "drizzle-orm/pg-core";
 import { service } from "infra/database/municipal/schema/service";
 import { session, sessionStation } from "infra/database/municipal/schema/session";
@@ -18,6 +21,7 @@ import { station, stationService } from "infra/database/municipal/schema/station
 import { unit } from "infra/database/municipal/schema/unit";
 import type { TenantDatabase, TenantDb, TenantTx } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
+import { notifyUnit } from "infra/live/notify";
 import { saveNotices } from "infra/notices/outbox";
 import { sessionEntries, updateEntry } from "./entries";
 
@@ -54,8 +58,16 @@ async function rows(db: TenantDatabase, sessionId: string, lock: boolean) {
   return row;
 }
 
+/**
+ * O dia como o domínio o vê: o guardado junto com a parte do giro, guardada à parte (`splitDay`). No dia gravado
+ * antes da separação (`sweep` nulo), a hora do giro ainda está dentro dele.
+ */
+export const storedDay = sql<SessionDay>`case when ${sessionDay.sweep} is null then ${sessionDay.day} else (${
+  sessionDay.day
+} - ${sql.raw(`'{${BOOKKEEPING.join(",")}}'::text[]`)}) || ${sessionDay.sweep} end`;
+
 export async function readDay(db: TenantDatabase, sessionId: string): Promise<SessionDay | null> {
-  const [row] = await db.select().from(sessionDay).where(eq(sessionDay.sessionId, sessionId));
+  const [row] = await db.select({ day: storedDay }).from(sessionDay).where(eq(sessionDay.sessionId, sessionId));
   return row?.day ?? null;
 }
 
@@ -151,8 +163,13 @@ export async function inSession<T>(
       entries,
     });
     const before = new Map(entries.map((e) => [e.id, JSON.stringify(e)]));
+    // Tempo real: as telas são remontadas só quando muda algo que alguém vê (não a hora do giro nem o sinal).
+    let changed = false;
     for (const e of m.entries ?? []) {
-      if (before.get(e.id) !== JSON.stringify(e)) await updateEntry(tx, e);
+      if (before.get(e.id) !== JSON.stringify(e)) {
+        await updateEntry(tx, e);
+        changed = true;
+      }
     }
     if (m.events) {
       const local = { unit: u.name, start: s.start, timeZone: u.timeZone };
@@ -160,11 +177,19 @@ export async function inSession<T>(
     }
     const changes: Partial<typeof session.$inferInsert> = {};
     if (m.session && m.session.taken !== s.taken) changes.taken = m.session.taken;
+    if (m.day && m.day.state !== "planned" && visibleChange(day, m.day, Date.now())) changed = true;
+    if (m.session && m.session.taken !== s.taken) changed = true;
     if (m.day && m.day.state !== "planned") {
+      // Recursos: o giro de 5 s que só muda a hora dele e o sinal grava só essa parte; o dia (grande) fica.
+      const { visible, bookkeeping } = splitDay(m.day);
+      const dayChanged = day === null || JSON.stringify(splitDay(day).visible) !== JSON.stringify(visible);
       await tx
         .insert(sessionDay)
-        .values({ sessionId, day: m.day, qrSecret: randomBytes(32).toString("base64url") })
-        .onConflictDoUpdate({ target: sessionDay.sessionId, set: { day: m.day, updatedAt: new Date() } });
+        .values({ sessionId, day: visible, sweep: bookkeeping, qrSecret: randomBytes(32).toString("base64url") })
+        .onConflictDoUpdate({
+          target: sessionDay.sessionId,
+          set: { ...(dayChanged ? { day: visible } : {}), sweep: bookkeeping, updatedAt: new Date() },
+        });
       if (m.day.state !== s.state) changes.state = m.day.state;
     }
     if (Object.keys(changes).length > 0) {
@@ -173,6 +198,7 @@ export async function inSession<T>(
         .set({ ...changes, version: s.version + 1 })
         .where(eq(session.id, sessionId));
     }
+    if (changed) await notifyUnit(tx, u.id);
     return m.result;
   };
   if (db instanceof PgTransaction) return body(db as TenantTx);

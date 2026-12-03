@@ -43,7 +43,9 @@ export default function Station() {
   const [stationId, setStationId] = useState<string | null>(null);
   const stationIdRef = useRef(stationId);
   stationIdRef.current = stationId;
-  const op = useQuery<StationOperation>(stationId ? `/v1/panel/stations/${stationId}/operation` : null, 3_000);
+  const op = useQuery<StationOperation>(stationId ? `/v1/panel/stations/${stationId}/operation` : null, 3_000, {
+    live: true,
+  });
   const [notice, setNotice] = useState<{ text: string; kind: "error" | "ok" } | null>(null);
   const [sending, setSending] = useState(false);
   const [pausing, setPausing] = useState(false);

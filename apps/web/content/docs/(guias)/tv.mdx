@@ -26,8 +26,8 @@ vencido responde 404 `invalid_code`.
 </Step>
 <Step>
 ### mostre as chamadas
-A TV consulta [`GET /v1/tv/screen`](/docs/api/atual/tv/tv-screen-get) a cada 2 segundos, com
-`Authorization: Bearer <token>`.
+A TV assiste [`GET /v1/tv/screen`](/docs/api/atual/tv/tv-screen-get) pelo [canal ao vivo](/docs/tempo-real), com o
+token, ou consulta a cada 2 segundos, com `Authorization: Bearer <token>`.
 
 Enquanto não foi pareada, a resposta é `{ "state": "waiting", "code": "…", "expiresAt": "…" }`. Depois,
 `state` vira `paired` e traz a unidade, as chamadas (a mais recente primeiro), quantos aguardam em cada

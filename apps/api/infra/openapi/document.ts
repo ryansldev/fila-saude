@@ -6,10 +6,10 @@ import { isPanelAuth } from "infra/panel/guard";
 import { apiVersion, isUnder } from "infra/routes/versions";
 
 // AD-066 / AD-068: a referência de cada versão (`/v{n}`) sai das próprias rotas. Ficam fora as rotas de
-// teste (PD-19) e as do better-auth (`/v{n}/auth/*`, `/v{n}/panel/auth/*`), que o guia de autenticação
-// explica.
+// teste (PD-19), o canal do tempo real (`/v{n}/live`, um protocolo) e as do better-auth (`/v{n}/auth/*`,
+// `/v{n}/panel/auth/*`), que os guias explicam.
 export function isOutsideReference(url: string) {
-  return !apiVersion(url) || isUnder(url, "test") || isAuth(url);
+  return !apiVersion(url) || isUnder(url, "test") || isUnder(url, "live") || isAuth(url);
 }
 
 // Rotas do better-auth: o paciente na central e a equipe no painel.

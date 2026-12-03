@@ -2,6 +2,7 @@ import { applyTransition, ITEM_TRANSITIONS, type ItemState } from "./contracts.t
 import { isUrgent, type RiskLevel } from "./kinds.ts";
 import { advance, closeNotices, dropWaiting, inBreak, leavePause, pausedAt, withHeld } from "./pause-time.ts";
 import {
+  type Call,
   eligible,
   orderKey,
   type QueueItem,
@@ -103,6 +104,19 @@ export function awaitedItems(day: SessionDay): Set<string> {
  */
 export function remoteItems(day: SessionDay): Map<string, Stage> {
   return new Map(day.items.filter((i) => i.state === "remote").map((i) => [i.id, i.stage]));
+}
+
+/**
+ * RN-TV-07 (AD-083): com TV, nenhuma sala chama ou rechama de novo enquanto a última senha chamada na unidade está
+ * em destaque; assim a fila de anúncios não segura a próxima. A TV é da unidade: contam as chamadas de todas as
+ * sessões abertas dela (`calls`), e cada "Rechamar" é um anúncio novo. `highlightSeconds`: o destaque da unidade, o
+ * mesmo que a TV usa; `null` sem TV pareada. `null` também sem chamada.
+ */
+export function callAgainAt(calls: Call[], highlightSeconds: number | null): number | null {
+  if (highlightSeconds === null) return null;
+  const times = calls.flatMap((c) => [c.at, ...(c.recalls ?? [])]);
+  if (times.length === 0) return null;
+  return Math.max(...times) + highlightSeconds * 1000;
 }
 
 /** Hora do "Compareceu" de quem está chamado na estação, ou `null`. */

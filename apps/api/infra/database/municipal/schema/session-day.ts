@@ -1,4 +1,4 @@
-import type { SessionDay } from "@fila-saude/domain";
+import type { DayBookkeeping, SessionDay } from "@fila-saude/domain";
 import { sql } from "drizzle-orm";
 import { index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { session } from "./session";
@@ -11,6 +11,9 @@ export const sessionDay = pgTable(
       .primaryKey()
       .references(() => session.id),
     day: jsonb("day").$type<SessionDay>().notNull(),
+    // Recursos: a hora do giro e o sinal da unidade (`splitDay`), que o giro de 5 s muda sozinhos; à parte, o dia
+    // só é regravado quando muda. Nulo nos dias de antes (a hora do giro ainda está dentro do dia).
+    sweep: jsonb("sweep").$type<DayBookkeeping>(),
     // RN-PRES-01: segredo do HMAC do QR de entrada, criado na abertura; nunca sai da API.
     qrSecret: text("qr_secret"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

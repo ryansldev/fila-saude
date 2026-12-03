@@ -1,8 +1,9 @@
+import { LiveClient, type LiveSocket } from "@fila-saude/schemas/live";
 import type { MyEntry } from "@fila-saude/schemas/queue";
 import { router, useFocusEffect } from "expo-router";
 import { ChevronRight, Ellipsis, Hourglass, QrCode } from "lucide-react-native";
 import { useCallback, useRef, useState } from "react";
-import { Alert, Text, View, type ViewStyle } from "react-native";
+import { Alert, AppState, Text, View, type ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   type AppTab,
@@ -27,7 +28,8 @@ import {
   Track,
 } from "@/components/ui";
 import { properName } from "@/lib/account";
-import { QUERY_INTERVAL_MS } from "@/lib/config";
+import { liveUrl } from "@/lib/api";
+import { API_URL, QUERY_INTERVAL_MS } from "@/lib/config";
 import { dayParts, isToday, sessionHours, shortDay } from "@/lib/dates";
 import { useSession } from "@/lib/session";
 import { canRedo, SIGN_UP_PATH } from "@/lib/sign-ups";
@@ -170,6 +172,8 @@ function InQueue({ en, sit }: { en: MyEntry; sit: Situation }) {
           detail={sit.overdue ? "venha o quanto antes" : sit.until ? `chegue até ${sit.until}` : "você é o próximo"}
         />
       );
+    case "lost":
+      return <Position ticket={en.ticket} detail="você perdeu a vez" />;
     case "reception":
       return (
         <Position
@@ -406,10 +410,9 @@ export const SECTIONS: { id: "today" | "upcoming" | "no_date" | "closed"; title:
   { id: "closed", title: "encerrados" },
 ];
 
-/** Minha fila (T3.4): consulta a cada ~3 s enquanto está na frente (PD-33). */
-
 /**
- * A fila da conta no município: consulta a cada ~3 s enquanto a tela está na frente (PD-33),
+ * A fila da conta no município: ao vivo pelo canal `/v1/live` e, sem ele, consulta a cada ~3 s enquanto a tela
+ * está na frente (PD-33),
  * com "vou sair", "não vou poder ir" e o "é a sua vez" já dispensado. Usado por "hoje" e "atendimentos".
  */
 export function useMyQueue() {
@@ -450,9 +453,33 @@ export function useMyQueue() {
           if (active && mine === generation.current) setError(errorNotice(err));
         }
       };
+      // Ao vivo (plano do WebSocket): com a conta, a fila vem pelo canal; conectado, a consulta espera e volta
+      // sozinha quando ele cai. Ao voltar para o primeiro plano, reconecta na hora.
+      let connected = false;
+      const live = s.token
+        ? new LiveClient({
+            url: liveUrl(API_URL),
+            path: `/v1/municipalities/${s.municipality}/mine`,
+            token: s.token,
+            socket: (url) => new WebSocket(url) as unknown as LiveSocket,
+            onView: (body) => {
+              if (!active) return;
+              ++generation.current;
+              setEntries(body as MyEntry[]);
+              setError(null);
+            },
+            onConnected: (c) => {
+              connected = c;
+            },
+          })
+        : null;
+      live?.start();
+      const foreground = AppState.addEventListener("change", (state) => {
+        if (state === "active") live?.reconnectNow();
+      });
       // A próxima consulta sai só depois da resposta desta (rede lenta não empilha consultas).
       const loop = async () => {
-        await fetch();
+        if (!connected) await fetch();
         if (active) timer = setTimeout(loop, QUERY_INTERVAL_MS);
       };
       fetchNow.current = fetch;
@@ -461,6 +488,8 @@ export function useMyQueue() {
         active = false;
         fetchNow.current = null;
         if (timer) clearTimeout(timer);
+        foreground.remove();
+        live?.stop();
       };
     }, [s.api, s.municipality, s.token]),
   );

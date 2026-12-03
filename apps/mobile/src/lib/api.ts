@@ -147,3 +147,8 @@ export async function register(base: string, data: RegistrationData, fetcher: ty
   });
   return tokenOf(answer);
 }
+
+/** Tempo real (plano do WebSocket): `http://x:3333` → `ws://x:3333/v1/live` (e `https` → `wss`). */
+export function liveUrl(base: string): string {
+  return `${base.replace(/^http/, "ws")}/v1/live`;
+}

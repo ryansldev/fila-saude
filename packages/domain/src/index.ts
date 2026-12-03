@@ -1,6 +1,7 @@
 export { type Band, fromBands, toBands } from "./bands.ts";
 export {
   awaitedItems,
+  callAgainAt,
   callNext,
   closeStation,
   closingConsequence,
@@ -85,9 +86,10 @@ export {
   suggest,
   verificationInEntry,
 } from "./list.ts";
+export { BOOKKEEPING, type DayBookkeeping, splitDay, visibleChange } from "./live.ts";
 export { firstName, properName, sameName } from "./names.ts";
 export type { OrderKey, Risk, SuggestionKey } from "./order.ts";
-export { inManualMode, trackOutage, type UnitSignal } from "./outage.ts";
+export { inManualMode, TV_FRESH_MS, trackOutage, type UnitSignal } from "./outage.ts";
 export {
   advancePauses,
   callingAt,
