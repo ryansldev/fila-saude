@@ -1,6 +1,9 @@
 import { and, desc, eq } from "drizzle-orm";
 import { audit } from "infra/database/municipal/schema/audit";
 import { entry } from "infra/database/municipal/schema/entry";
+import { sessionDay } from "infra/database/municipal/schema/session-day";
+import { tv } from "infra/database/municipal/schema/tv";
+import { unit } from "infra/database/municipal/schema/unit";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, occupation } from "tests/panel";
 import { queueScenario, signUpPerson } from "tests/queue";
@@ -92,5 +95,27 @@ describe("estação de chamada (T3.7)", () => {
     for (let i = 0; i < 4 && r.body.notice === null; i++) r = await op(c.e1, c.nurse, "call");
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ called: null, notice: "nobody_waiting", waiting: 0 });
+  });
+
+  it("RN-TV-07 (AD-083): com TV, a estação chama de novo quando a senha dela sai do destaque; sem TV, na hora", async () => {
+    expect((await op(c.e1, c.nurse)).body.callAgainAt).toBeNull();
+    const db = orchestrator.municipalityDatabase(c.slug);
+    await db.insert(tv).values({ code: "654321", tokenHash: "hash-destaque", unitId: c.unitId, pairedAt: new Date() });
+    const lastCall = async () => {
+      const [row] = await db
+        .select({ day: sessionDay.day })
+        .from(sessionDay)
+        .where(eq(sessionDay.sessionId, c.sessionId));
+      const calls = (row?.day as { calls: { stationId: string; at: number; recalls?: number[] }[] }).calls;
+      const last = calls.findLast((x) => x.stationId === c.e1);
+      return Math.max(last?.at ?? 0, ...(last?.recalls ?? []));
+    };
+    expect((await op(c.e1, c.nurse)).body.callAgainAt).toBe(new Date((await lastCall()) + 10_000).toISOString());
+    // O destaque mudado com a sessão aberta vale na hora, como na TV.
+    await db
+      .update(unit)
+      .set({ config: { tvHighlightSeconds: 20 } })
+      .where(eq(unit.id, c.unitId));
+    expect((await op(c.e1, c.nurse)).body.callAgainAt).toBe(new Date((await lastCall()) + 20_000).toISOString());
   });
 });

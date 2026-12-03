@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   awaitedItems,
+  callAgainAt,
   callNext,
   closeStation,
   finish,
@@ -670,5 +671,36 @@ describe("quem ainda espera em casa, por etapa (avisos de tempo, AD-074)", () =>
     const arrived = enter(day, "ana");
     expect(remoteItems(arrived)).toEqual(new Map([["bia", "care"]]));
     expect(remoteItems(call(arrived)).has("ana")).toBe(false);
+  });
+});
+
+describe("a estação espera a sua senha sair do destaque da TV para chamar de novo", () => {
+  const T = Date.UTC(2026, 11, 3, 12, 0);
+  const withCalls = dayWith(["ana", "bia"], {
+    calls: [
+      { itemId: "ana", stage: "care", stationId: "e1", at: T },
+      { itemId: "bia", stage: "care", stationId: "e2", at: T + 3_000 },
+    ],
+  });
+
+  it("com TV: a última chamada desta estação mais o destaque da TV (o da unidade, que a TV usa)", () => {
+    expect(callAgainAt(withCalls, "e1", 10)).toBe(T + 10_000);
+    expect(callAgainAt(withCalls, "e1", 20)).toBe(T + 20_000);
+  });
+
+  it("o Rechamar é um anúncio novo na TV: conta da última rechamada", () => {
+    const recalled = dayWith(["ana"], {
+      calls: [{ itemId: "ana", stage: "care", stationId: "e1", at: T, recalls: [T + 30_000] }],
+    });
+    expect(callAgainAt(recalled, "e1", 10)).toBe(T + 40_000);
+  });
+
+  it("a chamada de outra sala não bloqueia esta", () => {
+    expect(callAgainAt(withCalls, "e2", 10)).toBe(T + 13_000);
+    expect(callAgainAt(withCalls, "e3", 10)).toBeNull();
+  });
+
+  it("sem TV pareada não há o que esperar", () => {
+    expect(callAgainAt(withCalls, "e1", null)).toBeNull();
   });
 });

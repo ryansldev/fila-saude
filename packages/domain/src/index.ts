@@ -1,6 +1,7 @@
 export { type Band, fromBands, toBands } from "./bands.ts";
 export {
   awaitedItems,
+  callAgainAt,
   callNext,
   closeStation,
   closingConsequence,

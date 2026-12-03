@@ -105,6 +105,19 @@ export function remoteItems(day: SessionDay): Map<string, Stage> {
   return new Map(day.items.filter((i) => i.state === "remote").map((i) => [i.id, i.stage]));
 }
 
+/**
+ * RN-TV-07 (AD-083): com TV, a estação só chama ou rechama de novo quando a senha que ela chamou sai do destaque da
+ * TV; assim a fila de anúncios não segura a próxima. Cada "Rechamar" é um anúncio novo e conta dele. A chamada de
+ * outra sala não bloqueia esta. `highlightSeconds`: o destaque da unidade, o mesmo que a TV usa; `null` sem TV
+ * pareada. `null` também sem chamada desta estação.
+ */
+export function callAgainAt(day: SessionDay, stationId: string, highlightSeconds: number | null): number | null {
+  if (highlightSeconds === null) return null;
+  const last = day.calls.findLast((c) => c.stationId === stationId);
+  if (!last) return null;
+  return Math.max(last.at, ...(last.recalls ?? [])) + highlightSeconds * 1000;
+}
+
 /** Hora do "Compareceu" de quem está chamado na estação, ou `null`. */
 export function showedUpAt(day: SessionDay, stationId: string): number | null {
   const found = calledInStation(day, stationId);

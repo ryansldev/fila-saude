@@ -152,6 +152,11 @@ export const stationOperationSchema = z.object({
   onTheWay: z.array(z.object({ ticket: z.string(), name: z.string() })),
   /** Quem espera há mais tempo na unidade e o tempo-alvo dele (min); `null` sem ninguém. */
   oldest: z.object({ presentSince: z.iso.datetime(), targetTimeMin: z.number().int().min(0) }).nullable(),
+  /**
+   * RN-TV-07 (AD-083): com TV, a estação só chama ou rechama de novo quando a senha que ela chamou sai do destaque da
+   * TV; `null` sem espera (sem TV ou sem chamada desta estação). Já passada, também não espera.
+   */
+  callAgainAt: z.iso.datetime().nullable(),
   /** Hora do servidor: o cronômetro conta por ela (o relógio do computador pode estar errado). */
   now: z.iso.datetime(),
   /** RN-PERF-05: quem opera classifica o risco (enfermeiro); o técnico só acolhe e finaliza sem cor. */

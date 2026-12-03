@@ -71,6 +71,7 @@ export default function Tv() {
   // A hora do topo: o relógio da TV corrigido pela diferença para o servidor (o da TV pode estar errado).
   const [now, setNow] = useState(() => Date.now());
   const [skew, setSkew] = useState(0);
+  const skewRef = useRef(0);
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 10_000);
     return () => clearInterval(id);
@@ -102,7 +103,8 @@ export default function Tv() {
         const maxDelay = data.highlightSeconds * 2000;
         // A chamada é "recente" pela hora do servidor, não pela da TV.
         const serverNow = Date.parse(data.now);
-        setSkew(serverNow - Date.now());
+        skewRef.current = serverNow - Date.now();
+        setSkew(skewRef.current);
         setAnnouncements((a) => receiveCalls(a, data.calls, serverNow, maxDelay));
       }
     };
@@ -172,7 +174,11 @@ export default function Tv() {
 
   const highlightMs = (paired?.highlightSeconds ?? 10) * 1000;
   useEffect(() => {
-    const id = setInterval(() => setAnnouncements((a) => advanceAnnouncements(a, Date.now(), highlightMs).state), 250);
+    // AD-083: na hora do servidor, a mesma das chamadas.
+    const id = setInterval(
+      () => setAnnouncements((a) => advanceAnnouncements(a, Date.now() + skewRef.current, highlightMs).state),
+      250,
+    );
     return () => clearInterval(id);
   }, [highlightMs]);
 

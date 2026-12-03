@@ -46,6 +46,32 @@ describe("fila de anúncios da TV (RN-TV-07, RN-TV-04)", () => {
     expect(d.state.current).toBeNull();
   });
 
+  it("AD-083: o destaque conta da hora da chamada (no servidor), não de quando a TV a recebeu", () => {
+    let e = receiveCalls(EMPTY_ANNOUNCEMENTS, []);
+    e = receiveCalls(e, [ch("C-001", 0)]);
+    // A TV recebeu 2,8 s depois (consulta, rede): sai do destaque às 10 s, quando a estação libera.
+    expect(advanceAnnouncements(e, 2_800, 10_000).state.current?.until).toBe(10_000);
+  });
+
+  it("AD-083: recebida muito tarde, ainda fica pelo menos 3 s em destaque", () => {
+    let e = receiveCalls(EMPTY_ANNOUNCEMENTS, []);
+    e = receiveCalls(e, [ch("C-001", 0)]);
+    expect(advanceAnnouncements(e, 9_000, 10_000).state.current?.until).toBe(12_000);
+  });
+
+  it("nunca mais que o destaque a partir de agora (o relógio da TV pode pular)", () => {
+    let e = receiveCalls(EMPTY_ANNOUNCEMENTS, []);
+    e = receiveCalls(e, [ch("C-001", 120_000)]);
+    expect(advanceAnnouncements(e, 0, 10_000).state.current?.until).toBe(10_000);
+  });
+
+  it("na fila atrás de outra, conta de quando a anterior saiu (cada uma com o seu tempo)", () => {
+    let e = receiveCalls(EMPTY_ANNOUNCEMENTS, []);
+    e = receiveCalls(e, [ch("C-001", 0), ch("C-002", 3_000)]);
+    const a = advanceAnnouncements(e, 100, 10_000).state;
+    expect(advanceAnnouncements(a, 10_100, 10_000).state.current).toMatchObject({ until: 20_000 });
+  });
+
   it("rechamada é uma chamada nova (outro horário) e é anunciada de novo; a já vista não volta", () => {
     let e = receiveCalls(EMPTY_ANNOUNCEMENTS, [ch("C-001", 1)]);
     e = receiveCalls(e, [ch("C-001", 1)]);

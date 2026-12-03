@@ -24,8 +24,8 @@ A TV NÃO DEVE mostrar nomes de pacientes, nem o primeiro nome, só senhas. Quem
 Página leve, fonte grande, legível do fundo da sala, reconexão automática e sinal de vida. Indicador "online/offline" no painel do admin.
 
 **RN-TV-07 · Fila de anúncios**
-QUANDO duas chamadas acontecerem ao mesmo tempo, O SISTEMA DEVE enfileirá-las; cada uma fica em destaque pelo tempo configurado na unidade (padrão 10 s) e depois desce para "últimas chamadas".
-*Decisões: AD-022.*
+QUANDO duas chamadas acontecerem ao mesmo tempo, O SISTEMA DEVE enfileirá-las; cada uma fica em destaque pelo tempo configurado na unidade (padrão 10 s) e depois desce para "últimas chamadas". Com TV pareada, a estação só chama ou rechama de novo depois do tempo de destaque a contar da sua última chamada ou rechamada: os botões esperam, com os segundos ("Rechamar (7 s)"). A chamada de outra sala não bloqueia esta (a fila de anúncios cuida desse caso).
+*Decisões: AD-022, AD-083.*
 
 **Layout**
 

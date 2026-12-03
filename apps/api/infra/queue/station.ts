@@ -2,6 +2,7 @@ import {
   type Action,
   advancePauses,
   averageTime,
+  callAgainAt,
   callNext,
   close,
   closeStage,
@@ -40,17 +41,19 @@ import {
   waitingBeforePause,
 } from "@fila-saude/domain";
 import type { StationCommand, StationOperation } from "@fila-saude/schemas/queue";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { SESSION } from "infra/config/common";
 import { requireStation } from "infra/config/stations";
 import { entry } from "infra/database/municipal/schema/entry";
 import { service } from "infra/database/municipal/schema/service";
 import { session, sessionStation } from "infra/database/municipal/schema/session";
+import { tv } from "infra/database/municipal/schema/tv";
+import { unit } from "infra/database/municipal/schema/unit";
 import type { TenantDatabase } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
 import { type ActionContext, runAction } from "infra/panel/action";
 import { allowed, type Caveats } from "infra/panel/guard";
-import { inSession, readDay, type SessionContext } from "./day";
+import { inSession, readDay, type SessionContext, unitConfig } from "./day";
 import { entryNames } from "./panel";
 import { stationSignal } from "./signal";
 
@@ -168,12 +171,34 @@ async function build(
     oldest: old ? { presentSince: since(old), targetTimeMin: targetTime(old) } : null,
     toleranceMin: day?.config.toleranceMin ?? 0,
     notice,
+    callAgainAt: await (async () => {
+      // Sem chamada desta estação, nada a esperar (e nenhuma consulta a mais).
+      if (!day?.calls.some((c) => c.stationId === e.id)) return null;
+      const at = callAgainAt(day, e.id, await tvHighlightSeconds(db, e.unitId));
+      return at === null ? null : new Date(at).toISOString();
+    })(),
     now: new Date(now).toISOString(),
     // RN-PERF-05: quem opera classifica o risco (enfermeiro); o técnico só acolhe.
     classifies: e.stage === "triage" && classifies,
     canCloseSession: who.closesSession,
     timeZone: day?.config.timeZone ?? null,
   };
+}
+
+/**
+ * AD-083: o destaque da TV da unidade (o valor de agora, o mesmo que a TV usa), numa consulta só; `null` sem TV
+ * pareada.
+ */
+async function tvHighlightSeconds(db: TenantDatabase, unitId: string): Promise<number | null> {
+  const paired = db
+    .select({ id: tv.id })
+    .from(tv)
+    .where(and(eq(tv.unitId, unit.id), isNull(tv.revokedAt), isNotNull(tv.pairedAt)));
+  const [row] = await db
+    .select({ u: unit, hasTv: sql<boolean>`exists (${paired})` })
+    .from(unit)
+    .where(eq(unit.id, unitId));
+  return row?.hasTv ? unitConfig(row.u).tvHighlightSeconds : null;
 }
 
 const iso = (t: number) => new Date(t).toISOString();

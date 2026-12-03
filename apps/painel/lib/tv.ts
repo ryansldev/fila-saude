@@ -41,7 +41,15 @@ export function lastAnnounced(e: Announcements, calls: CallInTv[]): CallInTv[] {
   return calls.filter((c) => !pending.has(c.id));
 }
 
-/** Cada anúncio fica `highlightMs` em destaque; ao trocar, a TV toca o aviso (RN-TV-04). */
+/** Recebida muito tarde (a TV consultando, ou voltando), a senha ainda fica este tempo em destaque. */
+const MIN_HIGHLIGHT_MS = 3_000;
+
+/**
+ * Cada anúncio fica `highlightMs` em destaque; ao trocar, a TV toca o aviso (RN-TV-04). AD-083: conta da hora da
+ * chamada no servidor (`now` também é a do servidor), ou de quando a anterior saiu, se esperou na fila: recebida uns
+ * segundos depois, a TV libera quando a estação libera. Atrás da chamada de outra sala, ou recebida muito tarde
+ * (fica ao menos 3 s), a TV libera depois da estação.
+ */
 export function advanceAnnouncements(
   e: Announcements,
   now: number,
@@ -50,7 +58,10 @@ export function advanceAnnouncements(
   if (e.current && now < e.current.until) return { state: e, tap: false };
   const [next, ...rest] = e.queue;
   if (!next) return { state: e.current ? { ...e, current: null } : e, tap: false };
-  return { state: { ...e, queue: rest, current: { call: next, until: now + highlightMs } }, tap: true };
+  const start = Math.max(Date.parse(next.at), e.current?.until ?? Number.NEGATIVE_INFINITY);
+  // Entre 3 s e o destaque inteiro a partir de agora (o relógio da TV pode pular).
+  const until = Math.min(Math.max(start + highlightMs, now + MIN_HIGHLIGHT_MS), now + highlightMs);
+  return { state: { ...e, queue: rest, current: { call: next, until } }, tap: true };
 }
 
 /**
