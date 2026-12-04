@@ -4,24 +4,24 @@ import { sessionMode } from "@fila-saude/domain";
 import type { Queue as QueueSchema } from "@fila-saude/schemas/queues";
 import type { Session } from "@fila-saude/schemas/session";
 
-import { sessionEditSchema, sessionInputSchema, visibilityInputSchema } from "@fila-saude/schemas/session";
-import { PlusIcon, XIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { sessionEditSchema, visibilityInputSchema } from "@fila-saude/schemas/session";
+import { PlusIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import {
-  Bookings,
   Choice,
   DataTable,
   FormField,
   Notice,
   NumberField,
   Section,
-  Selection,
   SidePanel,
   SwitchField,
   Text,
 } from "@/components/form";
 import { PageHeader, RowActions, SessionState } from "@/components/page";
+import { Bands } from "@/components/session/bands";
+import { SessionWizard } from "@/components/session/session-wizard";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { useApi } from "@/lib/api-context";
@@ -33,11 +33,7 @@ import {
   type BandInput,
   bandsForScreen,
   bandsForSending,
-  bandsProblem,
   bandsText,
-  editBand,
-  entryQueues,
-  pathChoices,
   readSlots,
   sameBands,
   sessionsOfDayPath,
@@ -113,275 +109,6 @@ function SlotField({
   );
 }
 
-/**
- * RN-SES-06: o horário em faixas ("das 08:00 às 12:00" e "das 13:00 às 17:00"); o vão entre duas faixas é o
- * intervalo, em que nenhuma estação chama.
- */
-function Bands({
-  bands,
-  error,
-  onChange,
-}: {
-  bands: BandInput[];
-  error: string | undefined;
-  onChange: (bands: BandInput[]) => void;
-}) {
-  // O que vem depois anda junto (editBand): o início leva o fim, e o fim leva as faixas seguintes. A conta parte das
-  // faixas de quando o campo ganhou o foco: o campo de hora avisa a cada tecla ("01:00" antes de "14:00").
-  // Se as faixas mudaram por fora (o formulário recarregou), a conta volta a partir delas.
-  const [before, setBefore] = useState<BandInput[] | null>(null);
-  const sent = useRef<BandInput[] | null>(null);
-  // O aviso na hora só depois de mexer: a sessão gravada pela API pode não caber no formulário.
-  const [touched, setTouched] = useState(false);
-  const swap = (i: number, part: keyof BandInput, hour: string) => {
-    const base = before !== null && bands === sent.current ? before : bands;
-    if (base === bands) setBefore(bands);
-    const next = editBand(base, i, part, hour);
-    sent.current = next;
-    setTouched(true);
-    onChange(next);
-  };
-  const editing = { onFocus: () => setBefore(bands), onBlur: () => setBefore(null) };
-  // A próxima faixa começa uma hora depois do fim da última (o almoço comum) e dura quatro.
-  const next = (): BandInput => {
-    const [h = 12, m = 0] = (bands.at(-1)?.end ?? "12:00").split(":").map(Number);
-    const at = (plus: number) => `${String(Math.min(h + plus, 23)).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-    return { start: at(1), end: at(5) };
-  };
-  return (
-    <FormField label="Horário" error={error ?? (touched ? bandsProblem(bands) : null) ?? undefined}>
-      <div className="flex flex-col gap-2">
-        {bands.map((b, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: faixas editáveis sem id próprio
-          <div key={i} className="flex items-center gap-2">
-            <Text
-              type="time"
-              required
-              aria-label={`Início do horário ${i + 1}`}
-              className="w-28"
-              value={b.start}
-              onChange={(hour) => swap(i, "start", hour)}
-              {...editing}
-            />
-            <span className="text-sm text-slate-500">às</span>
-            <Text
-              type="time"
-              required
-              aria-label={`Fim do horário ${i + 1}`}
-              className="w-28"
-              value={b.end}
-              onChange={(hour) => swap(i, "end", hour)}
-              {...editing}
-            />
-            {bands.length > 1 ? (
-              <Button
-                type="button"
-                variant="text"
-                size="icon"
-                aria-label={`Remover o horário ${i + 1}`}
-                title="Remover horário"
-                onClick={() => onChange(bands.filter((_, k) => k !== i))}
-              >
-                <XIcon />
-              </Button>
-            ) : null}
-          </div>
-        ))}
-        <Button
-          type="button"
-          variant="secondary"
-          size="compact"
-          className="self-start"
-          onClick={() => onChange([...bands, next()])}
-        >
-          <PlusIcon data-icon="inline-start" />
-          Adicionar horário
-        </Button>
-        {bands.length > 1 ? (
-          <p className="text-sm text-slate-500">No intervalo entre os horários, nenhuma estação chama.</p>
-        ) : null}
-      </div>
-    </FormField>
-  );
-}
-
-type NewValues = {
-  queueId: string;
-  /** RN-SES-06: as faixas do horário; o vão entre duas é o intervalo da sessão. */
-  bands: BandInput[];
-  withoutLimit: boolean;
-  slots: string;
-  visibility: Visibility;
-  waivesPreRegistration: boolean;
-  professional: string;
-  rooms: string[];
-  /** A fila do caminho que cada sala marcada chama (sem escolha: a de entrada). */
-  roomQueue: Record<string, string>;
-};
-
-const NEW: NewValues = {
-  queueId: "",
-  bands: [{ start: "08:00", end: "12:00" }],
-  withoutLimit: true,
-  slots: "",
-  visibility: "private",
-  waivesPreRegistration: false,
-  professional: "",
-  rooms: [],
-  roomQueue: {},
-};
-
-function NewSessionPanel({
-  open,
-  onClose,
-  day,
-  timeZone,
-  queues,
-  rooms,
-  send,
-}: {
-  open: boolean;
-  onClose: () => void;
-  day: string;
-  timeZone: string;
-  queues: Queue[];
-  rooms: Room[];
-  send: (body: unknown) => Promise<void>;
-}) {
-  const [v, setV] = useState(NEW);
-  const [errors, setErrors] = useState(WITHOUT_ERRORS);
-  const [sending, setSending] = useState(false);
-  useEffect(() => {
-    if (open) {
-      setV(NEW);
-      setErrors(WITHOUT_ERRORS);
-    }
-  }, [open]);
-
-  const queue = queues.find((s) => s.id === v.queueId);
-  const allowed = allowedVisibilities(sessionMode(queue?.channels ?? []));
-  const choices = pathChoices(v.queueId, queues);
-
-  async function onSend() {
-    const slots = formSlots(v.withoutLimit, v.slots);
-    if (!slots.ok) return setErrors({ general: null, fields: { slots: slots.error } });
-    const time = bandsForSending(day, v.bands, timeZone);
-    if (!time.ok) return setErrors({ general: null, fields: { bands: time.error } });
-    const body = {
-      queueId: v.queueId,
-      bands: time.bands,
-      slots: slots.slots,
-      visibility: v.visibility,
-      waivesPreRegistration: v.visibility === "public" && v.waivesPreRegistration,
-      professional: v.professional.trim() || null,
-      // Provisório até a tela "abrir a sessão" (AD-085): cada sala chama a fila escolhida do caminho.
-      rooms: v.rooms.map((roomId) => ({ roomId, queueId: v.roomQueue[roomId] ?? v.queueId })),
-      channelSlots: {},
-    };
-    const invalid = validateClient(sessionInputSchema, body);
-    if (invalid) return setErrors(invalid);
-    setSending(true);
-    try {
-      await send(body);
-      onClose();
-    } catch (err) {
-      setErrors(sendingErrors(err));
-    } finally {
-      setSending(false);
-    }
-  }
-
-  return (
-    <SidePanel
-      open={open}
-      onClose={onClose}
-      title={`Nova sessão em ${day.split("-").reverse().join("/")}`}
-      description="Um horário de atendimento de um serviço, com as vagas e quem pode se inscrever."
-      onSend={onSend}
-      action="Criar sessão"
-      sending={sending}
-    >
-      <Section title="Serviço e horário">
-        <FormField label="Serviço" error={errors.fields.queueId}>
-          <Selection
-            value={v.queueId}
-            placeholder="Escolha o serviço"
-            options={entryQueues(queues).map((s) => ({ value: s.id, label: s.name }))}
-            onChange={(queueId) => {
-              const fresh = queues.find((s) => s.id === queueId);
-              const vis = allowedVisibilities(sessionMode(fresh?.channels ?? [])).includes(v.visibility)
-                ? v.visibility
-                : "private";
-              setV({ ...v, queueId, rooms: [], roomQueue: {}, ...adjustVisibility(v, vis) });
-            }}
-          />
-        </FormField>
-        <Bands bands={v.bands} error={errors.fields.bands} onChange={(bands) => setV({ ...v, bands })} />
-      </Section>
-      <Section title="Vagas">
-        <SlotField
-          withoutLimit={v.withoutLimit}
-          slots={v.slots}
-          error={errors.fields.slots}
-          onChange={(m) => setV({ ...v, ...m })}
-        />
-      </Section>
-      <Section title="Quem vê esta sessão" description={allowed.includes("public") ? undefined : REGULATED_HINT}>
-        <Choice
-          value={v.visibility}
-          onChange={(vis) => setV({ ...v, ...adjustVisibility(v, vis as Visibility) })}
-          options={visibilityOptions(allowed)}
-        />
-        {errors.fields.visibility ? <p className="text-sm text-destructive">{errors.fields.visibility}</p> : null}
-        {v.visibility === "public" ? (
-          <SwitchField
-            label="Dispensar pré-cadastro"
-            description="O paciente se inscreve sem ter feito o pré-cadastro na unidade."
-            checked={v.waivesPreRegistration}
-            onChange={(waivesPreRegistration) => setV({ ...v, waivesPreRegistration })}
-          />
-        ) : null}
-        {errors.fields.waivesPreRegistration ? (
-          <p className="text-sm text-destructive">{errors.fields.waivesPreRegistration}</p>
-        ) : null}
-      </Section>
-      <Section title="Profissional" description="Opcional. Aparece para o paciente junto do horário.">
-        <FormField label="Nome do profissional" error={errors.fields.professional}>
-          <Text
-            placeholder="Ex.: Dra. Ana Souza"
-            value={v.professional}
-            onChange={(professional) => setV({ ...v, professional })}
-          />
-        </FormField>
-      </Section>
-      <Section title="Salas" description="As salas que chamam os pacientes desta sessão.">
-        <Bookings
-          values={v.rooms}
-          onChange={(checked) => setV({ ...v, rooms: checked })}
-          options={(v.queueId ? rooms : []).map((e) => ({
-            value: e.id,
-            label: e.name,
-          }))}
-          empty={v.queueId ? "Nenhuma sala nesta unidade. Cadastre uma em Salas." : "Escolha a fila primeiro."}
-        />
-        {choices.length > 1
-          ? v.rooms.map((roomId) => (
-              <FormField key={roomId} label={`${rooms.find((r) => r.id === roomId)?.name ?? "Sala"} chama de`}>
-                <Selection
-                  value={v.roomQueue[roomId] ?? v.queueId}
-                  options={choices.map((c) => ({ value: c.id, label: c.label }))}
-                  onChange={(queueId) => setV({ ...v, roomQueue: { ...v.roomQueue, [roomId]: queueId } })}
-                />
-              </FormField>
-            ))
-          : null}
-        {errors.fields.rooms ? <p className="text-sm text-destructive">{errors.fields.rooms}</p> : null}
-      </Section>
-      <Notice text={errors.general} />
-    </SidePanel>
-  );
-}
-
 type EditValues = {
   /** HF3: o horário em faixas; só muda com a sessão planejada. */
   bands: BandInput[];
@@ -445,14 +172,23 @@ function PanelEditSession({
     if (!slots.ok) return setErrors({ general: null, fields: { slots: slots.error } });
     const professional = v.professional.trim() || null;
     // Só vai o que mudou; `versao` é a trava otimista.
-    const edit: { bands?: { start: string; end: string }[]; slots?: number | null; professional?: string | null } = {};
+    const edit: {
+      bands?: { start: string; end: string }[];
+      slots?: number | null;
+      professional?: string | null;
+      channelSlots?: Record<string, number>;
+    } = {};
     // O horário só é conferido e enviado se mudou (uma sessão gravada pela API pode não caber no formulário).
     if (session.state === "planned" && !sameBands(v.bands, session, timeZone)) {
       const time = bandsForSending(timeForScreen(session.start, timeZone).data, v.bands, timeZone);
       if (!time.ok) return setErrors({ general: null, fields: { bands: time.error } });
       edit.bands = time.bands;
     }
-    if (slots.slots !== session.slots) edit.slots = slots.slots;
+    if (slots.slots !== session.slots) {
+      edit.slots = slots.slots;
+      // A divisão por caminho de chegada era do total antigo: com o total novo, ela sai (fica só o total).
+      if (Object.keys(session.channelSlots).length > 0) edit.channelSlots = {};
+    }
     if (professional !== session.professional) edit.professional = professional;
     const waives = v.visibility === "public" && v.waivesPreRegistration;
     const changedVisibility =
@@ -533,7 +269,7 @@ function PanelEditSession({
             <SlotField
               withoutLimit={v.withoutLimit}
               slots={v.slots}
-              error={errors.fields.slots}
+              error={errors.fields.slots ?? errors.fields.channelSlots}
               onChange={(m) => setV({ ...v, ...m })}
             />
           </Section>
@@ -589,10 +325,20 @@ export default function Sessions() {
     if (dayTimeZone) setDay(todayInTimeZone(dayTimeZone));
   }, [dayTimeZone]);
   const sessions = useList<Session>(current ? sessionsOfDayPath(current, day, timeZone) : null);
-  const { items: queues } = useList<Queue>(current ? `/v1/panel/units/${current}/queues` : null);
-  const { items: rooms } = useList<Room>(current ? `/v1/panel/units/${current}/rooms` : null);
+  const queuesList = useList<Queue>(current ? `/v1/panel/units/${current}/queues` : null);
+  const queues = queuesList.items;
+  const roomsList = useList<Room>(current ? `/v1/panel/units/${current}/rooms` : null);
+  const rooms = roomsList.items;
 
   const [creating, setCreating] = useState(false);
+  // "Abrir a sessão": as sessões das últimas oito semanas (a última de cada fila) e as do dia escolhido nela.
+  const [wizardDay, setWizardDay] = useState(day);
+  const [created, setCreated] = useState<string | null>(null);
+  // A janela é de quando a tela abre (o painel fica aberto dias seguidos).
+  const [recentPath, setRecentPath] = useState("");
+  // Só com a tela aberta (a escolha da fila espera esta lista chegar).
+  const recent = useList<Session>(current && creating ? `/v1/panel/units/${current}/sessions${recentPath}` : null);
+  const wizardSessions = useList<Session>(current && creating ? sessionsOfDayPath(current, wizardDay, timeZone) : null);
   const [editing, setEditing] = useState<Session | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
@@ -628,6 +374,45 @@ export default function Sessions() {
     }
   }
 
+  if (creating && current)
+    return (
+      <SessionWizard
+        queues={queues}
+        rooms={rooms}
+        recent={recent.items}
+        daySessions={wizardSessions.items}
+        // Uma lista que falhou conta como pronta: a tela mostra o erro e segue (sem a última sessão ou as ocupadas).
+        ready={{
+          recent:
+            (recent.loaded || recent.error !== null) &&
+            (roomsList.loaded || roomsList.error !== null) &&
+            (queuesList.loaded || queuesList.error !== null),
+          day: wizardSessions.loaded || wizardSessions.error !== null,
+        }}
+        loadError={recent.error ?? roomsList.error ?? queuesList.error ?? wizardSessions.error}
+        day={wizardDay}
+        timeZone={timeZone}
+        onDay={setWizardDay}
+        onClose={() => {
+          setCreating(false);
+          // Criou noutro dia: a lista mostra o dia dela, com o aviso.
+          if (created) {
+            setDay(created);
+            setOk("Sessão criada.");
+            setCreated(null);
+          }
+          sessions.reload();
+        }}
+        save={async (body) => {
+          await api.post(`/v1/panel/units/${current}/sessions`, body);
+          setNotice(null);
+          setCreated(wizardDay);
+          recent.reload();
+          wizardSessions.reload();
+        }}
+      />
+    );
+
   return (
     <div className="flex w-full flex-col gap-6">
       <PageHeader
@@ -635,7 +420,15 @@ export default function Sessions() {
         description="Os horários de atendimento de cada dia, com vagas e se aparecem na agenda do app."
         actions={
           current ? (
-            <Button onClick={() => setCreating(true)}>
+            <Button
+              onClick={() => {
+                setWizardDay(day);
+                const now = Date.now();
+                const iso = (t: number) => encodeURIComponent(new Date(t).toISOString());
+                setRecentPath(`?from=${iso(now - 56 * 864e5)}&until=${iso(now + 864e5)}`);
+                setCreating(true);
+              }}
+            >
               <PlusIcon data-icon="inline-start" strokeWidth={2.75} />
               Adicionar sessão
             </Button>
@@ -691,20 +484,6 @@ export default function Sessions() {
           ) : null}
         </DataTable>
       ) : null}
-      <NewSessionPanel
-        open={creating}
-        onClose={() => setCreating(false)}
-        day={day}
-        timeZone={timeZone}
-        queues={queues}
-        rooms={rooms}
-        send={async (body) => {
-          await api.post(`/v1/panel/units/${current}/sessions`, body);
-          setNotice(null);
-          setOk("Sessão criada.");
-          sessions.reload();
-        }}
-      />
       <PanelEditSession
         session={editing}
         onClose={() => setEditing(null)}

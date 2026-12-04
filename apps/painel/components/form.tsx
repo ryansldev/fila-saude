@@ -324,47 +324,6 @@ export function NumberField({
   );
 }
 
-/** Várias opções marcáveis em cartões (ex.: as estações de uma sessão). */
-export function Bookings({
-  values,
-  onChange,
-  options,
-  empty = "Nenhuma opção disponível.",
-}: {
-  values: string[];
-  onChange: (v: string[]) => void;
-  options: OptionWithDescription[];
-  empty?: string;
-}) {
-  if (options.length === 0) return <p className="text-sm text-slate-500">{empty}</p>;
-  return (
-    <div className="grid gap-2 sm:grid-cols-2">
-      {options.map((o) => {
-        const checked = values.includes(o.value);
-        return (
-          <label
-            key={o.value}
-            className={cn(
-              "flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 transition-colors hover:border-slate-300",
-              checked && "border-primary bg-primary-50/60",
-            )}
-          >
-            <Checkbox
-              checked={checked}
-              onCheckedChange={(v) => onChange(v === true ? [...values, o.value] : values.filter((x) => x !== o.value))}
-              className="mt-0.5"
-            />
-            <span className="flex flex-col gap-0.5">
-              <span className="font-semibold text-slate-900">{o.label}</span>
-              {o.description ? <span className="text-sm text-slate-500">{o.description}</span> : null}
-            </span>
-          </label>
-        );
-      })}
-    </div>
-  );
-}
-
 /**
  * Painel lateral de cadastro ou edição. Com `onSubmit`, o corpo é um formulário e o rodapé fixo
  * traz "Cancelar" e a ação principal (`acao`) à direita; `perigo` é um botão vermelho discreto

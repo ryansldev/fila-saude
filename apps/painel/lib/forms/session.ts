@@ -189,9 +189,6 @@ export function validDay(day: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(`${day}T00:00:00Z`));
 }
 
-/** AD-085: a sessão abre pela fila de entrada; as internas vêm no caminho dela. */
-export const entryQueues = <Q extends QueueSetup>(queues: Q[]): Q[] => queues.filter((q) => !isInternal(q));
-
 /** As filas que uma sala da sessão pode chamar: a de entrada e as internas para onde ela manda. */
 export function pathChoices(
   entryId: string,

@@ -410,7 +410,7 @@ describe("unidade de um vínculo ou função", () => {
 });
 
 describe("sessão provisória com caminho (AD-085)", async () => {
-  const { entryQueues, pathChoices } = await import("@/lib/forms/session");
+  const { pathChoices } = await import("@/lib/forms/session");
   const q = (id: string, extra: object = {}) => ({
     id,
     name: id,
@@ -429,10 +429,6 @@ describe("sessão provisória com caminho (AD-085)", async () => {
     q("consulta", internal),
     q("curativo"),
   ];
-
-  it("a sessão abre só pela fila de entrada; a interna vem junto", () => {
-    expect(entryQueues(queues).map((x) => x.id)).toEqual(["triagem", "curativo"]);
-  });
 
   it("cada sala escolhe uma fila do caminho: a de entrada e as internas para onde ela manda", () => {
     expect(pathChoices("triagem", queues)).toEqual([

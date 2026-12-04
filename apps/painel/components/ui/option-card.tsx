@@ -72,16 +72,29 @@ export function OptionCard({
 }
 
 /** Etiqueta de ligar e desligar, para várias opções de rótulo curto (as ocupações, as filas de destino). */
-export function TagToggle({ pressed, onToggle, label }: { pressed: boolean; onToggle: () => void; label: string }) {
+export function TagToggle({
+  pressed,
+  onToggle,
+  label,
+  note = null,
+}: {
+  pressed: boolean;
+  onToggle: () => void;
+  label: string;
+  /** O porquê ao lado (ex.: "ocupada", "na Consulta clínica"); desmarcada, ela fica apagada. */
+  note?: string | null;
+}) {
   return (
     <button
       type="button"
       aria-pressed={pressed}
+      // Marcada, a etiqueta continua tirável e mostra o porquê (ex.: a sala ficou ocupada).
+      disabled={note !== null && !pressed}
       onClick={onToggle}
       className={cn(
         "inline-flex items-center gap-2 rounded-[14px] border-2 border-b-4 py-2 pr-3.5 pl-2.5 font-extrabold transition-colors",
         "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--ds-action)]",
-        "active:translate-y-0.5 active:border-b-2",
+        "active:enabled:translate-y-0.5 active:enabled:border-b-2 disabled:cursor-not-allowed disabled:opacity-50",
         pressed
           ? "border-[var(--ds-action)] border-b-[#145a9b] bg-[#f4f9fe] text-[#0c2e4e]"
           : "border-[var(--ds-line)] bg-white text-slate-900",
@@ -97,6 +110,7 @@ export function TagToggle({ pressed, onToggle, label }: { pressed: boolean; onTo
         <CheckIcon className="size-3.5" strokeWidth={3} />
       </span>
       {label}
+      {note ? <span className="font-bold text-slate-500">· {note}</span> : null}
     </button>
   );
 }
