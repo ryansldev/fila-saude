@@ -1,0 +1,122 @@
+# Plano: salas genéricas (AD-085, AD-086)
+
+> Combinado na conversa de 2026-12-03 e 2026-12-04, na branch `feat/rooms` (uma branch só, uma PR para a `main` no fim). Telas aprovadas: [criar a fila](../design-system/painel-fila.md), [abrir a sessão](../design-system/painel-sessao.md), [escolher a sala](../design-system/estacao-sala.md) e [finalizar encaminhando](../design-system/estacao-encaminhar.md). Sem produção, não há dado real para migrar: o modelo troca de uma vez e o `npm run dev:seed` é refeito.
+
+## Por quê
+
+Hoje a fila tem duas etapas fixas no código, **triagem** e **atendimento**. A estação nasce presa a uma etapa e a serviços, e o serviço diz se "pede triagem". Curativo, vacina, coleta, acolhimento do técnico e triagem sem classificação não cabem sem mexer no código. Com as salas genéricas (AD-085), tudo isso vira configuração. E hoje qualquer perfil que chama na unidade opera qualquer estação dela (AD-086).
+
+## O que você decidiu
+
+O detalhe está na [AD-085](../../decisions.md) e na [AD-086](../../decisions.md). Em resumo:
+
+- **Fila** (da unidade):
+  - nome, descrição, letra da senha e tempo médio;
+  - **por onde se entra** (app, app com requisição, balcão, regulação, encaminhamento), com o prazo de cada canal. Só encaminhamento faz uma fila interna; só regulação faz uma fila só por regulação;
+  - **classificação de risco** (só enfermeiro) ou **quem atende** (as ocupações);
+  - **para onde manda** (os destinos e o mais comum), ou o atendimento termina ali.
+- **Sala:** só o nome. O que ela chama vem da sessão daquela hora.
+- **Sessão:**
+  - abre o caminho inteiro de uma fila de entrada (a Triagem abre junto a Consulta clínica), com as salas de cada fila e as faixas de horário;
+  - as vagas são por canal, em números;
+  - a vaga pelo app é por **inscrição direta** ou **lista de espera**;
+  - cada fila tem no máximo uma abertura por vez na unidade, e uma sala chama de uma fila só por vez.
+- **Estação:**
+  - escolhe a sala (lista por disponibilidade, busca, no máximo 12 por grupo, confirmação no 1º acesso do dia);
+  - **só quem está na sala opera a sala**;
+  - assumir só a sala livre, fora de pausa e parada há 30 min, no máximo 3 por hora.
+- **Finalizar:**
+  - na fila que encaminha, escolhe o destino (a mais comum marcada) ou **não encaminha**;
+  - o destino pode ser do mesmo caminho ou de outra sessão aberta (transferência: a senha fica, ocupa uma vaga, lotado vai para a reserva, a que ainda vai abrir deixa a pessoa marcada).
+- **Risco:**
+  - toda fila ordena pela cor e pela prioridade legal;
+  - quem chega com cor numa fila que classifica entra ordenado por ela, e a enfermeira confirma ou muda;
+  - sai o estado "acolhida" (AD-061).
+- **Senha:**
+  - o prefixo é da fila de entrada;
+  - o número continua no dia (a sessão da tarde segue a da manhã).
+
+## O modelo novo
+
+Os nomes no código propostos, a entrar na [tabela](../../specs/nomes-no-codigo.md):
+
+| No produto | Hoje | Proposta |
+| --- | --- | --- |
+| fila (configurada pela unidade) | `service` | `service` (fica: `queue` já é a fila do dia, `dayQueue` e `queueItem`) |
+| sala | `station` (com `stage` e serviços) | `room` (só o nome); a tela continua "Estação" |
+| quem está na sala | não existe | `roomOccupant` (pessoa, desde, última ação) |
+| canal de entrada | `mode` (`direct`, `referral`, `regulated`) | `channel` (`app`, `app_referral`, `desk`, `regulation`, `forward`) |
+| caminho da sessão | `requiresTriage` | `path`: as filas da sessão, com as salas de cada uma |
+| em que fila do caminho a pessoa está | `stage` (`triage`, `care`) | `serviceId` no item |
+| fila que classifica | `stage === "triage"` | `classifiesRisk` |
+| sessão pública / privada | `visibility` (`public`, `private`) | `appAccess` (`direct_signup`, `waiting_list`) |
+| transferência | não existe | `transfer` (o item sai de um dia de sessão e entra em outro, com a senha) |
+
+## Fatias (TDD em cada uma, ponta a ponta)
+
+1. **O caminho no domínio, sem mudar o comportamento.**
+   - `stage` vira a fila do caminho em que o item está.
+   - A triagem de hoje vira um caminho de duas filas: Triagem, que classifica, e Consulta clínica.
+   - Ordem, chamada, estimativa, pausa, encerramento e queda passam a olhar a fila, não a etapa.
+   - Os testes do domínio de hoje continuam passando, reescritos com os nomes novos.
+   - Sai o "acolhida".
+2. **Fila configurável.**
+   - O serviço ganha:
+     - os canais com prazo;
+     - `classifiesRisk`;
+     - as ocupações que atendem (fila que classifica: só enfermeiro, RN-PERF-05);
+     - os destinos e o mais comum;
+     - o tempo médio.
+   - Saem `requiresTriage`, `mode` e os dois tempos médios.
+   - Rotas e validação no `packages/schemas`; no painel, a tela [criar a fila](../design-system/painel-fila.md), com editar e duplicar; o seed com Triagem, Consulta clínica, Curativo e Vacina.
+3. **Salas.**
+   - `station` vira `room`: só o nome, sem etapa nem serviços.
+   - No painel, a lista de salas (criar, renomear, arquivar).
+4. **Sessão com caminho.**
+   - A sessão abre a fila de entrada e as internas do caminho, com as salas de cada uma e as vagas por canal, em números.
+   - A vaga pelo app é por inscrição direta ou lista de espera.
+   - Recusas: a fila já aberta no horário; a sala em duas filas.
+   - No painel, a tela [abrir a sessão](../design-system/painel-sessao.md): passo a passo na primeira vez, resumo pronto depois.
+   - A senha numerada no dia por fila de entrada.
+5. **Estação: escolher a sala e quem a ocupa.**
+   - A tela [escolher a sala](../design-system/estacao-sala.md).
+   - `roomOccupant` com a última ação.
+   - Todo comando (chamar, rechamar, pausar, fechar, finalizar) confere o ocupante.
+   - Assumir com a trava da AD-086, com auditoria e o "não fui eu que saí".
+   - A estação segue a sala quando a fila dela muda no dia.
+6. **Finalizar encaminhando, no mesmo caminho.**
+   - A tela [finalizar encaminhando](../design-system/estacao-encaminhar.md).
+   - O destino é do mesmo caminho, ou "não encaminhar".
+   - A cor herdada e a confirmação na fila que classifica, com auditoria.
+   - No app, a previsão da fila atual e, encaminhada, a do destino; a pessoa entra presente, com o "vou sair".
+7. **Transferência para outra sessão.**
+   - O destino é outra sessão aberta da unidade, com a mesma senha.
+   - Ocupa uma vaga de lá; lotada, a pessoa vai para a reserva de lá.
+   - Destino que ainda vai abrir: a pessoa fica marcada, entra remota quando abrir e recebe o "venha agora".
+   - Destino encerrado: aparece apagado.
+   - No app, a sessão de destino.
+8. **Canais de entrada.**
+   - A sobra de cada canal passa aos outros no prazo da fila.
+   - A regulação vira canal (sai o modo regulado, RN-ENC-05).
+   - Balcão e encaminhamento com a sua fatia; fatia lotada vai para a reserva.
+   - A lista de espera e "uma entrada ativa" passam a ser por fila de entrada.
+9. **Limpeza.**
+   - Specs atualizadas (chamada, triagem, encaminhamento, estimativa, perfis e o modelo), com o `npm run specs:check` limpo.
+   - O roteiro da v0.1 com as telas novas.
+   - O `npm run docs:openapi`.
+   - Este plano vai para `.specs/arquivo/planos/mvp-filas/`.
+   - Os protótipos de `filas/` saem do `.superpowers/`.
+
+## Para você decidir antes de começar
+
+- **Os nomes no código** da tabela acima. O mais discutível é manter `service` para "fila".
+- **O tamanho da branch.**
+  - As fatias 1 a 6 são o coração: salas genéricas, sem etapa fixa, com quem ocupa a sala.
+  - A 7 (transferência entre sessões) e a 8 (canais com vagas e prazos) são grandes e independentes.
+  - Proponho as duas nesta branch, para a PR entregar a AD-085 inteira. A alternativa é uma branch própria logo depois, com a PR desta menor.
+
+## Fora deste plano
+
+- A fatia 6 do backlog (segurança): pentest simulado, teste de stress e os outros achados da AD-086.
+- Juntar duas filas numa sala (AD-085: quando aparecer um caso real).
+- A urgência confirmada que não chega (PA5), a revisão de UI do app e a fatia 5 (pré-cadastro), que vêm depois.
