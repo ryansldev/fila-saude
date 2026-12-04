@@ -12,6 +12,10 @@ Com as salas genéricas, a sala não tem etapa nem ocupação: o que ela chama d
 
 Sem sala guardada no computador, a Estação abre a lista **em qual sala você está?** ("escolha a sala onde está este computador. aparecem primeiro as que chamam agora uma fila que você atende. ela fica guardada aqui."). Depois, a sala fica no cartão de uma linha do topo (ícone de porta, nome, seta), que abre a mesma lista num painel lateral, "trocar de sala".
 
+### Lembrar a sala (rodada 5: confirma no 1º acesso do dia)
+
+O computador guarda a sala. No primeiro acesso do dia, a Estação pergunta **você está na Triagem 1?** com de onde veio a sugestão ("é a sala guardada neste computador."; se outra pessoa a usou por último: "(ontem a Marta usou ele lá). se você levou o computador para outra sala, toque em “estou em outra sala”."), com **sim, estou aqui** (`principal`) e **estou em outra sala** (`secundario`, abre a lista). No resto do dia entra direto. **Por quê:** o notebook levado para outra sala entraria direto na sala de ontem e a TV mandaria a pessoa para a porta errada, sem ninguém perceber; e entrar numa sala a ocupa (AD-086), então é uma escolha, não algo que o computador faz sozinho. Descartado: entrar direto sempre.
+
 ### A lista (rodada 1: por disponibilidade)
 
 - **Busca** no topo, com a lupa: "buscar sala ou fila", ex.: "consultório 12, cardiologia". Acha pelo nome da sala ou da fila que ela chama agora ou mais tarde; sem acento e sem maiúscula. Esc apaga. Sem resultado: "nenhuma sala ou fila com “xyz”. confira o nome ou apague a busca."
@@ -46,4 +50,4 @@ O cartão da sala que outra pessoa ocupa fica apagado, com o cadeado, a pílula 
 
 ## Ainda em aberto
 
-Onde a lista aparece na primeira vez, o que vai no cartão e no topo, e lembrar a sala por computador ou por pessoa. Depois, finalizar encaminhando para outra fila.
+Onde a lista aparece na primeira vez e o que vai no cartão e no topo. Depois, finalizar encaminhando para outra fila.
