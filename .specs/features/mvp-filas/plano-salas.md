@@ -38,16 +38,19 @@ O detalhe está na [AD-085](../../decisions.md) e na [AD-086](../../decisions.md
 
 ## O modelo novo
 
-Os nomes no código propostos, a entrar na [tabela](../../specs/nomes-no-codigo.md):
+Os nomes no código (você, 2026-12-04), a entrar na [tabela](../../specs/nomes-no-codigo.md) na fatia que faz a troca. **A fila é para entrar numa sala; o dia de atendimento não é uma fila, é a sessão.**
 
 | No produto | Hoje | Proposta |
 | --- | --- | --- |
-| fila (configurada pela unidade) | `service` | `service` (fica: `queue` já é a fila do dia, `dayQueue` e `queueItem`) |
+| fila (para entrar na Triagem, no consultório…) | `service` | `queue` |
+| o dia da sessão (quem espera, quem foi chamado) | `sessionDay` e `dayQueue` ("fila do dia") | só `sessionDay`; sai `dayQueue` |
+| a pessoa esperando numa fila | `queueItem` | `queueItem` (fica), com a fila em que está |
+| tela "Fila do dia" do painel | "Fila do dia" | **"Atendimentos do dia"** |
 | sala | `station` (com `stage` e serviços) | `room` (só o nome); a tela continua "Estação" |
 | quem está na sala | não existe | `roomOccupant` (pessoa, desde, última ação) |
 | canal de entrada | `mode` (`direct`, `referral`, `regulated`) | `channel` (`app`, `app_referral`, `desk`, `regulation`, `forward`) |
 | caminho da sessão | `requiresTriage` | `path`: as filas da sessão, com as salas de cada uma |
-| em que fila do caminho a pessoa está | `stage` (`triage`, `care`) | `serviceId` no item |
+| em que fila do caminho a pessoa está | `stage` (`triage`, `care`) | `queueId` no item |
 | fila que classifica | `stage === "triage"` | `classifiesRisk` |
 | sessão pública / privada | `visibility` (`public`, `private`) | `appAccess` (`direct_signup`, `waiting_list`) |
 | transferência | não existe | `transfer` (o item sai de um dia de sessão e entra em outro, com a senha) |
@@ -60,8 +63,8 @@ Os nomes no código propostos, a entrar na [tabela](../../specs/nomes-no-codigo.
    - Ordem, chamada, estimativa, pausa, encerramento e queda passam a olhar a fila, não a etapa.
    - Os testes do domínio de hoje continuam passando, reescritos com os nomes novos.
    - Sai o "acolhida".
-2. **Fila configurável.**
-   - O serviço ganha:
+2. **Fila configurável.** `service` vira `queue` em tudo: banco, rotas (`/services` vira `/queues`), documentação pública da API, painel e app; sai `dayQueue`; a tela "Fila do dia" vira "Atendimentos do dia".
+   - A fila ganha:
      - os canais com prazo;
      - `classifiesRisk`;
      - as ocupações que atendem (fila que classifica: só enfermeiro, RN-PERF-05);
@@ -107,13 +110,10 @@ Os nomes no código propostos, a entrar na [tabela](../../specs/nomes-no-codigo.
    - Este plano vai para `.specs/arquivo/planos/mvp-filas/`.
    - Os protótipos de `filas/` saem do `.superpowers/`.
 
-## Para você decidir antes de começar
+## O que você decidiu sobre o plano (2026-12-04)
 
-- **Os nomes no código** da tabela acima. O mais discutível é manter `service` para "fila".
-- **O tamanho da branch.**
-  - As fatias 1 a 6 são o coração: salas genéricas, sem etapa fixa, com quem ocupa a sala.
-  - A 7 (transferência entre sessões) e a 8 (canais com vagas e prazos) são grandes e independentes.
-  - Proponho as duas nesta branch, para a PR entregar a AD-085 inteira. A alternativa é uma branch própria logo depois, com a PR desta menor.
+- **Nomes:** `queue` para a fila, `session` e `sessionDay` para o dia de atendimento; sai `dayQueue`; a tela vira "Atendimentos do dia".
+- **Tamanho:** as 9 fatias nesta branch, uma PR só. **Depois da fatia 6, paro para você testar** as salas e a estação na própria branch, antes da transferência e dos canais.
 
 ## Fora deste plano
 
