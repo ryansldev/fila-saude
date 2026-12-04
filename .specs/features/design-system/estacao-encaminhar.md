@@ -10,15 +10,18 @@ Na fila que encaminha (a Triagem manda para a Consulta clínica, o Curativo ou a
 
 ### Para onde a pessoa vai? (A: sempre à vista)
 
-Na fase 2 ("na sua sala"), entre a classificação de risco (na fila que classifica) e os botões, o cartão **para onde a Ana vai?**, "já vem marcada a mais comum. troque se for outro destino.", com os destinos em cartões de escolha única (bolinha, nome, estado):
+Na fase 2 ("na sua sala"), entre a classificação de risco (na fila que classifica) e os botões, o cartão **para onde a Ana vai?**, "já vem marcada a mais comum. troque se for outro destino.", com os destinos em cartões de escolha única. Cada cartão (rodadas de 2026-12-04):
 
-- **A mais comum**, já marcada, com a pílula "a mais comum".
-- **Mesmo caminho:** "mesmo caminho: entra na fila da Consulta clínica".
-- **Sessão própria, aberta:** "sessão própria, 4 vagas livres".
-- **Lotado:** pílula "lotado: reserva", "lotado: vai para a reserva".
-- **Ainda vai abrir:** pílula "abre às 13:00", "abre às 13:00: fica marcada até abrir".
-- **Encerrado:** apagado, sem escolher, pílula "encerrado", "a sessão de hoje já encerrou".
-- **não encaminhar:** "o atendimento termina aqui (ex.: só orientação)". Fica (você, 2026-12-04): a triagem que resolve na orientação é comum, e sem essa saída a pessoa ocuparia uma vaga do médico.
+- **Linha do título:** a bolinha da escolha à esquerda, o nome e, na mais comum, a pílula "a mais comum" **ao lado do nome, sem quebrar linha** (o nome corta com reticências se faltar espaço).
+- **Selo do estado, com ícone e cor**, embaixo do nome (rodada A; a B, ícone grande e cartão na cor do estado, ficou de fora):
+  - **aberta:** check, verde;
+  - **lotado: reserva:** pessoas, laranja;
+  - **abre às 13:00:** relógio, azul;
+  - **encerrado:** círculo cortado, cinza preenchido, com o cartão apagado e sem escolher;
+  - **termina aqui** (não encaminhar): casinha, "a pessoa vai para casa", em contorno neutro (fundo branco, borda cinza, tinta escura), para não se confundir com o encerrado.
+- **Embaixo, só a consequência**, sem repetir o selo: "mesmo caminho da Triagem", "sessão própria, 4 vagas livres", "entra na reserva do Curativo", "fica marcada e entra quando abrir", "a sessão de hoje já encerrou", "ex.: só orientação".
+- **O marcado** fica branco, com a borda azul (embaixo, o azul mais escuro) e um anel azul-claro em volta; o fundo não muda, para a cor do estado continuar legível.
+- **A ordem não muda ao marcar:** a mais comum e depois a ordem da fila. Só o destino marcado pela busca ou por "mais opções" ocupa o 3º lugar quando a lista volta a 4 cartões.
 
 Embaixo, os botões de hoje: **Finalizar e chamar o próximo** (`principal`) e **só finalizar** (`texto`); na fila que classifica, desligados com "escolha a cor para finalizar" até a cor.
 
@@ -28,7 +31,7 @@ Descartado (B): o destino escrito no botão ("Encaminhar à Consulta clínica e 
 
 - **Só 4 cartões:** a mais comum, mais dois destinos e **não encaminhar** (sempre no 4º lugar). **mais opções (17)** (`secundario`, compacto) carrega o resto, 12 por vez.
 - **Com mais de 4 opções, a busca** "buscar destino", com a lupa, acima dos cartões: sem acento e sem maiúscula; Esc apaga; até 12 resultados, com "mais opções"; sem resultado, "nenhum destino com “xyz”. confira o nome ou apague a busca."
-- A mais comum e a marcada ficam sempre no começo: quem busca e marca Cardiologia vê, ao apagar a busca, Consulta clínica, Cardiologia, Curativo e não encaminhar.
+- Quem busca e marca Cardiologia vê, ao apagar a busca, Consulta clínica, Curativo, Cardiologia (no 3º lugar) e não encaminhar.
 
 ### Depois de finalizar
 
