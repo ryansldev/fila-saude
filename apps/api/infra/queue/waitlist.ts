@@ -6,40 +6,40 @@ import {
   MAX_PER_ACCOUNT,
   redoQuestionnaire,
 } from "@fila-saude/domain";
-import type { SignUpInput, UnitService } from "@fila-saude/schemas/queue";
+import type { SignUpInput, UnitQueue } from "@fila-saude/schemas/queue";
 import { and, asc, eq, isNull, notInArray } from "drizzle-orm";
 import type { AuthenticatedPatient } from "infra/auth/patient-session";
 import { entry } from "infra/database/municipal/schema/entry";
-import { service } from "infra/database/municipal/schema/service";
+import { queue } from "infra/database/municipal/schema/queue";
 import { unit } from "infra/database/municipal/schema/unit";
 import type { TenantDatabase, TenantDb } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
 import { personFromRequest } from "./app";
 import { inSession, unitConfig } from "./day";
-import { joinWaitlist, lockEntry, personByCpf, serviceActiveEntries, updateEntry } from "./entries";
+import { joinWaitlist, lockEntry, personByCpf, queueActiveEntries, updateEntry } from "./entries";
 import { answerAllocation } from "./scheduling";
 
 const FINAL_STATES = INACTIVE_ENTRY_STATES;
-/** RN-RISCO-03 / AD-060: na lista; na fila do dia, só em casa (`remote`), pela trava da sessão. */
+/** RN-RISCO-03 / AD-060: na lista; no dia da sessão, só em casa (`remote`), pela trava da sessão. */
 const IN_WAITLIST = ["waiting", "allocated", "confirmed"];
 
 // I1: serviços ativos da unidade (não removida), com o modo de marcação; o app decide o que oferecer.
-export async function unitServices(db: TenantDb, unitId: string): Promise<UnitService[]> {
+export async function unitQueues(db: TenantDb, unitId: string): Promise<UnitQueue[]> {
   const rows = await db
-    .select({ id: service.id, name: service.name, mode: service.mode })
-    .from(service)
-    .innerJoin(unit, eq(service.unitId, unit.id))
-    .where(and(eq(service.unitId, unitId), eq(service.active, true), isNull(unit.archivedAt)))
-    .orderBy(asc(service.name));
+    .select({ id: queue.id, name: queue.name, mode: queue.mode })
+    .from(queue)
+    .innerJoin(unit, eq(queue.unitId, unit.id))
+    .where(and(eq(queue.unitId, unitId), eq(queue.active, true), isNull(unit.archivedAt)))
+    .orderBy(asc(queue.name));
   return rows;
 }
 
-async function activeService(db: TenantDatabase, serviceId: string) {
+async function activeQueue(db: TenantDatabase, queueId: string) {
   const [row] = await db
-    .select({ s: service, u: unit })
-    .from(service)
-    .innerJoin(unit, eq(service.unitId, unit.id))
-    .where(eq(service.id, serviceId));
+    .select({ s: queue, u: unit })
+    .from(queue)
+    .innerJoin(unit, eq(queue.unitId, unit.id))
+    .where(eq(queue.id, queueId));
   if (!row?.s.active || row.u.archivedAt !== null) throw new ApiError(404, "not_found");
   return row;
 }
@@ -52,7 +52,7 @@ async function activeService(db: TenantDatabase, serviceId: string) {
 export async function joinWaitlistFromApp(
   db: TenantDb,
   p: AuthenticatedPatient,
-  serviceId: string,
+  queueId: string,
   data: SignUpInput,
   now: number,
 ) {
@@ -60,8 +60,8 @@ export async function joinWaitlistFromApp(
   return db.transaction(async (tx) => {
     // INV-01 / L-003: trava o serviço para que pedidos simultâneos confiram a duplicada e o limite
     // por conta um depois do outro (a pessoa sem CPF não tem índice único que segure).
-    await tx.select({ id: service.id }).from(service).where(eq(service.id, serviceId)).for("update");
-    const { s } = await activeService(tx, serviceId);
+    await tx.select({ id: queue.id }).from(queue).where(eq(queue.id, queueId)).for("update");
+    const { s } = await activeQueue(tx, queueId);
     if (s.mode === "referral")
       throw new ApiError(
         409,
@@ -76,7 +76,7 @@ export async function joinWaitlistFromApp(
       .from(entry)
       .where(
         and(
-          eq(entry.serviceId, serviceId),
+          eq(entry.queueId, queueId),
           eq(entry.guardianPatientId, p.patientId),
           notInArray(entry.state, [...FINAL_STATES]),
         ),
@@ -89,7 +89,7 @@ export async function joinWaitlistFromApp(
         `Uma conta põe até ${MAX_PER_ACCOUNT} pessoas na lista de um serviço. Para mais, procure a recepção.`,
       );
     const r = await joinWaitlist(tx, {
-      serviceId,
+      queueId,
       person,
       guardianPatientId: p.patientId,
       answers: data.answers,
@@ -97,7 +97,7 @@ export async function joinWaitlistFromApp(
     });
     if (!r.ok) {
       if (r.error === "duplicate") {
-        const existing = activeEntryOf(await serviceActiveEntries(tx, serviceId), person, serviceId);
+        const existing = activeEntryOf(await queueActiveEntries(tx, queueId), person, queueId);
         const my = existing?.guardianId === p.patientId;
         throw new ApiError(
           409,
@@ -130,14 +130,14 @@ export async function redoPatientQuestionnaire(
   now: number,
 ) {
   const [row] = await db
-    .select({ serviceId: entry.serviceId, state: entry.state, sessionId: entry.sessionId })
+    .select({ queueId: entry.queueId, state: entry.state, sessionId: entry.sessionId })
     .from(entry)
     .where(and(eq(entry.id, entryId), eq(entry.guardianPatientId, patientId)));
   if (!row) throw new ApiError(404, "not_found");
   const answer = (c: Entry["classification"]) => ({ classification: { level: c.level, support: c.support } });
   const { sessionId } = row;
   if (row.state === "in_queue" && sessionId) {
-    // Na fila do dia: a trava da sessão vem antes da trava da entrada (mesma ordem de todo caminho).
+    // No dia da sessão: a trava da sessão vem antes da trava da entrada (mesma ordem de todo caminho).
     return db.transaction((tx) =>
       inSession(tx, sessionId, async (c) => {
         const e = await lockEntry(c.tx, entryId);
@@ -157,7 +157,7 @@ export async function redoPatientQuestionnaire(
   return db.transaction(async (tx) => {
     const e = await lockEntry(tx, entryId);
     if (!IN_WAITLIST.includes(e.state)) throw new ApiError(409, "forbidden_transition");
-    const { u } = await activeService(tx, row.serviceId);
+    const { u } = await activeQueue(tx, row.queueId);
     const r = redoQuestionnaire(e, null, { answers }, now, unitConfig(u));
     if (!r.ok) throw new ApiError(409, r.error);
     await updateEntry(tx, r.state.entry);

@@ -1,7 +1,7 @@
 // Configuração de uma sessão (RN-ENC-05, RN-PUB-03, AD-016, AD-038, INV-02).
 
+import type { QueueMode } from "./queues.ts";
 import { failure, ok, type Result } from "./result.ts";
-import type { ServiceMode } from "./service.ts";
 
 export type Visibility = "public" | "private";
 
@@ -15,16 +15,16 @@ export type SessionConfig = {
 
 export type SessionValidation =
   | { ok: true }
-  | { ok: false; error: "regulated_service" | "invalid_input"; fields?: Record<string, string> };
+  | { ok: false; error: "regulated_queue" | "invalid_input"; fields?: Record<string, string> };
 
 /**
  * Valida a configuração da sessão para o serviço. Erros de campo vêm juntos
  * (`invalid_input`); com os campos válidos, serviço regulado só aceita privada.
  */
 export function validateSession(
-  service: {
-    mode: ServiceMode;
-    serviceStations: string[];
+  setup: {
+    mode: QueueMode;
+    queueStations: string[];
     /** O caminho (AD-085): cada fila dele precisa de uma estação na sessão, senão ninguém é chamado nela. */
     queues?: { path: { id: string; label: string }[]; stationQueue: Record<string, string> };
   },
@@ -37,25 +37,25 @@ export function validateSession(
   if (c.waivesPreRegistration && c.visibility !== "public") {
     fields.waivesPreRegistration = "a dispensa de pré-cadastro só vale em sessão pública";
   }
-  const outside = c.stations.filter((e) => !service.serviceStations.includes(e));
+  const outside = c.stations.filter((e) => !setup.queueStations.includes(e));
   if (outside.length > 0) {
     fields.stations = "a sessão só pode usar estações que atendem o serviço";
   } else if (new Set(c.stations).size !== c.stations.length) {
     fields.stations = "estação repetida";
-  } else if (service.queues) {
-    const { path, stationQueue } = service.queues;
+  } else if (setup.queues) {
+    const { path, stationQueue } = setup.queues;
     const covered = new Set(c.stations.map((e) => stationQueue[e]));
     const missing = path.find((q) => !covered.has(q.id));
     if (missing) fields.stations = `inclua uma estação de ${missing.label}`;
   }
   if (Object.keys(fields).length > 0) return { ok: false, error: "invalid_input", fields };
-  if (service.mode === "regulated" && c.visibility === "public") return { ok: false, error: "regulated_service" };
+  if (setup.mode === "regulated" && c.visibility === "public") return { ok: false, error: "regulated_queue" };
   return { ok: true };
 }
 
 /** RN-PUB-03: privada perde a dispensa; pública não é permitida em serviço regulado. */
-export function changeVisibility(c: SessionConfig, to: Visibility, mode: ServiceMode): Result<SessionConfig> {
-  if (to === "public" && mode === "regulated") return failure("regulated_service");
+export function changeVisibility(c: SessionConfig, to: Visibility, mode: QueueMode): Result<SessionConfig> {
+  if (to === "public" && mode === "regulated") return failure("regulated_queue");
   if (to === "private") return ok({ ...c, visibility: to, waivesPreRegistration: false });
   return ok({ ...c, visibility: to });
 }

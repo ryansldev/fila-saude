@@ -8,14 +8,14 @@ O código, os campos da API e do banco, os comentários e os testes são em ingl
 | --- | --- |
 | município | `municipality` |
 | unidade (UBS, policlínica, UPA) | `unit` (`ubs`, `polyclinic`, `upa`) |
-| serviço | `service` |
+| fila (para entrar numa sala: Triagem, Consulta clínica, Curativo) | `queue` |
 | sessão (atendimento numa data) | `session` |
-| dia da sessão (fila do dia) | `sessionDay` |
+| dia da sessão (quem espera e quem foi chamado) | `sessionDay` |
 | estação de chamada | `station` |
 | TV | `tv` |
-| entrada (pedido de atendimento de uma pessoa num serviço) | `entry` |
+| entrada (pedido de atendimento de uma pessoa numa fila) | `entry` |
 | item da fila | `queueItem` |
-| fila do dia | `dayQueue` |
+| atendimentos do dia (a unidade inteira, para a recepção) | `todayList` |
 | lista de espera | `waitlist` |
 | reserva | `reserve` |
 | senha | `ticket` (o número: `ticketNumber` quando precisar distinguir) |

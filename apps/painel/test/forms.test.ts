@@ -1,10 +1,10 @@
 import { assignmentUnitKey } from "@fila-saude/domain";
-import { serviceInputSchema } from "@fila-saude/schemas/service";
+import { queueInputSchema } from "@fila-saude/schemas/queues";
 import { assignmentsSchema, staffUserInputSchema } from "@fila-saude/schemas/user";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api";
 import { errorMessage, sendingErrors, validateClient } from "@/lib/forms/errors";
-import { averageTimeText, MINUTES_FIELD, serviceForSending, showsTriageTime } from "@/lib/forms/service";
+import { averageTimeText, MINUTES_FIELD, queueForSending, showsTriageTime } from "@/lib/forms/queue";
 import {
   adjustVisibility,
   allowedVisibilities,
@@ -13,15 +13,15 @@ import {
   bandsProblem,
   bandsText,
   editBand,
+  queueStations,
   readSlots,
   sameBands,
-  serviceStations,
   sessionsOfDayPath,
   timeForScreen,
   timeForSending,
   validDay,
 } from "@/lib/forms/session";
-import { servicesForStage } from "@/lib/forms/station";
+import { queuesForStage } from "@/lib/forms/station";
 import { configForSending, inheritedField } from "@/lib/forms/unit";
 import { assignableUnits, grantableRoles, registrationProblems } from "@/lib/forms/user";
 import { panelMenu } from "@/lib/navigation";
@@ -39,7 +39,7 @@ describe("erros da API nos formulários", () => {
     expect(errorMessage(new ApiError(409, "login_in_use"))).toMatch(/login já está em uso/i);
   });
   it("409 servico_com_entradas mostra quantas entradas", () => {
-    const e = new ApiError(409, "service_has_entries", undefined, undefined, { activeEntries: 3 });
+    const e = new ApiError(409, "queue_has_entries", undefined, undefined, { activeEntries: 3 });
     expect(errorMessage(e)).toMatch(/3 entradas ativas/);
   });
   it("409 sessao_aberta, estacao_ocupada, versao_desatualizada e sessao_com_pacientes", () => {
@@ -122,7 +122,7 @@ describe("serviço e estação", () => {
   it("tempo de triagem some sem triagem", () => {
     expect(showsTriageTime(false)).toBe(false);
     expect(
-      serviceForSending({
+      queueForSending({
         name: "X",
         prefix: "x",
         requiresTriage: false,
@@ -133,12 +133,12 @@ describe("serviço e estação", () => {
     ).toEqual({ name: "X", prefix: "X", requiresTriage: false, mode: "direct", averageTimeMin: { care: 15 } });
   });
   it("etapa triagem filtra os serviços", () => {
-    const services = [
+    const queues = [
       { id: "a", name: "A", requiresTriage: true },
       { id: "b", name: "B", requiresTriage: false },
     ];
-    expect(servicesForStage(services, "triage").map((s) => s.id)).toEqual(["a"]);
-    expect(servicesForStage(services, "care")).toHaveLength(2);
+    expect(queuesForStage(queues, "triage").map((s) => s.id)).toEqual(["a"]);
+    expect(queuesForStage(queues, "care")).toHaveLength(2);
   });
 });
 
@@ -330,10 +330,10 @@ describe("sessão", () => {
   });
   it("só estações que atendem o serviço", () => {
     const stations = [
-      { id: "e1", name: "C1", services: ["s1"] },
-      { id: "e2", name: "C2", services: ["s2"] },
+      { id: "e1", name: "C1", queues: ["s1"] },
+      { id: "e2", name: "C2", queues: ["s2"] },
     ];
-    expect(serviceStations(stations, "s1").map((e) => e.id)).toEqual(["e1"]);
+    expect(queueStations(stations, "s1").map((e) => e.id)).toEqual(["e1"]);
   });
 });
 
@@ -351,7 +351,7 @@ describe("menu", () => {
       "Estações",
       "Sessões",
       "TVs",
-      "Fila do dia",
+      "Atendimentos do dia",
       "QR de entrada",
     ]);
   });
@@ -434,7 +434,7 @@ describe("sessões do dia", () => {
 
 describe("tempo médio do serviço", () => {
   it("o erro dos minutos chega no campo que a tela mostra", () => {
-    const e = validateClient(serviceInputSchema, { averageTimeMin: { triage: 0, care: 0 } });
+    const e = validateClient(queueInputSchema, { averageTimeMin: { triage: 0, care: 0 } });
     expect(Object.keys(e?.fields ?? {})).toEqual(expect.arrayContaining([MINUTES_FIELD.triage, MINUTES_FIELD.care]));
   });
 });

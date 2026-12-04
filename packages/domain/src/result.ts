@@ -4,7 +4,7 @@ export const ERROR_CODES = [
   "no_slot",
   "duplicate",
   "emergency",
-  "regulated_service",
+  "regulated_queue",
   "session_closed",
   "none_eligible",
   "station_busy",

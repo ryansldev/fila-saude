@@ -82,7 +82,7 @@ export function TvPanel({
           </ul>
         </section>
         <ul className="flex min-h-0 flex-col justify-center gap-[1vw] overflow-hidden">
-          {state.services.map((s) => (
+          {state.queues.map((s) => (
             <li
               key={s.name}
               aria-label={s.name.toLowerCase()}

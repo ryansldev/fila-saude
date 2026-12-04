@@ -13,7 +13,7 @@ import type { UserProfile } from "@/lib/navigation";
 const inUnit = (profiles: UserProfile[], unitId: string) =>
   profiles.filter((p) => p.unitId === null || p.unitId === unitId).map((p) => p.profile);
 
-/** Botões da fila do dia pela matriz, só com os perfis que valem na unidade (PD-38); a API confere de novo. */
+/** Botões de Atendimentos do dia pela matriz, só com os perfis que valem na unidade (PD-38); a API confere de novo. */
 export function queueActions(profiles: UserProfile[], unitId: string, sessionState: SessionState) {
   const list = inUnit(profiles, unitId);
   const p = (a: Action) => can(list, a);
@@ -72,7 +72,7 @@ export function stationsItOperates<E extends { stage: "triage" | "care" }>(
 type ItemWithState = { ticket: string; state: string; pendingChecks: string[] };
 
 /**
- * Fila do dia por situação, na ordem em que a equipe age: quem precisa da recepção, quem foi chamado,
+ * Atendimentos do dia por situação, na ordem em que a equipe age: quem precisa da recepção, quem foi chamado,
  * quem está na unidade, quem está a caminho e, por último, quem já saiu. Dentro de cada grupo, pela senha.
  */
 export function groupQueue<T extends ItemWithState>(items: T[]) {
@@ -87,7 +87,7 @@ export function groupQueue<T extends ItemWithState>(items: T[]) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Fila do dia, caminho C (design system): a unidade inteira, com busca e pílulas por serviço.
+// Atendimentos do dia, caminho C (design system): a unidade inteira, com busca e pílulas por serviço.
 
 const withoutAccents = (t: string) =>
   t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
@@ -149,7 +149,7 @@ export function rowContext(
 
 /** A pílula de uma sessão de hoje: o serviço e, ao lado, quantos na fila ou quando abre. */
 export function sessionPill(
-  s: { service: string; state: string; start: string; counts: { inQueue: number } },
+  s: { queue: string; state: string; start: string; counts: { inQueue: number } },
   timeZone: string,
 ): { label: string; detail: string; disabled: boolean } {
   const detail =
@@ -160,7 +160,7 @@ export function sessionPill(
         : s.state === "cancelled"
           ? "cancelada"
           : String(s.counts.inQueue);
-  return { label: s.service, detail, disabled: s.state === "cancelled" };
+  return { label: s.queue, detail, disabled: s.state === "cancelled" };
 }
 
 /** O filtro guardado no navegador só vale se a sessão ainda está entre as de hoje; senão, "todas". */
@@ -169,7 +169,7 @@ export function validFilter(stored: string | null, sessions: { id: string }[]): 
 }
 
 /**
- * O que a Fila do dia diz quando não há ninguém nela: antes de abrir, quando abre e quantos já se
+ * O que Atendimentos do dia diz quando não há ninguém: antes de abrir, quando abre e quantos já se
  * inscreveram (e, para quem abre a sessão, como abrir); aberta, que ainda não chegou ninguém.
  */
 export function emptyQueue(

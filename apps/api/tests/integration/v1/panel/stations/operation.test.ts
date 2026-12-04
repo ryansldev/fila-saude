@@ -122,8 +122,8 @@ describe("estação de chamada (T3.7)", () => {
   });
 
   it("RN-TV-07 (AD-083): a TV é da unidade; a chamada de outra sessão aberta (outro serviço) também segura", async () => {
-    const serviceId = (
-      await c.request("POST", `/v1/panel/units/${c.unitId}/services`, c.admin, {
+    const queueId = (
+      await c.request("POST", `/v1/panel/units/${c.unitId}/queues`, c.admin, {
         name: "Curativos",
         prefix: "V",
         requiresTriage: false,
@@ -135,13 +135,13 @@ describe("estação de chamada (T3.7)", () => {
       await c.request("POST", `/v1/panel/units/${c.unitId}/stations`, c.admin, {
         name: "Sala 3",
         stage: "care",
-        services: [serviceId],
+        queues: [queueId],
       })
     ).body.id as string;
     const now = Date.now();
     const other = (
       await c.request("POST", `/v1/panel/units/${c.unitId}/sessions`, c.admin, {
-        serviceId,
+        queueId,
         bands: [{ start: new Date(now - 60_000).toISOString(), end: new Date(now + 3 * 3600_000).toISOString() }],
         slots: 5,
         visibility: "public",

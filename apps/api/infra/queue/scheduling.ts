@@ -12,14 +12,14 @@ import {
   suggest,
   type UnitConfig,
 } from "@fila-saude/domain";
-import type { CallListItem, SchedulerAnswer, ServiceWaitlist, SessionAllocation } from "@fila-saude/schemas/queue";
+import type { CallListItem, QueueWaitlist, SchedulerAnswer, SessionAllocation } from "@fila-saude/schemas/queue";
 import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { requireUnit } from "infra/config/common";
 import database from "infra/database";
 import { patient } from "infra/database/central/schema/auth";
 import { audit } from "infra/database/municipal/schema/audit";
 import { entry } from "infra/database/municipal/schema/entry";
-import { service } from "infra/database/municipal/schema/service";
+import { queue } from "infra/database/municipal/schema/queue";
 import { session } from "infra/database/municipal/schema/session";
 import { sessionDay } from "infra/database/municipal/schema/session-day";
 import { unit } from "infra/database/municipal/schema/unit";
@@ -28,7 +28,7 @@ import { ApiError } from "infra/errors";
 import { type ActionContext, runAction } from "infra/panel/action";
 import { allowed } from "infra/panel/guard";
 import { inSession, toSessionSlots, unitConfig } from "./day";
-import { lockEntry, readEntries, serviceActiveEntries } from "./entries";
+import { lockEntry, queueActiveEntries, readEntries } from "./entries";
 
 export const SCHEDULE: Action = "allocate_confirm_refuse_for_patient";
 const DAY = 86400_000;
@@ -56,10 +56,10 @@ async function requireScheduler(ctx: ActionContext, unitId: string) {
 
 async function sessionWithUnit(db: TenantDatabase, sessionId: string) {
   const [row] = await db
-    .select({ s: session, srv: service, u: unit })
+    .select({ s: session, srv: queue, u: unit })
     .from(session)
-    .innerJoin(service, eq(session.serviceId, service.id))
-    .innerJoin(unit, eq(service.unitId, unit.id))
+    .innerJoin(queue, eq(session.queueId, queue.id))
+    .innerJoin(unit, eq(queue.unitId, unit.id))
     .where(eq(session.id, sessionId));
   if (!row) throw new ApiError(404, "not_found");
   return row;
@@ -113,7 +113,7 @@ async function buildAllocation(db: TenantDatabase, sessionId: string, now: numbe
   const { s, srv, u } = await sessionWithUnit(db, sessionId);
   const config = unitConfig(u);
   const slots = toSessionSlots(s);
-  const active = await serviceActiveEntries(db, srv.id);
+  const active = await queueActiveEntries(db, srv.id);
   const inNowSession = active.filter((e) => e.sessionId === sessionId);
   const suggestion = s.visibility === "private" && s.state === "planned" ? suggest(active, slots, config, now) : [];
   const byId = new Map(active.map((e) => [e.id, e]));
@@ -127,7 +127,7 @@ async function buildAllocation(db: TenantDatabase, sessionId: string, now: numbe
   return {
     session: {
       id: s.id,
-      service: { id: srv.id, name: srv.name },
+      queue: { id: srv.id, name: srv.name },
       start: s.start.toISOString(),
       end: s.end.toISOString(),
       slots: s.slots,
@@ -258,9 +258,9 @@ export async function answerAllocation(
 
 async function entryWithUnit(db: TenantDatabase, entryId: string) {
   const [row] = await db
-    .select({ sessionId: entry.sessionId, unitId: service.unitId })
+    .select({ sessionId: entry.sessionId, unitId: queue.unitId })
     .from(entry)
-    .innerJoin(service, eq(entry.serviceId, service.id))
+    .innerJoin(queue, eq(entry.queueId, queue.id))
     .where(eq(entry.id, entryId));
   if (!row) throw new ApiError(404, "not_found");
   return row;
@@ -291,8 +291,8 @@ export async function unitCallList(ctx: ActionContext, unitId: string): Promise<
   const rows = await ctx.db
     .select({ id: entry.id, sessionId: entry.sessionId })
     .from(entry)
-    .innerJoin(service, eq(entry.serviceId, service.id))
-    .where(and(eq(service.unitId, unitId), eq(entry.state, "allocated")));
+    .innerJoin(queue, eq(entry.queueId, queue.id))
+    .where(and(eq(queue.unitId, unitId), eq(entry.state, "allocated")));
   if (rows.length === 0) return [];
   const entries = await readEntries(
     ctx.db,
@@ -301,9 +301,9 @@ export async function unitCallList(ctx: ActionContext, unitId: string): Promise<
   const entryById = new Map(entries.map((e) => [e.id, e]));
   const sessionIds = [...new Set(rows.map((l) => l.sessionId).filter((x): x is string => x !== null))];
   const sessions = await ctx.db
-    .select({ s: session, name: service.name })
+    .select({ s: session, name: queue.name })
     .from(session)
-    .innerJoin(service, eq(session.serviceId, service.id))
+    .innerJoin(queue, eq(session.queueId, queue.id))
     .where(inArray(session.id, sessionIds));
   const sessionById = new Map(sessions.map((x) => [x.s.id, x]));
   const items = callList(
@@ -346,7 +346,7 @@ export async function unitCallList(ctx: ActionContext, unitId: string): Promise<
       entryId: e.id,
       name: e.person.name,
       phone: e.guardianId ? (phones.get(e.guardianId) ?? null) : null,
-      service: s?.name ?? "",
+      queue: s?.name ?? "",
       session: { id: i.sessionId, start: (s?.s.start ?? new Date(0)).toISOString() },
       allocatedAt: new Date(e.allocatedAt ?? i.deadline).toISOString(),
       deadline: new Date(i.deadline).toISOString(),
@@ -357,33 +357,33 @@ export async function unitCallList(ctx: ActionContext, unitId: string): Promise<
 }
 
 // T5.3: a lista de espera da unidade por serviço, com as sessões privadas planejadas que vêm.
-export async function unitWaitlist(ctx: ActionContext, unitId: string): Promise<ServiceWaitlist[]> {
+export async function unitWaitlist(ctx: ActionContext, unitId: string): Promise<QueueWaitlist[]> {
   await requireUnit(ctx.db, unitId);
   await requireScheduler(ctx, unitId);
-  const services = await ctx.db
+  const queues = await ctx.db
     .select()
-    .from(service)
-    .where(and(eq(service.unitId, unitId), eq(service.active, true)))
-    .orderBy(asc(service.name));
-  if (services.length === 0) return [];
-  const serviceIds = services.map((x) => x.id);
+    .from(queue)
+    .where(and(eq(queue.unitId, unitId), eq(queue.active, true)))
+    .orderBy(asc(queue.name));
+  if (queues.length === 0) return [];
+  const queueIds = queues.map((x) => x.id);
   // Na lista: aguardando ou remanejada. Alerta: urgente sugerido pelo app e ainda não confirmado.
   const counts = await ctx.db
     .select({
-      serviceId: entry.serviceId,
+      queueId: entry.queueId,
       waiting: sql<number>`count(*)::int`,
       alerts: sql<number>`count(*) filter (where ${entry.confirmedRisk} is null and ${entry.classification}->>'level' = 'urgent')::int`,
     })
     .from(entry)
-    .where(and(inArray(entry.serviceId, serviceIds), inArray(entry.state, ["waiting", "reassigned"])))
-    .groupBy(entry.serviceId);
-  const countOf = new Map(counts.map((c) => [c.serviceId, c]));
+    .where(and(inArray(entry.queueId, queueIds), inArray(entry.state, ["waiting", "reassigned"])))
+    .groupBy(entry.queueId);
+  const countOf = new Map(counts.map((c) => [c.queueId, c]));
   const allSessions = await ctx.db
     .select()
     .from(session)
     .where(
       and(
-        inArray(session.serviceId, serviceIds),
+        inArray(session.queueId, queueIds),
         eq(session.visibility, "private"),
         eq(session.state, "planned"),
         gt(session.start, new Date(ctx.now)),
@@ -412,12 +412,12 @@ export async function unitWaitlist(ctx: ActionContext, unitId: string): Promise<
       byState.set(l.sessionId ?? "", c);
     }
   }
-  return services.map((srv) => ({
-    service: { id: srv.id, name: srv.name, mode: srv.mode },
+  return queues.map((srv) => ({
+    queue: { id: srv.id, name: srv.name, mode: srv.mode },
     waiting: countOf.get(srv.id)?.waiting ?? 0,
     alerts: countOf.get(srv.id)?.alerts ?? 0,
     sessions: allSessions
-      .filter((x) => x.serviceId === srv.id)
+      .filter((x) => x.queueId === srv.id)
       .slice(0, 20)
       .map((x) => ({
         id: x.id,

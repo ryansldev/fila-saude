@@ -7,7 +7,7 @@ const base: MyEntry = {
   entryId: "00000000-0000-4000-8000-000000000001",
   person: "Bruno",
   state: "in_queue",
-  service: "Curativos",
+  queue: "Curativos",
   unit: "UBS Centro",
   session: {
     id: "00000000-0000-4000-8000-000000000002",
@@ -24,7 +24,7 @@ const base: MyEntry = {
   arrivalDeadline: null,
   turnLost: false,
   confirmationDeadline: null,
-  serviceId: "00000000-0000-4000-8000-0000000000aa",
+  queueId: "00000000-0000-4000-8000-0000000000aa",
   forMe: true,
   birthDate: "1992-08-15",
   refusalEnds: false,

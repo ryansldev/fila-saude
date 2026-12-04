@@ -2,7 +2,7 @@ import { countActive, effectiveConfig, type PartialConfig, sameDay, validateConf
 import type { Address, EffectiveConfigOutput, TodaySummary, Unit, UnitEdit, UnitInput } from "@fila-saude/schemas/unit";
 import { and, asc, eq, gt, inArray, isNull, lt } from "drizzle-orm";
 import { entry } from "infra/database/municipal/schema/entry";
-import { service } from "infra/database/municipal/schema/service";
+import { queue } from "infra/database/municipal/schema/queue";
 import { session } from "infra/database/municipal/schema/session";
 import { unitLink, userRole } from "infra/database/municipal/schema/staff";
 import { unit } from "infra/database/municipal/schema/unit";
@@ -130,17 +130,17 @@ export async function removeUnit(ctx: ActionContext, id: string): Promise<void> 
     async (tx) => {
       // Trava os serviços da unidade (a inscrição e a lista de espera travam o serviço): nenhuma entrada
       // nova escapa da conferência abaixo enquanto a unidade é removida.
-      const services = (
-        await tx.select({ id: service.id }).from(service).where(eq(service.unitId, id)).for("update")
-      ).map((s) => s.id);
-      if (services.length > 0) {
+      const queues = (await tx.select({ id: queue.id }).from(queue).where(eq(queue.unitId, id)).for("update")).map(
+        (s) => s.id,
+      );
+      if (queues.length > 0) {
         const [withSession] = await tx
           .select({ id: session.id })
           .from(session)
-          .where(and(inArray(session.serviceId, services), inArray(session.state, ["planned", "open"])));
+          .where(and(inArray(session.queueId, queues), inArray(session.state, ["planned", "open"])));
         if (withSession) throw new ApiError(409, "unit_has_sessions");
         const active = countActive(
-          await tx.select({ state: entry.state }).from(entry).where(inArray(entry.serviceId, services)),
+          await tx.select({ state: entry.state }).from(entry).where(inArray(entry.queueId, queues)),
         );
         if (active > 0) throw new ApiError(409, "unit_has_entries", undefined, undefined, { activeEntries: active });
       }
@@ -159,13 +159,13 @@ export async function todaySummary(ctx: ActionContext): Promise<TodaySummary[]> 
   const units = await listUnits(ctx);
   if (units.length === 0) return [];
   const rows = await ctx.db
-    .select({ unitId: service.unitId, state: session.state, start: session.start })
+    .select({ unitId: queue.unitId, state: session.state, start: session.start })
     .from(session)
-    .innerJoin(service, eq(session.serviceId, service.id))
+    .innerJoin(queue, eq(session.queueId, queue.id))
     .where(
       and(
         inArray(
-          service.unitId,
+          queue.unitId,
           units.map((u) => u.id),
         ),
         inArray(session.state, ["planned", "open"]),

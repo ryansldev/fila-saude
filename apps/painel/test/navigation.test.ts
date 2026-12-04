@@ -13,7 +13,7 @@ describe("panelMenu", () => {
       "Estações",
       "Sessões",
       "TVs",
-      "Fila do dia",
+      "Atendimentos do dia",
       "QR de entrada",
     ]);
   });
@@ -33,7 +33,7 @@ describe("panelMenu", () => {
       "Estações",
       "Sessões",
       "TVs",
-      "Fila do dia",
+      "Atendimentos do dia",
       "QR de entrada",
       "Estação",
     ]);
@@ -41,8 +41,8 @@ describe("panelMenu", () => {
   });
 
   it("fatia 1: recepção vê a fila; quem atende vê a fila e a estação; sem item, 'Em breve'; sem perfis, vazio", () => {
-    expect(labels([{ profile: "reception", unitId: "u1" }])).toEqual(["Fila do dia", "QR de entrada"]);
-    expect(labels([{ profile: "care", unitId: "u1" }])).toEqual(["Fila do dia", "Estação"]);
+    expect(labels([{ profile: "reception", unitId: "u1" }])).toEqual(["Atendimentos do dia", "QR de entrada"]);
+    expect(labels([{ profile: "care", unitId: "u1" }])).toEqual(["Atendimentos do dia", "Estação"]);
     expect(labels([{ profile: "scheduler", unitId: "u1" }])).toEqual(["Agendamento"]);
     expect(labels([{ profile: "sms_regulation", unitId: null }])).toEqual(["Em breve"]);
     expect(labels([])).toEqual([]);
@@ -71,7 +71,7 @@ describe("página que só vale em outra unidade da pessoa", () => {
     expect(unitForPath("/equipe", profiles, ["u2", "u1"], "u2")).toBe("u1");
   });
   it("não troca quando a página já vale aqui ou não vale em nenhuma", () => {
-    expect(unitForPath("/fila", profiles, ["u1", "u2"], "u2")).toBeNull();
+    expect(unitForPath("/atendimentos", profiles, ["u1", "u2"], "u2")).toBeNull();
     expect(unitForPath("/agendamento", profiles, ["u1", "u2"], "u2")).toBeNull();
   });
 });

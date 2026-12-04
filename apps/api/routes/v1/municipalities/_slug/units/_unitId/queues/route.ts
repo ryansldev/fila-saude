@@ -1,8 +1,8 @@
-import { unitServiceSchema } from "@fila-saude/schemas/queue";
+import { unitQueueSchema } from "@fila-saude/schemas/queue";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { apiErrors, idSchema, PATH_ID_ERRORS, slugParams, TAGS, TENANT_ERRORS } from "infra/openapi/schemas";
-import { unitServices } from "infra/queue/waitlist";
+import { unitQueues } from "infra/queue/waitlist";
 import { publicTenantDb } from "infra/tenant/public";
 import z from "zod";
 
@@ -16,11 +16,11 @@ export default async function (app: FastifyInstance) {
         summary: "Serviços da unidade",
         params: slugParams.extend({ unitId: idSchema }),
         response: {
-          200: z.array(unitServiceSchema),
+          200: z.array(unitQueueSchema),
           ...apiErrors(TENANT_ERRORS, PATH_ID_ERRORS),
         },
       },
     },
-    async (req) => unitServices(publicTenantDb(req), req.params.unitId),
+    async (req) => unitQueues(publicTenantDb(req), req.params.unitId),
   );
 }

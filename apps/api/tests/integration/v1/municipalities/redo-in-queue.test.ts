@@ -26,7 +26,7 @@ const m = () => `/v1/municipalities/${c.slug}`;
 const SEVERE = { ...ROUTINE, reason: "new" as const, severity: "severe" as const };
 const redo = (answers: unknown) => app("POST", `${m()}/entries/${entryId}/questionnaire`, ana.cookie, { answers });
 const itemOf = async () =>
-  (await c.request("GET", `/v1/panel/sessions/${c.sessionId}/queue`, reception)).body.items.find(
+  (await c.request("GET", `/v1/panel/sessions/${c.sessionId}/list`, reception)).body.items.find(
     (i: { entryId: string }) => i.entryId === entryId,
   );
 

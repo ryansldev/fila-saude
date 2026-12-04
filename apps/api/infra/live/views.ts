@@ -3,11 +3,11 @@ const SEGMENT = "[A-Za-z0-9_-]+";
 
 /**
  * Tempo real: as telas que o canal `/v1/live` transmite, todas leituras (GET) que mudam com a fila: a estação,
- * a fila do dia, a faixa de sinal, a TV e o "meus" do app. Caminho exato, sem query.
+ * os atendimentos do dia, a faixa de sinal, a TV e o "meus" do app. Caminho exato, sem query.
  */
 const VIEWS = [
   `/v1/panel/stations/${SEGMENT}/operation`,
-  `/v1/panel/units/${SEGMENT}/today-queue`,
+  `/v1/panel/units/${SEGMENT}/today-list`,
   `/v1/panel/units/${SEGMENT}/signal-alerts`,
   "/v1/tv/screen",
   `/v1/municipalities/(${SEGMENT})/mine`,

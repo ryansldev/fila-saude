@@ -21,7 +21,7 @@ async function main() {
     console.log("\nPacientes (app, login pelo CPF):");
     for (const p of r.patients) console.log(`  ${p.name.padEnd(12)} CPF ${p.cpf}  senha ${p.password}`);
     console.log("\nSessões (hora local):");
-    for (const s of r.sessions) console.log(`  ${s.service} · ${s.visibility} · ${s.localStart.replace("T", " ")}`);
+    for (const s of r.sessions) console.log(`  ${s.queue} · ${s.visibility} · ${s.localStart.replace("T", " ")}`);
     return 0;
   } finally {
     await pool.end();

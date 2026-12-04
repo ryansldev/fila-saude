@@ -62,7 +62,7 @@ export type {
   UnitConfig,
 } from "./kinds.ts";
 export { isUrgent, TARGET_TIME_MIN } from "./kinds.ts";
-export type { CallListItem, Entry, Exit, Origin, Person, Service, SessionSlots, Suggestion } from "./list.ts";
+export type { CallListItem, Entry, Exit, Origin, Person, Queue, SessionSlots, Suggestion } from "./list.ts";
 export {
   activeEntryOf,
   allocate,
@@ -139,12 +139,12 @@ export {
   turnLost,
   verifyAndMark,
 } from "./queue.ts";
+export type { QueueMode } from "./queues.ts";
+export { canChangeRequiresTriage, changeQueueMode, countActive } from "./queues.ts";
 export type { Occurrence, Series, Window } from "./recurrence.ts";
 export { expand, MATERIALIZATION_WINDOW_DAYS, materializationWindow, seriesBreaksError } from "./recurrence.ts";
 export type { ErrorCode, Event, EventKind, Result } from "./result.ts";
 export { ERROR_CODES, failure, ok } from "./result.ts";
-export type { ServiceMode } from "./service.ts";
-export { canChangeRequiresTriage, changeServiceMode, countActive } from "./service.ts";
 export type { CmdReserve } from "./session.ts";
 export {
   acceptReferral,

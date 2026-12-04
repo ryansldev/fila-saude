@@ -1,9 +1,9 @@
 import { type Answers, open, type SessionDay } from "@fila-saude/domain";
 import { eq } from "drizzle-orm";
-import { service } from "infra/database/municipal/schema/service";
+import { queue } from "infra/database/municipal/schema/queue";
 import { session, sessionStation } from "infra/database/municipal/schema/session";
 import { sessionDay } from "infra/database/municipal/schema/session-day";
-import { station, stationService } from "infra/database/municipal/schema/station";
+import { station, stationQueue } from "infra/database/municipal/schema/station";
 import env from "infra/env";
 import { LIVE_CHANNEL } from "infra/live/notify";
 import { buildDay, inSession, readDay } from "infra/queue/day";
@@ -14,7 +14,7 @@ import orchestrator from "tests/orchestrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let slug: string;
-let serviceId: string;
+let queueId: string;
 let stationId: string;
 let unitId: string;
 
@@ -27,13 +27,13 @@ beforeAll(async () => {
   unitId = await orchestrator.createDirectUnit(slug);
   const db = orchestrator.municipalityDatabase(slug);
   const [s] = await db
-    .insert(service)
+    .insert(queue)
     .values({ unitId, name: "Clínico", prefix: "C", averageCareTimeMin: 12 })
     .returning();
-  serviceId = s?.id as string;
+  queueId = s?.id as string;
   const [e] = await db.insert(station).values({ unitId, name: "Sala 1", stage: "care" }).returning();
   stationId = e?.id as string;
-  await db.insert(stationService).values({ stationId, serviceId });
+  await db.insert(stationQueue).values({ stationId, queueId });
 });
 afterAll(() => orchestrator.dropMunicipalities());
 
@@ -43,7 +43,7 @@ async function newSession() {
   const [s] = await db()
     .insert(session)
     .values({
-      serviceId,
+      queueId,
       start: new Date(now),
       end: new Date(now + 4 * 3600_000),
       slots: 10,
@@ -63,7 +63,7 @@ describe("fila do dia (PD-43, PD-44)", () => {
     const day = await buildDay(db(), id);
     expect(day).toMatchObject({
       sessionId: id,
-      serviceId,
+      sessionQueueId: queueId,
       state: "planned",
       ticketPrefix: "C",
       nextNumber: 1,
@@ -76,7 +76,7 @@ describe("fila do dia (PD-43, PD-44)", () => {
   it("PD-43: abrir grava o dia, o estado da sessão e as entradas na mesma transação", async () => {
     const id = await newSession();
     const e = await joinWaitlist(db(), {
-      serviceId,
+      queueId,
       person: { name: "Ana", birthDate: "1980-01-01", cpf: orchestrator.generateCpf(), patientId: null },
       guardianPatientId: null,
       answers,

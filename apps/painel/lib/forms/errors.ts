@@ -14,10 +14,10 @@ const MESSAGES: Record<string, string | ((e: ApiError) => string)> = {
   login_in_use: "Este login já está em uso.",
   prefix_in_use: "Este prefixo já está em uso nesta unidade.",
   session_open: "Há sessão aberta deste serviço. Espere ela encerrar.",
-  service_in_triage_station: "Há estação de triagem ligada a este serviço. Tire o serviço dela antes.",
-  service_has_entries: (e) =>
+  queue_in_triage_station: "Há estação de triagem ligada a este serviço. Tire o serviço dela antes.",
+  queue_has_entries: (e) =>
     `Este serviço tem ${String(e.data?.activeEntries ?? "algumas")} entradas ativas. O modo só muda sem entradas.`,
-  regulated_service: "Serviço regulado não tem sessão pública.",
+  regulated_queue: "Serviço regulado não tem sessão pública.",
   station_busy: "A estação está aberta. Feche-a antes de arquivar.",
   outdated_version: "A sessão mudou desde que você abriu. Recarregue a página.",
   slots_below_taken: (e) => `As vagas não podem ficar abaixo das ${String(e.data?.taken ?? "")} já ocupadas.`,

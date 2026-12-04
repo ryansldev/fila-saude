@@ -1,6 +1,6 @@
 "use client";
 
-import type { Service as ServiceSchema } from "@fila-saude/schemas/service";
+import type { Queue as QueueSchema } from "@fila-saude/schemas/queues";
 import type { Session } from "@fila-saude/schemas/session";
 
 import { sessionEditSchema, sessionInputSchema, visibilityInputSchema } from "@fila-saude/schemas/session";
@@ -35,9 +35,9 @@ import {
   bandsProblem,
   bandsText,
   editBand,
+  queueStations,
   readSlots,
   sameBands,
-  serviceStations,
   sessionsOfDayPath,
   timeForScreen,
   todayInTimeZone,
@@ -47,8 +47,8 @@ import {
 import { useList } from "@/lib/use-list";
 
 // Os tipos do contrato: estado da sessão e modo do serviço são os enums do schema, não strings soltas.
-type Service = Pick<ServiceSchema, "id" | "name" | "mode">;
-type Station = { id: string; name: string; stage: "triage" | "care"; services: string[] };
+type Queue = Pick<QueueSchema, "id" | "name" | "mode">;
+type Station = { id: string; name: string; stage: "triage" | "care"; queues: string[] };
 
 const WITHOUT_ERRORS: SendingErrors = { general: null, fields: {} };
 
@@ -204,7 +204,7 @@ function Bands({
 }
 
 type NewValues = {
-  serviceId: string;
+  queueId: string;
   /** RN-SES-06: as faixas do horário; o vão entre duas é o intervalo da sessão. */
   bands: BandInput[];
   withoutLimit: boolean;
@@ -216,7 +216,7 @@ type NewValues = {
 };
 
 const NEW: NewValues = {
-  serviceId: "",
+  queueId: "",
   bands: [{ start: "08:00", end: "12:00" }],
   withoutLimit: true,
   slots: "",
@@ -231,7 +231,7 @@ function NewSessionPanel({
   onClose,
   day,
   timeZone,
-  services,
+  queues,
   stations,
   send,
 }: {
@@ -239,7 +239,7 @@ function NewSessionPanel({
   onClose: () => void;
   day: string;
   timeZone: string;
-  services: Service[];
+  queues: Queue[];
   stations: Station[];
   send: (body: unknown) => Promise<void>;
 }) {
@@ -253,9 +253,9 @@ function NewSessionPanel({
     }
   }, [open]);
 
-  const service = services.find((s) => s.id === v.serviceId);
-  const allowed = allowedVisibilities(service?.mode ?? "direct");
-  const fromSession = serviceStations(stations, v.serviceId);
+  const queue = queues.find((s) => s.id === v.queueId);
+  const allowed = allowedVisibilities(queue?.mode ?? "direct");
+  const fromSession = queueStations(stations, v.queueId);
 
   async function onSend() {
     const slots = formSlots(v.withoutLimit, v.slots);
@@ -263,7 +263,7 @@ function NewSessionPanel({
     const time = bandsForSending(day, v.bands, timeZone);
     if (!time.ok) return setErrors({ general: null, fields: { bands: time.error } });
     const body = {
-      serviceId: v.serviceId,
+      queueId: v.queueId,
       bands: time.bands,
       slots: slots.slots,
       visibility: v.visibility,
@@ -295,17 +295,17 @@ function NewSessionPanel({
       sending={sending}
     >
       <Section title="Serviço e horário">
-        <FormField label="Serviço" error={errors.fields.serviceId}>
+        <FormField label="Serviço" error={errors.fields.queueId}>
           <Selection
-            value={v.serviceId}
+            value={v.queueId}
             placeholder="Escolha o serviço"
-            options={services.map((s) => ({ value: s.id, label: s.name }))}
-            onChange={(serviceId) => {
-              const fresh = services.find((s) => s.id === serviceId);
+            options={queues.map((s) => ({ value: s.id, label: s.name }))}
+            onChange={(queueId) => {
+              const fresh = queues.find((s) => s.id === queueId);
               const vis = allowedVisibilities(fresh?.mode ?? "direct").includes(v.visibility)
                 ? v.visibility
                 : "private";
-              setV({ ...v, serviceId, stations: [], ...adjustVisibility(v, vis) });
+              setV({ ...v, queueId, stations: [], ...adjustVisibility(v, vis) });
             }}
           />
         </FormField>
@@ -357,7 +357,7 @@ function NewSessionPanel({
             description: e.stage === "triage" ? "Triagem" : "Atendimento",
           }))}
           empty={
-            v.serviceId
+            v.queueId
               ? "Nenhuma estação atende este serviço. Cadastre uma em Estações."
               : "Escolha o serviço primeiro para ver as estações que o atendem."
           }
@@ -394,7 +394,7 @@ function PanelEditSession({
   session,
   onClose,
   title,
-  services,
+  queues,
   cancel,
   onSave,
   timeZone,
@@ -403,7 +403,7 @@ function PanelEditSession({
   timeZone: string;
   onClose: () => void;
   title: string;
-  services: Service[];
+  queues: Queue[];
   cancel: (s: Session) => Promise<boolean>;
   onSave: () => void;
 }) {
@@ -422,7 +422,7 @@ function PanelEditSession({
     }
   }, [session?.id]);
 
-  const allowed = allowedVisibilities(services.find((x) => x.id === session?.serviceId)?.mode ?? "direct");
+  const allowed = allowedVisibilities(queues.find((x) => x.id === session?.queueId)?.mode ?? "direct");
   // A visibilidade só muda enquanto a sessão não terminou (mesma regra de antes).
   const changesVisibility = session?.state === "planned" || session?.state === "open";
 
@@ -567,7 +567,7 @@ function PanelEditSession({
 export default function Sessions() {
   const api = useApi();
   const confirm = useConfirm();
-  const { current, unit } = useCurrentUnit(["configure_services_sessions_stations_tv"]);
+  const { current, unit } = useCurrentUnit(["configure_queues_sessions_stations_tv"]);
   const timeZone = unit?.timeZone ?? "America/Sao_Paulo";
   const [day, setDay] = useState(() => todayInTimeZone("America/Sao_Paulo"));
   // O dia padrão segue o fuso da unidade (Acre e Amazonas viram o dia antes de Brasília).
@@ -576,7 +576,7 @@ export default function Sessions() {
     if (dayTimeZone) setDay(todayInTimeZone(dayTimeZone));
   }, [dayTimeZone]);
   const sessions = useList<Session>(current ? sessionsOfDayPath(current, day, timeZone) : null);
-  const { items: services } = useList<Service>(current ? `/v1/panel/units/${current}/services` : null);
+  const { items: queues } = useList<Queue>(current ? `/v1/panel/units/${current}/queues` : null);
   const { items: stations } = useList<Station>(current ? `/v1/panel/units/${current}/stations` : null);
 
   const [creating, setCreating] = useState(false);
@@ -598,7 +598,7 @@ export default function Sessions() {
   async function cancel(s: Session): Promise<boolean> {
     const yes = await confirm({
       title: "Cancelar esta sessão?",
-      description: `${name(s.serviceId, services)}, ${time(s)}.`,
+      description: `${name(s.queueId, queues)}, ${time(s)}.`,
       action: "Cancelar sessão",
       danger: true,
     });
@@ -647,7 +647,7 @@ export default function Sessions() {
                   </span>
                 ))}
               </TableCell>
-              <TableCell>{name(s.serviceId, services)}</TableCell>
+              <TableCell>{name(s.queueId, queues)}</TableCell>
               <TableCell>{s.slots === null ? `${s.taken} / sem limite` : `${s.taken} / ${s.slots}`}</TableCell>
               <TableCell>
                 {VISIBILITIES[s.visibility].label}
@@ -683,7 +683,7 @@ export default function Sessions() {
         onClose={() => setCreating(false)}
         day={day}
         timeZone={timeZone}
-        services={services}
+        queues={queues}
         stations={stations}
         send={async (body) => {
           await api.post(`/v1/panel/units/${current}/sessions`, body);
@@ -695,8 +695,8 @@ export default function Sessions() {
       <PanelEditSession
         session={editing}
         onClose={() => setEditing(null)}
-        title={editing ? `${name(editing.serviceId, services)}, ${time(editing)}.` : ""}
-        services={services}
+        title={editing ? `${name(editing.queueId, queues)}, ${time(editing)}.` : ""}
+        queues={queues}
         cancel={cancel}
         timeZone={timeZone}
         onSave={() => {

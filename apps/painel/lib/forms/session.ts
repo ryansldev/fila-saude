@@ -1,4 +1,4 @@
-import { fromBands, instantToLocal, localToInstant, type ServiceMode, toBands } from "@fila-saude/domain";
+import { fromBands, instantToLocal, localToInstant, type QueueMode, toBands } from "@fila-saude/domain";
 
 export type Visibility = "public" | "private";
 
@@ -144,12 +144,12 @@ export function adjustVisibility(
 }
 
 /** Serviço regulado só tem sessão privada. */
-export function allowedVisibilities(mode: ServiceMode): Visibility[] {
+export function allowedVisibilities(mode: QueueMode): Visibility[] {
   return mode === "regulated" ? ["private"] : ["public", "private"];
 }
 
-export function serviceStations<E extends { services: string[] }>(stations: E[], serviceId: string): E[] {
-  return stations.filter((e) => e.services.includes(serviceId));
+export function queueStations<E extends { queues: string[] }>(stations: E[], queueId: string): E[] {
+  return stations.filter((e) => e.queues.includes(queueId));
 }
 
 /** Hoje (AAAA-MM-DD) no fuso da unidade. */

@@ -43,6 +43,13 @@
       "when": 1796222759313,
       "tag": "0005_session_day_sweep",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796399731833,
+      "tag": "0006_rename_service_to_queue",
+      "breakpoints": true
     }
   ]
 }

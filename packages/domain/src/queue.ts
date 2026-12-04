@@ -130,8 +130,11 @@ export type SessionDay = {
    * "antes da sua vez" e não recebe outra justificativa.
    */
   heldByPause?: { id: string; stationId: string; since: number }[];
-  /** Serviço da sessão. */
-  serviceId: string;
+  /**
+   * A fila da sessão no banco (a de entrada). Não é o `queueId` dos itens e das estações, que é a fila do
+   * caminho (`path`).
+   */
+  sessionQueueId: string;
   state: SessionState;
   items: QueueItem[];
   calls: Call[];

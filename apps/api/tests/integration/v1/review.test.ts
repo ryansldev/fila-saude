@@ -30,7 +30,7 @@ async function app(method: string, path: string, cookie?: string, body?: unknown
 const m = () => `/v1/municipalities/${c.slug}`;
 const session = (start: number, end: number, stations = [c.e1]) =>
   c.request("POST", `/v1/panel/units/${c.unitId}/sessions`, c.admin, {
-    serviceId: c.serviceId,
+    queueId: c.queueId,
     bands: [{ start: new Date(start).toISOString(), end: new Date(end).toISOString() }],
     slots: 10,
     visibility: "public",
@@ -195,7 +195,7 @@ describe("presença e TV", () => {
   });
 
   it("RN-PRES-03: a recepção vê o que conferir no documento (nascimento e CPF mascarado)", async () => {
-    const queue = await c.request("GET", `/v1/panel/sessions/${c.sessionId}/queue`, reception);
+    const queue = await c.request("GET", `/v1/panel/sessions/${c.sessionId}/list`, reception);
     const item = queue.body.items.find((i: { name: string }) => i.name === "Sem Documento");
     expect(item.document).toEqual({ birthDate: "1990-05-05", cpf: expect.stringMatching(/^•••\.\d{3}\.\d{3}-••$/) });
   });

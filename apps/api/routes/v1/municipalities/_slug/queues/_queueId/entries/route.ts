@@ -15,7 +15,7 @@ export default async function (app: FastifyInstance) {
         tags: [TAGS.patient],
         summary: "Entrar na lista de espera do serviço",
         security: PATIENT,
-        params: slugParams.extend({ serviceId: idSchema }),
+        params: slugParams.extend({ queueId: idSchema }),
         body: signUpInputSchema,
         response: {
           201: signUpSchema,
@@ -25,7 +25,7 @@ export default async function (app: FastifyInstance) {
     },
     async (req, reply) => {
       const { db, patient } = patientOf(req);
-      const r = await joinWaitlistFromApp(db, patient, req.params.serviceId, req.body, Date.now());
+      const r = await joinWaitlistFromApp(db, patient, req.params.queueId, req.body, Date.now());
       return reply.code(201).send(r);
     },
   );

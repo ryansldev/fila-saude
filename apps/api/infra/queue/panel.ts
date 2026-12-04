@@ -12,7 +12,7 @@ import {
   verificationInEntry,
   verifyAndMark,
 } from "@fila-saude/domain";
-import type { QueueItem, SessionQueue, TodayInUnit, TodayQueue } from "@fila-saude/schemas/queue";
+import type { QueueItem, SessionList, TodayInUnit, TodayList } from "@fila-saude/schemas/queue";
 import { and, asc, count, eq, gt, inArray, isNull, lt, or } from "drizzle-orm";
 import { requireUnit, SESSION } from "infra/config/common";
 import { forSession, requireSession } from "infra/config/sessions";
@@ -20,7 +20,7 @@ import database from "infra/database";
 import { patient } from "infra/database/central/schema/auth";
 import { entry } from "infra/database/municipal/schema/entry";
 import { localPerson } from "infra/database/municipal/schema/local-person";
-import { service } from "infra/database/municipal/schema/service";
+import { queue } from "infra/database/municipal/schema/queue";
 import { session } from "infra/database/municipal/schema/session";
 import { station } from "infra/database/municipal/schema/station";
 import type { TenantDatabase } from "infra/database/tenants";
@@ -36,7 +36,7 @@ const maskedCpf = (cpf: string | null) => (cpf ? `•••.${cpf.slice(3, 6)}.$
 type EntryData = Pick<QueueItem, "name" | "document" | "guardian">;
 
 /**
- * Numa consulta só (entrada ⋈ pessoa local), o que a Fila do dia mostra de cada pessoa: nome, documento para
+ * Numa consulta só (entrada ⋈ pessoa local), o que Atendimentos do dia mostra de cada pessoa: nome, documento para
  * conferir e, quando outra conta inscreveu, o primeiro nome dela (do banco central) e a relação (2026-11-16).
  */
 async function entryData(db: TenantDatabase, ids: string[]): Promise<Map<string, EntryData>> {
@@ -90,12 +90,12 @@ export async function entryNames(db: TenantDatabase, ids: string[]): Promise<Map
   return new Map(rows.map((l) => [l.id, l.name]));
 }
 
-async function forQueue(
+async function forList(
   db: TenantDatabase,
   sessionId: string,
   day: SessionDay | null,
   documents: boolean,
-): Promise<SessionQueue> {
+): Promise<SessionList> {
   const { s } = await requireSession(db, sessionId);
   const items = day?.items ?? [];
   const data = await entryData(
@@ -129,22 +129,22 @@ async function forQueue(
   };
 }
 
-// Qualquer pessoa da equipe com papel na unidade (ou no município) vê a fila do dia (decisão F1).
-export async function sessionQueue(ctx: ActionContext, sessionId: string): Promise<SessionQueue> {
-  const { service } = await requireSession(ctx.db, sessionId);
-  await fromUnitStaff(ctx, service.unitId);
-  return forQueue(ctx.db, sessionId, await readDay(ctx.db, sessionId), seesDocuments(ctx, service.unitId));
+// Qualquer pessoa da equipe com papel na unidade (ou no município) vê os atendimentos do dia (decisão F1).
+export async function sessionList(ctx: ActionContext, sessionId: string): Promise<SessionList> {
+  const { queue } = await requireSession(ctx.db, sessionId);
+  await fromUnitStaff(ctx, queue.unitId);
+  return forList(ctx.db, sessionId, await readDay(ctx.db, sessionId), seesDocuments(ctx, queue.unitId));
 }
 
 // T3.4 / PD-33: abertura por botão; o worker chama a mesma função depois.
-export async function openDaySession(ctx: ActionContext, sessionId: string): Promise<SessionQueue> {
-  const { service } = await requireSession(ctx.db, sessionId);
+export async function openDaySession(ctx: ActionContext, sessionId: string): Promise<SessionList> {
+  const { queue } = await requireSession(ctx.db, sessionId);
   return runAction(
     ctx,
     {
       action: SESSION,
       target: { kind: "session", id: sessionId },
-      unitId: service.unitId,
+      unitId: queue.unitId,
       data: () => ({ event: "open" }),
     },
     async (tx) => {
@@ -154,7 +154,7 @@ export async function openDaySession(ctx: ActionContext, sessionId: string): Pro
           c.day ?? (await buildDay(tx, sessionId)),
           c.session,
           c.entries,
-          { service: c.service, acceptedPhotos: [] },
+          { queue: c.queue, acceptedPhotos: [] },
           ctx.now,
         );
         if (!r.ok) throw new ApiError(409, r.error);
@@ -166,20 +166,20 @@ export async function openDaySession(ctx: ActionContext, sessionId: string): Pro
           result: r.state.day,
         };
       });
-      return forQueue(tx, sessionId, day, seesDocuments(ctx, service.unitId));
+      return forList(tx, sessionId, day, seesDocuments(ctx, queue.unitId));
     },
   );
 }
 
 // T3.9 / RN-SES-01..03: encerrar só sem estação com chamado; remanejados e faltas pelo domínio.
-export async function closeDaySession(ctx: ActionContext, sessionId: string): Promise<SessionQueue> {
-  const { service } = await requireSession(ctx.db, sessionId);
+export async function closeDaySession(ctx: ActionContext, sessionId: string): Promise<SessionList> {
+  const { queue } = await requireSession(ctx.db, sessionId);
   return runAction(
     ctx,
     {
       action: SESSION,
       target: { kind: "session", id: sessionId },
-      unitId: service.unitId,
+      unitId: queue.unitId,
       data: () => ({ event: "close" }),
     },
     async (tx) => {
@@ -187,12 +187,12 @@ export async function closeDaySession(ctx: ActionContext, sessionId: string): Pr
         if (c.day?.state !== "open") throw new ApiError(409, "forbidden_transition");
         const r = close(c.day, c.entries, ctx.now, {
           withoutSignalWithoutContingency: false,
-          origin: sessionOrigin(c.session, c.service),
+          origin: sessionOrigin(c.session, c.queue),
         });
         if (!r.ok) throw new ApiError(409, r.error);
         return { day: r.state.day, entries: r.state.entries, result: r.state.day };
       });
-      return forQueue(tx, sessionId, day, seesDocuments(ctx, service.unitId));
+      return forList(tx, sessionId, day, seesDocuments(ctx, queue.unitId));
     },
   );
 }
@@ -208,15 +208,15 @@ export async function markAttendanceInQueue(
     reason?: string | undefined;
   },
   municipalityId: string | null = null,
-): Promise<SessionQueue> {
-  const { service } = await requireSession(ctx.db, sessionId);
+): Promise<SessionList> {
+  const { queue } = await requireSession(ctx.db, sessionId);
   let verifiedAccount: string | null = null;
-  const queue = await runAction(
+  const list = await runAction(
     ctx,
     {
       action: "verify_and_mark_attendance",
       target: { kind: "entry", id: data.entryId },
-      unitId: service.unitId,
+      unitId: queue.unitId,
       reason: data.reason ?? null,
       // Recusar a validação tira a pessoa da fila; tirar a prioridade mexe na ordem (RN-PERF-03): com motivo.
       requiresReason: data.result === "does_not_match" || data.result === "priority_does_not_match",
@@ -257,7 +257,7 @@ export async function markAttendanceInQueue(
             .set({ documentVerifiedBy: ctx.actor.userId, documentVerifiedAt: new Date(ctx.now) })
             .where(eq(localPerson.id, row.personId));
       }
-      return forQueue(tx, sessionId, day, seesDocuments(ctx, service.unitId));
+      return forList(tx, sessionId, day, seesDocuments(ctx, queue.unitId));
     },
   );
   if (verifiedAccount) {
@@ -266,10 +266,10 @@ export async function markAttendanceInQueue(
       .set({ verifiedAt: new Date(ctx.now), verificationMethod: "reception", verifiedMunicipality: municipalityId })
       .where(and(eq(patient.id, verifiedAccount), isNull(patient.verifiedAt)));
   }
-  return queue;
+  return list;
 }
 
-// F1 (revisto): a fila do dia é de quem tem, na unidade, alguma ação dela (como o menu do painel).
+// F1 (revisto): os atendimentos do dia são de quem tem, na unidade, alguma ação deles (como o menu do painel).
 export const QUEUE_ACTIONS: Action[] = ["open_cancel_close_session", "verify_and_mark_attendance", "operate_calls"];
 
 /** RN-PERF-01: a recepção e quem agenda veem os documentos; os outros perfis da unidade, não. */
@@ -288,12 +288,12 @@ export async function todayInUnit(ctx: ActionContext, unitId: string): Promise<T
   const u = await requireUnit(ctx.db, unitId);
   await fromUnitStaff(ctx, unitId);
   const rows = await ctx.db
-    .select({ s: session, service: service.name })
+    .select({ s: session, queue: queue.name })
     .from(session)
-    .innerJoin(service, eq(session.serviceId, service.id))
+    .innerJoin(queue, eq(session.queueId, queue.id))
     .where(
       and(
-        eq(service.unitId, unitId),
+        eq(queue.unitId, unitId),
         // Sessão aberta de outro dia continua aqui até alguém encerrar (senão ficaria presa).
         or(
           eq(session.state, "open"),
@@ -303,10 +303,10 @@ export async function todayInUnit(ctx: ActionContext, unitId: string): Promise<T
     )
     .orderBy(asc(session.start));
   const sessions = [];
-  for (const { s, service: name } of rows) {
+  for (const { s, queue: name } of rows) {
     if (s.state === "cancelled") continue;
     if (s.state !== "open" && !sameDay(s.start.getTime(), ctx.now, u.timeZone)) continue;
-    sessions.push({ ...(await forSession(ctx.db, s)), service: name });
+    sessions.push({ ...(await forSession(ctx.db, s)), queue: name });
   }
   const stations = await ctx.db
     .select({ id: station.id, name: station.name, stage: station.stage })
@@ -318,25 +318,25 @@ export async function todayInUnit(ctx: ActionContext, unitId: string): Promise<T
 
 const iso = (n: number | null | undefined) => (n == null ? null : new Date(n).toISOString());
 
-// Fila do dia, caminho C: as sessões de hoje (as mesmas de `/hoje`) e as pessoas de todas, numa consulta.
-export async function todayQueue(ctx: ActionContext, unitId: string): Promise<TodayQueue> {
+// Atendimentos do dia, caminho C: as sessões de hoje (as mesmas de `/hoje`) e as pessoas de todas, numa consulta.
+export async function todayList(ctx: ActionContext, unitId: string): Promise<TodayList> {
   const today = await todayInUnit(ctx, unitId);
   const documents = seesDocuments(ctx, unitId);
   const stationName = new Map(today.stations.map((e) => [e.id, e.name]));
-  const sessions: TodayQueue["sessions"] = [];
-  const items: TodayQueue["items"] = [];
+  const sessions: TodayList["sessions"] = [];
+  const items: TodayList["items"] = [];
   // As sessões são independentes: lidas em paralelo (a tela consulta a cada poucos segundos).
   const loaded = await Promise.all(
     today.sessions.map(async (s) => {
       const day = await readDay(ctx.db, s.id);
-      return { s, day, queue: await forQueue(ctx.db, s.id, day, documents) };
+      return { s, day, list: await forList(ctx.db, s.id, day, documents) };
     }),
   );
-  for (const { s, day, queue } of loaded) {
-    const inStates = (states: ItemState[]) => queue.items.filter((i) => states.includes(i.state)).length;
+  for (const { s, day, list } of loaded) {
+    const inStates = (states: ItemState[]) => list.items.filter((i) => states.includes(i.state)).length;
     sessions.push({
       ...s,
-      reserve: queue.reserve,
+      reserve: list.reserve,
       counts: {
         inQueue: inStates(["remote", "present", "called"]),
         inUnit: inStates(["present"]),
@@ -345,14 +345,14 @@ export async function todayQueue(ctx: ActionContext, unitId: string): Promise<To
         attended: inStates(["done_in_queue"]),
       },
     });
-    for (const i of queue.items) {
+    for (const i of list.items) {
       const fromDay = day?.items.find((x) => x.id === i.id);
       const call = day?.calls.findLast((c) => c.itemId === i.id);
       const since = i.state === "called" ? iso(call?.at) : i.state === "present" ? iso(fromDay?.presentSince) : null;
       items.push({
         ...i,
         sessionId: s.id,
-        service: s.service,
+        queue: s.queue,
         since,
         station: i.state === "called" && i.stationId ? (stationName.get(i.stationId) ?? null) : null,
       });

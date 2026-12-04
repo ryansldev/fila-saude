@@ -46,7 +46,7 @@ import { and, desc, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { SESSION } from "infra/config/common";
 import { requireStation } from "infra/config/stations";
 import { entry } from "infra/database/municipal/schema/entry";
-import { service } from "infra/database/municipal/schema/service";
+import { queue } from "infra/database/municipal/schema/queue";
 import { session, sessionStation } from "infra/database/municipal/schema/session";
 import { sessionDay } from "infra/database/municipal/schema/session-day";
 import { tv } from "infra/database/municipal/schema/tv";
@@ -83,10 +83,10 @@ const caveatsOf = (e: StationRow): Caveats =>
 
 async function openSession(db: TenantDatabase, stationId: string) {
   const [row] = await db
-    .select({ id: session.id, service: service.name, state: session.state })
+    .select({ id: session.id, queue: queue.name, state: session.state })
     .from(sessionStation)
     .innerJoin(session, eq(sessionStation.sessionId, session.id))
-    .innerJoin(service, eq(session.serviceId, service.id))
+    .innerJoin(queue, eq(session.queueId, queue.id))
     .where(and(eq(sessionStation.stationId, stationId), eq(session.state, "open")))
     .orderBy(desc(session.start))
     .limit(1);
@@ -105,7 +105,7 @@ async function calledData(db: TenantDatabase, entryId: string, triage: boolean) 
 async function build(
   db: TenantDatabase,
   e: StationRow,
-  s: { id: string; service: string; state: string } | null,
+  s: { id: string; queue: string; state: string } | null,
   day: SessionDay | null,
   now: number,
   who: Operator,
@@ -116,10 +116,10 @@ async function build(
   const current = day ? advancePauses(day, now) : null;
   const est = current?.stations.find((x) => x.id === e.id);
   const item = est?.calledItemId ? day?.items.find((i) => i.id === est.calledItemId) : undefined;
-  const queue = day && est ? eligible(day, e.id) : [];
+  const waitingHere = day && est ? eligible(day, e.id) : [];
   const remote = day ? day.items.filter((i) => i.state === "remote" && i.queueId === e.stage) : [];
   const onTheWay = [...remote].sort((a, b) => a.number - b.number).slice(0, IN_QUEUE);
-  const upcoming = queue.slice(0, IN_QUEUE);
+  const upcoming = waitingHere.slice(0, IN_QUEUE);
   // Opção C: quem chegou no prazo e espera a estação responder "atender antes de pausar?".
   const order =
     current && est?.pause?.state === "asking" ? inCallOrder(current, e.id, now) : { items: [], canServe: false };
@@ -132,7 +132,7 @@ async function build(
   ]);
   const short = (i: QueueItem) => firstName(names.get(i.entryId) ?? "");
   const since = (i: QueueItem) => new Date(i.presentSince ?? now).toISOString();
-  const old = queue
+  const old = waitingHere
     .filter((i) => i.presentSince != null)
     .reduce<QueueItem | null>((m, i) => (m === null || (i.presentSince ?? 0) < (m.presentSince ?? 0) ? i : m), null);
   const came = day && item ? showedUpAt(day, e.id) : null;
@@ -170,7 +170,7 @@ async function build(
             ...(await calledData(db, item.entryId, e.stage === "triage")),
           }
         : null,
-    waiting: queue.length,
+    waiting: waitingHere.length,
     remote: remote.length,
     upcoming: upcoming.map((i) => ({ ticket: i.ticket, name: short(i), presentSince: since(i) })),
     onTheWay: onTheWay.map((i) => ({ ticket: i.ticket, name: short(i) })),
@@ -217,9 +217,9 @@ async function otherOpenCalls(db: TenantDatabase, unitId: string, exceptSessionI
   const rows = await db
     .select({ calls: sql<Call[]>`${sessionDay.day}->'calls'` })
     .from(session)
-    .innerJoin(service, eq(session.serviceId, service.id))
+    .innerJoin(queue, eq(session.queueId, queue.id))
     .innerJoin(sessionDay, eq(sessionDay.sessionId, session.id))
-    .where(and(eq(service.unitId, unitId), eq(session.state, "open"), ne(session.id, exceptSessionId)));
+    .where(and(eq(queue.unitId, unitId), eq(session.state, "open"), ne(session.id, exceptSessionId)));
   return rows.flatMap((r) => r.calls ?? []);
 }
 
@@ -329,10 +329,10 @@ function withConfirmedRisk(entries: Entry[], events: Event[]): Entry[] {
  */
 function closingAfter(c: SessionContext, day: SessionDay, stationId: string, command: "close" | "reopen", now: number) {
   const before = c.day as SessionDay;
-  const origin = sessionOrigin(c.session, c.service);
+  const origin = sessionOrigin(c.session, c.queue);
   if (command === "reopen") {
     if (!entryClosed(before) || entryClosed(day)) return null;
-    const r = fillFromReserve(c.session, day, c.entries, { service: c.service, acceptedPhotos: [] }, now);
+    const r = fillFromReserve(c.session, day, c.entries, { queue: c.queue, acceptedPhotos: [] }, now);
     if (!r.ok) throw new ApiError(409, r.error);
     return {
       consequence: null,

@@ -16,8 +16,8 @@ export async function queueScenario(options: { slots?: number; triage?: boolean 
   const nurse = (await loggedInUser(slug, manager, "enfermeira", occupation(unitId, "nurse"))).cookie;
   const request = (m: string, c: string, cookie: string, body?: unknown) =>
     orchestrator.panelRequest(slug, m, c, { cookie, ...(body !== undefined ? { body } : {}) });
-  const serviceId = (
-    await request("POST", `/v1/panel/units/${unitId}/services`, admin, {
+  const queueId = (
+    await request("POST", `/v1/panel/units/${unitId}/queues`, admin, {
       name: "Clínico",
       prefix: "C",
       requiresTriage: options.triage ?? false,
@@ -30,7 +30,7 @@ export async function queueScenario(options: { slots?: number; triage?: boolean 
       await request("POST", `/v1/panel/units/${unitId}/stations`, admin, {
         name,
         stage,
-        services: [serviceId],
+        queues: [queueId],
       })
     ).body.id as string;
   const e1 = await station("Sala 1");
@@ -38,7 +38,7 @@ export async function queueScenario(options: { slots?: number; triage?: boolean 
   const t1 = options.triage ? await station("Acolhimento", "triage") : null;
   const now = Date.now();
   const s = await request("POST", `/v1/panel/units/${unitId}/sessions`, admin, {
-    serviceId,
+    queueId,
     // Começou há 1 min: "hoje" no fuso da unidade a qualquer hora (1 h antes falhava depois da meia-noite).
     bands: [{ start: new Date(now - 60_000).toISOString(), end: new Date(now + 3 * 3600_000).toISOString() }],
     slots: options.slots ?? 20,
@@ -48,7 +48,7 @@ export async function queueScenario(options: { slots?: number; triage?: boolean 
     stations: t1 ? [e1, e2, t1] : [e1, e2],
   });
   if (s.status !== 201) throw new Error(`sessão: ${s.status} ${JSON.stringify(s.body)}`);
-  return { slug, manager, unitId, admin, nurse, serviceId, e1, e2, t1, sessionId: s.body.id as string, request };
+  return { slug, manager, unitId, admin, nurse, queueId, e1, e2, t1, sessionId: s.body.id as string, request };
 }
 
 // Inscrição de uma pessoa sem conta pela mesma função da rota do app.

@@ -84,7 +84,7 @@ export default function PatientQr() {
                       key={s.id}
                       className="rounded-full bg-[#eaf5f9] px-[1vw] py-[0.2vw] text-[0.95vw] font-extrabold text-[#185b9a]"
                     >
-                      {s.service.toLowerCase()}
+                      {s.queue.toLowerCase()}
                     </span>
                   ))}
                 </div>

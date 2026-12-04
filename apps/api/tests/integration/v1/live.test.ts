@@ -106,7 +106,7 @@ describe("tempo real: o canal /v1/live", () => {
     const units = async (r: Promise<{ headers?: Headers }>) => (await r).headers?.get("x-live-topics");
     const unit = `u:${c.unitId}`;
     expect(await units(c.request("GET", `/v1/panel/stations/${c.e1}/operation`, c.nurse))).toBe(unit);
-    expect(await units(c.request("GET", `/v1/panel/units/${c.unitId}/today-queue`, c.admin))).toBe(unit);
+    expect(await units(c.request("GET", `/v1/panel/units/${c.unitId}/today-list`, c.admin))).toBe(unit);
     expect(await units(c.request("GET", `/v1/panel/units/${c.unitId}/signal-alerts`, c.admin))).toBe(unit);
     // O "meus" do app: a conta e as unidades das inscrições dela (nenhuma, antes de se inscrever).
     const ana = await orchestrator.loginPatient();

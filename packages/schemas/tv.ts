@@ -29,7 +29,7 @@ export const tvStateSchema = z.discriminatedUnion("state", [
     highlightSeconds: z.number().int(),
     /** Mais recente primeiro; a TV anuncia as novas em fila (RN-TV-07). */
     calls: z.array(callInTvSchema),
-    services: z.array(z.object({ name: z.string(), waiting: z.number().int(), onTheWay: z.number().int() })),
+    queues: z.array(z.object({ name: z.string(), waiting: z.number().int(), onTheWay: z.number().int() })),
     qr: z.object({ content: z.string(), expiresAt: z.iso.datetime() }).nullable(),
     /** Sem estação aberta em nenhuma sessão: "atendimento ainda não começou". */
     careStarted: z.boolean(),

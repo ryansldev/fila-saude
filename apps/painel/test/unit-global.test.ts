@@ -16,7 +16,7 @@ describe("a unidade no menu, para o painel inteiro", () => {
       { profile: "scheduler" as const, unitId: "u2" },
     ];
     const labels = (u: string) => panelMenu(profilesInUnit(profiles, u)).map((i) => i.label);
-    expect(labels("u1")).toEqual(["Fila do dia", "QR de entrada"]);
+    expect(labels("u1")).toEqual(["Atendimentos do dia", "QR de entrada"]);
     expect(labels("u2")).toEqual(["Agendamento"]);
   });
 

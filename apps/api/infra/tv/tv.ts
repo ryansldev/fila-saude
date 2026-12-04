@@ -151,12 +151,12 @@ export async function tvScreen(db: TenantDb, slug: string, token: string | null,
     .slice(0, LAST)
     .map((c) => ({ ...c, at: new Date(c.at).toISOString() }));
 
-  const byService = new Map<string, { waiting: number; onTheWay: number }>();
-  for (const { service: name, day } of open) {
-    const current = byService.get(name) ?? { waiting: 0, onTheWay: 0 };
+  const byQueue = new Map<string, { waiting: number; onTheWay: number }>();
+  for (const { queue: name, day } of open) {
+    const current = byQueue.get(name) ?? { waiting: 0, onTheWay: 0 };
     current.waiting += day.items.filter((i) => i.state === "present").length;
     current.onTheWay += day.items.filter((i) => i.state === "remote").length;
-    byService.set(name, current);
+    byQueue.set(name, current);
   }
 
   const qr = await qrFromOpen(open, slug, u.id, now);
@@ -167,7 +167,7 @@ export async function tvScreen(db: TenantDb, slug: string, token: string | null,
     timeZone: u.timeZone,
     highlightSeconds: unitConfig(u).tvHighlightSeconds,
     calls,
-    services: [...byService].map(([name, n]) => ({ name, ...n })).sort((a, b) => a.name.localeCompare(b.name)),
+    queues: [...byQueue].map(([name, n]) => ({ name, ...n })).sort((a, b) => a.name.localeCompare(b.name)),
     qr: qr.content && qr.expiresAt ? { content: qr.content, expiresAt: qr.expiresAt } : null,
     careStarted: open.some(({ day }) => day.stations.some((e) => e.open)),
   };

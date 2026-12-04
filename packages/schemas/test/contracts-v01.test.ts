@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { staffMeSchema } from "../auth.ts";
-import { serviceEditSchema, serviceSchema } from "../service.ts";
+import { queueEditSchema, queueSchema } from "../queues.ts";
 import { sessionEditSchema, sessionSchema, visibilityInputSchema } from "../session.ts";
 import { stationEditSchema, stationSchema } from "../station.ts";
 import { effectiveConfigSchema, unitEditSchema, unitSchema } from "../unit.ts";
@@ -47,8 +47,8 @@ describe("contratos da configuração da v0.1", () => {
     expect(ok(stationEditSchema, { name: "C1", stage: "triage" })).toBe(false);
   });
   it("servicoEdicaoSchema parcial", () => {
-    expect(ok(serviceEditSchema, { mode: "regulated" })).toBe(true);
-    expect(ok(serviceEditSchema, { prefix: "ABCD" })).toBe(false);
+    expect(ok(queueEditSchema, { mode: "regulated" })).toBe(true);
+    expect(ok(queueEditSchema, { prefix: "ABCD" })).toBe(false);
   });
   it("atribuições: ocupação na unidade e função com escopo; ocupação desconhecida recusada", () => {
     expect(ok(assignmentsSchema, { unitLinks: [{ unitId: id, occupation: "nurse" }], roles: [] })).toBe(true);
@@ -79,7 +79,7 @@ describe("contratos da configuração da v0.1", () => {
     ).toBe(true);
     expect(ok(effectiveConfigSchema, { values: { windowK: 3 }, origin: { windowK: "unit" } })).toBe(true);
     expect(
-      ok(serviceSchema, {
+      ok(queueSchema, {
         id,
         unitId: id,
         name: "Clínico",
@@ -90,11 +90,11 @@ describe("contratos da configuração da v0.1", () => {
         active: true,
       }),
     ).toBe(true);
-    expect(ok(stationSchema, { id, unitId: id, name: "T1", stage: "triage", services: [id], open: false })).toBe(true);
+    expect(ok(stationSchema, { id, unitId: id, name: "T1", stage: "triage", queues: [id], open: false })).toBe(true);
     expect(
       ok(sessionSchema, {
         id,
-        serviceId: id,
+        queueId: id,
         start: "2026-11-12T11:00:00.000Z",
         end: "2026-11-12T15:00:00.000Z",
         breaks: [{ start: "2026-11-12T13:00:00.000Z", end: "2026-11-12T14:00:00.000Z" }],

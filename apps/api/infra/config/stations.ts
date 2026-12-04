@@ -1,8 +1,8 @@
 import type { Station, StationEdit, StationInput } from "@fila-saude/schemas/station";
 import { and, asc, eq, inArray, isNull, notInArray } from "drizzle-orm";
-import { service } from "infra/database/municipal/schema/service";
+import { queue } from "infra/database/municipal/schema/queue";
 import { session, sessionStation } from "infra/database/municipal/schema/session";
-import { station, stationService } from "infra/database/municipal/schema/station";
+import { station, stationQueue } from "infra/database/municipal/schema/station";
 import type { TenantDatabase } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
 import { type ActionContext, runAction } from "infra/panel/action";
@@ -11,29 +11,29 @@ import { CONFIGURE, requireUnit } from "./common";
 type Row = typeof station.$inferSelect;
 
 async function forStation(db: TenantDatabase, e: Row): Promise<Station> {
-  const services = await db
-    .select({ id: stationService.serviceId })
-    .from(stationService)
-    .where(eq(stationService.stationId, e.id));
+  const queues = await db
+    .select({ id: stationQueue.queueId })
+    .from(stationQueue)
+    .where(eq(stationQueue.stationId, e.id));
   return {
     id: e.id,
     unitId: e.unitId,
     name: e.name,
     stage: e.stage,
-    services: services.map((s) => s.id),
+    queues: queues.map((s) => s.id),
     open: e.open,
   };
 }
 
 // RN-EST-01 / RN-TRI-02: serviços da mesma unidade; estação de triagem só com serviços que exigem triagem.
-async function validateServices(db: TenantDatabase, unitId: string, stage: Row["stage"], ids: string[]) {
-  const found = await db.select().from(service).where(inArray(service.id, ids));
+async function validateQueues(db: TenantDatabase, unitId: string, stage: Row["stage"], ids: string[]) {
+  const found = await db.select().from(queue).where(inArray(queue.id, ids));
   if (found.length !== new Set(ids).size || found.some((s) => s.unitId !== unitId)) {
-    throw new ApiError(400, "invalid_input", { services: ["só serviços desta unidade"] });
+    throw new ApiError(400, "invalid_input", { queues: ["só serviços desta unidade"] });
   }
   if (stage === "triage" && found.some((s) => !s.requiresTriage)) {
     throw new ApiError(400, "invalid_input", {
-      services: ["estação de triagem só atende serviços que exigem triagem"],
+      queues: ["estação de triagem só atende serviços que exigem triagem"],
     });
   }
 }
@@ -50,10 +50,10 @@ export async function requireStation(db: TenantDatabase, id: string): Promise<Ro
 export async function createStation(ctx: ActionContext, unitId: string, data: StationInput): Promise<Station> {
   await requireUnit(ctx.db, unitId);
   return runAction(ctx, { action: CONFIGURE, target: { kind: "station", id: (e) => e.id }, unitId }, async (tx) => {
-    await validateServices(tx, unitId, data.stage, data.services);
+    await validateQueues(tx, unitId, data.stage, data.queues);
     const [e] = await tx.insert(station).values({ unitId, name: data.name, stage: data.stage }).returning();
     const row = e as Row;
-    await tx.insert(stationService).values(data.services.map((serviceId) => ({ stationId: row.id, serviceId })));
+    await tx.insert(stationQueue).values(data.queues.map((queueId) => ({ stationId: row.id, queueId })));
     return forStation(tx, row);
   });
 }
@@ -66,10 +66,10 @@ export async function editStation(ctx: ActionContext, id: string, data: StationE
       const [e] = await tx.update(station).set({ name: data.name }).where(eq(station.id, id)).returning();
       row = e as Row;
     }
-    if (data.services) {
-      await validateServices(tx, current.unitId, current.stage, data.services);
+    if (data.queues) {
+      await validateQueues(tx, current.unitId, current.stage, data.queues);
       // Como no arquivar: sessão planejada ou aberta de um serviço tirado ficaria sem quem chame.
-      const kept = data.services;
+      const kept = data.queues;
       const [inUse] = await tx
         .select({ id: session.id })
         .from(sessionStation)
@@ -78,7 +78,7 @@ export async function editStation(ctx: ActionContext, id: string, data: StationE
           and(
             eq(sessionStation.stationId, id),
             inArray(session.state, ["planned", "open"]),
-            kept.length > 0 ? notInArray(session.serviceId, kept) : undefined,
+            kept.length > 0 ? notInArray(session.queueId, kept) : undefined,
           ),
         )
         .limit(1);
@@ -89,8 +89,8 @@ export async function editStation(ctx: ActionContext, id: string, data: StationE
           undefined,
           "A estação está em uma sessão planejada ou aberta deste serviço. Tire-a dessas sessões antes.",
         );
-      await tx.delete(stationService).where(eq(stationService.stationId, id));
-      await tx.insert(stationService).values(data.services.map((serviceId) => ({ stationId: id, serviceId })));
+      await tx.delete(stationQueue).where(eq(stationQueue.stationId, id));
+      await tx.insert(stationQueue).values(data.queues.map((queueId) => ({ stationId: id, queueId })));
     }
     return forStation(tx, row);
   });

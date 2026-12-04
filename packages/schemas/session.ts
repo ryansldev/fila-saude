@@ -23,7 +23,7 @@ export const sessionBandSchema = z
 const bandsSchema = z.array(sessionBandSchema).min(1, { message: "inclua um horário" });
 
 export const sessionInputSchema = z.object({
-  serviceId: z.uuid(),
+  queueId: z.uuid(),
   /** As faixas do horário, em qualquer ordem; uma só é o caso comum. */
   bands: bandsSchema,
   ...sessionConfigFields,
@@ -53,7 +53,7 @@ export const visibilityInputSchema = z.object({
 
 export const sessionSchema = z.object({
   id: z.uuid(),
-  serviceId: z.uuid(),
+  queueId: z.uuid(),
   start: z.iso.datetime(),
   end: z.iso.datetime(),
   breaks: z.array(sessionBreakSchema),

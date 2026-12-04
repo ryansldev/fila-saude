@@ -1,13 +1,13 @@
 import { SESSION_TRANSITIONS } from "@fila-saude/domain";
 import { sql } from "drizzle-orm";
-import { service } from "infra/database/municipal/schema/service";
+import { queue } from "infra/database/municipal/schema/queue";
 import { session } from "infra/database/municipal/schema/session";
 import orchestrator from "tests/orchestrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let slug: string;
 let unitId: string;
-let serviceId: string;
+let queueId: string;
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -28,26 +28,26 @@ async function failure(p: Promise<unknown>) {
 
 describe("tabelas da configuração", () => {
   it("modelo: padrões — serviço livre, sem triagem, 15 min; sessão privada, planejada, sem dispensa", async () => {
-    const [s] = await db().insert(service).values({ unitId, name: "Clínico", prefix: "C" }).returning();
+    const [s] = await db().insert(queue).values({ unitId, name: "Clínico", prefix: "C" }).returning();
     expect(s).toMatchObject({ mode: "direct", requiresTriage: false, averageCareTimeMin: 15, active: true });
-    serviceId = s?.id as string;
+    queueId = s?.id as string;
     const [x] = await db()
       .insert(session)
-      .values({ serviceId, start: tomorrow(11), end: tomorrow(15) })
+      .values({ queueId, start: tomorrow(11), end: tomorrow(15) })
       .returning();
     expect(x).toMatchObject({ visibility: "private", state: "planned", waivesPreRegistration: false, taken: 0 });
   });
 
   it("T2.3: prefixo repetido na mesma unidade é recusado; de 3 letras aceito, de 4 recusado", async () => {
-    expect(await failure(db().insert(service).values({ unitId, name: "Outro", prefix: "C" }))).toBe(true);
-    expect(await failure(db().insert(service).values({ unitId, name: "Três", prefix: "ABC" }))).toBe(false);
-    expect(await failure(db().insert(service).values({ unitId, name: "Quatro", prefix: "ABCD" }))).toBe(true);
+    expect(await failure(db().insert(queue).values({ unitId, name: "Outro", prefix: "C" }))).toBe(true);
+    expect(await failure(db().insert(queue).values({ unitId, name: "Três", prefix: "ABC" }))).toBe(false);
+    expect(await failure(db().insert(queue).values({ unitId, name: "Quatro", prefix: "ABCD" }))).toBe(true);
     const other = await orchestrator.createDirectUnit(slug, "UBS 2");
-    expect(await failure(db().insert(service).values({ unitId: other, name: "C2", prefix: "C" }))).toBe(false);
+    expect(await failure(db().insert(queue).values({ unitId: other, name: "C2", prefix: "C" }))).toBe(false);
   });
 
   it("INV-02: vagas 0 recusado, 1 aceito; ocupadas = vagas aceito, vagas + 1 recusado", async () => {
-    const base = { serviceId, start: tomorrow(11), end: tomorrow(15) };
+    const base = { queueId, start: tomorrow(11), end: tomorrow(15) };
     expect(
       await failure(
         db()
@@ -72,7 +72,7 @@ describe("tabelas da configuração", () => {
   });
 
   it("AD-016: dispensa em sessão privada recusada pelo banco; fim antes do início recusado", async () => {
-    const base = { serviceId, start: tomorrow(11), end: tomorrow(15) };
+    const base = { queueId, start: tomorrow(11), end: tomorrow(15) };
     expect(
       await failure(
         db()

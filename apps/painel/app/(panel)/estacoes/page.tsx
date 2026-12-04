@@ -11,15 +11,15 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
-import { servicesForStage } from "@/lib/forms/station";
+import { queuesForStage } from "@/lib/forms/station";
 import { useList } from "@/lib/use-list";
 
 type Stage = "triage" | "care";
-type Station = { id: string; name: string; stage: Stage; services: string[]; open: boolean };
-type Service = { id: string; name: string; prefix: string; requiresTriage: boolean };
-type StationValues = { name: string; stage: Stage; services: string[] };
+type Station = { id: string; name: string; stage: Stage; queues: string[]; open: boolean };
+type Queue = { id: string; name: string; prefix: string; requiresTriage: boolean };
+type StationValues = { name: string; stage: Stage; queues: string[] };
 
-const EMPTY: StationValues = { name: "", stage: "care", services: [] };
+const EMPTY: StationValues = { name: "", stage: "care", queues: [] };
 const WITHOUT_ERRORS: SendingErrors = { general: null, fields: {} };
 
 const STAGES: Record<Stage, { label: string; description: string }> = {
@@ -35,7 +35,7 @@ function StationPanel({
   action,
   initial,
   editing,
-  services,
+  queues,
   send,
 }: {
   open: boolean;
@@ -45,7 +45,7 @@ function StationPanel({
   initial: StationValues;
   /** Na edição a etapa fica travada e só vai o que mudou. */
   editing: boolean;
-  services: Service[];
+  queues: Queue[];
   send: (v: StationValues) => Promise<void>;
 }) {
   const [v, setV] = useState(initial);
@@ -59,7 +59,7 @@ function StationPanel({
     }
   }, [open]);
 
-  const offered = servicesForStage(services, v.stage);
+  const offered = queuesForStage(queues, v.stage);
 
   async function onSend() {
     setSending(true);
@@ -93,8 +93,8 @@ function StationPanel({
           value={v.stage}
           onChange={(stage) => {
             const fresh = stage as Stage;
-            const allowed = servicesForStage(services, fresh).map((s) => s.id);
-            setV({ ...v, stage: fresh, services: v.services.filter((id) => allowed.includes(id)) });
+            const allowed = queuesForStage(queues, fresh).map((s) => s.id);
+            setV({ ...v, stage: fresh, queues: v.queues.filter((id) => allowed.includes(id)) });
           }}
           options={(Object.keys(STAGES) as Stage[]).map((e) => ({
             value: e,
@@ -109,8 +109,8 @@ function StationPanel({
         description={v.stage === "triage" ? "Só aparecem os serviços que passam pela triagem." : undefined}
       >
         <Bookings
-          values={v.services}
-          onChange={(checked) => setV({ ...v, services: checked })}
+          values={v.queues}
+          onChange={(checked) => setV({ ...v, queues: checked })}
           options={offered.map((s) => ({ value: s.id, label: s.name, description: `Senha ${s.prefix}` }))}
           empty={
             v.stage === "triage"
@@ -118,7 +118,7 @@ function StationPanel({
               : "Nenhum serviço nesta unidade. Cadastre um em Serviços."
           }
         />
-        {errors.fields.services ? <p className="text-sm text-destructive">{errors.fields.services}</p> : null}
+        {errors.fields.queues ? <p className="text-sm text-destructive">{errors.fields.queues}</p> : null}
       </Section>
       <Notice text={errors.general} />
     </SidePanel>
@@ -135,15 +135,15 @@ class LocalErrors extends Error {
 export default function Stations() {
   const api = useApi();
   const confirm = useConfirm();
-  const { current } = useCurrentUnit(["configure_services_sessions_stations_tv"]);
+  const { current } = useCurrentUnit(["configure_queues_sessions_stations_tv"]);
   const stations = useList<Station>(current ? `/v1/panel/units/${current}/stations` : null);
-  const { items: services } = useList<Service>(current ? `/v1/panel/units/${current}/services` : null);
+  const { items: queues } = useList<Queue>(current ? `/v1/panel/units/${current}/queues` : null);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Station | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
 
-  const serviceName = (id: string) => services.find((s) => s.id === id)?.name ?? "?";
+  const queueName = (id: string) => queues.find((s) => s.id === id)?.name ?? "?";
 
   async function archive(est: Station) {
     if (!(await confirm({ title: `Arquivar a estação ${est.name}?`, action: "Arquivar", danger: true }))) return;
@@ -179,7 +179,7 @@ export default function Stations() {
             <TableRow key={est.id}>
               <TableCell className="font-semibold text-slate-900">{est.name}</TableCell>
               <TableCell>{STAGES[est.stage].label}</TableCell>
-              <TableCell className="whitespace-normal">{est.services.map(serviceName).join(", ") || "—"}</TableCell>
+              <TableCell className="whitespace-normal">{est.queues.map(queueName).join(", ") || "—"}</TableCell>
               <TableCell>
                 <RowActions
                   exclude={{ label: `Arquivar ${est.name}`, onClick: () => archive(est) }}
@@ -204,7 +204,7 @@ export default function Stations() {
         action="Criar estação"
         initial={EMPTY}
         editing={false}
-        services={services}
+        queues={queues}
         send={async (v) => {
           const invalid = validateClient(stationInputSchema, v);
           if (invalid) throw new LocalErrors(invalid);
@@ -218,17 +218,16 @@ export default function Stations() {
         onClose={() => setEditing(null)}
         title={`Editar ${editing?.name ?? "estação"}`}
         action="Salvar"
-        initial={editing ? { name: editing.name, stage: editing.stage, services: editing.services } : EMPTY}
+        initial={editing ? { name: editing.name, stage: editing.stage, queues: editing.queues } : EMPTY}
         editing
-        services={services}
+        queues={queues}
         send={async (v) => {
           if (!editing) return;
           // Só vai o que mudou (o schema da edição é estrito e parcial).
-          const body: { name?: string; services?: string[] } = {};
+          const body: { name?: string; queues?: string[] } = {};
           if (v.name !== editing.name) body.name = v.name;
-          const same =
-            v.services.length === editing.services.length && v.services.every((id) => editing.services.includes(id));
-          if (!same) body.services = v.services;
+          const same = v.queues.length === editing.queues.length && v.queues.every((id) => editing.queues.includes(id));
+          if (!same) body.queues = v.queues;
           if (Object.keys(body).length === 0) return;
           const invalid = validateClient(stationEditSchema, body);
           if (invalid) throw new LocalErrors(invalid);

@@ -1,5 +1,5 @@
 import { boolean, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
-import { service } from "./service";
+import { queue } from "./queue";
 import { unit } from "./unit";
 
 export const stage = pgEnum("stage", ["triage", "care"]);
@@ -18,15 +18,15 @@ export const station = pgTable("station", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const stationService = pgTable(
-  "station_service",
+export const stationQueue = pgTable(
+  "station_queue",
   {
     stationId: uuid("station_id")
       .notNull()
       .references(() => station.id),
-    serviceId: uuid("service_id")
+    queueId: uuid("queue_id")
       .notNull()
-      .references(() => service.id),
+      .references(() => queue.id),
   },
-  (t) => [primaryKey({ columns: [t.stationId, t.serviceId] })],
+  (t) => [primaryKey({ columns: [t.stationId, t.queueId] })],
 );

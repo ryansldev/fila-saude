@@ -16,7 +16,7 @@ Para saber quem está logado e com quais perfis, chame [`GET /v1/panel/me`](/doc
 | O quê | Chame |
 | --- | --- |
 | Unidades | [listar](/docs/api/atual/painel/panel-units-get), [criar](/docs/api/atual/painel/panel-units-post), [ver](/docs/api/atual/painel/panel-units-unitid-get), [editar](/docs/api/atual/painel/panel-units-unitid-patch), [remover](/docs/api/atual/painel/panel-units-unitid-delete) |
-| Serviços da unidade | [listar](/docs/api/atual/painel/panel-units-unitid-services-get), [criar](/docs/api/atual/painel/panel-units-unitid-services-post), [editar](/docs/api/atual/painel/panel-services-serviceid-patch) |
+| Filas da unidade | [listar](/docs/api/atual/painel/panel-units-unitid-queues-get), [criar](/docs/api/atual/painel/panel-units-unitid-queues-post), [editar](/docs/api/atual/painel/panel-queues-queueid-patch) |
 | Estações (consultórios e salas de triagem) | [listar](/docs/api/atual/painel/panel-units-unitid-stations-get), [criar](/docs/api/atual/painel/panel-units-unitid-stations-post), [editar](/docs/api/atual/painel/panel-stations-stationid-patch), [arquivar](/docs/api/atual/painel/panel-stations-stationid-delete) |
 | Sessões (dias de atendimento) | [listar num intervalo](/docs/api/atual/painel/panel-units-unitid-sessions-get), [criar](/docs/api/atual/painel/panel-units-unitid-sessions-post), [editar](/docs/api/atual/painel/panel-sessions-sessionid-patch), [mudar a visibilidade](/docs/api/atual/painel/panel-sessions-sessionid-visibility-post), [cancelar](/docs/api/atual/painel/panel-sessions-sessionid-cancel-post) |
 | Configuração efetiva, com a origem de cada valor | [`GET …/units/{unitId}/config`](/docs/api/atual/painel/panel-units-unitid-config-get) |
@@ -57,14 +57,14 @@ Depois de ligar, registre a resposta:
 ### veja o dia
 [`GET /v1/panel/units/today`](/docs/api/atual/painel/panel-units-today-get) resume cada unidade que a pessoa vê;
 [`GET …/units/{unitId}/today`](/docs/api/atual/painel/panel-units-unitid-today-get) e
-[`GET …/units/{unitId}/today-queue`](/docs/api/atual/painel/panel-units-unitid-today-queue-get) mostram a unidade e a fila
+[`GET …/units/{unitId}/today-list`](/docs/api/atual/painel/panel-units-unitid-today-list-get) mostram a unidade e a fila
 inteira.
 </Step>
 <Step>
 ### abra a sessão
 [`POST …/sessions/{sessionId}/open`](/docs/api/atual/painel/panel-sessions-sessionid-open-post): as inscrições confirmadas
 entram na fila. A fila da sessão está em
-[`GET …/sessions/{sessionId}/queue`](/docs/api/atual/painel/panel-sessions-sessionid-queue-get).
+[`GET …/sessions/{sessionId}/list`](/docs/api/atual/painel/panel-sessions-sessionid-list-get).
 </Step>
 <Step>
 ### receba na recepção

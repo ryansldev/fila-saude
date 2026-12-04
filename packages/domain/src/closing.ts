@@ -8,7 +8,7 @@ import {
   SESSION_TRANSITIONS,
   type Transition,
 } from "./contracts.ts";
-import { type Entry, type Exit, type Origin, otherDateInSession, type Service, type SessionSlots } from "./list.ts";
+import { type Entry, type Exit, type Origin, otherDateInSession, type Queue, type SessionSlots } from "./list.ts";
 import { endOutages } from "./outage.ts";
 import { closesAlone, deadlineClock, type ExitReason, type QueueItem, type SessionDay } from "./queue.ts";
 import { type Event, failure, ok, type Result } from "./result.ts";
@@ -67,8 +67,8 @@ function guaranteed<S extends string>(
 }
 
 /** RN-REM-03: a origem do remanejado vem do serviço (regulado) e da visibilidade da sessão. */
-export function sessionOrigin(session: SessionSlots, service: Service): Origin {
-  if (service.mode === "regulated") return "regulated";
+export function sessionOrigin(session: SessionSlots, queue: Queue): Origin {
+  if (queue.mode === "regulated") return "regulated";
   return session.visibility === "public" ? "public" : "private";
 }
 
@@ -496,12 +496,12 @@ export function cancelEntry(
   entry: Entry,
   session: SessionSlots | null,
   day: SessionDay | null,
-  cmd: { service: Service },
+  cmd: { queue: Queue },
   now: number,
 ): Result<Exit<SessionSlots | null>> {
-  const { service } = cmd;
-  if (entry.reassigned !== null || service.id !== entry.serviceId) return failure("forbidden_transition");
-  const regulated = service.mode === "regulated";
+  const { queue } = cmd;
+  if (entry.reassigned !== null || queue.id !== entry.queueId) return failure("forbidden_transition");
+  const regulated = queue.mode === "regulated";
   const withSlot = holdsSlot(entry);
   if (withSlot ? session === null || entry.sessionId !== session.id : session !== null) {
     return failure("forbidden_transition");
@@ -545,11 +545,11 @@ export function chooseDate(
   entry: Entry,
   session: SessionSlots,
   day: SessionDay | null,
-  cmd: { service: Service; acceptedPhoto: boolean },
+  cmd: { queue: Queue; acceptedPhoto: boolean },
   now: number,
 ): Result<{ entry: Entry; session: SessionSlots; day: SessionDay | null }> {
   if (entry.state !== "reassigned" || entry.reassigned !== "public") return failure("forbidden_transition");
-  if (session.visibility !== "public" || session.serviceId !== entry.serviceId || cmd.service.id !== entry.serviceId) {
+  if (session.visibility !== "public" || session.queueId !== entry.queueId || cmd.queue.id !== entry.queueId) {
     return failure("forbidden_transition");
   }
   const sit = situation(day, session);
@@ -563,7 +563,7 @@ export function chooseDate(
       { kind: "in_reserve", ...ids, reason: "remanejada: topo da reserva", data: { at: now } },
     ]);
   }
-  const photoOk = cmd.service.mode !== "referral" || cmd.acceptedPhoto;
+  const photoOk = cmd.queue.mode !== "referral" || cmd.acceptedPhoto;
   if (!photoOk && sit.open) return failure("referral_pending");
   const to = withOpening(
     guaranteed(ENTRY_TRANSITIONS, entry.state, photoOk ? ENTRY_CHOOSES : ENTRY_CHOOSES_SAFE),

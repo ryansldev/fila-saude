@@ -11,7 +11,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
-import { service } from "./service";
+import { queue } from "./queue";
 import { station } from "./station";
 
 export const sessionVisibility = pgEnum("session_visibility", ["public", "private"]);
@@ -22,9 +22,9 @@ export const session = pgTable(
   "session",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    serviceId: uuid("service_id")
+    queueId: uuid("queue_id")
       .notNull()
-      .references(() => service.id),
+      .references(() => queue.id),
     start: timestamp("start", { withTimezone: true }).notNull(),
     end: timestamp("end", { withTimezone: true }).notNull(),
     // RN-SES-06: os vãos entre as faixas do horário (ISO); vazio, uma faixa só.

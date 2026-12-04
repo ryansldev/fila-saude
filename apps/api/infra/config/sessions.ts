@@ -3,7 +3,7 @@ import {
   fillFromReserve,
   fromBands,
   INACTIVE_ENTRY_STATES,
-  type ServiceMode,
+  type QueueMode,
   type SessionConfig,
   toBands,
   validateSession,
@@ -12,9 +12,9 @@ import type { Session, SessionEdit, SessionInput, VisibilityInput } from "@fila-
 import { and, asc, eq, gte, inArray, isNull, lt, notInArray } from "drizzle-orm";
 import { entry } from "infra/database/municipal/schema/entry";
 import { notice } from "infra/database/municipal/schema/notice";
-import { service } from "infra/database/municipal/schema/service";
+import { queue } from "infra/database/municipal/schema/queue";
 import { session, sessionStation } from "infra/database/municipal/schema/session";
-import { station, stationService } from "infra/database/municipal/schema/station";
+import { station, stationQueue } from "infra/database/municipal/schema/station";
 import type { TenantDatabase } from "infra/database/tenants";
 import { ApiError, domainFields } from "infra/errors";
 import { hoursChangedText } from "infra/notices/outbox";
@@ -22,7 +22,7 @@ import { type ActionContext, runAction } from "infra/panel/action";
 import { inSession } from "infra/queue/day";
 import { QUEUE_LABEL } from "infra/queue/path";
 import { CONFIGURE, requireUnit, SESSION } from "./common";
-import { requireService } from "./services";
+import { requireQueue } from "./queues";
 
 type Row = typeof session.$inferSelect;
 
@@ -33,7 +33,7 @@ export async function forSession(db: TenantDatabase, s: Row): Promise<Session> {
     .where(eq(sessionStation.sessionId, s.id));
   return {
     id: s.id,
-    serviceId: s.serviceId,
+    queueId: s.queueId,
     start: s.start.toISOString(),
     end: s.end.toISOString(),
     breaks: s.breaks,
@@ -53,25 +53,25 @@ export async function forSession(db: TenantDatabase, s: Row): Promise<Session> {
   };
 }
 
-async function serviceStations(db: TenantDatabase, serviceId: string) {
+async function queueStations(db: TenantDatabase, queueId: string) {
   return db
     .select({ id: station.id, stage: station.stage })
-    .from(stationService)
-    .innerJoin(station, eq(stationService.stationId, station.id))
-    .where(and(eq(stationService.serviceId, serviceId), isNull(station.archivedAt)));
+    .from(stationQueue)
+    .innerJoin(station, eq(stationQueue.stationId, station.id))
+    .where(and(eq(stationQueue.queueId, queueId), isNull(station.archivedAt)));
 }
 
 // RN-ENC-05 / AD-016: a configuração valida pelo domínio; erros de campo → 400, regulado público → 409.
 async function verify(
   db: TenantDatabase,
-  s: { id: string; mode: ServiceMode; requiresTriage: boolean },
+  s: { id: string; mode: QueueMode; requiresTriage: boolean },
   c: SessionConfig,
 ) {
-  const ests = await serviceStations(db, s.id);
+  const ests = await queueStations(db, s.id);
   const v = validateSession(
     {
       mode: s.mode,
-      serviceStations: ests.map((e) => e.id),
+      queueStations: ests.map((e) => e.id),
       queues: {
         path: (s.requiresTriage ? (["triage", "care"] as const) : (["care"] as const)).map((id) => ({
           id,
@@ -83,7 +83,7 @@ async function verify(
     c,
   );
   if (v.ok) return;
-  if (v.error === "regulated_service") throw new ApiError(409, "regulated_service");
+  if (v.error === "regulated_queue") throw new ApiError(409, "regulated_queue");
   throw new ApiError(400, "invalid_input", domainFields(v.fields ?? {}));
 }
 
@@ -95,9 +95,9 @@ async function switchStations(db: TenantDatabase, sessionId: string, stations: s
 
 export async function requireSession(db: TenantDatabase, id: string) {
   const [row] = await db
-    .select({ s: session, service })
+    .select({ s: session, queue })
     .from(session)
-    .innerJoin(service, eq(session.serviceId, service.id))
+    .innerJoin(queue, eq(session.queueId, queue.id))
     .where(eq(session.id, id));
   if (!row) throw new ApiError(404, "not_found");
   return row;
@@ -129,15 +129,15 @@ const sorted = (breaks: Breaks): Breaks =>
 // T2.5: sessão avulsa do serviço da unidade.
 export async function createSession(ctx: ActionContext, unitId: string, data: SessionInput): Promise<Session> {
   await requireUnit(ctx.db, unitId);
-  const s = await requireService(ctx.db, data.serviceId).catch(() => null);
-  if (!s || s.unitId !== unitId) throw new ApiError(400, "invalid_input", { serviceId: ["serviço desta unidade"] });
+  const s = await requireQueue(ctx.db, data.queueId).catch(() => null);
+  if (!s || s.unitId !== unitId) throw new ApiError(400, "invalid_input", { queueId: ["serviço desta unidade"] });
   return runAction(ctx, { action: CONFIGURE, target: { kind: "session", id: (x) => x.id }, unitId }, async (tx) => {
     await verify(tx, s, data);
     const { start, end, breaks } = fromInput(data.bands);
     const [row] = await tx
       .insert(session)
       .values({
-        serviceId: s.id,
+        queueId: s.id,
         start,
         end,
         breaks,
@@ -169,7 +169,7 @@ async function save(tx: TenantDatabase, current: Row, changes: Partial<typeof se
 }
 
 export async function editSession(ctx: ActionContext, id: string, data: SessionEdit): Promise<Session> {
-  const { s: current, service: srv } = await requireSession(ctx.db, id);
+  const { s: current, queue: srv } = await requireSession(ctx.db, id);
   return runAction(ctx, { action: CONFIGURE, target: { kind: "session", id }, unitId: srv.unitId }, async (tx) => {
     lock(current, data.version);
     const time = data.bands
@@ -214,7 +214,7 @@ export async function editSession(ctx: ActionContext, id: string, data: SessionE
     const slotMore = current.slots !== null && (slots === null || slots > current.slots);
     if (slotMore && row.visibility === "public" && (row.state === "planned" || row.state === "open")) {
       await inSession(tx, id, async (c) => {
-        const r = fillFromReserve(c.session, c.day, c.entries, { service: c.service, acceptedPhotos: [] }, ctx.now);
+        const r = fillFromReserve(c.session, c.day, c.entries, { queue: c.queue, acceptedPhotos: [] }, ctx.now);
         if (!r.ok) return { result: null };
         return { day: r.state.day, session: r.state.session, entries: r.state.entries, result: null };
       });
@@ -274,7 +274,7 @@ async function noticeHoursChanged(
 
 // RN-PUB-03: privada perde a dispensa; pública não vale em serviço regulado.
 export async function changeSessionVisibility(ctx: ActionContext, id: string, data: VisibilityInput): Promise<Session> {
-  const { s: current, service: srv } = await requireSession(ctx.db, id);
+  const { s: current, queue: srv } = await requireSession(ctx.db, id);
   return runAction(ctx, { action: SESSION, target: { kind: "session", id }, unitId: srv.unitId }, async (tx) => {
     lock(current, data.version);
     // A visibilidade só muda com a sessão planejada ou aberta (encerrada ou cancelada não recebe ninguém).
@@ -304,7 +304,7 @@ const FINAL_STATES = INACTIVE_ENTRY_STATES;
 
 // Só planejada e sem pacientes na v0.1 (o remanejamento vem depois).
 export async function cancelSession(ctx: ActionContext, id: string): Promise<Session> {
-  const { service: srv } = await requireSession(ctx.db, id);
+  const { queue: srv } = await requireSession(ctx.db, id);
   return runAction(ctx, { action: SESSION, target: { kind: "session", id }, unitId: srv.unitId }, async (tx) => {
     // Trava a sessão como a inscrição faz: uma inscrição ao mesmo tempo espera e depois a vê cancelada,
     // em vez de cair na reserva de uma sessão que já não existe.
@@ -325,16 +325,12 @@ export async function listSessions(
   unitId: string,
   interval: { from: Date; until: Date },
 ): Promise<Session[]> {
-  const services = (await ctx.db.select({ id: service.id }).from(service).where(eq(service.unitId, unitId))).map(
-    (s) => s.id,
-  );
-  if (services.length === 0) return [];
+  const queues = (await ctx.db.select({ id: queue.id }).from(queue).where(eq(queue.unitId, unitId))).map((s) => s.id);
+  if (queues.length === 0) return [];
   const rows = await ctx.db
     .select()
     .from(session)
-    .where(
-      and(inArray(session.serviceId, services), gte(session.start, interval.from), lt(session.start, interval.until)),
-    )
+    .where(and(inArray(session.queueId, queues), gte(session.start, interval.from), lt(session.start, interval.until)))
     .orderBy(asc(session.start));
   return Promise.all(rows.map((s) => forSession(ctx.db, s)));
 }

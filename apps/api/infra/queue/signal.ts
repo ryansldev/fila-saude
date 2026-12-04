@@ -2,7 +2,7 @@ import { type SessionDay, signalAlerts } from "@fila-saude/domain";
 import type { SignalAlertOutput } from "@fila-saude/schemas/unit";
 import { and, asc, count, eq, isNotNull, isNull, lt, max, or } from "drizzle-orm";
 import { requireUnit } from "infra/config/common";
-import { service } from "infra/database/municipal/schema/service";
+import { queue } from "infra/database/municipal/schema/queue";
 import { session, sessionStation } from "infra/database/municipal/schema/session";
 import { sessionDay } from "infra/database/municipal/schema/session-day";
 import { station } from "infra/database/municipal/schema/station";
@@ -46,8 +46,8 @@ export async function sessionSignal(
   const [tvs] = await db
     .select({ n: count(tv.id), at: max(tv.lastSignalAt) })
     .from(session)
-    .innerJoin(service, eq(service.id, session.serviceId))
-    .innerJoin(tv, eq(tv.unitId, service.unitId))
+    .innerJoin(queue, eq(queue.id, session.queueId))
+    .innerJoin(tv, eq(tv.unitId, queue.unitId))
     .where(and(eq(session.id, sessionId), isNull(tv.revokedAt), isNotNull(tv.pairedAt)));
   return { hasTv: (tvs?.n ?? 0) > 0, tvSignalAt: time(tvs?.at), stationSignalAt: time(stations?.at) };
 }
@@ -64,9 +64,9 @@ export async function unitSignalAlerts(ctx: ActionContext, unitId: string): Prom
   const open = await ctx.db
     .select({ start: session.start, end: session.end, day: storedDay })
     .from(session)
-    .innerJoin(service, eq(session.serviceId, service.id))
+    .innerJoin(queue, eq(session.queueId, queue.id))
     .innerJoin(sessionDay, eq(sessionDay.sessionId, session.id))
-    .where(and(eq(service.unitId, unitId), eq(session.state, "open")));
+    .where(and(eq(queue.unitId, unitId), eq(session.state, "open")));
   if (open.length === 0) return [];
   const tvs = await ctx.db
     .select({ id: tv.id, name: tv.name, at: tv.lastSignalAt })

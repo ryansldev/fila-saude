@@ -17,9 +17,9 @@ const request = (m: string, c: string, cookie: string, body?: unknown) =>
   orchestrator.panelRequest(slug, m, c, { cookie, ...(body !== undefined ? { body } : {}) });
 const newUnit = async (name: string) =>
   (await request("POST", "/v1/panel/units", manager, { ...UNIT, name })).body.id as string;
-const serviceAt = async (cookie: string, unitId: string) =>
+const queueAt = async (cookie: string, unitId: string) =>
   (
-    await request("POST", `/v1/panel/units/${unitId}/services`, cookie, {
+    await request("POST", `/v1/panel/units/${unitId}/queues`, cookie, {
       name: "Odonto",
       prefix: "O",
       requiresTriage: false,
@@ -29,12 +29,12 @@ const serviceAt = async (cookie: string, unitId: string) =>
   ).body.id as string;
 
 // Sessão precisa de estação que chame (revisão 2026-11-13).
-const stationAt = async (cookie: string, unitId: string, serviceId: string) =>
+const stationAt = async (cookie: string, unitId: string, queueId: string) =>
   (
     await request("POST", `/v1/panel/units/${unitId}/stations`, cookie, {
       name: "C1",
       stage: "care",
-      services: [serviceId],
+      queues: [queueId],
     })
   ).body.id as string;
 
@@ -58,15 +58,15 @@ describe("DELETE /v1/panel/units/:id", () => {
   it("com sessão planejada → 409 unidade_com_sessoes", async () => {
     const id = await newUnit("UBS com Sessão");
     const g = await loggedInUser(slug, manager, "gersess", unitManagerRoles(id));
-    const serviceId = await serviceAt(g.cookie, id);
+    const queueId = await queueAt(g.cookie, id);
     await request("POST", `/v1/panel/units/${id}/sessions`, g.cookie, {
-      serviceId,
+      queueId,
       bands: [{ start: "2026-12-01T11:00:00.000Z", end: "2026-12-01T15:00:00.000Z" }],
       slots: null,
       visibility: "private",
       waivesPreRegistration: false,
       professional: null,
-      stations: [await stationAt(g.cookie, id, serviceId)],
+      stations: [await stationAt(g.cookie, id, queueId)],
     });
     expect(await request("DELETE", `/v1/panel/units/${id}`, manager)).toMatchObject({
       status: 409,
@@ -77,9 +77,9 @@ describe("DELETE /v1/panel/units/:id", () => {
   it("com paciente na lista de espera → 409 unidade_com_entradas", async () => {
     const id = await newUnit("UBS com Lista");
     const g = await loggedInUser(slug, manager, "gerlista", unitManagerRoles(id));
-    const serviceId = await serviceAt(g.cookie, id);
+    const queueId = await queueAt(g.cookie, id);
     const r = await joinWaitlist(orchestrator.municipalityDatabase(slug), {
-      serviceId,
+      queueId,
       person: { name: "Ana", birthDate: "1990-01-01", cpf: null, patientId: null },
       guardianPatientId: null,
       answers: { alarms: [], reason: "follow_up", severity: null, conditions: [], groups: [] },

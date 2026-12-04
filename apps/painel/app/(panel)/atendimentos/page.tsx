@@ -1,6 +1,6 @@
 "use client";
 
-import { attendanceInputSchema, type TodayItem, type TodayQueue } from "@fila-saude/schemas/queue";
+import { attendanceInputSchema, type TodayItem, type TodayList } from "@fila-saude/schemas/queue";
 import { ArmchairIcon, CheckIcon, HouseIcon, MegaphoneIcon, StethoscopeIcon, TriangleAlertIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAsk, useConfirm } from "@/components/dialogs";
@@ -29,11 +29,11 @@ function readFilter(): string | null {
 }
 
 /**
- * Fila do dia (caminho C do design system): a unidade inteira numa fila só, para a recepção no
+ * Atendimentos do dia (caminho C do design system): a unidade inteira numa fila só, para a recepção no
  * balcão — busca por nome, senha ou CPF, pílulas por serviço e, em cada linha, há quanto tempo a
  * pessoa espera. Abrir e encerrar sessão só aparece com um serviço escolhido.
  */
-export default function DayQueue() {
+export default function TodayListPage() {
   const api = useApi();
   const confirm = useConfirm();
   const ask = useAsk();
@@ -44,7 +44,7 @@ export default function DayQueue() {
     "operate_calls",
   ]);
   const timeZone = unit?.timeZone ?? "America/Sao_Paulo";
-  const queue = useQuery<TodayQueue>(current ? `/v1/panel/units/${current}/today-queue` : null, 3_000, {
+  const queue = useQuery<TodayList>(current ? `/v1/panel/units/${current}/today-list` : null, 3_000, {
     live: true,
   });
   const [filter, setFilter] = useState<string>("todas");
@@ -119,7 +119,7 @@ export default function DayQueue() {
   return (
     <div className="flex w-full flex-col gap-5">
       <PageHeader
-        title="Fila do dia"
+        title="Atendimentos do dia"
         description={unit?.name}
         actions={
           <Search label="Buscar na fila" placeholder="Buscar nome, senha ou CPF" value={term} onChange={setTerm} />

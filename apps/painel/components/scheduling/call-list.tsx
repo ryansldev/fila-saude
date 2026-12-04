@@ -30,7 +30,7 @@ export function CallList({
             <div className="flex flex-col gap-1">
               <span className="font-bold text-slate-900">{i.name}</span>
               <span className="text-sm text-slate-600">
-                {i.service} · {whenInTimeZone(i.session.start, timeZone)}
+                {i.queue} · {whenInTimeZone(i.session.start, timeZone)}
               </span>
             </div>
             {i.highlighted ? <Badge text="Sem resposta: ligar" tone="alert" /> : null}

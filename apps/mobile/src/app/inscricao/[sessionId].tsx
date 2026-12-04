@@ -47,7 +47,7 @@ import {
   checkError,
   declaration,
   doneTitle,
-  forMeInService,
+  forMeInQueue,
   otherPersonAlreadySignedUp,
   type PersonStep,
   RELATIONSHIPS,
@@ -79,8 +79,8 @@ type Step =
   | { kind: "redone"; level: string };
 
 type SessionData = {
-  serviceId?: string;
-  service?: string;
+  queueId?: string;
+  queue?: string;
   unit?: string;
   start?: string;
   /** Fuso da unidade: o dia da sessão aparece nele. */
@@ -95,8 +95,8 @@ const goToSchedule = () => router.dismissTo("/unidades");
 export default function SignUp() {
   const p = useLocalSearchParams<{
     sessionId: string;
-    serviceId?: string;
-    service?: string;
+    queueId?: string;
+    queue?: string;
     unit?: string;
     start?: string;
     timeZone?: string;
@@ -126,7 +126,7 @@ export default function SignUp() {
   const sendingRef = useRef(false);
 
   // Pelo link (deep link) a tela chega só com o id da sessão: o resto vem da agenda.
-  const hasEverything = Boolean(p.serviceId && p.service && p.unit && (mode !== "session" || p.start));
+  const hasEverything = Boolean(p.queueId && p.queue && p.unit && (mode !== "session" || p.start));
   const [fromSchedule, setFromSchedule] = useState<ScheduleSession | null | "out">(null);
   // AD-032: as inscrições da conta, para não oferecer de novo o que a pessoa já tem.
   const [mine, setMine] = useState<MyEntry[] | null>(null);
@@ -155,22 +155,22 @@ export default function SignUp() {
   const session: SessionData =
     fromSchedule && fromSchedule !== "out"
       ? {
-          serviceId: fromSchedule.service.id,
-          service: fromSchedule.service.name,
+          queueId: fromSchedule.queue.id,
+          queue: fromSchedule.queue.name,
           unit: fromSchedule.unit.name,
           start: fromSchedule.start,
           timeZone: fromSchedule.unit.timeZone,
           open: fromSchedule.state === "open",
         }
       : {
-          ...(p.serviceId ? { serviceId: p.serviceId } : {}),
-          ...(p.service ? { service: p.service } : {}),
+          ...(p.queueId ? { queueId: p.queueId } : {}),
+          ...(p.queue ? { queue: p.queue } : {}),
           ...(p.unit ? { unit: p.unit } : {}),
           ...(p.start ? { start: p.start } : {}),
           ...(p.timeZone ? { timeZone: p.timeZone } : {}),
           open: p.open === "1",
         };
-  const ownerSignedUp = forMeInService(mine, session.serviceId);
+  const ownerSignedUp = forMeInQueue(mine, session.queueId);
   const loaded = mine !== null && (hasEverything || fromSchedule !== null);
 
   const screens = screensOf(r);
@@ -261,7 +261,7 @@ export default function SignUp() {
   const shortName = firstName(other.name);
   const care = (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-      {session.service ? <Pill text={session.service.toLowerCase()} Icon={Stethoscope} tone="blue" /> : null}
+      {session.queue ? <Pill text={session.queue.toLowerCase()} Icon={Stethoscope} tone="blue" /> : null}
       {session.unit ? <Pill text={session.unit} Icon={Building2} tone="blue" /> : null}
       {session.start ? <Pill text={shortDay(session.start, session.timeZone)} Icon={CalendarDays} tone="blue" /> : null}
     </View>
@@ -325,7 +325,7 @@ export default function SignUp() {
         </View>
         {end !== "redone" ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
-            {session.service ? <Pill text={session.service.toLowerCase()} Icon={Stethoscope} tone="blue" /> : null}
+            {session.queue ? <Pill text={session.queue.toLowerCase()} Icon={Stethoscope} tone="blue" /> : null}
             {session.start ? (
               <Pill text={shortDay(session.start, session.timeZone)} Icon={CalendarDays} tone="blue" />
             ) : null}
@@ -522,7 +522,7 @@ export default function SignUp() {
       setStep(d ? { kind: "person", detail: d } : { kind: "who" });
     };
     const errors = otherPersonError(other, s.account?.cpf);
-    const repeated = otherPersonAlreadySignedUp(mine, session.serviceId, {
+    const repeated = otherPersonAlreadySignedUp(mine, session.queueId, {
       name: other.name,
       birthDate: dataIso(other.birthDate),
       cpf: other.cpf,
@@ -630,7 +630,7 @@ export default function SignUp() {
                 onPress={() => {
                   changeOther({ cpf: "" });
                   if (
-                    !otherPersonAlreadySignedUp(mine, session.serviceId, {
+                    !otherPersonAlreadySignedUp(mine, session.queueId, {
                       ...other,
                       birthDate: dataIso(other.birthDate),
                       cpf: "",

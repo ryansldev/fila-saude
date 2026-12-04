@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 const TONE_COLOR = { neutral: "text-slate-600", alert: "text-amber-800", called: "text-emerald-700" } as const;
 
 /**
- * Uma pessoa na Fila do dia: senha, nome e selos em cima; embaixo, cada informação no seu lugar
+ * Uma pessoa em Atendimentos do dia: senha, nome e selos em cima; embaixo, cada informação no seu lugar
  * (serviço, situação, tempo, documento), sem "Info · Info · Info". Ações à direita.
  */
 export function QueueRow({
@@ -56,7 +56,7 @@ export function QueueRow({
         <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">
             <StethoscopeIcon className="size-3.5" aria-hidden />
-            {i.service}
+            {i.queue}
           </span>
           <span className={cn("font-semibold", TONE_COLOR[c.tone])}>{c.text}</span>
           {c.time ? (

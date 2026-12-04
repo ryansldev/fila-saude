@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 let slug: string;
 let unitId: string;
 let admin: string;
-let serviceId: string;
+let queueId: string;
 let regulatedId: string;
 let stationId: string;
 let otherStation: string;
@@ -21,17 +21,17 @@ beforeAll(async () => {
   ({ slug, manager, unitId } = await municipalityWithUnit());
   admin = (await loggedInUser(slug, manager, "admin", unitManagerRoles(unitId))).cookie;
   const s = (body: object) =>
-    request("POST", `/v1/panel/units/${unitId}/services`, admin, {
+    request("POST", `/v1/panel/units/${unitId}/queues`, admin, {
       requiresTriage: false,
       mode: "direct",
       averageTimeMin: {},
       ...body,
     });
-  serviceId = (await s({ name: "Odonto", prefix: "O" })).body.id;
+  queueId = (await s({ name: "Odonto", prefix: "O" })).body.id;
   regulatedId = (await s({ name: "Cardio", prefix: "K", mode: "regulated" })).body.id;
-  const e = (name: string, services: string[]) =>
-    request("POST", `/v1/panel/units/${unitId}/stations`, admin, { name, stage: "care", services });
-  stationId = (await e("C1", [serviceId])).body.id;
+  const e = (name: string, queues: string[]) =>
+    request("POST", `/v1/panel/units/${unitId}/stations`, admin, { name, stage: "care", queues });
+  stationId = (await e("C1", [queueId])).body.id;
   otherStation = (await e("C2", [regulatedId])).body.id;
 });
 afterAll(() => orchestrator.dropMunicipalities());
@@ -39,7 +39,7 @@ afterAll(() => orchestrator.dropMunicipalities());
 const request = (m: string, c: string, cookie: string, body?: unknown) =>
   orchestrator.panelRequest(slug, m, c, { cookie, ...(body !== undefined ? { body } : {}) });
 const base = (extra: object = {}) => ({
-  serviceId,
+  queueId,
   bands: [{ start: "2026-12-01T11:00:00.000Z", end: "2026-12-01T15:00:00.000Z" }],
   slots: 20,
   visibility: "public",
@@ -79,9 +79,9 @@ describe("sessões avulsas", () => {
   });
 
   it("pública em serviço regulado → 409 servico_regulado", async () => {
-    expect(await create(base({ serviceId: regulatedId, stations: [otherStation] }))).toMatchObject({
+    expect(await create(base({ queueId: regulatedId, stations: [otherStation] }))).toMatchObject({
       status: 409,
-      body: { error: "regulated_service" },
+      body: { error: "regulated_queue" },
     });
   });
 
@@ -133,7 +133,7 @@ describe("sessões avulsas", () => {
     const { joinWaitlist } = await import("infra/queue/entries");
     const { entry } = await import("infra/database/municipal/schema/entry");
     const r = await joinWaitlist(orchestrator.municipalityDatabase(slug), {
-      serviceId,
+      queueId,
       person: { name: "Bia", birthDate: "1990-01-01", cpf: null, patientId: null },
       guardianPatientId: null,
       answers: { ...answers, alarms: [], conditions: [], groups: [] },
@@ -219,7 +219,7 @@ describe("horário em faixas (RN-SES-06, HF1)", () => {
     const { notice } = await import("infra/database/municipal/schema/notice");
     const join = async (name: string, guardianPatientId: string | null) => {
       const r = await joinWaitlist(db, {
-        serviceId,
+        queueId,
         person: { name, birthDate: "1990-01-01", cpf: null, patientId: null },
         guardianPatientId,
         answers: { ...answers, alarms: [], conditions: [], groups: [] },

@@ -20,7 +20,7 @@ const SELF_HARM = { ...ROUTINE, alarms: ["self_harm" as const] };
 
 async function withoutAccount(name: string, answers = ROUTINE, birthDate = "1990-05-05") {
   const r = await joinWaitlist(orchestrator.municipalityDatabase(c.slug), {
-    serviceId: c.serviceId,
+    queueId: c.queueId,
     person: { name, birthDate: birthDate, cpf: orchestrator.generateCpf(), patientId: null },
     guardianPatientId: null,
     answers,
@@ -33,7 +33,7 @@ async function withoutAccount(name: string, answers = ROUTINE, birthDate = "1990
 async function privateOne(slots: number, inDays = 2) {
   const start = Date.now() + inDays * DAY;
   const r = await c.request("POST", `/v1/panel/units/${c.unitId}/sessions`, c.admin, {
-    serviceId: c.serviceId,
+    queueId: c.queueId,
     bands: [{ start: new Date(start).toISOString(), end: new Date(start + 4 * 3600_000).toISOString() }],
     slots,
     visibility: "private",
@@ -54,7 +54,7 @@ beforeAll(async () => {
   ids.urgent = await withoutAccount("Ulisses Urgente", SEVERE);
   ids.support = await withoutAccount("Aline Apoio", SELF_HARM);
   ana = await orchestrator.loginPatient(orchestrator.registrationData({ name: "Ana Agenda" }));
-  const r = await fetch(`${webserver.origin}/v1/municipalities/${c.slug}/services/${c.serviceId}/entries`, {
+  const r = await fetch(`${webserver.origin}/v1/municipalities/${c.slug}/queues/${c.queueId}/entries`, {
     method: "POST",
     headers: { cookie: ana.cookie, "content-type": "application/json" },
     body: JSON.stringify({ forWhom: { kind: "me" }, answers: ROUTINE }),
@@ -151,7 +151,7 @@ describe("agendador (T5.3, T5.4)", () => {
     expect(Date.parse(item.allocatedAt)).toBeLessThan(Date.parse(item.deadline));
     expect(item).toMatchObject({
       name: allocated.name,
-      service: "Clínico",
+      queue: "Clínico",
       session: { id: privateId },
       highlighted: false,
       lastAttempt: expect.any(String),
@@ -183,7 +183,7 @@ describe("agendador (T5.3, T5.4)", () => {
   it("lista de espera da unidade: por serviço, com as sessões privadas futuras e os alertas", async () => {
     const r = await c.request("GET", `/v1/panel/units/${c.unitId}/waitlist`, schedule);
     expect(r.status).toBe(200);
-    const general = r.body.find((s: { service: { id: string } }) => s.service.id === c.serviceId);
+    const general = r.body.find((s: { queue: { id: string } }) => s.queue.id === c.queueId);
     expect(general.sessions.map((s: { id: string }) => s.id)).toContain(privateId);
     expect(general.sessions.find((s: { id: string }) => s.id === privateId)).toMatchObject({
       slots: 3,

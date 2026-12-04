@@ -9,8 +9,8 @@ const BASE: SessionConfig = freeze({
   professional: null,
   stations: ["e1"],
 });
-const FREE = freeze({ mode: "direct" as const, serviceStations: ["e1", "e2"] });
-const REGULATED = freeze({ mode: "regulated" as const, serviceStations: ["e1", "e2"] });
+const FREE = freeze({ mode: "direct" as const, queueStations: ["e1", "e2"] });
+const REGULATED = freeze({ mode: "regulated" as const, queueStations: ["e1", "e2"] });
 
 describe("validateSession", () => {
   it("INV-02: vagas 0 recusado, 1 aceito, nulo aceito", () => {
@@ -34,7 +34,7 @@ describe("validateSession", () => {
   });
 
   it("RN-ENC-05: serviço regulado não tem sessão pública", () => {
-    expect(validateSession(REGULATED, BASE)).toEqual({ ok: false, error: "regulated_service" });
+    expect(validateSession(REGULATED, BASE)).toEqual({ ok: false, error: "regulated_queue" });
     expect(validateSession(REGULATED, { ...BASE, visibility: "private" })).toEqual({ ok: true });
   });
 
@@ -58,7 +58,7 @@ describe("changeVisibility", () => {
 
   it("RN-PUB-03: privada não vira pública em serviço regulado", () => {
     const c = freeze({ ...BASE, visibility: "private" as const });
-    expect(changeVisibility(c, "public", "regulated")).toEqual({ ok: false, error: "regulated_service" });
+    expect(changeVisibility(c, "public", "regulated")).toEqual({ ok: false, error: "regulated_queue" });
     const r = changeVisibility(c, "public", "direct");
     expect(r.ok && r.state).toEqual({ ...BASE, visibility: "public" });
   });
@@ -67,7 +67,7 @@ describe("changeVisibility", () => {
 describe("validarSessao: estações que chamam (revisão 2026-11-13, AD-085)", () => {
   const WITH_PATH = freeze({
     mode: "direct" as const,
-    serviceStations: ["t1", "a1"],
+    queueStations: ["t1", "a1"],
     queues: {
       path: [
         { id: "triage", label: "triagem" },

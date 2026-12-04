@@ -5,7 +5,7 @@ import {
   type Entry,
   type Event,
   effectiveConfig,
-  type Service,
+  type Queue,
   type SessionDay,
   type SessionSlots,
   splitDay,
@@ -14,7 +14,7 @@ import {
 } from "@fila-saude/domain";
 import { eq, sql } from "drizzle-orm";
 import { PgTransaction } from "drizzle-orm/pg-core";
-import { service } from "infra/database/municipal/schema/service";
+import { queue } from "infra/database/municipal/schema/queue";
 import { session, sessionStation } from "infra/database/municipal/schema/session";
 import { sessionDay } from "infra/database/municipal/schema/session-day";
 import { station } from "infra/database/municipal/schema/station";
@@ -27,19 +27,19 @@ import { sessionEntries, updateEntry } from "./entries";
 import { pathOf } from "./path";
 
 type SessionRow = typeof session.$inferSelect;
-type ServiceRow = typeof service.$inferSelect;
+type QueueRow = typeof queue.$inferSelect;
 type UnitRow = typeof unit.$inferSelect;
 
 export const toSessionSlots = (s: SessionRow): SessionSlots => ({
   id: s.id,
-  serviceId: s.serviceId,
+  queueId: s.queueId,
   visibility: s.visibility,
   slots: s.slots,
   start: s.start.getTime(),
   taken: s.taken,
 });
 
-export const forService = (s: ServiceRow): Service => ({ id: s.id, mode: s.mode, requiresTriage: s.requiresTriage });
+export const forList = (s: QueueRow): Queue => ({ id: s.id, mode: s.mode, requiresTriage: s.requiresTriage });
 
 export const unitConfig = (u: UnitRow): UnitConfig => ({
   ...DEFAULT_CONFIG,
@@ -49,10 +49,10 @@ export const unitConfig = (u: UnitRow): UnitConfig => ({
 
 async function rows(db: TenantDatabase, sessionId: string, lock: boolean) {
   const q = db
-    .select({ s: session, srv: service, u: unit })
+    .select({ s: session, srv: queue, u: unit })
     .from(session)
-    .innerJoin(service, eq(session.serviceId, service.id))
-    .innerJoin(unit, eq(service.unitId, unit.id))
+    .innerJoin(queue, eq(session.queueId, queue.id))
+    .innerJoin(unit, eq(queue.unitId, unit.id))
     .where(eq(session.id, sessionId));
   const [row] = lock ? await q.for("update", { of: session }) : await q;
   if (!row) throw new ApiError(404, "not_found");
@@ -87,7 +87,7 @@ export async function buildDay(db: TenantDatabase, sessionId: string): Promise<S
     .map(({ e }) => ({ id: e.id, queueId: e.stage, open: true, calledItemId: null }));
   return {
     sessionId: s.id,
-    serviceId: srv.id,
+    sessionQueueId: srv.id,
     state: "planned",
     items: [],
     calls: [],
@@ -107,10 +107,10 @@ export async function buildDay(db: TenantDatabase, sessionId: string): Promise<S
 export type SessionContext = {
   tx: TenantTx;
   row: SessionRow;
-  rowService: ServiceRow;
+  rowQueue: QueueRow;
   rowUnit: UnitRow;
   session: SessionSlots;
-  service: Service;
+  queue: Queue;
   /** `null` enquanto planejada (PD-44). */
   day: SessionDay | null;
   /** Entradas que apontam para esta sessão. */
@@ -139,10 +139,10 @@ export async function inSession<T>(
     const m = await fn({
       tx,
       row: s,
-      rowService: srv,
+      rowQueue: srv,
       rowUnit: u,
       session: toSessionSlots(s),
-      service: forService(srv),
+      queue: forList(srv),
       day,
       entries,
     });

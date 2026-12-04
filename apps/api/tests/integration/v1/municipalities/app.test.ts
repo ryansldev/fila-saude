@@ -19,7 +19,7 @@ beforeAll(async () => {
   const now = Date.now();
   privateId = (
     await c.request("POST", `/v1/panel/units/${c.unitId}/sessions`, c.admin, {
-      serviceId: c.serviceId,
+      queueId: c.queueId,
       bands: [{ start: new Date(now + 86400_000).toISOString(), end: new Date(now + 90000_000).toISOString() }],
       slots: 5,
       visibility: "private",
@@ -78,7 +78,7 @@ describe("app do paciente na API (T3.2, T3.3, T3.4)", () => {
     expect(ids).toContain(c.sessionId);
     expect(ids).not.toContain(privateId);
     expect(r.body[0]).toMatchObject({
-      service: { name: "Clínico" },
+      queue: { name: "Clínico" },
       unit: { name: "UBS Centro", timeZone: "America/Sao_Paulo" },
       remainingSlots: 20,
     });
@@ -153,8 +153,8 @@ describe("app do paciente na API (T3.2, T3.3, T3.4)", () => {
     // O app precisa saber o serviço e se a inscrição é da própria conta, para não oferecer de novo (AD-032).
     const fromAna = r.body.find((e: { person: string }) => e.person === "Ana Paciente");
     const fromBia = r.body.find((e: { person: string }) => e.person === "Bia Paciente");
-    expect(fromAna).toMatchObject({ serviceId: c.serviceId, forMe: true, timeZone: "America/Sao_Paulo" });
-    expect(fromBia).toMatchObject({ serviceId: c.serviceId, forMe: false });
+    expect(fromAna).toMatchObject({ queueId: c.queueId, forMe: true, timeZone: "America/Sao_Paulo" });
+    expect(fromBia).toMatchObject({ queueId: c.queueId, forMe: false });
 
     await c.request("POST", `/v1/panel/sessions/${c.sessionId}/open`, c.admin);
     r = await app("GET", `${m()}/mine`, ana.cookie);
@@ -163,8 +163,8 @@ describe("app do paciente na API (T3.2, T3.3, T3.4)", () => {
 
     const reception = (await loggedInUser(c.slug, c.manager, "reception", occupation(c.unitId, "reception"))).cookie;
     // A recepção vê quem inscreveu a Bia e a relação; a Ana se inscreveu sozinha.
-    const queue = (await c.request("GET", `/v1/panel/sessions/${c.sessionId}/queue`, reception)).body;
-    const byName = (name: string) => queue.items.find((i: { name: string }) => i.name === name);
+    const dayList = (await c.request("GET", `/v1/panel/sessions/${c.sessionId}/list`, reception)).body;
+    const byName = (name: string) => dayList.items.find((i: { name: string }) => i.name === name);
     expect(byName("Bia Paciente").guardian).toEqual({ name: "Ana", relationship: "legal_guardian" });
     expect(byName("Ana Paciente").guardian).toBeNull();
     // O nome de quem inscreveu sai com a primeira letra maiúscula, mesmo digitado em minúsculas.

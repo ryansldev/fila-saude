@@ -6,7 +6,7 @@ import { ApiError } from "infra/errors";
 
 export const UNITS_AND_RULES: Action = "create_units_and_rules";
 export const STAFF: Action = "register_staff";
-export const CONFIGURE: Action = "configure_services_sessions_stations_tv";
+export const CONFIGURE: Action = "configure_queues_sessions_stations_tv";
 export const SESSION: Action = "open_cancel_close_session";
 
 // Id nos caminhos da API (formato de uuid, sem conferir a versão).

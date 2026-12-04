@@ -13,8 +13,8 @@ beforeAll(async () => {
   c = await queueScenario();
   reception = (await loggedInUser(c.slug, c.manager, "recep", occupation(c.unitId, "reception"))).cookie;
   // Um segundo serviço com sessão hoje, para a fila da unidade inteira.
-  const service = (
-    await c.request("POST", `/v1/panel/units/${c.unitId}/services`, c.admin, {
+  const queue = (
+    await c.request("POST", `/v1/panel/units/${c.unitId}/queues`, c.admin, {
       name: "Curativos",
       prefix: "V",
       requiresTriage: false,
@@ -26,13 +26,13 @@ beforeAll(async () => {
     await c.request("POST", `/v1/panel/units/${c.unitId}/stations`, c.admin, {
       name: "Sala de procedimentos",
       stage: "care",
-      services: [service],
+      queues: [queue],
     })
   ).body.id as string;
   const now = Date.now();
   dressingsId = (
     await c.request("POST", `/v1/panel/units/${c.unitId}/sessions`, c.admin, {
-      serviceId: service,
+      queueId: queue,
       bands: [{ start: new Date(now - 60_000).toISOString(), end: new Date(now + 3 * 3600_000).toISOString() }],
       slots: 10,
       visibility: "public",
@@ -48,15 +48,15 @@ beforeAll(async () => {
 });
 afterAll(() => orchestrator.dropMunicipalities());
 
-const todayQueue = (cookie: string) => c.request("GET", `/v1/panel/units/${c.unitId}/today-queue`, cookie);
+const todayList = (cookie: string) => c.request("GET", `/v1/panel/units/${c.unitId}/today-list`, cookie);
 
 describe("fila de hoje da unidade inteira (Fila do dia, caminho C)", () => {
   it("F1: só quem é da equipe da unidade", async () => {
-    expect((await todayQueue(reception)).status).toBe(200);
+    expect((await todayList(reception)).status).toBe(200);
     const other = (await c.request("POST", "/v1/panel/units", c.manager, { ...UNIT, name: "UBS Norte" })).body
       .id as string;
     const fromOutside = (await loggedInUser(c.slug, c.manager, "other", occupation(other, "reception"))).cookie;
-    expect((await todayQueue(fromOutside)).status).toBe(403);
+    expect((await todayList(fromOutside)).status).toBe(403);
   });
 
   it("as sessões de hoje com as contagens, e as pessoas das duas com sessão e serviço", async () => {
@@ -64,42 +64,40 @@ describe("fila de hoje da unidade inteira (Fila do dia, caminho C)", () => {
       entryId: entries.ana,
       result: "matches",
     });
-    const r = await todayQueue(reception);
-    const byService = Object.fromEntries(
-      r.body.sessions.map((s: { service: string; counts: unknown }) => [s.service, s.counts]),
+    const r = await todayList(reception);
+    const byQueue = Object.fromEntries(
+      r.body.sessions.map((s: { queue: string; counts: unknown }) => [s.queue, s.counts]),
     );
-    expect(byService).toEqual({
+    expect(byQueue).toEqual({
       Clínico: { inQueue: 2, inUnit: 1, onTheWay: 1, called: 0, attended: 0 },
       Curativos: { inQueue: 1, inUnit: 0, onTheWay: 1, called: 0, attended: 0 },
     });
     const caio = r.body.items.find((i: { name: string }) => i.name === "Caio Curativo");
-    expect(caio).toMatchObject({ sessionId: dressingsId, service: "Curativos", since: null, station: null });
+    expect(caio).toMatchObject({ sessionId: dressingsId, queue: "Curativos", since: null, station: null });
     const ana = r.body.items.find((i: { name: string }) => i.name === "Ana Clínico");
-    expect(ana).toMatchObject({ sessionId: c.sessionId, service: "Clínico", state: "present" });
+    expect(ana).toMatchObject({ sessionId: c.sessionId, queue: "Clínico", state: "present" });
     expect(Date.parse(ana.since)).toBeLessThanOrEqual(Date.parse(r.body.now));
     expect(ana.document.cpf).toMatch(/^•••\.\d{3}\.\d{3}-••$/);
   });
 
   it("nome digitado em minúsculas aparece com maiúscula (regra dos nomes)", async () => {
-    const r = await todayQueue(reception);
+    const r = await todayList(reception);
     expect(r.body.items.map((i: { name: string }) => i.name)).toContain("Caio Curativo");
   });
 
   it("RN-PERF-01: documento e quem inscreveu só para quem pode ver documentos (recepção, agendar)", async () => {
-    const byReception = (await todayQueue(reception)).body.items.find(
-      (i: { name: string }) => i.name === "Ana Clínico",
-    );
+    const byReception = (await todayList(reception)).body.items.find((i: { name: string }) => i.name === "Ana Clínico");
     expect(byReception.document).toMatchObject({ birthDate: expect.any(String) });
-    const byNurse = (await todayQueue(c.nurse)).body.items.find((i: { name: string }) => i.name === "Ana Clínico");
+    const byNurse = (await todayList(c.nurse)).body.items.find((i: { name: string }) => i.name === "Ana Clínico");
     expect(byNurse).toMatchObject({ document: null, guardian: null });
   });
 
   it("o chamado traz a hora da chamada e a sala", async () => {
     await c.request("POST", `/v1/panel/stations/${c.e1}/call`, c.nurse, {});
-    const r = await todayQueue(reception);
+    const r = await todayList(reception);
     const ana = r.body.items.find((i: { name: string }) => i.name === "Ana Clínico");
     expect(ana).toMatchObject({ state: "called", station: "Sala 1" });
     expect(ana.since).toEqual(expect.any(String));
-    expect(r.body.sessions.find((s: { service: string }) => s.service === "Clínico").counts.called).toBe(1);
+    expect(r.body.sessions.find((s: { queue: string }) => s.queue === "Clínico").counts.called).toBe(1);
   });
 });

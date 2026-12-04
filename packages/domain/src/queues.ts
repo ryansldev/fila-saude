@@ -10,9 +10,9 @@ import {
 } from "./contracts.ts";
 import { failure, ok, type Result } from "./result.ts";
 
-export type ServiceMode = "direct" | "referral" | "regulated";
+export type QueueMode = "direct" | "referral" | "regulated";
 
-type ServiceEntry = { id: string; state: EntryState; safeSlot: boolean; sessionOpened: boolean };
+type QueueEntry = { id: string; state: EntryState; safeSlot: boolean; sessionOpened: boolean };
 type Change = { id: string; for: EntryState; push: boolean };
 
 const INACTIVE = INACTIVE_ENTRY_STATES;
@@ -22,8 +22,8 @@ const EVENT_DIRECT = 'Serviço muda para "livre"';
 const SAFE_SLOT_QUALIFIER = "vaga segura";
 
 /** RN-TRI-01: "exige triagem" só muda sem sessão aberta do serviço. */
-export function canChangeRequiresTriage(serviceSessions: { state: SessionState }[]): boolean {
-  return !serviceSessions.some((s) => s.state === "open");
+export function canChangeRequiresTriage(queueSessions: { state: SessionState }[]): boolean {
+  return !queueSessions.some((s) => s.state === "open");
 }
 
 /** RN-ENC-07: entradas que bloqueiam a troca para "regulado" (não finais e não arquivadas). */
@@ -42,7 +42,7 @@ function rowChange(id: string, row: Transition<EntryState> | null): Change | nul
  * A linha qualificada "vaga segura" tem a condição "Antes da abertura" (Confirmada, push):
  * vale só com vaga segura e sessão ainda não aberta; senão, a linha sem qualificador.
  */
-function rowBecomeFree(e: ServiceEntry): Transition<EntryState> | null {
+function rowBecomeFree(e: QueueEntry): Transition<EntryState> | null {
   const qualified = e.safeSlot && !e.sessionOpened;
   return singleTransition(ENTRY_TRANSITIONS, e.state, EVENT_DIRECT, (t) =>
     qualified ? t.qualifier === SAFE_SLOT_QUALIFIER : t.qualifier === undefined,
@@ -53,16 +53,12 @@ function rowBecomeFree(e: ServiceEntry): Transition<EntryState> | null {
  * RN-ENC-07 / AD-038: efeitos da troca de modo sobre as entradas do serviço.
  * Não altera as entradas recebidas; devolve as mudanças a aplicar.
  */
-export function changeServiceMode(
-  de: ServiceMode,
-  to: ServiceMode,
-  entries: ServiceEntry[],
-): Result<{ changes: Change[] }> {
+export function changeQueueMode(de: QueueMode, to: QueueMode, entries: QueueEntry[]): Result<{ changes: Change[] }> {
   const changes: Change[] = [];
   if (de === to) return ok({ changes });
 
   if (to === "regulated") {
-    if (countActive(entries) > 0) return failure("regulated_service");
+    if (countActive(entries) > 0) return failure("regulated_queue");
     for (const e of entries) {
       if (e.state !== "archived") continue;
       const change = rowChange(e.id, singleTransition(ENTRY_TRANSITIONS, e.state, EVENT_REGULATED));

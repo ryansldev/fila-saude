@@ -17,7 +17,7 @@ import {
   entryPriority,
   type Person,
   pendingAtOpening,
-  type Service,
+  type Queue,
   type SessionSlots,
 } from "./list.ts";
 import { hasPriority } from "./priority.ts";
@@ -223,7 +223,7 @@ export function safeSlotsInOpening(
 }
 
 /** Serviço da sessão e as fotos de requisição já aceitas (ids de entrada). */
-export type CmdReserve = { service: Service; acceptedPhotos: string[] };
+export type CmdReserve = { queue: Queue; acceptedPhotos: string[] };
 
 /**
  * A sessão abre por inteiro (tabela de Sessão): alocações pendentes (RN-CONF-04) e vagas seguras
@@ -272,14 +272,14 @@ export function fillFromReserve(
   cmd: CmdReserve,
   now: number,
 ): Result<Slots> {
-  if (cmd.service.id !== session.serviceId) return failure("forbidden_transition");
+  if (cmd.queue.id !== session.queueId) return failure("forbidden_transition");
   const sit = situation(day, session);
   // Com a fila de entrada fechada, a reserva espera (a vaga continua livre).
   if (!sit.ok && sit.error === "entry_closed") return ok({ session, day, entries });
   if (!sit.ok) return failure(sit.error);
   if (session.visibility !== "public") return ok({ session, day, entries });
 
-  const requiresPhoto = cmd.service.mode === "referral";
+  const requiresPhoto = cmd.queue.mode === "referral";
   let state: Slots = { session, day, entries };
   const events: Event[] = [];
   const reserve = entries.filter((e) => e.state === "in_reserve" && e.sessionId === session.id).sort(reserveOrder);
@@ -312,7 +312,7 @@ export function fillFromReserve(
 
 /** Dados de quem se inscreve (RN-LE-05: a pessoa atendida), como em `createEntry`. */
 type CmdNewEntry = {
-  service: Service;
+  queue: Queue;
   person: Person;
   answers: Answers;
   id: string;
@@ -333,20 +333,20 @@ export function signUpPublic(
   now: number,
   config: UnitConfig = day?.config ?? DEFAULT_CONFIG,
 ): Result<{ entry: Entry; session: SessionSlots; day: SessionDay | null }> {
-  const { service } = cmd;
-  if (session.visibility !== "public" || service.id !== session.serviceId) return failure("forbidden_transition");
+  const { queue } = cmd;
+  if (session.visibility !== "public" || queue.id !== session.queueId) return failure("forbidden_transition");
   const sit = situation(day, session);
   if (!sit.ok) return failure(sit.error);
   if (alreadyInSession(day, cmd.id)) return failure("duplicate");
   const created = createEntry(
     cmd.activeEntries,
-    { service, person: cmd.person, guardianId: cmd.guardianId, answers: cmd.answers, id: cmd.id },
+    { queue, person: cmd.person, guardianId: cmd.guardianId, answers: cmd.answers, id: cmd.id },
     now,
     config,
   );
   if (!created.ok) return failure(created.error);
 
-  const photoOk = service.mode !== "referral" || cmd.acceptedPhoto;
+  const photoOk = queue.mode !== "referral" || cmd.acceptedPhoto;
   let condition: string;
   if (!hasSlot(session)) condition = "Sessão lotada";
   else if (photoOk) condition = "sem requisição";
@@ -383,7 +383,7 @@ export function switchReserve(
   entry: Entry,
   sessionDestination: SessionSlots,
   destinationDay: SessionDay | null,
-  cmd: { service: Service; acceptedPhoto: boolean },
+  cmd: { queue: Queue; acceptedPhoto: boolean },
   now: number,
 ): Result<{ entry: Entry; session: SessionSlots; day: SessionDay | null }> {
   const reserveId = entry.sessionId;
@@ -392,8 +392,8 @@ export function switchReserve(
   }
   if (
     sessionDestination.visibility !== "public" ||
-    sessionDestination.serviceId !== entry.serviceId ||
-    cmd.service.id !== entry.serviceId
+    sessionDestination.queueId !== entry.queueId ||
+    cmd.queue.id !== entry.queueId
   ) {
     return failure("forbidden_transition");
   }
@@ -402,7 +402,7 @@ export function switchReserve(
   if (alreadyInSession(destinationDay, entry.id)) return failure("duplicate");
   if (!hasSlot(sessionDestination)) return failure("no_slot");
 
-  const photoOk = cmd.service.mode !== "referral" || cmd.acceptedPhoto;
+  const photoOk = cmd.queue.mode !== "referral" || cmd.acceptedPhoto;
   if (!photoOk && sit.open) return failure("referral_pending");
   const contract = applyTransition(ENTRY_TRANSITIONS, entry.state, photoOk ? ENTRY_SWAP : ENTRY_SAFE_SWAP);
   if (contract !== "confirmed" && contract !== "awaiting_referral") return failure("forbidden_transition");
@@ -454,18 +454,18 @@ export function includeAtDesk(
   cmd: CmdNewEntry & { session: SessionSlots; guardianId?: string | null },
   now: number,
 ): Result<{ day: SessionDay; session: SessionSlots; entry: Entry }> {
-  const { service, session } = cmd;
-  if (session.id !== day.sessionId || service.id !== session.serviceId || service.id !== day.serviceId) {
+  const { queue, session } = cmd;
+  if (session.id !== day.sessionId || queue.id !== session.queueId || queue.id !== day.sessionQueueId) {
     return failure("forbidden_transition");
   }
-  if (service.mode === "regulated") return failure("regulated_service");
+  if (queue.mode === "regulated") return failure("regulated_queue");
   if (day.state !== "open") return failure("session_closed");
   if (entryClosed(day)) return failure("entry_closed");
   if (alreadyInSession(day, cmd.id)) return failure("duplicate");
   const created = createEntry(
     cmd.activeEntries,
     {
-      service,
+      queue,
       person: cmd.person,
       guardianId: cmd.guardianId ?? null,
       answers: cmd.answers,
@@ -507,7 +507,7 @@ export function registerRegulated(
   session: SessionSlots,
   day: SessionDay | null,
   cmd: {
-    service: Service;
+    queue: Queue;
     id: string;
     person: Person;
     accountId: string | null;
@@ -517,8 +517,8 @@ export function registerRegulated(
   },
   now: number,
 ): Result<{ entry: Entry; session: SessionSlots; day: SessionDay | null }> {
-  const { service } = cmd;
-  if (service.mode !== "regulated" || service.id !== session.serviceId || session.visibility !== "private") {
+  const { queue } = cmd;
+  if (queue.mode !== "regulated" || queue.id !== session.queueId || session.visibility !== "private") {
     return failure("forbidden_transition");
   }
   const sit = situation(day, session);
@@ -527,7 +527,7 @@ export function registerRegulated(
   // vai ao SAMU (192), como no questionário (RN-LE-01, linha "Questionário = Emergência").
   if (cmd.regulationRisk === "emergency") return failure("emergency");
   if (alreadyInSession(day, cmd.id)) return failure("duplicate");
-  if (activeEntryOf(cmd.activeEntries, cmd.person, service.id)) return failure("duplicate");
+  if (activeEntryOf(cmd.activeEntries, cmd.person, queue.id)) return failure("duplicate");
   if (!hasSlot(session)) return failure("no_slot");
 
   const to = destination("—", ENTRY_REGISTERS, (t) =>
@@ -537,7 +537,7 @@ export function registerRegulated(
   const guardianId = cmd.verifiedAccount ? cmd.accountId : null;
   const entry: Entry = {
     id: cmd.id,
-    serviceId: service.id,
+    queueId: queue.id,
     guardianId,
     person: { ...cmd.person },
     state: to,
@@ -576,11 +576,11 @@ export function removeRegulatedEntry(
   entry: Entry,
   session: SessionSlots,
   day: SessionDay | null,
-  cmd: { service: Service; reason: string },
+  cmd: { queue: Queue; reason: string },
   now: number,
 ): Result<Exit> {
-  const { service } = cmd;
-  if (service.mode !== "regulated" || entry.serviceId !== service.id || entry.sessionId !== session.id) {
+  const { queue } = cmd;
+  if (queue.mode !== "regulated" || entry.queueId !== queue.id || entry.sessionId !== session.id) {
     return failure("forbidden_transition");
   }
   const to = applyTransition(ENTRY_TRANSITIONS, entry.state, ENTRY_REMOVE);

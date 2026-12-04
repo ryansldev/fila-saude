@@ -15,9 +15,9 @@ beforeAll(async () => {
   c = await queueScenario();
   ana = await orchestrator.loginPatient(orchestrator.registrationData({ name: "Ana Lista" }));
   other = await orchestrator.loginPatient();
-  const service = async (name: string, prefix: string, mode: string) =>
+  const queue = async (name: string, prefix: string, mode: string) =>
     (
-      await c.request("POST", `/v1/panel/units/${c.unitId}/services`, c.admin, {
+      await c.request("POST", `/v1/panel/units/${c.unitId}/queues`, c.admin, {
         name,
         prefix,
         requiresTriage: false,
@@ -25,8 +25,8 @@ beforeAll(async () => {
         averageTimeMin: {},
       })
     ).body.id as string;
-  regulatedId = await service("Cardiologia", "K", "regulated");
-  referralId = await service("Raio-X", "R", "referral");
+  regulatedId = await queue("Cardiologia", "K", "regulated");
+  referralId = await queue("Raio-X", "R", "referral");
 });
 afterAll(() => orchestrator.dropMunicipalities());
 
@@ -40,28 +40,28 @@ async function app(method: string, path: string, cookie?: string, body?: unknown
   return { status: r.status, body: text ? JSON.parse(text) : undefined };
 }
 const m = () => `/v1/municipalities/${c.slug}`;
-const enter = (serviceId: string, cookie: string | undefined, body: unknown) =>
-  app("POST", `${m()}/services/${serviceId}/entries`, cookie, body);
+const enter = (queueId: string, cookie: string | undefined, body: unknown) =>
+  app("POST", `${m()}/queues/${queueId}/entries`, cookie, body);
 const me = { forWhom: { kind: "me" }, answers: ROUTINE };
 
 describe("lista de espera pelo app (T5.1)", () => {
   it("I1: serviços da unidade com o modo de marcação, sem dado de paciente", async () => {
-    const r = await app("GET", `${m()}/units/${c.unitId}/services`);
+    const r = await app("GET", `${m()}/units/${c.unitId}/queues`);
     expect(r.status).toBe(200);
     const byName = Object.fromEntries(r.body.map((s: { name: string; mode: string }) => [s.name, s.mode]));
     expect(byName).toEqual({ Cardiologia: "regulated", Clínico: "direct", "Raio-X": "referral" });
   });
 
   it("RN-LE-01/02/05: entra na lista para si e para outra pessoa; duplicada mostra a existente", async () => {
-    expect((await enter(c.serviceId, undefined, me)).status).toBe(401);
-    const r = await enter(c.serviceId, ana.cookie, me);
+    expect((await enter(c.queueId, undefined, me)).status).toBe(401);
+    const r = await enter(c.queueId, ana.cookie, me);
     expect(r.status).toBe(201);
     expect(r.body).toMatchObject({ state: "waiting", classification: { level: "routine" } });
 
-    const dup = await enter(c.serviceId, ana.cookie, me);
+    const dup = await enter(c.queueId, ana.cookie, me);
     expect(dup).toMatchObject({ status: 409, body: { error: "duplicate", data: { entryId: r.body.entryId } } });
 
-    const son = await enter(c.serviceId, ana.cookie, {
+    const son = await enter(c.queueId, ana.cookie, {
       forWhom: {
         kind: "other",
         relationship: "legal_guardian",
@@ -73,7 +73,7 @@ describe("lista de espera pelo app (T5.1)", () => {
       answers: ROUTINE,
     });
     expect(son.status).toBe(201);
-    const withoutRelationship = await enter(c.serviceId, ana.cookie, {
+    const withoutRelationship = await enter(c.queueId, ana.cookie, {
       forWhom: { kind: "other", name: "Duda Lista", birthDate: "2019-05-05", cpf: null },
       answers: ROUTINE,
     });
@@ -100,16 +100,16 @@ describe("lista de espera pelo app (T5.1)", () => {
       },
       answers: ROUTINE,
     };
-    const dup = await enter(c.serviceId, other.cookie, caio);
+    const dup = await enter(c.queueId, other.cookie, caio);
     expect(dup.status).toBe(409);
     expect(dup.body.error).toBe("duplicate");
     expect(dup.body.data).toBeUndefined();
   });
 
   it("RN-ENC-05 e I2: regulado e requisição recusados; emergência não cria", async () => {
-    expect((await enter(regulatedId, other.cookie, me)).body.error).toBe("regulated_service");
+    expect((await enter(regulatedId, other.cookie, me)).body.error).toBe("regulated_queue");
     expect((await enter(referralId, other.cookie, me)).body.error).toBe("referral_coming_soon");
-    const emergency = await enter(c.serviceId, other.cookie, {
+    const emergency = await enter(c.queueId, other.cookie, {
       forWhom: { kind: "me" },
       answers: { ...ROUTINE, alarms: ["chest_pain"] },
     });
@@ -148,7 +148,7 @@ describe("lista de espera pelo app (T5.1)", () => {
       },
       answers: ROUTINE,
     };
-    expect((await enter(c.serviceId, ana.cookie, caio)).status).toBe(201);
+    expect((await enter(c.queueId, ana.cookie, caio)).status).toBe(201);
   });
   it("INV-01 / L-003: pedidos simultâneos para a mesma pessoa sem CPF criam uma entrada só", async () => {
     const db = orchestrator.municipalityDatabase(c.slug);
@@ -165,7 +165,7 @@ describe("lista de espera pelo app (T5.1)", () => {
       answers: ROUTINE,
     };
     const results = await Promise.allSettled(
-      Array.from({ length: 10 }, () => joinWaitlistFromApp(db, patient, c.serviceId, data, Date.now())),
+      Array.from({ length: 10 }, () => joinWaitlistFromApp(db, patient, c.queueId, data, Date.now())),
     );
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
   });

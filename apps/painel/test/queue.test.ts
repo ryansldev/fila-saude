@@ -14,7 +14,7 @@ import {
   validFilter,
 } from "@/lib/queue";
 
-describe("fila do dia no painel (T3.4, T3.7)", () => {
+describe("atendimentos do dia no painel (T3.4, T3.7)", () => {
   it("botões pela matriz e pela unidade do perfil (PD-38)", () => {
     const manager = [{ profile: "unit_manager" as const, unitId: "u1" }];
     const reception = [{ profile: "reception" as const, unitId: "u1" }];
@@ -57,7 +57,7 @@ describe("estação: só as que o perfil opera (PD-46), revisão 2026-11-13", ()
   });
 });
 
-describe("fila do dia por situação (redesenho 2026-11-13)", () => {
+describe("atendimentos do dia por situação (redesenho 2026-11-13)", () => {
   const it_ = (ticket: string, state: string, pendingChecks: string[] = []) => ({ ticket, state, pendingChecks });
   const items = [
     it_("C-005", "remote"),
@@ -80,17 +80,17 @@ describe("fila do dia por situação (redesenho 2026-11-13)", () => {
 });
 
 // ---------------------------------------------------------------------------------------------
-// Fila do dia, caminho C: a unidade inteira, com busca.
+// Atendimentos do dia, caminho C: a unidade inteira, com busca.
 
 const NOW = Date.parse("2026-11-16T12:00:00.000Z");
-const person = (name: string, ticket: string, cpf: string | null, service = "Clínico geral") => ({
+const person = (name: string, ticket: string, cpf: string | null, queue = "Clínico geral") => ({
   name,
   ticket,
-  service,
+  queue,
   document: { birthDate: "1990-01-01", cpf },
 });
 
-describe("busca da Fila do dia", () => {
+describe("busca de Atendimentos do dia", () => {
   const items = [
     person("Ana Souza", "C-001", "•••.982.247-••"),
     person("Carla Dias", "C-002", null),
@@ -103,7 +103,7 @@ describe("busca da Fila do dia", () => {
   });
 
   it("nome sem acento e sem maiúscula; o mesmo nome em dois serviços aparece duas vezes", () => {
-    expect(searchQueue(items, "âna sou").map((i) => i.service)).toEqual(["Clínico geral", "Curativos"]);
+    expect(searchQueue(items, "âna sou").map((i) => i.queue)).toEqual(["Clínico geral", "Curativos"]);
   });
 
   it("senha com ou sem hífen, maiúscula ou minúscula", () => {
@@ -117,7 +117,7 @@ describe("busca da Fila do dia", () => {
   });
 });
 
-describe("linha da Fila do dia", () => {
+describe("linha de Atendimentos do dia", () => {
   const base = {
     state: "remote",
     stage: "triage",
@@ -159,10 +159,10 @@ describe("linha da Fila do dia", () => {
   });
 });
 
-describe("pílulas de serviço da Fila do dia", () => {
+describe("pílulas de serviço de Atendimentos do dia", () => {
   const session = (state: string, inQueue: number) => ({
     id: "s1",
-    service: "Clínico geral",
+    queue: "Clínico geral",
     state,
     start: "2026-11-16T16:00:00.000Z",
     counts: { inQueue },
@@ -186,7 +186,7 @@ describe("pílulas de serviço da Fila do dia", () => {
   });
 });
 
-describe("Fila do dia: tempo curto e fila vazia", () => {
+describe("Atendimentos do dia: tempo curto e fila vazia", () => {
   it("menos de 1 minuto é 'agora', não 'há 0 min'", () => {
     const i = { state: "present", stage: "triage", pendingChecks: [], station: null };
     expect(rowContext({ ...i, since: new Date(NOW - 20_000).toISOString() }, NOW).time).toBe("agora");

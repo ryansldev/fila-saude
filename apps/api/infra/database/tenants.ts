@@ -11,7 +11,7 @@ import * as auth from "./municipal/schema/auth";
 import * as entry from "./municipal/schema/entry";
 import * as localPerson from "./municipal/schema/local-person";
 import * as notice from "./municipal/schema/notice";
-import * as service from "./municipal/schema/service";
+import * as queue from "./municipal/schema/queue";
 import * as session from "./municipal/schema/session";
 import * as sessionDay from "./municipal/schema/session-day";
 import * as staff from "./municipal/schema/staff";
@@ -24,7 +24,7 @@ export { databaseUrl } from "./database-url";
 export const schemaMunicipal = {
   ...localPerson,
   ...unit,
-  ...service,
+  ...queue,
   ...station,
   ...session,
   ...entry,

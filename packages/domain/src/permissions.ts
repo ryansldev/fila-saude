@@ -39,7 +39,7 @@ export type Action =
   | "register_staff"
   | "view_adjustments_report"
   | "export_metrics_csv"
-  | "configure_services_sessions_stations_tv"
+  | "configure_queues_sessions_stations_tv"
   | "open_cancel_close_session"
   | "print_day_list"
   | "create_entry"
@@ -92,7 +92,7 @@ const ROWS: MatrixRow[] = [
     profiles: { sms_management: true },
   },
   {
-    action: "configure_services_sessions_stations_tv",
+    action: "configure_queues_sessions_stations_tv",
     text: "Configurar serviços, sessões, estações; parear e revogar TV",
     profiles: { unit_manager: true },
   },

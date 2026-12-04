@@ -104,7 +104,7 @@ describe("tela da TV (RN-TV-03, RN-TV-05, RN-TV-07)", () => {
         result: "matches",
       });
     }
-    expect((await screen()).body.services).toEqual([{ name: "Clínico", waiting: 2, onTheWay: 1 }]);
+    expect((await screen()).body.queues).toEqual([{ name: "Clínico", waiting: 2, onTheWay: 1 }]);
     await c.request("POST", `/v1/panel/stations/${c.e1}/call`, c.nurse, {});
     await c.request("POST", `/v1/panel/stations/${c.e2}/call`, c.nurse, {});
     const r = (await screen()).body;

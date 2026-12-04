@@ -4,7 +4,7 @@ import { patient } from "infra/database/central/schema/auth";
 import { municipality } from "infra/database/central/schema/municipality";
 import { audit } from "infra/database/municipal/schema/audit";
 import { entry } from "infra/database/municipal/schema/entry";
-import { service } from "infra/database/municipal/schema/service";
+import { queue } from "infra/database/municipal/schema/queue";
 import { session } from "infra/database/municipal/schema/session";
 import { station } from "infra/database/municipal/schema/station";
 import { unit } from "infra/database/municipal/schema/unit";
@@ -32,7 +32,7 @@ afterAll(() => orchestrator.dropMunicipalities());
 async function counts() {
   return {
     units: (await db().select().from(unit)).length,
-    services: (await db().select().from(service)).length,
+    queues: (await db().select().from(queue)).length,
     stations: (await db().select().from(station)).length,
     sessions: (await db().select().from(session)).length,
     entries: (await db().select().from(entry)).length,
@@ -41,9 +41,9 @@ async function counts() {
 
 describe("dev:seed", () => {
   it("exemplo: unidade, três serviços (um com triagem), quatro estações e cinco sessões", async () => {
-    expect(await counts()).toEqual({ units: 4, services: 3, stations: 4, sessions: 5, entries: 9 });
-    const services = await db().select().from(service);
-    expect(services.filter((s) => s.requiresTriage)).toHaveLength(1);
+    expect(await counts()).toEqual({ units: 4, queues: 3, stations: 4, sessions: 5, entries: 9 });
+    const queues = await db().select().from(queue);
+    expect(queues.filter((s) => s.requiresTriage)).toHaveLength(1);
   });
 
   it("exemplo: amanhã é no fuso da unidade", async () => {
@@ -78,13 +78,11 @@ describe("dev:seed", () => {
   });
 
   it("fatia 3: Clínico geral de agora com triagem (Triagem 1 e Consultório 1) e três inscritos com riscos sugeridos diferentes", async () => {
-    const [general] = await db().select().from(service).where(eq(service.requiresTriage, true));
+    const [general] = await db().select().from(queue).where(eq(queue.requiresTriage, true));
     const [now] = await db()
       .select()
       .from(session)
-      .where(
-        and(eq(session.serviceId, general?.id as string), eq(session.start, new Date("2026-11-12T02:00:00.000Z"))),
-      );
+      .where(and(eq(session.queueId, general?.id as string), eq(session.start, new Date("2026-11-12T02:00:00.000Z"))));
     expect(now).toMatchObject({ visibility: "public", state: "planned", taken: 3 });
     const signedUp = await db()
       .select()
@@ -94,11 +92,11 @@ describe("dev:seed", () => {
   });
 
   it("fatia 4: Carla com urgência sugerida na Odontologia; outra privada em 3 dias com Bruno alocado há 30 h", async () => {
-    const [dental] = await db().select().from(service).where(eq(service.prefix, "O"));
+    const [dental] = await db().select().from(queue).where(eq(queue.prefix, "O"));
     const fromDental = await db()
       .select()
       .from(entry)
-      .where(eq(entry.serviceId, dental?.id as string));
+      .where(eq(entry.queueId, dental?.id as string));
     const urgent = fromDental.filter((e) => e.classification.level === "urgent");
     expect(urgent).toHaveLength(1);
     const allocated = fromDental.filter((e) => e.state === "allocated");
@@ -140,11 +138,11 @@ describe("dev:seed", () => {
       });
       expect(r.status).toBe(200);
     }
-    const [dental] = await db().select().from(service).where(eq(service.prefix, "O"));
+    const [dental] = await db().select().from(queue).where(eq(queue.prefix, "O"));
     const entries = await db()
       .select()
       .from(entry)
-      .where(eq(entry.serviceId, dental?.id as string));
+      .where(eq(entry.queueId, dental?.id as string));
     expect(entries.filter((e) => e.state === "waiting")).toHaveLength(3);
   });
 
@@ -158,7 +156,7 @@ describe("dev:seed", () => {
         .sort();
     expect(by("gestor")).toEqual(["unit", "unit", "unit", "unit", "user", "user"]);
     expect(by("gerente")).toEqual([
-      ...Array(3).fill("service"),
+      ...Array(3).fill("queue"),
       ...Array(5).fill("session"),
       ...Array(4).fill("station"),
       ...Array(5).fill("user"),
@@ -174,7 +172,7 @@ describe("dev:seed", () => {
     summary = await seedExample(deps());
     const [after] = await db().select().from(unit);
     expect(after?.id).not.toBe(before?.id);
-    expect(await counts()).toEqual({ units: 4, services: 3, stations: 4, sessions: 5, entries: 9 });
+    expect(await counts()).toEqual({ units: 4, queues: 3, stations: 4, sessions: 5, entries: 9 });
     expect((await orchestrator.panelRequest(slug, "GET", "/v1/panel/me", { cookie })).status).toBe(401);
     const fresh = await orchestrator.loginStaff(slug, "gestor", "exemplo123");
     expect((await orchestrator.panelRequest(slug, "GET", "/v1/panel/me", { cookie: fresh })).status).toBe(200);
@@ -188,7 +186,7 @@ describe("dev:seed", () => {
     summary = await seedExample(deps());
     const [row] = await database.select().from(municipality).where(eq(municipality.slug, slug));
     expect(row?.status).toBe("active");
-    expect(await counts()).toEqual({ units: 4, services: 3, stations: 4, sessions: 5, entries: 9 });
+    expect(await counts()).toEqual({ units: 4, queues: 3, stations: 4, sessions: 5, entries: 9 });
     const r = await database.execute<{ n: number }>(sql`select count(*)::int as n from patient where email_verified`);
     expect(r.rows[0]?.n).toBeGreaterThanOrEqual(3);
   }, 60_000);

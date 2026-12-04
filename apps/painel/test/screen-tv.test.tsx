@@ -15,7 +15,7 @@ const state: Extract<TvState, { state: "paired" }> = {
   timeZone: "America/Sao_Paulo",
   highlightSeconds: 10,
   calls: [],
-  services: [
+  queues: [
     { name: "Clínico geral", waiting: 3, onTheWay: 5 },
     { name: "Curativos", waiting: 0, onTheWay: 2 },
   ],
@@ -57,11 +57,11 @@ describe("TV branca (PainelDaTv)", () => {
 
   it("serviços com números separados, sem '+N a caminho'", () => {
     render(<TvPanel state={state} current={null} last={last} svg={null} now={NOW} />);
-    const service = screen.getByRole("listitem", { name: "clínico geral" });
-    expect(within(service).getByText("3")).toBeDefined();
-    expect(within(service).getByText("5")).toBeDefined();
-    expect(within(service).getByText("aguardando")).toBeDefined();
-    expect(within(service).getByText("a caminho")).toBeDefined();
+    const queue = screen.getByRole("listitem", { name: "clínico geral" });
+    expect(within(queue).getByText("3")).toBeDefined();
+    expect(within(queue).getByText("5")).toBeDefined();
+    expect(within(queue).getByText("aguardando")).toBeDefined();
+    expect(within(queue).getByText("a caminho")).toBeDefined();
     expect(screen.queryByText(/\+\d/)).toBeNull();
   });
 });

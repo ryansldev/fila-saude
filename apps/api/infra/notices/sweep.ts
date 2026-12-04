@@ -94,7 +94,7 @@ type NoticeRef = { id: string; kind: string; state: string; entryId: string | nu
 // rodada ou esperando nova tentativa).
 const LIVE = new Set(["sent", "pending", "unconfirmed"]);
 
-/** O que a fila do dia mostra agora: quem ela espera entrar na sala e quem espera na fila, com a etapa. */
+/** O que o dia da sessão mostra agora: quem ele espera entrar na sala e quem espera na fila, com a fila. */
 export type QueueNow = { awaited: Set<string>; waiting: Map<string, string>; present?: Map<string, string> };
 
 /**

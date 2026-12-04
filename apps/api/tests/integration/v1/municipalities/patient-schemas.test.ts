@@ -30,7 +30,7 @@ describe("rotas do paciente com schema (DOC2)", () => {
     for (const path of [
       `${m()}/sessions/${c.sessionId}/sign-ups`,
       `${m()}/sessions/${c.sessionId}/sign-ups/check`,
-      `${m()}/services/${c.serviceId}/entries`,
+      `${m()}/queues/${c.queueId}/entries`,
       `${m()}/entries/${randomUUID()}/questionnaire`,
       `${m()}/check-in`,
     ]) {

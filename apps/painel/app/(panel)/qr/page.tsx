@@ -18,7 +18,7 @@ const STEPS = [
   },
   {
     title: "A pessoa lê com o celular",
-    text: 'E passa de "a caminho" para "na unidade" na Fila do dia. Você não precisa fazer nada.',
+    text: 'E passa de "a caminho" para "na unidade" em Atendimentos do dia. Você não precisa fazer nada.',
   },
   { title: "O código troca a cada 30 s", text: "Assim ninguém entra na fila de casa com uma foto dele." },
 ] as const;
@@ -52,7 +52,7 @@ export default function StaffEntryQr() {
               className="inline-flex items-center gap-2 rounded-full border-2 border-[var(--ds-line)] bg-white px-3 py-1 text-sm font-bold"
             >
               <span className="size-2 rounded-full bg-green-600" aria-hidden />
-              {s.service}
+              {s.queue}
             </span>
           ))}
         </div>

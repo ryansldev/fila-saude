@@ -7,7 +7,7 @@ export function showsTriageTime(requiresTriage: boolean): boolean {
   return requiresTriage;
 }
 
-export type ServiceValues = {
+export type QueueValues = {
   name: string;
   prefix: string;
   requiresTriage: boolean;
@@ -16,7 +16,7 @@ export type ServiceValues = {
   care: string;
 };
 
-export function serviceForSending(v: ServiceValues) {
+export function queueForSending(v: QueueValues) {
   const averageTimeMin: { triage?: number; care?: number } = {};
   if (v.requiresTriage && v.triage.trim()) averageTimeMin.triage = Number(v.triage);
   if (v.care.trim()) averageTimeMin.care = Number(v.care);

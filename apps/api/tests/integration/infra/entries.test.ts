@@ -1,13 +1,13 @@
 import { type Answers, ENTRY_TRANSITIONS } from "@fila-saude/domain";
 import { eq, sql } from "drizzle-orm";
 import { entry } from "infra/database/municipal/schema/entry";
-import { service } from "infra/database/municipal/schema/service";
+import { queue } from "infra/database/municipal/schema/queue";
 import { attendedPerson, joinWaitlist, readEntry } from "infra/queue/entries";
 import orchestrator from "tests/orchestrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let slug: string;
-let serviceId: string;
+let queueId: string;
 let regulatedId: string;
 
 const answers: Answers = { alarms: [], reason: "follow_up", severity: null, conditions: [], groups: [] };
@@ -18,9 +18,9 @@ beforeAll(async () => {
   ({ slug } = await orchestrator.createMunicipality({ manager: null }));
   const unitId = await orchestrator.createDirectUnit(slug);
   const db = orchestrator.municipalityDatabase(slug);
-  const [s] = await db.insert(service).values({ unitId, name: "Odonto", prefix: "O" }).returning();
-  const [r] = await db.insert(service).values({ unitId, name: "Reg", prefix: "R", mode: "regulated" }).returning();
-  serviceId = s?.id as string;
+  const [s] = await db.insert(queue).values({ unitId, name: "Odonto", prefix: "O" }).returning();
+  const [r] = await db.insert(queue).values({ unitId, name: "Reg", prefix: "R", mode: "regulated" }).returning();
+  queueId = s?.id as string;
   regulatedId = r?.id as string;
 });
 afterAll(() => orchestrator.dropMunicipalities());
@@ -37,7 +37,7 @@ describe("entradas", () => {
   it("PD-36: entrada criada pelo domínio volta igual do banco; RN-LE-05 recusa duplicada", async () => {
     const cpf = orchestrator.generateCpf();
     const r = await joinWaitlist(db(), {
-      serviceId,
+      queueId,
       person: person(cpf, "pac-1"),
       guardianPatientId: "pac-1",
       answers,
@@ -47,7 +47,7 @@ describe("entradas", () => {
     if (!r.ok) return;
     expect(await readEntry(db(), r.state.id)).toEqual(r.state);
     const dup = await joinWaitlist(db(), {
-      serviceId,
+      queueId,
       person: person(cpf),
       guardianPatientId: null,
       answers,
@@ -67,7 +67,7 @@ describe("entradas", () => {
 
   it("INV-01: segunda entrada ativa da mesma pessoa recusada pelo banco; depois de cancelada, aceita", async () => {
     const r = await joinWaitlist(db(), {
-      serviceId,
+      queueId,
       person: person(null, null, "José Sem App"),
       guardianPatientId: null,
       answers,
@@ -83,13 +83,13 @@ describe("entradas", () => {
 
   it("RN-LE-01: serviço regulado não cria", async () => {
     const r = await joinWaitlist(db(), {
-      serviceId: regulatedId,
+      queueId: regulatedId,
       person: person(null),
       guardianPatientId: null,
       answers,
       now,
     });
-    expect(r).toMatchObject({ ok: false, error: "regulated_service" });
+    expect(r).toMatchObject({ ok: false, error: "regulated_queue" });
   });
 
   it("contrato: estados da entrada no banco são os do domínio", async () => {

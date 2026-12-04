@@ -63,7 +63,7 @@ export async function requireLogin(req: FastifyRequest) {
 }
 
 // Leituras de configuração de uma unidade (`units/:unitId/…`): o `unitId` já passou pelo schema.
-export const canConfigureUnit = require("configure_services_sessions_stations_tv", {
+export const canConfigureUnit = require("configure_queues_sessions_stations_tv", {
   unit: (req) => (req.params as { unitId: string }).unitId,
 });
 

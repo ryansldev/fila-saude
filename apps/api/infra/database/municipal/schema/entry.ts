@@ -2,7 +2,7 @@ import type { Classification, LegalPriority } from "@fila-saude/domain";
 import { sql } from "drizzle-orm";
 import { integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { localPerson } from "./local-person";
-import { service } from "./service";
+import { queue } from "./queue";
 import { session } from "./session";
 
 export const entryState = pgEnum("entry_state", [
@@ -31,9 +31,9 @@ export const entry = pgTable(
   "entry",
   {
     id: uuid("id").primaryKey(),
-    serviceId: uuid("service_id")
+    queueId: uuid("queue_id")
       .notNull()
-      .references(() => service.id),
+      .references(() => queue.id),
     localPersonId: uuid("local_person_id")
       .notNull()
       .references(() => localPerson.id),
@@ -58,7 +58,7 @@ export const entry = pgTable(
   },
   (t) => [
     uniqueIndex("single_active_entry")
-      .on(t.serviceId, t.localPersonId)
+      .on(t.queueId, t.localPersonId)
       .where(sql`${t.state} not in ('cancelled','completed','closed_without_care','archived')`),
   ],
 );

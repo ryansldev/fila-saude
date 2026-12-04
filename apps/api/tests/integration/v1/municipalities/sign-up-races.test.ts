@@ -26,7 +26,7 @@ beforeAll(async () => {
   const start = Date.now() + 2 * 86400_000;
   second = (
     await c.request("POST", `/v1/panel/units/${c.unitId}/sessions`, c.admin, {
-      serviceId: c.serviceId,
+      queueId: c.queueId,
       bands: [{ start: new Date(start).toISOString(), end: new Date(start + 4 * 3600_000).toISOString() }],
       slots: 20,
       visibility: "public",

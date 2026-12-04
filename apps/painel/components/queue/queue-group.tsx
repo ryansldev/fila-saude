@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** Um grupo da Fila do dia: ícone, título e contagem; vazio não aparece. */
+/** Um grupo de Atendimentos do dia: ícone, título e contagem; vazio não aparece. */
 export function QueueGroup({
   title,
   icon: Icon,

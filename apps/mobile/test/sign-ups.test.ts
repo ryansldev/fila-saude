@@ -6,7 +6,7 @@ import {
   checkError,
   declaration,
   doneTitle,
-  forMeInService,
+  forMeInQueue,
   otherPersonAlreadySignedUp,
   RELATIONSHIPS,
   signUpForWhom,
@@ -23,7 +23,7 @@ const base: MyEntry = {
   entryId: "00000000-0000-4000-8000-000000000001",
   person: "Ana Souza",
   state: "confirmed",
-  service: "Curativos",
+  queue: "Curativos",
   unit: "UBS Centro",
   session: { id: SESSION_1, start: "2026-11-20T11:00:00Z", end: "2026-11-20T15:00:00Z", breaks: [], state: "planned" },
   ticket: null,
@@ -34,7 +34,7 @@ const base: MyEntry = {
   arrivalDeadline: null,
   turnLost: false,
   confirmationDeadline: null,
-  serviceId: DRESSINGS,
+  queueId: DRESSINGS,
   forMe: true,
   birthDate: "1990-05-05",
   refusalEnds: false,
@@ -55,8 +55,8 @@ describe("uma inscrição ativa por pessoa e serviço (AD-032), decidido antes d
   });
 
   it("agenda: o selo diz como o dono está no serviço; o cartão ainda inscreve outra pessoa", () => {
-    const s1 = { id: SESSION_1, service: { id: DRESSINGS } };
-    const s2 = { id: SESSION_2, service: { id: DRESSINGS } };
+    const s1 = { id: SESSION_1, queue: { id: DRESSINGS } };
+    const s2 = { id: SESSION_2, queue: { id: DRESSINGS } };
     expect(signUpInSchedule(s1, [base])).toEqual({
       kind: "signed_up",
       badge: "inscrito",
@@ -75,15 +75,15 @@ describe("uma inscrição ativa por pessoa e serviço (AD-032), decidido antes d
   });
 
   it("agenda: com o limite de pessoas da conta nesta data, não há o que fazer além de ver minha fila", () => {
-    const s1 = { id: SESSION_1, service: { id: DRESSINGS } };
+    const s1 = { id: SESSION_1, queue: { id: DRESSINGS } };
     const others = [1, 2, 3, 4].map((i) => ({ ...base, entryId: `e${i}`, forMe: false, person: `P${i}` }));
     expect(signUpInSchedule(s1, [base, ...others])).toMatchObject({ kind: "signed_up", canOther: false });
     expect(signUpInSchedule(s1, [base, ...others.slice(1)])).toMatchObject({ canOther: true });
   });
 
   it("agenda: outro serviço, entrada encerrada ou só outra pessoa da conta → livre", () => {
-    const s = { id: SESSION_1, service: { id: DRESSINGS } };
-    expect(signUpInSchedule({ id: SESSION_1, service: { id: GENERAL } }, [base])).toEqual({ kind: "free" });
+    const s = { id: SESSION_1, queue: { id: DRESSINGS } };
+    expect(signUpInSchedule({ id: SESSION_1, queue: { id: GENERAL } }, [base])).toEqual({ kind: "free" });
     expect(signUpInSchedule(s, [{ ...base, state: "cancelled" }])).toEqual({ kind: "free" });
     expect(signUpInSchedule(s, [{ ...base, forMe: false, person: "João" }])).toEqual({ kind: "free" });
     expect(signUpInSchedule(s, [])).toEqual({ kind: "free" });
@@ -92,12 +92,12 @@ describe("uma inscrição ativa por pessoa e serviço (AD-032), decidido antes d
   });
 
   it("para quem é: 'para mim' bloqueado só quando o dono já tem entrada ativa no serviço", () => {
-    expect(forMeInService([base], DRESSINGS)).toBe(true);
-    expect(forMeInService([base], GENERAL)).toBe(false);
-    expect(forMeInService([{ ...base, state: "completed" }], DRESSINGS)).toBe(false);
-    expect(forMeInService([{ ...base, forMe: false }], DRESSINGS)).toBe(false);
-    expect(forMeInService(null, DRESSINGS)).toBe(false);
-    expect(forMeInService([base], undefined)).toBe(false);
+    expect(forMeInQueue([base], DRESSINGS)).toBe(true);
+    expect(forMeInQueue([base], GENERAL)).toBe(false);
+    expect(forMeInQueue([{ ...base, state: "completed" }], DRESSINGS)).toBe(false);
+    expect(forMeInQueue([{ ...base, forMe: false }], DRESSINGS)).toBe(false);
+    expect(forMeInQueue(null, DRESSINGS)).toBe(false);
+    expect(forMeInQueue([base], undefined)).toBe(false);
   });
 
   it("outra pessoa já inscrita no serviço pela conta: nome + nascimento, só entradas ativas que não são do dono", () => {

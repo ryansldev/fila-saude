@@ -34,7 +34,7 @@ beforeAll(async () => {
   const start = Date.now() + 2 * 86400_000;
   privateId = (
     await c.request("POST", `/v1/panel/units/${c.unitId}/sessions`, c.admin, {
-      serviceId: c.serviceId,
+      queueId: c.queueId,
       bands: [{ start: new Date(start).toISOString(), end: new Date(start + 4 * 3600_000).toISOString() }],
       slots: 5,
       visibility: "private",
@@ -46,7 +46,7 @@ beforeAll(async () => {
   for (const name of ["Ana", "Bruno"]) {
     accounts[name] = await orchestrator.loginPatient(orchestrator.registrationData({ name }));
     entries[name] = (
-      await app("POST", `${m()}/services/${c.serviceId}/entries`, accounts[name]?.cookie, {
+      await app("POST", `${m()}/queues/${c.queueId}/entries`, accounts[name]?.cookie, {
         forWhom: { kind: "me" },
         answers: { ...ROUTINE, reason: "new", severity: "moderate" },
       })

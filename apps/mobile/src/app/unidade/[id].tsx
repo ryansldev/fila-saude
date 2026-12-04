@@ -1,4 +1,4 @@
-import type { MyEntry, PublicUnit, ScheduleSession, UnitService } from "@fila-saude/schemas/queue";
+import type { MyEntry, PublicUnit, ScheduleSession, UnitQueue } from "@fila-saude/schemas/queue";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Building2, Check, ClipboardList, Clock, MapPin, Navigation, Stethoscope, Ticket } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
@@ -24,7 +24,7 @@ import {
 import { sessionHours } from "@/lib/dates";
 import { dayKey, daysWithCare, monthGrid, monthYear, validDay } from "@/lib/days";
 import { useSession } from "@/lib/session";
-import { type ServiceWithList, SIGN_UP_PATH, servicesWithList, signUpInSchedule } from "@/lib/sign-ups";
+import { type QueueWithList, queuesWithList, SIGN_UP_PATH, signUpInSchedule } from "@/lib/sign-ups";
 import { errorNotice } from "@/lib/texts";
 import { directionsLink, kindName, postalCode } from "@/lib/units";
 
@@ -58,8 +58,8 @@ function SessionCard({ x, unit, mine }: { x: ScheduleSession; unit: string; mine
       pathname: "/inscricao/[sessionId]",
       params: {
         sessionId: x.id,
-        serviceId: x.service.id,
-        service: x.service.name,
+        queueId: x.queue.id,
+        queue: x.queue.name,
         unit,
         start: x.start,
         timeZone: x.unit.timeZone,
@@ -70,7 +70,7 @@ function SessionCard({ x, unit, mine }: { x: ScheduleSession; unit: string; mine
     <Card style={{ gap: 10 }}>
       <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
         <Text style={{ flex: 1, fontFamily: FONT.extra, fontSize: 20, lineHeight: 26, color: COLOR.ink }}>
-          {x.service.name.toLowerCase()}
+          {x.queue.name.toLowerCase()}
         </Text>
         {signedUp ? (
           <Pill text="você está inscrito" tone="green" Icon={Check} />
@@ -105,18 +105,18 @@ function SessionCard({ x, unit, mine }: { x: ScheduleSession; unit: string; mine
   );
 }
 
-const SERVICE_TEXT: Record<"referral" | "regulated", string> = {
+const QUEUE_TEXT: Record<"referral" | "regulated", string> = {
   referral: "pede a requisição do médico. leve o papel à recepção.",
   regulated: "marcado pela regulação. procure a sua UBS.",
 };
 
 /** T5.1 / I1: um serviço com lista de espera; regulado e requisição só explicam. */
-function ServiceCard({ x, unit }: { x: ServiceWithList; unit: string }) {
+function QueueCard({ x, unit }: { x: QueueWithList; unit: string }) {
   const enters = x.kind === "sign_in" || x.kind === "in_list";
   const enter = () =>
     router.push({
       pathname: "/inscricao/[sessionId]",
-      params: { sessionId: SIGN_UP_PATH.list, serviceId: x.id, service: x.name, unit },
+      params: { sessionId: SIGN_UP_PATH.list, queueId: x.id, queue: x.name, unit },
     });
   return (
     <Card style={{ gap: 10 }}>
@@ -127,7 +127,7 @@ function ServiceCard({ x, unit }: { x: ServiceWithList; unit: string }) {
             {x.name.toLowerCase()}
           </Text>
           {x.kind === "in_list" ? <Pill text="na lista" tone="green" Icon={Check} /> : null}
-          {x.kind === "referral" || x.kind === "regulated" ? <Small>{SERVICE_TEXT[x.kind]}</Small> : null}
+          {x.kind === "referral" || x.kind === "regulated" ? <Small>{QUEUE_TEXT[x.kind]}</Small> : null}
         </View>
       </View>
       {enters ? (
@@ -150,7 +150,7 @@ export default function Unit() {
   const s = useSession();
   const [unit, setUnit] = useState<PublicUnit | "not_found" | null>(null);
   const [sessions, setSessions] = useState<ScheduleSession[] | null>(null);
-  const [unitServices, setUnitServices] = useState<UnitService[] | null>(null);
+  const [unitQueues, setUnitQueues] = useState<UnitQueue[] | null>(null);
   // AD-032: as inscrições da conta, para não oferecer de novo um serviço em que a pessoa já está.
   const [mine, setMine] = useState<MyEntry[] | null>(null);
   const [error, setError] = useState<{ title: string; text: string } | null>(null);
@@ -163,10 +163,10 @@ export default function Unit() {
         s.api.get<ScheduleSession[]>(`/v1/municipalities/${s.municipality}/schedule?unitId=${id}`),
         // Sem conta (veio de "esqueci a senha"), não há inscrições para mostrar.
         s.token ? s.api.get<MyEntry[]>(`/v1/municipalities/${s.municipality}/mine`) : Promise.resolve([]),
-        s.api.get<UnitService[]>(`/v1/municipalities/${s.municipality}/units/${id}/services`),
+        s.api.get<UnitQueue[]>(`/v1/municipalities/${s.municipality}/units/${id}/queues`),
       ])
         .then(([us, ag, m, sv]) => {
-          setUnitServices(sv);
+          setUnitQueues(sv);
           setUnit(us.find((u) => u.id === id) ?? "not_found");
           setSessions([...ag].sort((a, b) => a.start.localeCompare(b.start)));
           setMine(m);
@@ -291,14 +291,14 @@ export default function Unit() {
                 ))}
             </>
           ) : null}
-          {unitServices && unitServices.length > 0 ? (
+          {unitQueues && unitQueues.length > 0 ? (
             <>
               <Text style={{ fontFamily: FONT.extra, fontSize: 22, lineHeight: 28, color: COLOR.ink, marginTop: 8 }}>
                 lista de espera
               </Text>
               <SoftText style={{ marginTop: -8 }}>a unidade marca a data e avisa no app.</SoftText>
-              {servicesWithList(unitServices, mine).map((x) => (
-                <ServiceCard key={x.id} x={x} unit={unit.name} />
+              {queuesWithList(unitQueues, mine).map((x) => (
+                <QueueCard key={x.id} x={x} unit={unit.name} />
               ))}
             </>
           ) : null}

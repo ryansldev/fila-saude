@@ -185,7 +185,7 @@ export default function Station() {
           {d?.session ? (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-100 bg-primary-50 px-2.5 py-0.5 text-xs font-bold text-primary">
               <StethoscopeIcon className="size-3.5" aria-hidden />
-              {d.session.service}
+              {d.session.queue}
             </span>
           ) : null}
         </div>

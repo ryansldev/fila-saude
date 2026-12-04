@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { municipalityConfigSchema } from "../config.ts";
+import { queueInputSchema } from "../queues.ts";
 import { seriesInputSchema } from "../series.ts";
-import { serviceInputSchema } from "../service.ts";
 import { sessionInputSchema } from "../session.ts";
 import { stationInputSchema } from "../station.ts";
 import { tvStateSchema } from "../tv.ts";
@@ -198,34 +198,34 @@ describe("staffUserInputSchema", () => {
   });
 });
 
-describe("serviceInputSchema", () => {
+describe("queueInputSchema", () => {
   const s = { name: "Clínico", prefix: "C", requiresTriage: true, mode: "direct", averageTimeMin: { care: 15 } };
-  it("aceita válido", () => expect(ok(serviceInputSchema, s)).toBe(true));
+  it("aceita válido", () => expect(ok(queueInputSchema, s)).toBe(true));
   it("prefixo 0/1 letras", () => {
-    expect(ok(serviceInputSchema, { ...s, prefix: "" })).toBe(false);
-    expect(ok(serviceInputSchema, { ...s, prefix: "C" })).toBe(true);
+    expect(ok(queueInputSchema, { ...s, prefix: "" })).toBe(false);
+    expect(ok(queueInputSchema, { ...s, prefix: "C" })).toBe(true);
   });
   it("prefixo 3/4 letras", () => {
-    expect(ok(serviceInputSchema, { ...s, prefix: "CLI" })).toBe(true);
-    expect(ok(serviceInputSchema, { ...s, prefix: "CLIN" })).toBe(false);
+    expect(ok(queueInputSchema, { ...s, prefix: "CLI" })).toBe(true);
+    expect(ok(queueInputSchema, { ...s, prefix: "CLIN" })).toBe(false);
   });
   it("prefixo só maiúsculas", () => {
-    expect(ok(serviceInputSchema, { ...s, prefix: "c" })).toBe(false);
-    expect(ok(serviceInputSchema, { ...s, prefix: "C1" })).toBe(false);
+    expect(ok(queueInputSchema, { ...s, prefix: "c" })).toBe(false);
+    expect(ok(queueInputSchema, { ...s, prefix: "C1" })).toBe(false);
   });
   it("tempoMedioMin 0/1 por etapa", () => {
-    expect(ok(serviceInputSchema, { ...s, averageTimeMin: { triage: 0 } })).toBe(false);
-    expect(ok(serviceInputSchema, { ...s, averageTimeMin: { triage: 1 } })).toBe(true);
-    expect(ok(serviceInputSchema, { ...s, averageTimeMin: { care: 0 } })).toBe(false);
+    expect(ok(queueInputSchema, { ...s, averageTimeMin: { triage: 0 } })).toBe(false);
+    expect(ok(queueInputSchema, { ...s, averageTimeMin: { triage: 1 } })).toBe(true);
+    expect(ok(queueInputSchema, { ...s, averageTimeMin: { care: 0 } })).toBe(false);
   });
-  it("modo inválido recusado", () => expect(ok(serviceInputSchema, { ...s, mode: "x" })).toBe(false));
+  it("modo inválido recusado", () => expect(ok(queueInputSchema, { ...s, mode: "x" })).toBe(false));
 });
 
 describe("stationInputSchema", () => {
-  const e = { name: "Sala 1", stage: "care", services: [id] };
+  const e = { name: "Sala 1", stage: "care", queues: [id] };
   it("aceita válido", () => expect(ok(stationInputSchema, e)).toBe(true));
   it("servicos 0/1", () => {
-    expect(ok(stationInputSchema, { ...e, services: [] })).toBe(false);
+    expect(ok(stationInputSchema, { ...e, queues: [] })).toBe(false);
     expect(ok(stationInputSchema, e)).toBe(true);
   });
   it("etapa inválida recusada", () => expect(ok(stationInputSchema, { ...e, stage: "x" })).toBe(false));
@@ -234,7 +234,7 @@ describe("stationInputSchema", () => {
 describe("sessionInputSchema", () => {
   const band = { start: "2026-03-02T08:00:00.000Z", end: "2026-03-02T12:00:00.000Z" };
   const s = {
-    serviceId: id,
+    queueId: id,
     bands: [band],
     slots: 10,
     visibility: "public",
@@ -262,7 +262,7 @@ describe("sessionInputSchema", () => {
 
 describe("seriesInputSchema", () => {
   const s = {
-    serviceId: id,
+    queueId: id,
     dtstart: "2026-03-03T08:00",
     durationMin: 240,
     rrule: "FREQ=WEEKLY;BYDAY=TU",
@@ -309,7 +309,7 @@ describe("tvStateSchema", () => {
         timeZone: "America/Sao_Paulo",
         highlightSeconds: 10,
         calls: [{ id: "x", ticket: "C-001", destination: "Sala 1", at: exp }],
-        services: [{ name: "Clínico", waiting: 2, onTheWay: 1 }],
+        queues: [{ name: "Clínico", waiting: 2, onTheWay: 1 }],
         qr: null,
         careStarted: true,
       }),

@@ -74,7 +74,7 @@ export function queueItem(id: string, number: number, partial: Partial<QueueItem
 export function dayWith(ids: string[], partial: Partial<SessionDay> = {}): SessionDay {
   return freeze({
     sessionId: "s1",
-    serviceId: "cli",
+    sessionQueueId: "cli",
     state: "open",
     items: ids.map((id, i) => queueItem(id, i + 1)),
     calls: [],
@@ -115,7 +115,7 @@ export function call(day: SessionDay, id: string, at: number, stationId = "e1"):
 export function entry(id: string, partial: Partial<Entry> = {}): Entry {
   return freeze({
     id,
-    serviceId: "cli",
+    queueId: "cli",
     guardianId: "resp-1",
     person: { name: `Pessoa ${id}`, birthDate: "1990-01-01", cpf: null },
     state: "waiting",
@@ -139,7 +139,7 @@ export function entry(id: string, partial: Partial<Entry> = {}): Entry {
 export function sessionSlots(partial: Partial<SessionSlots> = {}): SessionSlots {
   return freeze({
     id: "s1",
-    serviceId: "cli",
+    queueId: "cli",
     visibility: "private",
     slots: 3,
     start: Date.UTC(2026, 10, 13, 10, 0),

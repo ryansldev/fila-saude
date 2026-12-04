@@ -15,7 +15,7 @@ beforeAll(async () => {
   await orchestrator.waitForAllServices();
   ({ slug, manager, unitId } = await municipalityWithUnit());
   admin = (await loggedInUser(slug, manager, "admin", unitManagerRoles(unitId))).cookie;
-  const s = (body: object) => request("POST", `/v1/panel/units/${unitId}/services`, admin, body);
+  const s = (body: object) => request("POST", `/v1/panel/units/${unitId}/queues`, admin, body);
   withTriage = (await s({ name: "Clínico", prefix: "C", requiresTriage: true, mode: "direct", averageTimeMin: {} }))
     .body.id;
   withoutTriage = (await s({ name: "Odonto", prefix: "O", requiresTriage: false, mode: "direct", averageTimeMin: {} }))
@@ -29,18 +29,18 @@ const create = (body: unknown) => request("POST", `/v1/panel/units/${unitId}/sta
 
 describe("estações", () => {
   it("RN-EST-01 / RN-TRI-02: estação ligada a etapa e serviços", async () => {
-    const r = await create({ name: "Consultório 1", stage: "care", services: [withTriage, withoutTriage] });
+    const r = await create({ name: "Consultório 1", stage: "care", queues: [withTriage, withoutTriage] });
     expect(r).toMatchObject({ status: 201, body: { stage: "care", open: false } });
-    expect(r.body.services.sort()).toEqual([withTriage, withoutTriage].sort());
-    expect((await create({ name: "Triagem 1", stage: "triage", services: [withTriage] })).status).toBe(201);
+    expect(r.body.queues.sort()).toEqual([withTriage, withoutTriage].sort());
+    expect((await create({ name: "Triagem 1", stage: "triage", queues: [withTriage] })).status).toBe(201);
   });
 
   it("triagem com serviço sem triagem → 400; serviço de outra unidade → 400", async () => {
-    expect((await create({ name: "T2", stage: "triage", services: [withoutTriage] })).status).toBe(400);
+    expect((await create({ name: "T2", stage: "triage", queues: [withoutTriage] })).status).toBe(400);
     const u2 = await request("POST", "/v1/panel/units", manager, { ...UNIT, name: "UBS 2" });
     const adm2 = (await loggedInUser(slug, manager, "adm2", unitManagerRoles(u2.body.id))).cookie;
     const outside = (
-      await request("POST", `/v1/panel/units/${u2.body.id}/services`, adm2, {
+      await request("POST", `/v1/panel/units/${u2.body.id}/queues`, adm2, {
         name: "X",
         prefix: "X",
         requiresTriage: false,
@@ -48,11 +48,11 @@ describe("estações", () => {
         averageTimeMin: {},
       })
     ).body.id;
-    expect((await create({ name: "C9", stage: "care", services: [outside] })).status).toBe(400);
+    expect((await create({ name: "C9", stage: "care", queues: [outside] })).status).toBe(400);
   });
 
   it("edita nome e serviços; estação aberta não é arquivada; fechada some da lista", async () => {
-    const e = (await create({ name: "C3", stage: "care", services: [withoutTriage] })).body;
+    const e = (await create({ name: "C3", stage: "care", queues: [withoutTriage] })).body;
     expect((await request("PATCH", `/v1/panel/stations/${e.id}`, admin, { name: "Consultório 3" })).body.name).toBe(
       "Consultório 3",
     );
@@ -67,10 +67,10 @@ describe("estações", () => {
     expect(list.body.map((x: { id: string }) => x.id)).not.toContain(e.id);
   });
   it("não tira da estação um serviço que tem sessão planejada ou aberta com ela (ficaria sem quem chame)", async () => {
-    const st = (await create({ name: "Consultório 9", stage: "care", services: [withTriage, withoutTriage] })).body.id;
+    const st = (await create({ name: "Consultório 9", stage: "care", queues: [withTriage, withoutTriage] })).body.id;
     const start = Date.now() + 2 * 86400_000;
     const s = await request("POST", `/v1/panel/units/${unitId}/sessions`, admin, {
-      serviceId: withoutTriage,
+      queueId: withoutTriage,
       bands: [{ start: new Date(start).toISOString(), end: new Date(start + 3600_000).toISOString() }],
       slots: 5,
       visibility: "public",
@@ -79,7 +79,7 @@ describe("estações", () => {
       stations: [st],
     });
     expect(s.status).toBe(201);
-    const edit = (services: string[]) => request("PATCH", `/v1/panel/stations/${st}`, admin, { services });
+    const edit = (queues: string[]) => request("PATCH", `/v1/panel/stations/${st}`, admin, { queues });
     expect(await edit([withTriage])).toMatchObject({ status: 409, body: { error: "station_in_use" } });
     // Tirar outro serviço (sem sessão com a estação) continua valendo.
     expect((await edit([withoutTriage])).status).toBe(200);

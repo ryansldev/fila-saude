@@ -1,6 +1,6 @@
 "use client";
 
-import { serviceEditSchema, serviceInputSchema } from "@fila-saude/schemas/service";
+import { queueEditSchema, queueInputSchema } from "@fila-saude/schemas/queues";
 import { PlusIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ZodType } from "zod";
@@ -25,13 +25,13 @@ import {
   averageTimeText,
   MINUTES_FIELD,
   type Mode,
-  type ServiceValues,
-  serviceForSending,
+  type QueueValues,
+  queueForSending,
   showsTriageTime,
-} from "@/lib/forms/service";
+} from "@/lib/forms/queue";
 import { useList } from "@/lib/use-list";
 
-type Service = {
+type Queue = {
   id: string;
   name: string;
   prefix: string;
@@ -40,7 +40,7 @@ type Service = {
   averageTimeMin: { triage?: number; care?: number };
 };
 
-const EMPTY: ServiceValues = {
+const EMPTY: QueueValues = {
   name: "",
   prefix: "",
   requiresTriage: false,
@@ -52,7 +52,7 @@ const WITHOUT_ERRORS: SendingErrors = { general: null, fields: {} };
 const ERROR_MINUTES = "Use um número inteiro de minutos.";
 
 /** Minutos digitados: vazio vale (não vai), senão só dígitos; assim nunca vai NaN para a API. */
-function problemsOfMinutes(v: ServiceValues): Record<string, string> {
+function problemsOfMinutes(v: QueueValues): Record<string, string> {
   const invalid = (t: string) => t.trim() !== "" && !/^\d+$/.test(t.trim());
   const fields: Record<string, string> = {};
   if (showsTriageTime(v.requiresTriage) && invalid(v.triage)) fields[MINUTES_FIELD.triage] = ERROR_MINUTES;
@@ -60,7 +60,7 @@ function problemsOfMinutes(v: ServiceValues): Record<string, string> {
   return fields;
 }
 
-function fromService(s: Service): ServiceValues {
+function fromQueue(s: Queue): QueueValues {
   return {
     name: s.name,
     prefix: s.prefix,
@@ -78,7 +78,7 @@ const MODE_DESCRIPTION: Record<Mode, { label: string; description: string }> = {
 };
 
 /** Cadastro ou edição de um serviço, num painel lateral em três seções. */
-function ServicePanel({
+function QueuePanel({
   open,
   onClose,
   title,
@@ -91,10 +91,10 @@ function ServicePanel({
   onClose: () => void;
   title: string;
   action: string;
-  initial: ServiceValues;
+  initial: QueueValues;
   /** O mesmo schema da rota da API que recebe o envio. */
   schema: ZodType;
-  send: (v: ServiceValues) => Promise<void>;
+  send: (v: QueueValues) => Promise<void>;
 }) {
   const [v, setV] = useState(initial);
   const [errors, setErrors] = useState(WITHOUT_ERRORS);
@@ -111,7 +111,7 @@ function ServicePanel({
   async function onSend() {
     const minutes = problemsOfMinutes(v);
     if (Object.keys(minutes).length > 0) return setErrors({ general: null, fields: minutes });
-    const invalid = validateClient(schema, serviceForSending(v));
+    const invalid = validateClient(schema, queueForSending(v));
     if (invalid) return setErrors(invalid);
     setSending(true);
     try {
@@ -189,11 +189,11 @@ function ServicePanel({
   );
 }
 
-export default function Services() {
+export default function Queues() {
   const api = useApi();
-  const { current } = useCurrentUnit(["configure_services_sessions_stations_tv"]);
-  const { items, error, reload } = useList<Service>(current ? `/v1/panel/units/${current}/services` : null);
-  const [editing, setEditing] = useState<Service | null>(null);
+  const { current } = useCurrentUnit(["configure_queues_sessions_stations_tv"]);
+  const { items, error, reload } = useList<Queue>(current ? `/v1/panel/units/${current}/queues` : null);
+  const [editing, setEditing] = useState<Queue | null>(null);
   const [creating, setCreating] = useState(false);
   const [ok, setOk] = useState<string | null>(null);
 
@@ -240,29 +240,29 @@ export default function Services() {
           ) : null}
         </DataTable>
       ) : null}
-      <ServicePanel
+      <QueuePanel
         open={creating}
         onClose={() => setCreating(false)}
         title="Adicionar serviço"
         action="Criar serviço"
         initial={EMPTY}
-        schema={serviceInputSchema}
+        schema={queueInputSchema}
         send={async (v) => {
-          await api.post(`/v1/panel/units/${current}/services`, serviceForSending(v));
+          await api.post(`/v1/panel/units/${current}/queues`, queueForSending(v));
           setOk(`Serviço ${v.name.trim()} criado.`);
           reload();
         }}
       />
-      <ServicePanel
+      <QueuePanel
         open={editing !== null}
         onClose={() => setEditing(null)}
         title={`Editar ${editing?.name ?? "serviço"}`}
         action="Salvar"
-        initial={editing ? fromService(editing) : EMPTY}
-        schema={serviceEditSchema}
+        initial={editing ? fromQueue(editing) : EMPTY}
+        schema={queueEditSchema}
         send={async (v) => {
           if (!editing) return;
-          await api.patch(`/v1/panel/services/${editing.id}`, serviceForSending(v));
+          await api.patch(`/v1/panel/queues/${editing.id}`, queueForSending(v));
           setOk(`Serviço ${v.name.trim()} salvo.`);
           reload();
         }}

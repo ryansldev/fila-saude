@@ -1,4 +1,4 @@
-import { serviceWaitlistSchema } from "@fila-saude/schemas/queue";
+import { queueWaitlistSchema } from "@fila-saude/schemas/queue";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { idParams, panelSchema } from "infra/openapi/schemas";
@@ -11,7 +11,7 @@ export default async function (app: FastifyInstance) {
   const schema = panelSchema({
     summary: "Lista de espera da unidade",
     params: idParams("unitId"),
-    response: { 200: z.array(serviceWaitlistSchema) },
+    response: { 200: z.array(queueWaitlistSchema) },
     errors: { 404: ["not_found"] },
   });
   app

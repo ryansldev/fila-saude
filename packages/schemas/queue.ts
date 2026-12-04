@@ -36,13 +36,13 @@ export const queueItemSchema = z.object({
   guardian: z.object({ name: z.string(), relationship: relationshipSchema.nullable() }).nullable(),
 });
 
-export const sessionQueueSchema = z.object({
+export const sessionListSchema = z.object({
   session: sessionSchema,
   items: z.array(queueItemSchema),
   reserve: z.number().int().min(0),
 });
 export type QueueItem = z.infer<typeof queueItemSchema>;
-export type SessionQueue = z.infer<typeof sessionQueueSchema>;
+export type SessionList = z.infer<typeof sessionListSchema>;
 
 export const riskLevelSchema = z.enum(["emergency", "very_urgent", "urgent", "attention", "routine"]);
 export type ApiRiskLevel = z.infer<typeof riskLevelSchema>;
@@ -139,7 +139,7 @@ export const stationOperationSchema = z.object({
     /** Se tocar "Pausar" agora, a pausa começa nesta hora (depois do prazo de quem está a caminho); `null` não pausa. */
     pauseStartsAt: z.iso.datetime().nullable(),
   }),
-  session: z.object({ id: z.uuid(), service: z.string(), state: z.string() }).nullable(),
+  session: z.object({ id: z.uuid(), queue: z.string(), state: z.string() }).nullable(),
   called: calledSchema.nullable(),
   waiting: z.number().int().min(0),
   remote: z.number().int().min(0),
@@ -210,7 +210,7 @@ export const publicMunicipalitySchema = z.object({ slug: z.string(), name: z.str
 export const scheduleSessionSchema = z.object({
   id: z.uuid(),
   unit: z.object({ id: z.uuid(), name: z.string(), neighborhood: z.string(), timeZone: z.string() }),
-  service: z.object({ id: z.uuid(), name: z.string() }),
+  queue: z.object({ id: z.uuid(), name: z.string() }),
   start: z.iso.datetime(),
   end: z.iso.datetime(),
   /** RN-SES-06: os intervalos entre as faixas do horário; vazio, uma faixa só. */
@@ -294,7 +294,7 @@ export const myEntrySchema = z.object({
   entryId: z.uuid(),
   person: z.string(),
   state: z.string(),
-  service: z.string(),
+  queue: z.string(),
   unit: z.string(),
   session: z
     .object({
@@ -323,7 +323,7 @@ export const myEntrySchema = z.object({
   /** Fuso da unidade: o app mostra datas e horas nele. */
   timeZone: z.string(),
   /** Serviço da inscrição: uma pessoa só tem uma inscrição ativa por serviço (AD-032). */
-  serviceId: z.uuid(),
+  queueId: z.uuid(),
   /** A pessoa atendida é o dono da conta (e não alguém que ele inscreveu). */
   forMe: z.boolean(),
   /** Nascimento da pessoa atendida: "mesma pessoa" é CPF ou nome + nascimento (RN-LE-02). */
@@ -348,12 +348,12 @@ export const signUpSchema = z.object({
 });
 
 /** T5.1 / I1: serviço da unidade para o app, com o modo de marcação (RN-ENC-05); sem dado de paciente. */
-export const unitServiceSchema = z.object({
+export const unitQueueSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   mode: z.enum(["direct", "referral", "regulated"]),
 });
-export type UnitService = z.infer<typeof unitServiceSchema>;
+export type UnitQueue = z.infer<typeof unitQueueSchema>;
 
 /** RN-RISCO-03: refazer o questionário de quem está na lista. */
 export const questionnaireInputSchema = z.object({ answers: answersSchema });
@@ -370,17 +370,17 @@ export const attendanceInputSchema = z.object({
 
 /** O dia da unidade para a equipe: sessões de hoje (com o nome do serviço) e as estações. */
 export const todayInUnitSchema = z.object({
-  sessions: z.array(sessionSchema.extend({ service: z.string() })),
+  sessions: z.array(sessionSchema.extend({ queue: z.string() })),
   stations: z.array(z.object({ id: z.uuid(), name: z.string(), stage: stageSchema })),
 });
 export type TodayInUnit = z.infer<typeof todayInUnitSchema>;
 
 /** Fila do dia (caminho C): a unidade inteira numa resposta — as sessões de hoje e as pessoas de todas. */
-export const todayQueueSchema = z.object({
+export const todayListSchema = z.object({
   now: z.iso.datetime(),
   sessions: z.array(
     sessionSchema.extend({
-      service: z.string(),
+      queue: z.string(),
       reserve: z.number().int().min(0),
       counts: z.object({
         inQueue: z.number().int(),
@@ -394,7 +394,7 @@ export const todayQueueSchema = z.object({
   items: z.array(
     queueItemSchema.extend({
       sessionId: z.uuid(),
-      service: z.string(),
+      queue: z.string(),
       /** Chamado: hora da chamada; na unidade: desde quando está presente; senão (ou dia antigo) `null`. */
       since: z.iso.datetime().nullable(),
       /** Sala de quem está chamado. */
@@ -402,9 +402,9 @@ export const todayQueueSchema = z.object({
     }),
   ),
 });
-export type TodayQueue = z.infer<typeof todayQueueSchema>;
-export type TodaySession = TodayQueue["sessions"][number];
-export type TodayItem = TodayQueue["items"][number];
+export type TodayList = z.infer<typeof todayListSchema>;
+export type TodaySession = TodayList["sessions"][number];
+export type TodayItem = TodayList["items"][number];
 
 /** QR de entrada da unidade (RN-PRES-01): link que abre o app; muda a cada `intervalSeconds`. */
 export const unitQrSchema = z.object({
@@ -413,7 +413,7 @@ export const unitQrSchema = z.object({
   expiresAt: z.iso.datetime().nullable(),
   /** Hora do servidor na resposta: a barrinha de troca conta por ela, não pelo relógio do computador. */
   now: z.iso.datetime(),
-  sessions: z.array(z.object({ id: z.uuid(), service: z.string() })),
+  sessions: z.array(z.object({ id: z.uuid(), queue: z.string() })),
 });
 export type UnitQr = z.infer<typeof unitQrSchema>;
 
@@ -441,7 +441,7 @@ export type CheckIn = z.infer<typeof checkInSchema>;
 export const sessionAllocationSchema = z.object({
   session: z.object({
     id: z.uuid(),
-    service: z.object({ id: z.uuid(), name: z.string() }),
+    queue: z.object({ id: z.uuid(), name: z.string() }),
     start: z.iso.datetime(),
     end: z.iso.datetime(),
     slots: z.number().int().nullable(),
@@ -497,7 +497,7 @@ export const callListItemSchema = z.object({
   name: z.string(),
   /** Do responsável com conta; pessoa local sem conta não tem. */
   phone: z.string().nullable(),
-  service: z.string(),
+  queue: z.string(),
   session: z.object({ id: z.uuid(), start: z.iso.datetime() }),
   allocatedAt: z.iso.datetime(),
   deadline: z.iso.datetime(),
@@ -507,8 +507,8 @@ export const callListItemSchema = z.object({
 export type CallListItem = z.infer<typeof callListItemSchema>;
 
 /** Lista de espera da unidade por serviço, com as sessões privadas em que dá para alocar. */
-export const serviceWaitlistSchema = z.object({
-  service: z.object({ id: z.uuid(), name: z.string(), mode: z.enum(["direct", "referral", "regulated"]) }),
+export const queueWaitlistSchema = z.object({
+  queue: z.object({ id: z.uuid(), name: z.string(), mode: z.enum(["direct", "referral", "regulated"]) }),
   waiting: z.number().int(),
   alerts: z.number().int(),
   sessions: z.array(
@@ -525,7 +525,7 @@ export const serviceWaitlistSchema = z.object({
     }),
   ),
 });
-export type ServiceWaitlist = z.infer<typeof serviceWaitlistSchema>;
+export type QueueWaitlist = z.infer<typeof queueWaitlistSchema>;
 
 // RN-CANC-01: resposta do "Não vou poder ir".
 export const cancelledSchema = z.object({ state: z.literal("cancelled") });

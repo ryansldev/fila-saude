@@ -157,7 +157,7 @@ const MESSAGES: Record<string, string> = {
   session_closed: "este atendimento já foi encerrado.",
   entry_closed:
     "a triagem deste atendimento fechou e ninguém novo entra por enquanto. tente de novo mais tarde ou escolha outro atendimento.",
-  regulated_service: "este atendimento é marcado pela regulação.",
+  regulated_queue: "este atendimento é marcado pela regulação.",
   referral_pending: "este atendimento pede requisição médica.",
   invalid_cpf: "CPF inválido.",
   invalid_input: "confira os dados preenchidos.",

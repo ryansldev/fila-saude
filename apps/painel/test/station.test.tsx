@@ -41,7 +41,7 @@ function operation(partial: Partial<StationOperation> = {}): StationOperation {
       pause: null,
       pauseStartsAt: null,
     },
-    session: { id: "s1", service: "Clínico geral", state: "open" },
+    session: { id: "s1", queue: "Clínico geral", state: "open" },
     called: {
       itemId: "i1",
       ticket: "C-001",
@@ -108,7 +108,7 @@ describe("lib/estacao", () => {
 
   it("FE1: sem a gestão da unidade, a última do atendimento não fecha e a tela diz a quem pedir", () => {
     expect(closeBlocked("closes_session", false)).toBe(
-      "Esta é a última estação aberta do atendimento: fechá-la encerraria a sessão, e isso é com a gestão da unidade. Peça na Fila do dia.",
+      "Esta é a última estação aberta do atendimento: fechá-la encerraria a sessão, e isso é com a gestão da unidade. Peça em Atendimentos do dia.",
     );
     expect(closeBlocked("closes_session", true)).toBeNull();
     expect(closeBlocked("closes_queue", false)).toBeNull();

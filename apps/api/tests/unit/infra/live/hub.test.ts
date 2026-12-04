@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 describe("tempo real: as telas que o canal transmite", () => {
   it("só as telas que mudam com a fila", () => {
     expect(watchable("/v1/panel/stations/abc/operation")).toBe(true);
-    expect(watchable("/v1/panel/units/abc/today-queue")).toBe(true);
+    expect(watchable("/v1/panel/units/abc/today-list")).toBe(true);
     expect(watchable("/v1/panel/units/abc/signal-alerts")).toBe(true);
     expect(watchable("/v1/tv/screen")).toBe(true);
     expect(watchable("/v1/municipalities/exemplo/mine")).toBe(true);
