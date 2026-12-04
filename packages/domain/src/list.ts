@@ -62,7 +62,7 @@ export type Entry = {
 /** Origem do remanejado (RN-REM-03): decide o que a 2ª "Outra data" faz. */
 export type Origin = "private" | "public" | "regulated";
 
-export type Queue = { id: string; mode: "direct" | "referral" | "regulated"; requiresTriage: boolean };
+export type Queue = { id: string; mode: "direct" | "referral" | "regulated" };
 
 export type SessionSlots = {
   id: string;

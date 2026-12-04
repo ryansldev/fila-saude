@@ -27,9 +27,17 @@ async function failure(p: Promise<unknown>) {
 }
 
 describe("tabelas da configuração", () => {
-  it("modelo: padrões — serviço livre, sem triagem, 15 min; sessão privada, planejada, sem dispensa", async () => {
+  it("modelo: padrões — fila sem canal, sem classificar, sem destino, 15 min; sessão privada, planejada, sem dispensa", async () => {
     const [s] = await db().insert(queue).values({ unitId, name: "Clínico", prefix: "C" }).returning();
-    expect(s).toMatchObject({ mode: "direct", requiresTriage: false, averageCareTimeMin: 15, active: true });
+    expect(s).toMatchObject({
+      channels: [],
+      classifiesRisk: false,
+      occupations: [],
+      destinations: [],
+      mostCommon: null,
+      averageTimeMin: 15,
+      active: true,
+    });
     queueId = s?.id as string;
     const [x] = await db()
       .insert(session)

@@ -2,6 +2,7 @@ import { entry } from "infra/database/municipal/schema/entry";
 import { joinWaitlist } from "infra/queue/entries";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, municipalityWithUnit, occupation, UNIT, unitManagerRoles } from "tests/panel";
+import { queueInput } from "tests/queue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let slug: string;
@@ -18,25 +19,14 @@ const request = (m: string, c: string, cookie: string, body?: unknown) =>
 const newUnit = async (name: string) =>
   (await request("POST", "/v1/panel/units", manager, { ...UNIT, name })).body.id as string;
 const queueAt = async (cookie: string, unitId: string) =>
-  (
-    await request("POST", `/v1/panel/units/${unitId}/queues`, cookie, {
-      name: "Odonto",
-      prefix: "O",
-      requiresTriage: false,
-      mode: "direct",
-      averageTimeMin: {},
-    })
-  ).body.id as string;
+  (await request("POST", `/v1/panel/units/${unitId}/queues`, cookie, queueInput({ name: "Odonto", prefix: "O" }))).body
+    .id as string;
 
-// Sessão precisa de estação que chame (revisão 2026-11-13).
-const roomAt = async (cookie: string, unitId: string, queueId: string) =>
-  (
-    await request("POST", `/v1/panel/units/${unitId}/rooms`, cookie, {
-      name: "C1",
-      stage: "care",
-      queues: [queueId],
-    })
-  ).body.id as string;
+// Sessão precisa de sala que chame (revisão 2026-11-13); a sala chama a fila que a sessão der a ela (AD-085).
+const roomAt = async (cookie: string, unitId: string, queueId: string) => ({
+  roomId: (await request("POST", `/v1/panel/units/${unitId}/rooms`, cookie, { name: "C1" })).body.id as string,
+  queueId,
+});
 
 describe("DELETE /v1/panel/units/:id", () => {
   it("SMS remove unidade sem uso: some da lista e a equipe perde a atribuição nela", async () => {

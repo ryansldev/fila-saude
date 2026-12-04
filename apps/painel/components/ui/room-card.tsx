@@ -1,19 +1,14 @@
 "use client";
 
-import { ChevronDownIcon, ClipboardListIcon, StethoscopeIcon } from "lucide-react";
+import { ChevronDownIcon, DoorOpenIcon } from "lucide-react";
 import { useState } from "react";
 import { SidePanel } from "@/components/form";
 import { cn } from "@/lib/utils";
 
-type RoomSummary = { id: string; name: string; stage: "triage" | "care" };
-
-const STAGES = {
-  triage: { label: "Triagem", Icon: ClipboardListIcon },
-  care: { label: "Atendimento", Icon: StethoscopeIcon },
-} as const;
+type RoomSummary = { id: string; name: string };
 
 /**
- * A estação em que a pessoa chama, como a unidade no menu: uma linha com o ícone da etapa e o nome;
+ * A sala em que a pessoa chama, como a unidade no menu: uma linha com o ícone e o nome;
  * com mais de uma, a troca num painel lateral com um cartão por estação.
  */
 export function RoomCard({
@@ -29,11 +24,10 @@ export function RoomCard({
   const chosen = rooms.find((e) => e.id === current);
   if (!chosen) return null;
   const several = rooms.length > 1;
-  const { Icon } = STAGES[chosen.stage];
   const content = (
     <>
       <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary">
-        <Icon className="size-4" aria-hidden />
+        <DoorOpenIcon className="size-4" aria-hidden />
       </span>
       <span className="truncate text-sm font-extrabold text-slate-900">{chosen.name}</span>
       {several ? <ChevronDownIcon className="size-4 shrink-0 text-slate-500" aria-hidden /> : null}
@@ -58,11 +52,10 @@ export function RoomCard({
       ) : (
         <div className={cssClass}>{content}</div>
       )}
-      <SidePanel open={open} onClose={() => setOpen(false)} title="Em qual estação você está?">
+      <SidePanel open={open} onClose={() => setOpen(false)} title="Em qual sala você está?">
         <ul className="flex flex-col gap-3">
           {rooms.map((e) => {
             const checked = e.id === current;
-            const stage = STAGES[e.stage];
             return (
               <li key={e.id}>
                 <button
@@ -86,12 +79,9 @@ export function RoomCard({
                       checked ? "bg-[var(--ds-action)] text-white" : "bg-primary-50 text-primary",
                     )}
                   >
-                    <stage.Icon className="size-5" aria-hidden />
+                    <DoorOpenIcon className="size-5" aria-hidden />
                   </span>
-                  <span className="flex flex-col">
-                    <span className="font-extrabold text-slate-900">{e.name}</span>
-                    <span className="text-sm text-slate-600">{stage.label}</span>
-                  </span>
+                  <span className="font-extrabold text-slate-900">{e.name}</span>
                 </button>
               </li>
             );

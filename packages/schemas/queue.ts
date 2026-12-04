@@ -371,7 +371,7 @@ export const attendanceInputSchema = z.object({
 /** O dia da unidade para a equipe: sessões de hoje (com o nome do serviço) e as estações. */
 export const todayInUnitSchema = z.object({
   sessions: z.array(sessionSchema.extend({ queue: z.string() })),
-  rooms: z.array(z.object({ id: z.uuid(), name: z.string(), stage: stageSchema })),
+  rooms: z.array(z.object({ id: z.uuid(), name: z.string() })),
 });
 export type TodayInUnit = z.infer<typeof todayInUnitSchema>;
 

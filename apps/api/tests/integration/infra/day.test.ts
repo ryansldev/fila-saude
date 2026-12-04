@@ -1,7 +1,7 @@
 import { type Answers, open, type SessionDay } from "@fila-saude/domain";
 import { eq } from "drizzle-orm";
 import { queue } from "infra/database/municipal/schema/queue";
-import { room, roomQueue } from "infra/database/municipal/schema/room";
+import { room } from "infra/database/municipal/schema/room";
 import { session, sessionRoom } from "infra/database/municipal/schema/session";
 import { sessionDay } from "infra/database/municipal/schema/session-day";
 import env from "infra/env";
@@ -28,12 +28,11 @@ beforeAll(async () => {
   const db = orchestrator.municipalityDatabase(slug);
   const [s] = await db
     .insert(queue)
-    .values({ unitId, name: "Clínico", prefix: "C", averageCareTimeMin: 12 })
+    .values({ unitId, name: "Clínico", prefix: "C", averageTimeMin: 12, occupations: ["physician"] })
     .returning();
   queueId = s?.id as string;
-  const [e] = await db.insert(room).values({ unitId, name: "Sala 1", stage: "care" }).returning();
+  const [e] = await db.insert(room).values({ unitId, name: "Sala 1" }).returning();
   roomId = e?.id as string;
-  await db.insert(roomQueue).values({ roomId, queueId });
 });
 afterAll(() => orchestrator.dropMunicipalities());
 
@@ -52,7 +51,7 @@ async function newSession() {
     .returning();
   await db()
     .insert(sessionRoom)
-    .values({ sessionId: s?.id as string, roomId });
+    .values({ sessionId: s?.id as string, roomId, queueId });
   return s?.id as string;
 }
 
@@ -67,8 +66,8 @@ describe("fila do dia (PD-43, PD-44)", () => {
       state: "planned",
       ticketPrefix: "C",
       nextNumber: 1,
-      path: [{ id: "care", classifiesRisk: false, next: null, initialTimeMin: 12 }],
-      rooms: [{ id: roomId, queueId: "care", open: true, calledItemId: null }],
+      path: [{ id: queueId, classifiesRisk: false, next: null, initialTimeMin: 12 }],
+      rooms: [{ id: roomId, queueId, open: true, calledItemId: null }],
     });
     expect(day.config.timeZone).toBe("America/Sao_Paulo");
   });

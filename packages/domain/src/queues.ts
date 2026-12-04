@@ -4,7 +4,6 @@ import {
   ENTRY_TRANSITIONS,
   type EntryState,
   INACTIVE_ENTRY_STATES,
-  type SessionState,
   singleTransition,
   type Transition,
 } from "./contracts.ts";
@@ -20,11 +19,6 @@ const INACTIVE = INACTIVE_ENTRY_STATES;
 const EVENT_REGULATED = 'Serviço muda para "regulado"';
 const EVENT_DIRECT = 'Serviço muda para "livre"';
 const SAFE_SLOT_QUALIFIER = "vaga segura";
-
-/** RN-TRI-01: "exige triagem" só muda sem sessão aberta do serviço. */
-export function canChangeRequiresTriage(queueSessions: { state: SessionState }[]): boolean {
-  return !queueSessions.some((s) => s.state === "open");
-}
 
 /** RN-ENC-07: entradas que bloqueiam a troca para "regulado" (não finais e não arquivadas). */
 export function countActive(entries: { state: EntryState }[]): number {

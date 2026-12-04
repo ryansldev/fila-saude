@@ -1,10 +1,10 @@
+import type { Channel, ReleaseBefore } from "@fila-saude/domain";
 import { sql } from "drizzle-orm";
-import { boolean, check, integer, pgEnum, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, integer, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { occupation } from "./staff";
 import { unit } from "./unit";
 
-export const queueMode = pgEnum("queue_mode", ["direct", "referral", "regulated"]);
-
-// specs/modelo · T2.3: prefixo único na unidade; tempos médios por etapa.
+// specs/modelo · AD-085: a fila da unidade; a letra da senha é única na unidade.
 export const queue = pgTable(
   "queue",
   {
@@ -13,11 +13,16 @@ export const queue = pgTable(
       .notNull()
       .references(() => unit.id),
     name: text("name").notNull(),
-    prefix: text("prefix").notNull(),
-    requiresTriage: boolean("requires_triage").notNull().default(false),
-    mode: queueMode("mode").notNull().default("direct"),
-    averageTriageTimeMin: integer("average_triage_time_min"),
-    averageCareTimeMin: integer("average_care_time_min").notNull().default(15),
+    description: text("description"),
+    // A fila interna (só encaminhamento) não tem letra: a senha é a de quem encaminhou.
+    prefix: text("prefix"),
+    // AD-085: por onde se entra, com o prazo de cada canal.
+    channels: jsonb("channels").$type<{ channel: Channel; releaseBefore: ReleaseBefore }[]>().notNull().default([]),
+    classifiesRisk: boolean("classifies_risk").notNull().default(false),
+    occupations: occupation("occupations").array().notNull().default([]),
+    destinations: uuid("destinations").array().notNull().default([]),
+    mostCommon: uuid("most_common"),
+    averageTimeMin: integer("average_time_min").notNull().default(15),
     active: boolean("active").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

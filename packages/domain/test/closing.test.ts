@@ -39,8 +39,8 @@ const DAY = 24 * H;
 /** 13/11/2026 07:00 em Brasília: início da sessão "s1". */
 const T = Date.UTC(2026, 10, 13, 10, 0);
 
-const FREE: Queue = freeze({ id: "cli", mode: "direct", requiresTriage: false });
-const REFERRAL: Queue = freeze({ id: "cli", mode: "referral", requiresTriage: false });
+const FREE: Queue = freeze({ id: "cli", mode: "direct" });
+const REFERRAL: Queue = freeze({ id: "cli", mode: "referral" });
 const PRIVATE: Origin = "private";
 
 function apply<E>(r: Result<E>): E {
@@ -391,7 +391,7 @@ describe("cancelamento da sessão (RN-REM)", () => {
   });
 
   it("RN-REM-03: origem do remanejado vem da sessão e do serviço", () => {
-    const queue = (mode: Queue["mode"]): Queue => ({ id: "cli", mode, requiresTriage: false });
+    const queue = (mode: Queue["mode"]): Queue => ({ id: "cli", mode });
     expect(sessionOrigin(sessionSlots(), queue("direct"))).toBe("private");
     expect(sessionOrigin(sessionSlots({ visibility: "public" }), queue("direct"))).toBe("public");
     expect(sessionOrigin(sessionSlots(), queue("regulated"))).toBe("regulated");
@@ -584,7 +584,7 @@ describe("remanejado (RN-REM-03..05)", () => {
     // Toda saída que libera vaga devolve { entrada, sessao, dia } com a sessão já liberada;
     // quem chama depois só chama preencherDaReserva (RN-PUB-02, RN-CANC-02).
     const s = sessionSlots({ id: "s2", taken: 2 });
-    const REGULATED: Queue = freeze({ id: "cli", mode: "regulated", requiresTriage: false });
+    const REGULATED: Queue = freeze({ id: "cli", mode: "regulated" });
     const reassigned = entry("ana", { state: "confirmed", sessionId: "s2", reassigned: "private" });
     const allocated = entry("bia", { state: "allocated", sessionId: "s2", allocatedAt: T });
     const registered = entry("caio", { state: "confirmed", sessionId: "s2", confirmedRisk: "routine" });
@@ -739,7 +739,7 @@ describe("desfecho da fila do dia na entrada (C1)", () => {
     expect(error(cancelEntry(conf, null, null, { queue: FREE }, T))).toBe("forbidden_transition");
     expect(error(cancelEntry(conf, sessionSlots({ id: "s9" }), null, { queue: FREE }, T))).toBe("forbidden_transition");
     // Regulado: "Paciente desmarca ou desiste"; vaga liberada sem sugestão, agendador avisado.
-    const REGULATED: Queue = freeze({ id: "cli", mode: "regulated", requiresTriage: false });
+    const REGULATED: Queue = freeze({ id: "cli", mode: "regulated" });
     const reg = cancelEntry(conf, sessionSlots({ taken: 1 }), null, { queue: REGULATED }, T);
     expect(apply(reg).entry.state).toBe("cancelled");
     expect(events(reg)).toContainEqual(expect.objectContaining({ kind: "cancelled", reason: "comunicar a regulação" }));

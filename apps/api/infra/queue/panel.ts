@@ -114,7 +114,7 @@ async function forList(
       entryId: i.entryId,
       ticket: i.ticket,
       name: data.get(i.entryId)?.name ?? "",
-      stage: stageOf(i.queueId),
+      stage: stageOf(day, i.queueId),
       state: i.state,
       skips: i.skips,
       risk: i.risk,
@@ -309,7 +309,7 @@ export async function todayInUnit(ctx: ActionContext, unitId: string): Promise<T
     sessions.push({ ...(await forSession(ctx.db, s)), queue: name });
   }
   const rooms = await ctx.db
-    .select({ id: room.id, name: room.name, stage: room.stage })
+    .select({ id: room.id, name: room.name })
     .from(room)
     .where(and(eq(room.unitId, unitId), isNull(room.archivedAt)))
     .orderBy(asc(room.createdAt));

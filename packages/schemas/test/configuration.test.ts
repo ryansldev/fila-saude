@@ -198,37 +198,44 @@ describe("staffUserInputSchema", () => {
   });
 });
 
-describe("queueInputSchema", () => {
-  const s = { name: "Clínico", prefix: "C", requiresTriage: true, mode: "direct", averageTimeMin: { care: 15 } };
+describe("queueInputSchema (AD-085)", () => {
+  const s = {
+    name: "Clínico",
+    description: null,
+    prefix: "C",
+    channels: [{ channel: "app", releaseBefore: "opening" }],
+    classifiesRisk: false,
+    occupations: ["physician"],
+    destinations: [],
+    mostCommon: null,
+    averageTimeMin: 15,
+  };
   it("aceita válido", () => expect(ok(queueInputSchema, s)).toBe(true));
-  it("prefixo 0/1 letras", () => {
+  it("prefixo de 1 a 3 maiúsculas, ou nenhum (fila interna)", () => {
     expect(ok(queueInputSchema, { ...s, prefix: "" })).toBe(false);
-    expect(ok(queueInputSchema, { ...s, prefix: "C" })).toBe(true);
-  });
-  it("prefixo 3/4 letras", () => {
     expect(ok(queueInputSchema, { ...s, prefix: "CLI" })).toBe(true);
     expect(ok(queueInputSchema, { ...s, prefix: "CLIN" })).toBe(false);
+    expect(ok(queueInputSchema, { ...s, prefix: "c1" })).toBe(false);
+    expect(ok(queueInputSchema, { ...s, prefix: null })).toBe(true);
   });
-  it("prefixo só maiúsculas", () => {
-    expect(ok(queueInputSchema, { ...s, prefix: "c" })).toBe(false);
-    expect(ok(queueInputSchema, { ...s, prefix: "C1" })).toBe(false);
+  it("canal, prazo e ocupação conhecidos", () => {
+    expect(ok(queueInputSchema, { ...s, channels: [{ channel: "x", releaseBefore: "opening" }] })).toBe(false);
+    expect(ok(queueInputSchema, { ...s, channels: [{ channel: "desk", releaseBefore: "1h" }] })).toBe(false);
+    expect(ok(queueInputSchema, { ...s, occupations: ["triage"] })).toBe(false);
   });
-  it("tempoMedioMin 0/1 por etapa", () => {
-    expect(ok(queueInputSchema, { ...s, averageTimeMin: { triage: 0 } })).toBe(false);
-    expect(ok(queueInputSchema, { ...s, averageTimeMin: { triage: 1 } })).toBe(true);
-    expect(ok(queueInputSchema, { ...s, averageTimeMin: { care: 0 } })).toBe(false);
+  it("tempo médio inteiro a partir de 1", () => {
+    expect(ok(queueInputSchema, { ...s, averageTimeMin: 0 })).toBe(false);
+    expect(ok(queueInputSchema, { ...s, averageTimeMin: 1 })).toBe(true);
   });
-  it("modo inválido recusado", () => expect(ok(queueInputSchema, { ...s, mode: "x" })).toBe(false));
 });
 
-describe("roomInputSchema", () => {
-  const e = { name: "Sala 1", stage: "care", queues: [id] };
-  it("aceita válido", () => expect(ok(roomInputSchema, e)).toBe(true));
-  it("servicos 0/1", () => {
-    expect(ok(roomInputSchema, { ...e, queues: [] })).toBe(false);
-    expect(ok(roomInputSchema, e)).toBe(true);
+describe("roomInputSchema (AD-085): só o nome", () => {
+  it("aceita o nome e recusa o vazio", () => {
+    expect(ok(roomInputSchema, { name: "Sala 1" })).toBe(true);
+    expect(ok(roomInputSchema, { name: " " })).toBe(false);
   });
-  it("etapa inválida recusada", () => expect(ok(roomInputSchema, { ...e, stage: "x" })).toBe(false));
+  it("etapa e filas não existem mais", () =>
+    expect(ok(roomInputSchema, { name: "Sala 1", stage: "care" })).toBe(false));
 });
 
 describe("sessionInputSchema", () => {
@@ -253,6 +260,13 @@ describe("sessionInputSchema", () => {
   it("HF1: o erro de fim antes do início fica no campo end da faixa", () => {
     const r = sessionInputSchema.safeParse({ ...s, bands: [{ ...band, end: band.start }] });
     expect(r.error?.issues[0]?.path).toEqual(["bands", 0, "end"]);
+  });
+  it("AD-085: cada sala diz a fila do caminho que chama; as vagas por canal são números", () => {
+    expect(ok(sessionInputSchema, { ...s, rooms: [{ roomId: id, queueId: id }] })).toBe(true);
+    expect(ok(sessionInputSchema, { ...s, rooms: [id] })).toBe(false);
+    expect(ok(sessionInputSchema, { ...s, channelSlots: { app: 6, desk: 4 } })).toBe(true);
+    expect(ok(sessionInputSchema, { ...s, channelSlots: { app: -1 } })).toBe(false);
+    expect(ok(sessionInputSchema, { ...s, channelSlots: { fax: 1 } })).toBe(false);
   });
   it("HF1: início e fim soltos não valem mais", () => {
     const { bands: _, ...old } = s;

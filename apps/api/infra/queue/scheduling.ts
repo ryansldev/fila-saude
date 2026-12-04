@@ -8,6 +8,8 @@ import {
   confirmationDeadline,
   currentRisk,
   type Entry,
+  isInternal,
+  modeOf,
   refuse,
   suggest,
   type UnitConfig,
@@ -360,11 +362,14 @@ export async function unitCallList(ctx: ActionContext, unitId: string): Promise<
 export async function unitWaitlist(ctx: ActionContext, unitId: string): Promise<QueueWaitlist[]> {
   await requireUnit(ctx.db, unitId);
   await requireScheduler(ctx, unitId);
-  const queues = await ctx.db
-    .select()
-    .from(queue)
-    .where(and(eq(queue.unitId, unitId), eq(queue.active, true)))
-    .orderBy(asc(queue.name));
+  // A fila interna (AD-085) não tem lista nem sessão própria: entra só encaminhada.
+  const queues = (
+    await ctx.db
+      .select()
+      .from(queue)
+      .where(and(eq(queue.unitId, unitId), eq(queue.active, true)))
+      .orderBy(asc(queue.name))
+  ).filter((q) => !isInternal(q));
   if (queues.length === 0) return [];
   const queueIds = queues.map((x) => x.id);
   // Na lista: aguardando ou remanejada. Alerta: urgente sugerido pelo app e ainda não confirmado.
@@ -413,7 +418,7 @@ export async function unitWaitlist(ctx: ActionContext, unitId: string): Promise<
     }
   }
   return queues.map((srv) => ({
-    queue: { id: srv.id, name: srv.name, mode: srv.mode },
+    queue: { id: srv.id, name: srv.name, mode: modeOf(srv.channels) },
     waiting: countOf.get(srv.id)?.waiting ?? 0,
     alerts: countOf.get(srv.id)?.alerts ?? 0,
     sessions: allSessions

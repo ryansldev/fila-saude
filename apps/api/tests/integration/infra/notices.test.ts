@@ -144,8 +144,8 @@ describe("avisos por push (T3.8, T2.4)", () => {
     const day = await readDay(db(), c.sessionId);
     const id = (n: string) => day?.items.find((i) => i.entryId === entries[n])?.id;
     expect(day?.comeNow).toEqual([
-      { itemId: id("Carla"), queueId: "care", at: expect.any(Number) },
-      { itemId: id("Davi"), queueId: "care", at: expect.any(Number) },
+      { itemId: id("Carla"), queueId: c.queueId, at: expect.any(Number) },
+      { itemId: id("Davi"), queueId: c.queueId, at: expect.any(Number) },
     ]);
   });
 

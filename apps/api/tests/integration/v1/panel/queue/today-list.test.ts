@@ -1,6 +1,6 @@
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, occupation, UNIT } from "tests/panel";
-import { queueScenario, signUpPerson } from "tests/queue";
+import { queueInput, queueScenario, signUpPerson } from "tests/queue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let c: Awaited<ReturnType<typeof queueScenario>>;
@@ -14,20 +14,15 @@ beforeAll(async () => {
   reception = (await loggedInUser(c.slug, c.manager, "recep", occupation(c.unitId, "reception"))).cookie;
   // Um segundo serviço com sessão hoje, para a fila da unidade inteira.
   const queue = (
-    await c.request("POST", `/v1/panel/units/${c.unitId}/queues`, c.admin, {
-      name: "Curativos",
-      prefix: "V",
-      requiresTriage: false,
-      mode: "direct",
-      averageTimeMin: {},
-    })
+    await c.request(
+      "POST",
+      `/v1/panel/units/${c.unitId}/queues`,
+      c.admin,
+      queueInput({ name: "Curativos", prefix: "V" }),
+    )
   ).body.id as string;
   const room = (
-    await c.request("POST", `/v1/panel/units/${c.unitId}/rooms`, c.admin, {
-      name: "Sala de procedimentos",
-      stage: "care",
-      queues: [queue],
-    })
+    await c.request("POST", `/v1/panel/units/${c.unitId}/rooms`, c.admin, { name: "Sala de procedimentos" })
   ).body.id as string;
   const now = Date.now();
   dressingsId = (
@@ -38,7 +33,7 @@ beforeAll(async () => {
       visibility: "public",
       waivesPreRegistration: false,
       professional: null,
-      rooms: [room],
+      rooms: [{ roomId: room, queueId: queue }],
     })
   ).body.id as string;
   entries.ana = (await signUpPerson(c.slug, c.sessionId, "Ana Clínico")).id;

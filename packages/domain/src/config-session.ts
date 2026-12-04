@@ -1,5 +1,6 @@
 // Configuração de uma sessão (RN-ENC-05, RN-PUB-03, AD-016, AD-038, INV-02).
 
+import type { Channel } from "./queue-setup.ts";
 import type { QueueMode } from "./queues.ts";
 import { failure, ok, type Result } from "./result.ts";
 
@@ -10,7 +11,10 @@ export type SessionConfig = {
   visibility: Visibility;
   waivesPreRegistration: boolean;
   professional: string | null;
-  rooms: string[];
+  /** AD-085: cada sala com a fila do caminho que chama nesta sessão. */
+  rooms: { roomId: string; queueId: string }[];
+  /** AD-085: as vagas de cada canal; vazio, só o total. */
+  channelSlots: Partial<Record<Channel, number>>;
 };
 
 export type SessionValidation =
@@ -18,15 +22,20 @@ export type SessionValidation =
   | { ok: false; error: "regulated_queue" | "invalid_input"; fields?: Record<string, string> };
 
 /**
- * Valida a configuração da sessão para o serviço. Erros de campo vêm juntos
- * (`invalid_input`); com os campos válidos, serviço regulado só aceita privada.
+ * Valida a configuração da sessão da fila de entrada. Erros de campo vêm juntos (`invalid_input`); com os campos
+ * válidos, a fila regulada só aceita privada.
  */
 export function validateSession(
   setup: {
     mode: QueueMode;
-    queueRooms: string[];
-    /** O caminho (AD-085): cada fila dele precisa de uma estação na sessão, senão ninguém é chamado nela. */
-    queues?: { path: { id: string; label: string }[]; roomQueue: Record<string, string> };
+    /** As salas da unidade (sem as arquivadas). */
+    unitRooms: string[];
+    /** O caminho (AD-085): cada fila dele precisa de uma sala na sessão, senão ninguém é chamado nela. */
+    path: { id: string; label: string }[];
+    /** Os canais da fila de entrada. */
+    channels: Channel[];
+    /** As salas que já chamam noutra sessão no mesmo horário. */
+    busyRooms?: string[];
   },
   c: SessionConfig,
 ): SessionValidation {
@@ -37,16 +46,23 @@ export function validateSession(
   if (c.waivesPreRegistration && c.visibility !== "public") {
     fields.waivesPreRegistration = "a dispensa de pré-cadastro só vale em sessão pública";
   }
-  const outside = c.rooms.filter((e) => !setup.queueRooms.includes(e));
-  if (outside.length > 0) {
-    fields.rooms = "a sessão só pode usar estações que atendem o serviço";
-  } else if (new Set(c.rooms).size !== c.rooms.length) {
-    fields.rooms = "estação repetida";
-  } else if (setup.queues) {
-    const { path, roomQueue } = setup.queues;
-    const covered = new Set(c.rooms.map((e) => roomQueue[e]));
-    const missing = path.find((q) => !covered.has(q.id));
-    if (missing) fields.rooms = `inclua uma estação de ${missing.label}`;
+  const ids = c.rooms.map((r) => r.roomId);
+  const covered = new Set(c.rooms.map((r) => r.queueId));
+  const missing = setup.path.find((q) => !covered.has(q.id));
+  if (ids.some((id) => !setup.unitRooms.includes(id))) fields.rooms = "escolha salas desta unidade";
+  else if (new Set(ids).size !== ids.length) fields.rooms = "uma sala chama de uma fila só por vez";
+  else if (c.rooms.some((r) => !setup.path.some((q) => q.id === r.queueId)))
+    fields.rooms = "a sala só chama de uma fila deste caminho";
+  else if (missing) fields.rooms = `inclua uma sala de ${missing.label}`;
+  else if (ids.some((id) => setup.busyRooms?.includes(id)))
+    fields.rooms = "a sala já chama noutra sessão nesse horário";
+  const bySlot = Object.entries(c.channelSlots) as [Channel, number][];
+  if (bySlot.some(([ch]) => !setup.channels.includes(ch))) fields.channelSlots = "esta fila não entra por esse caminho";
+  else if (bySlot.length > 0 && c.slots === null)
+    fields.channelSlots = "sem limite de vagas, não há o que dividir entre os caminhos";
+  else if (bySlot.length > 0 && c.slots !== null) {
+    const sum = bySlot.reduce((n, [, v]) => n + v, 0);
+    if (sum !== c.slots) fields.channelSlots = `as vagas dos canais somam ${sum}, e o total é ${c.slots}`;
   }
   if (Object.keys(fields).length > 0) return { ok: false, error: "invalid_input", fields };
   if (setup.mode === "regulated" && c.visibility === "public") return { ok: false, error: "regulated_queue" };

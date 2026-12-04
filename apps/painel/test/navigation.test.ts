@@ -5,12 +5,12 @@ import { MENU_ITEMS, panelMenu, unitForPath } from "@/lib/navigation";
 const labels = (profiles: Parameters<typeof panelMenu>[0]) => panelMenu(profiles).map((i) => i.label);
 
 describe("panelMenu", () => {
-  it("menu da SMS tem unidades e equipe; do gerente da UBS, equipe, serviços, estações e sessões", () => {
+  it("menu da SMS tem unidades e equipe; do gerente da UBS, equipe, filas, salas e sessões", () => {
     expect(labels([{ profile: "sms_management", unitId: null }])).toEqual(["Unidades", "Equipe"]);
     expect(labels([{ profile: "unit_manager", unitId: "u1" }])).toEqual([
       "Equipe",
-      "Serviços",
-      "Estações",
+      "Filas",
+      "Salas",
       "Sessões",
       "TVs",
       "Atendimentos do dia",
@@ -29,8 +29,8 @@ describe("panelMenu", () => {
     expect(menu.map((i) => i.label)).toEqual([
       "Unidades",
       "Equipe",
-      "Serviços",
-      "Estações",
+      "Filas",
+      "Salas",
       "Sessões",
       "TVs",
       "Atendimentos do dia",

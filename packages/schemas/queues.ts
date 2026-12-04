@@ -1,16 +1,24 @@
 import z from "zod";
+import { occupationSchema } from "./user.ts";
 
-export const queueModeSchema = z.enum(["direct", "referral", "regulated"]);
+// AD-085: por onde se entra na fila e até quando o canal guarda as vagas dele.
+export const channelSchema = z.enum(["app", "app_referral", "desk", "regulation", "forward"]);
+export const releaseBeforeSchema = z.enum(["opening", "24h", "3d"]);
 
 export const queueInputSchema = z.object({
   name: z.string().trim().min(1),
-  prefix: z.string().regex(/^[A-Z]{1,3}$/, "1 a 3 letras maiúsculas"),
-  requiresTriage: z.boolean(),
-  mode: queueModeSchema,
-  averageTimeMin: z.object({
-    triage: z.number().int().min(1).optional(),
-    care: z.number().int().min(1).optional(),
-  }),
+  description: z.string().trim().nullable(),
+  // A fila interna (só encaminhamento) não tem letra: a senha é a de quem encaminhou.
+  prefix: z
+    .string()
+    .regex(/^[A-Z]{1,3}$/, "1 a 3 letras maiúsculas")
+    .nullable(),
+  channels: z.array(z.object({ channel: channelSchema, releaseBefore: releaseBeforeSchema })),
+  classifiesRisk: z.boolean(),
+  occupations: z.array(occupationSchema),
+  destinations: z.array(z.uuid()),
+  mostCommon: z.uuid().nullable(),
+  averageTimeMin: z.number().int().min(1),
 });
 
 export type QueueInput = z.infer<typeof queueInputSchema>;

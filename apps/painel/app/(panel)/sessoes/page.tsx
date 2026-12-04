@@ -1,5 +1,6 @@
 "use client";
 
+import { sessionMode } from "@fila-saude/domain";
 import type { Queue as QueueSchema } from "@fila-saude/schemas/queues";
 import type { Session } from "@fila-saude/schemas/session";
 
@@ -35,7 +36,8 @@ import {
   bandsProblem,
   bandsText,
   editBand,
-  queueRooms,
+  entryQueues,
+  pathChoices,
   readSlots,
   sameBands,
   sessionsOfDayPath,
@@ -47,8 +49,8 @@ import {
 import { useList } from "@/lib/use-list";
 
 // Os tipos do contrato: estado da sessão e modo do serviço são os enums do schema, não strings soltas.
-type Queue = Pick<QueueSchema, "id" | "name" | "mode">;
-type Room = { id: string; name: string; stage: "triage" | "care"; queues: string[] };
+type Queue = Omit<QueueSchema, "unitId" | "description">;
+type Room = { id: string; name: string };
 
 const WITHOUT_ERRORS: SendingErrors = { general: null, fields: {} };
 
@@ -213,6 +215,8 @@ type NewValues = {
   waivesPreRegistration: boolean;
   professional: string;
   rooms: string[];
+  /** A fila do caminho que cada sala marcada chama (sem escolha: a de entrada). */
+  roomQueue: Record<string, string>;
 };
 
 const NEW: NewValues = {
@@ -224,6 +228,7 @@ const NEW: NewValues = {
   waivesPreRegistration: false,
   professional: "",
   rooms: [],
+  roomQueue: {},
 };
 
 function NewSessionPanel({
@@ -254,8 +259,8 @@ function NewSessionPanel({
   }, [open]);
 
   const queue = queues.find((s) => s.id === v.queueId);
-  const allowed = allowedVisibilities(queue?.mode ?? "direct");
-  const fromSession = queueRooms(rooms, v.queueId);
+  const allowed = allowedVisibilities(sessionMode(queue?.channels ?? []));
+  const choices = pathChoices(v.queueId, queues);
 
   async function onSend() {
     const slots = formSlots(v.withoutLimit, v.slots);
@@ -269,7 +274,9 @@ function NewSessionPanel({
       visibility: v.visibility,
       waivesPreRegistration: v.visibility === "public" && v.waivesPreRegistration,
       professional: v.professional.trim() || null,
-      rooms: v.rooms,
+      // Provisório até a tela "abrir a sessão" (AD-085): cada sala chama a fila escolhida do caminho.
+      rooms: v.rooms.map((roomId) => ({ roomId, queueId: v.roomQueue[roomId] ?? v.queueId })),
+      channelSlots: {},
     };
     const invalid = validateClient(sessionInputSchema, body);
     if (invalid) return setErrors(invalid);
@@ -299,13 +306,13 @@ function NewSessionPanel({
           <Selection
             value={v.queueId}
             placeholder="Escolha o serviço"
-            options={queues.map((s) => ({ value: s.id, label: s.name }))}
+            options={entryQueues(queues).map((s) => ({ value: s.id, label: s.name }))}
             onChange={(queueId) => {
               const fresh = queues.find((s) => s.id === queueId);
-              const vis = allowedVisibilities(fresh?.mode ?? "direct").includes(v.visibility)
+              const vis = allowedVisibilities(sessionMode(fresh?.channels ?? [])).includes(v.visibility)
                 ? v.visibility
                 : "private";
-              setV({ ...v, queueId, rooms: [], ...adjustVisibility(v, vis) });
+              setV({ ...v, queueId, rooms: [], roomQueue: {}, ...adjustVisibility(v, vis) });
             }}
           />
         </FormField>
@@ -347,21 +354,27 @@ function NewSessionPanel({
           />
         </FormField>
       </Section>
-      <Section title="Estações" description="As salas que chamam os pacientes desta sessão.">
+      <Section title="Salas" description="As salas que chamam os pacientes desta sessão.">
         <Bookings
           values={v.rooms}
           onChange={(checked) => setV({ ...v, rooms: checked })}
-          options={fromSession.map((e) => ({
+          options={(v.queueId ? rooms : []).map((e) => ({
             value: e.id,
             label: e.name,
-            description: e.stage === "triage" ? "Triagem" : "Atendimento",
           }))}
-          empty={
-            v.queueId
-              ? "Nenhuma estação atende este serviço. Cadastre uma em Estações."
-              : "Escolha o serviço primeiro para ver as estações que o atendem."
-          }
+          empty={v.queueId ? "Nenhuma sala nesta unidade. Cadastre uma em Salas." : "Escolha a fila primeiro."}
         />
+        {choices.length > 1
+          ? v.rooms.map((roomId) => (
+              <FormField key={roomId} label={`${rooms.find((r) => r.id === roomId)?.name ?? "Sala"} chama de`}>
+                <Selection
+                  value={v.roomQueue[roomId] ?? v.queueId}
+                  options={choices.map((c) => ({ value: c.id, label: c.label }))}
+                  onChange={(queueId) => setV({ ...v, roomQueue: { ...v.roomQueue, [roomId]: queueId } })}
+                />
+              </FormField>
+            ))
+          : null}
         {errors.fields.rooms ? <p className="text-sm text-destructive">{errors.fields.rooms}</p> : null}
       </Section>
       <Notice text={errors.general} />
@@ -422,7 +435,7 @@ function PanelEditSession({
     }
   }, [session?.id]);
 
-  const allowed = allowedVisibilities(queues.find((x) => x.id === session?.queueId)?.mode ?? "direct");
+  const allowed = allowedVisibilities(sessionMode(queues.find((x) => x.id === session?.queueId)?.channels ?? []));
   // A visibilidade só muda enquanto a sessão não terminou (mesma regra de antes).
   const changesVisibility = session?.state === "planned" || session?.state === "open";
 

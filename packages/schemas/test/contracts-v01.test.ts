@@ -31,6 +31,8 @@ describe("contratos da configuração da v0.1", () => {
   it("edição de sessão sem versao é recusada", () => {
     expect(ok(sessionEditSchema, { slots: 3 })).toBe(false);
     expect(ok(sessionEditSchema, { slots: 3, version: 0 })).toBe(true);
+    // Editar sem as vagas por canal não as apaga (sem o padrão {} na edição).
+    expect(sessionEditSchema.parse({ professional: "X", version: 1 })).not.toHaveProperty("channelSlots");
     expect(ok(sessionEditSchema, { slots: 0, version: 0 })).toBe(false);
   });
   it("visibilidade exige versao", () => {
@@ -42,12 +44,12 @@ describe("contratos da configuração da v0.1", () => {
     expect(ok(unitEditSchema, { name: "UBS 2" })).toBe(true);
     expect(ok(unitEditSchema, { config: { windowK: 0 } })).toBe(false);
   });
-  it("estacaoEdicaoSchema não aceita etapa", () => {
+  it("a sala só muda o nome", () => {
     expect(ok(roomEditSchema, { name: "C1" })).toBe(true);
     expect(ok(roomEditSchema, { name: "C1", stage: "triage" })).toBe(false);
   });
-  it("servicoEdicaoSchema parcial", () => {
-    expect(ok(queueEditSchema, { mode: "regulated" })).toBe(true);
+  it("a edição da fila é parcial", () => {
+    expect(ok(queueEditSchema, { averageTimeMin: 10 })).toBe(true);
     expect(ok(queueEditSchema, { prefix: "ABCD" })).toBe(false);
   });
   it("atribuições: ocupação na unidade e função com escopo; ocupação desconhecida recusada", () => {
@@ -83,14 +85,18 @@ describe("contratos da configuração da v0.1", () => {
         id,
         unitId: id,
         name: "Clínico",
+        description: null,
         prefix: "C",
-        requiresTriage: true,
-        mode: "direct",
-        averageTimeMin: { triage: 5, care: 15 },
+        channels: [{ channel: "desk", releaseBefore: "24h" }],
+        classifiesRisk: false,
+        occupations: ["physician"],
+        destinations: [],
+        mostCommon: null,
+        averageTimeMin: 15,
         active: true,
       }),
     ).toBe(true);
-    expect(ok(roomSchema, { id, unitId: id, name: "T1", stage: "triage", queues: [id], open: false })).toBe(true);
+    expect(ok(roomSchema, { id, unitId: id, name: "T1", open: false })).toBe(true);
     expect(
       ok(sessionSchema, {
         id,

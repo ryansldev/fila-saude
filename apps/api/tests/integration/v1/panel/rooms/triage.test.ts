@@ -4,7 +4,7 @@ import { entry } from "infra/database/municipal/schema/entry";
 import webserver from "infra/webserver";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, occupation } from "tests/panel";
-import { CAPTCHA_OK, queueScenario, ROUTINE, signUpPerson } from "tests/queue";
+import { CAPTCHA_OK, queueInput, queueScenario, ROUTINE, signUpPerson } from "tests/queue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let c: Awaited<ReturnType<typeof queueScenario>>;
@@ -141,5 +141,44 @@ describe("triagem (T6.1, fatia 3)", () => {
     expect((await cmd(t1, "finish", { confirmedRisk: "emergency", refer: true })).status).toBe(200);
     const mine = (await fromApp("GET", `/v1/municipalities/${c.slug}/mine`, eva.cookie)) as MyEntry[];
     expect(mine[0]).toMatchObject({ referred: true, triaged: true });
+  });
+});
+
+describe("quem chama na sala: a fila da sessão aceita a ocupação (PD-46, AD-085)", () => {
+  it("o médico chama na Consulta e não na Triagem (só enfermeiro, RN-PERF-05)", async () => {
+    const doctor = (await loggedInUser(c.slug, c.manager, "medico_caminho", occupation(c.unitId, "physician"))).cookie;
+    const op = (room: string) => c.request("GET", `/v1/panel/rooms/${room}/operation`, doctor);
+    expect((await op(t1)).status).toBe(403);
+    expect((await op(c.e1)).status).toBe(200);
+  });
+
+  it("o técnico chama na fila que aceita técnico; na Triagem e na Consulta, não", async () => {
+    const tech = (await loggedInUser(c.slug, c.manager, "tecnico_caminho", occupation(c.unitId, "nursing_technician")))
+      .cookie;
+    const vaccine = (
+      await c.request(
+        "POST",
+        `/v1/panel/units/${c.unitId}/queues`,
+        c.admin,
+        queueInput({ name: "Vacina", prefix: "VA", occupations: ["nursing_technician"] }),
+      )
+    ).body.id as string;
+    const room = (await c.request("POST", `/v1/panel/units/${c.unitId}/rooms`, c.admin, { name: "Sala de vacina" }))
+      .body.id as string;
+    const now = Date.now();
+    const s = await c.request("POST", `/v1/panel/units/${c.unitId}/sessions`, c.admin, {
+      queueId: vaccine,
+      bands: [{ start: new Date(now - 60_000).toISOString(), end: new Date(now + 3600_000).toISOString() }],
+      slots: 5,
+      visibility: "public",
+      waivesPreRegistration: false,
+      professional: null,
+      rooms: [{ roomId: room, queueId: vaccine }],
+    });
+    await c.request("POST", `/v1/panel/sessions/${s.body.id}/open`, c.admin);
+    const op = (r: string) => c.request("GET", `/v1/panel/rooms/${r}/operation`, tech);
+    expect((await op(room)).status).toBe(200);
+    expect((await op(t1)).status).toBe(403);
+    expect((await op(c.e1)).status).toBe(403);
   });
 });

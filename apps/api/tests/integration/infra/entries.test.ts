@@ -19,7 +19,10 @@ beforeAll(async () => {
   const unitId = await orchestrator.createDirectUnit(slug);
   const db = orchestrator.municipalityDatabase(slug);
   const [s] = await db.insert(queue).values({ unitId, name: "Odonto", prefix: "O" }).returning();
-  const [r] = await db.insert(queue).values({ unitId, name: "Reg", prefix: "R", mode: "regulated" }).returning();
+  const [r] = await db
+    .insert(queue)
+    .values({ unitId, name: "Reg", prefix: "R", channels: [{ channel: "regulation", releaseBefore: "opening" }] })
+    .returning();
   queueId = s?.id as string;
   regulatedId = r?.id as string;
 });

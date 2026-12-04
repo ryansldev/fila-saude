@@ -1,7 +1,8 @@
+import { session } from "infra/database/municipal/schema/session";
 import webserver from "infra/webserver";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, occupation } from "tests/panel";
-import { CAPTCHA_OK, queueScenario, ROUTINE } from "tests/queue";
+import { CAPTCHA_OK, queueInput, queueScenario, ROUTINE } from "tests/queue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let c: Awaited<ReturnType<typeof queueScenario>>;
@@ -25,7 +26,7 @@ beforeAll(async () => {
       visibility: "private",
       waivesPreRegistration: false,
       professional: null,
-      rooms: [c.e1],
+      rooms: [{ roomId: c.e1, queueId: c.queueId }],
     })
   ).body.id;
 });
@@ -88,6 +89,29 @@ describe("app do paciente na API (T3.2, T3.3, T3.4)", () => {
     const ofOther = await app("GET", `${m()}/schedule?unitId=00000000-0000-4000-8000-000000000000`);
     expect(ofOther).toMatchObject({ status: 200, body: [] });
     expect((await app("GET", `${m()}/schedule?unitId=x`)).status).toBe(400);
+  });
+
+  it("AD-085: sessão pública de fila sem o app (só balcão) não entra na agenda nem aceita inscrição pelo app", async () => {
+    const deskOnly = (
+      await c.request(
+        "POST",
+        `/v1/panel/units/${c.unitId}/queues`,
+        c.admin,
+        queueInput({ name: "Balcão", prefix: "BB", channels: [{ channel: "desk", releaseBefore: "opening" }] }),
+      )
+    ).body.id;
+    const now = Date.now();
+    const [s] = await orchestrator
+      .municipalityDatabase(c.slug)
+      .insert(session)
+      .values({ queueId: deskOnly, visibility: "public", start: new Date(now + 864e5), end: new Date(now + 9e7) })
+      .returning();
+    const ids = (await app("GET", `${m()}/schedule`)).body.map((x: { id: string }) => x.id);
+    expect(ids).not.toContain(s?.id);
+    expect(await signUp(s?.id as string, other.cookie, me)).toMatchObject({
+      status: 409,
+      body: { error: "private_session" },
+    });
   });
 
   it("T3.3: inscrição exige conta; para mim e para outra pessoa; recusas com o código certo", async () => {

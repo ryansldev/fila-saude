@@ -1,11 +1,8 @@
 import { assignmentUnitKey } from "@fila-saude/domain";
-import { queueInputSchema } from "@fila-saude/schemas/queues";
 import { assignmentsSchema, staffUserInputSchema } from "@fila-saude/schemas/user";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api";
 import { errorMessage, sendingErrors, validateClient } from "@/lib/forms/errors";
-import { averageTimeText, MINUTES_FIELD, queueForSending, showsTriageTime } from "@/lib/forms/queue";
-import { queuesForStage } from "@/lib/forms/room";
 import {
   adjustVisibility,
   allowedVisibilities,
@@ -14,7 +11,6 @@ import {
   bandsProblem,
   bandsText,
   editBand,
-  queueRooms,
   readSlots,
   sameBands,
   sessionsOfDayPath,
@@ -115,30 +111,6 @@ describe("equipe", () => {
     ).toEqual({
       _: "Você só cadastra a equipe da sua unidade, sem função de gestão.",
     });
-  });
-});
-
-describe("serviço e estação", () => {
-  it("tempo de triagem some sem triagem", () => {
-    expect(showsTriageTime(false)).toBe(false);
-    expect(
-      queueForSending({
-        name: "X",
-        prefix: "x",
-        requiresTriage: false,
-        mode: "direct",
-        triage: "5",
-        care: "15",
-      }),
-    ).toEqual({ name: "X", prefix: "X", requiresTriage: false, mode: "direct", averageTimeMin: { care: 15 } });
-  });
-  it("etapa triagem filtra os serviços", () => {
-    const queues = [
-      { id: "a", name: "A", requiresTriage: true },
-      { id: "b", name: "B", requiresTriage: false },
-    ];
-    expect(queuesForStage(queues, "triage").map((s) => s.id)).toEqual(["a"]);
-    expect(queuesForStage(queues, "care")).toHaveLength(2);
   });
 });
 
@@ -328,13 +300,6 @@ describe("sessão", () => {
     expect(allowedVisibilities("regulated")).toEqual(["private"]);
     expect(allowedVisibilities("direct")).toEqual(["public", "private"]);
   });
-  it("só estações que atendem o serviço", () => {
-    const rooms = [
-      { id: "e1", name: "C1", queues: ["s1"] },
-      { id: "e2", name: "C2", queues: ["s2"] },
-    ];
-    expect(queueRooms(rooms, "s1").map((e) => e.id)).toEqual(["e1"]);
-  });
 });
 
 describe("menu", () => {
@@ -347,8 +312,8 @@ describe("menu", () => {
     expect(labels).toEqual([
       "Unidades",
       "Equipe",
-      "Serviços",
-      "Estações",
+      "Filas",
+      "Salas",
       "Sessões",
       "TVs",
       "Atendimentos do dia",
@@ -432,13 +397,6 @@ describe("sessões do dia", () => {
   });
 });
 
-describe("tempo médio do serviço", () => {
-  it("o erro dos minutos chega no campo que a tela mostra", () => {
-    const e = validateClient(queueInputSchema, { averageTimeMin: { triage: 0, care: 0 } });
-    expect(Object.keys(e?.fields ?? {})).toEqual(expect.arrayContaining([MINUTES_FIELD.triage, MINUTES_FIELD.care]));
-  });
-});
-
 describe("unidade de um vínculo ou função", () => {
   it("o erro chega na linha certa do editor", () => {
     const e = validateClient(assignmentsSchema, {
@@ -451,11 +409,40 @@ describe("unidade de um vínculo ou função", () => {
   });
 });
 
-describe("tempo médio na tabela de serviços", () => {
-  it("mostra só o que foi informado; nada informado é 'padrão da unidade'", () => {
-    expect(averageTimeText({ triage: 5, care: 15 })).toBe("5 min + 15 min");
-    expect(averageTimeText({ care: 15 })).toBe("15 min");
-    expect(averageTimeText({ triage: 5 })).toBe("5 min na triagem");
-    expect(averageTimeText({})).toBe("padrão da unidade");
+describe("sessão provisória com caminho (AD-085)", async () => {
+  const { entryQueues, pathChoices } = await import("@/lib/forms/session");
+  const q = (id: string, extra: object = {}) => ({
+    id,
+    name: id,
+    prefix: id.toUpperCase(),
+    channels: [{ channel: "desk" as const, releaseBefore: "opening" as const }],
+    classifiesRisk: false,
+    occupations: ["nurse" as const],
+    destinations: [] as string[],
+    mostCommon: null,
+    averageTimeMin: 10,
+    ...extra,
+  });
+  const internal = { prefix: null, channels: [{ channel: "forward" as const, releaseBefore: "opening" as const }] };
+  const queues = [
+    q("triagem", { destinations: ["consulta", "curativo"], mostCommon: "consulta" }),
+    q("consulta", internal),
+    q("curativo"),
+  ];
+
+  it("a sessão abre só pela fila de entrada; a interna vem junto", () => {
+    expect(entryQueues(queues).map((x) => x.id)).toEqual(["triagem", "curativo"]);
+  });
+
+  it("cada sala escolhe uma fila do caminho: a de entrada e as internas para onde ela manda", () => {
+    expect(pathChoices("triagem", queues)).toEqual([
+      { id: "triagem", label: "triagem" },
+      { id: "consulta", label: "consulta" },
+    ]);
+    expect(pathChoices("curativo", queues)).toEqual([{ id: "curativo", label: "curativo" }]);
+    expect(pathChoices("", queues)).toEqual([]);
+    // Como na API: a interna desativada não entra no caminho.
+    const off = queues.map((x) => (x.id === "consulta" ? { ...x, active: false } : { ...x, active: true }));
+    expect(pathChoices("triagem", off)).toEqual([{ id: "triagem", label: "triagem" }]);
   });
 });

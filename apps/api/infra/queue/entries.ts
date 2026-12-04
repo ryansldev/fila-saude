@@ -5,6 +5,7 @@ import {
   type Entry,
   effectiveConfig,
   INACTIVE_ENTRY_STATES,
+  modeOf,
   properName,
   type Result,
 } from "@fila-saude/domain";
@@ -187,7 +188,7 @@ async function enter(tx: TenantDatabase, cmd: CmdJoinWaitlist): Promise<Result<E
   const r = createEntry(
     active,
     {
-      queue: { id: row.s.id, mode: row.s.mode, requiresTriage: row.s.requiresTriage },
+      queue: { id: row.s.id, mode: modeOf(row.s.channels) },
       person: { name: cmd.person.name, birthDate: cmd.person.birthDate, cpf: cmd.person.cpf },
       guardianId: cmd.guardianPatientId,
       answers: cmd.answers,

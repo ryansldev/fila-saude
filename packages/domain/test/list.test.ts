@@ -30,9 +30,9 @@ const DAY = 24 * H;
 /** 12/11/2026 07:00 em Brasília (UTC-3, sem horário de verão). */
 const T = Date.UTC(2026, 10, 12, 10, 0);
 
-const FREE: Queue = freeze({ id: "cli", mode: "direct", requiresTriage: false });
-const REFERRAL: Queue = freeze({ id: "car", mode: "referral", requiresTriage: false });
-const REGULATED: Queue = freeze({ id: "reg", mode: "regulated", requiresTriage: false });
+const FREE: Queue = freeze({ id: "cli", mode: "direct" });
+const REFERRAL: Queue = freeze({ id: "car", mode: "referral" });
+const REGULATED: Queue = freeze({ id: "reg", mode: "regulated" });
 
 const person = (name: string, partial: Partial<Entry["person"]> = {}): Entry["person"] => ({
   name,

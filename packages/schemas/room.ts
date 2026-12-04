@@ -1,27 +1,16 @@
 import z from "zod";
 
-export const stageSchema = z.enum(["triage", "care"]);
-
-export const roomInputSchema = z.object({
-  name: z.string().trim().min(1),
-  stage: stageSchema,
-  queues: z.array(z.uuid()).min(1),
-});
+// AD-085: a sala é só o nome; a fila que ela chama vem da sessão daquela hora.
+export const roomInputSchema = z.object({ name: z.string().trim().min(1) }).strict();
 
 export type RoomInput = z.infer<typeof roomInputSchema>;
 
-// A etapa não muda depois de criada.
-export const roomEditSchema = z
-  .object({ name: z.string().trim().min(1), queues: z.array(z.uuid()).min(1) })
-  .partial()
-  .strict();
+export const roomEditSchema = roomInputSchema.partial().strict();
 
 export const roomSchema = z.object({
   id: z.uuid(),
   unitId: z.uuid(),
   name: z.string(),
-  stage: stageSchema,
-  queues: z.array(z.uuid()),
   open: z.boolean(),
 });
 

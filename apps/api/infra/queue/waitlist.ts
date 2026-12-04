@@ -1,6 +1,7 @@
 import {
   type Answers,
   activeEntryOf,
+  appMode,
   type Entry,
   INACTIVE_ENTRY_STATES,
   MAX_PER_ACCOUNT,
@@ -23,15 +24,19 @@ const FINAL_STATES = INACTIVE_ENTRY_STATES;
 /** RN-RISCO-03 / AD-060: na lista; no dia da sessão, só em casa (`remote`), pela trava da sessão. */
 const IN_WAITLIST = ["waiting", "allocated", "confirmed"];
 
-// I1: serviços ativos da unidade (não removida), com o modo de marcação; o app decide o que oferecer.
+// I1: filas ativas da unidade (não removida), com o modo de marcação; o app decide o que oferecer. A fila interna
+// (só encaminhamento, AD-085) e a só de balcão não aparecem: o app não é caminho delas.
 export async function unitQueues(db: TenantDb, unitId: string): Promise<UnitQueue[]> {
   const rows = await db
-    .select({ id: queue.id, name: queue.name, mode: queue.mode })
+    .select({ id: queue.id, name: queue.name, channels: queue.channels })
     .from(queue)
     .innerJoin(unit, eq(queue.unitId, unit.id))
     .where(and(eq(queue.unitId, unitId), eq(queue.active, true), isNull(unit.archivedAt)))
     .orderBy(asc(queue.name));
-  return rows;
+  return rows.flatMap((q) => {
+    const mode = appMode(q.channels);
+    return mode ? [{ id: q.id, name: q.name, mode }] : [];
+  });
 }
 
 async function activeQueue(db: TenantDatabase, queueId: string) {
@@ -62,7 +67,11 @@ export async function joinWaitlistFromApp(
     // por conta um depois do outro (a pessoa sem CPF não tem índice único que segure).
     await tx.select({ id: queue.id }).from(queue).where(eq(queue.id, queueId)).for("update");
     const { s } = await activeQueue(tx, queueId);
-    if (s.mode === "referral")
+    // AD-085: o app só inscreve onde ele é um caminho; a regulada aparece só para dizer o motivo.
+    const mode = appMode(s.channels);
+    if (mode === null) throw new ApiError(404, "not_found");
+    if (mode === "regulated") throw new ApiError(409, "regulated_queue");
+    if (mode === "referral")
       throw new ApiError(
         409,
         "referral_coming_soon",

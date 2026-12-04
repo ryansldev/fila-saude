@@ -5,6 +5,7 @@ import {
   type Entry,
   type Event,
   effectiveConfig,
+  modeOf,
   type Queue,
   type SessionDay,
   type SessionSlots,
@@ -39,7 +40,7 @@ export const toSessionSlots = (s: SessionRow): SessionSlots => ({
   taken: s.taken,
 });
 
-export const forList = (s: QueueRow): Queue => ({ id: s.id, mode: s.mode, requiresTriage: s.requiresTriage });
+export const forList = (s: QueueRow): Queue => ({ id: s.id, mode: modeOf(s.channels) });
 
 export const unitConfig = (u: UnitRow): UnitConfig => ({
   ...DEFAULT_CONFIG,
@@ -72,31 +73,31 @@ export async function readDay(db: TenantDatabase, sessionId: string): Promise<Se
   return row?.day ?? null;
 }
 
-// PD-44: o dia de uma sessão planejada é montado na hora: serviço, estações da sessão e config da unidade.
-// Na v0.1 as estações da sessão começam abertas (a tela da estação não tem "abrir/fechar" ainda).
+// PD-44: o dia de uma sessão planejada é montado na hora: o caminho da fila de entrada, as salas da sessão e a config
+// da unidade. Na v0.1 as salas da sessão começam abertas (a tela da estação não tem "abrir/fechar" ainda).
 export async function buildDay(db: TenantDatabase, sessionId: string): Promise<SessionDay> {
   const { s, srv, u } = await rows(db, sessionId, false);
   const ests = await db
-    .select({ e: room })
+    .select({ e: room, queueId: sessionRoom.queueId })
     .from(sessionRoom)
     .innerJoin(room, eq(sessionRoom.roomId, room.id))
     .where(eq(sessionRoom.sessionId, sessionId));
-  // A sessão só usa estações do serviço (`validateSession`): cada uma chama a fila da sua etapa.
+  // AD-085: cada sala chama a fila do caminho que a sessão deu a ela.
   const rooms = ests
     .filter(({ e }) => e.archivedAt === null)
-    .map(({ e }) => ({ id: e.id, queueId: e.stage, open: true, calledItemId: null }));
+    .map(({ e, queueId }) => ({ id: e.id, queueId, open: true, calledItemId: null }));
   return {
     sessionId: s.id,
     sessionQueueId: srv.id,
     state: "planned",
     items: [],
     calls: [],
-    path: pathOf(srv),
+    path: (await pathOf(db, srv)).path,
     rooms,
     config: unitConfig(u),
     contingencies: [],
     nextNumber: 1,
-    ticketPrefix: srv.prefix,
+    ticketPrefix: srv.prefix ?? "",
     // RN-SES-06: o vão entre as faixas é a pausa planejada de todas as estações.
     ...(s.breaks.length > 0
       ? { breaks: s.breaks.map((b) => ({ start: Date.parse(b.start), end: Date.parse(b.end) })) }

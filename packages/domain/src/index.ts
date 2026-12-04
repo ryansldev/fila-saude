@@ -110,7 +110,7 @@ export {
   waitingBeforePause,
 } from "./pause.ts";
 export type { Action, Cell, MatrixRow, Profile } from "./permissions.ts";
-export { can, cellText, conditions, MATRIX, OPERATE_CAVEAT_CLASSIFIES, PROFILES } from "./permissions.ts";
+export { can, cellText, conditions, MATRIX, OPERATE_CAVEAT, PROFILES } from "./permissions.ts";
 export type { GivePriorityContext, Group, LegalPriority } from "./priority.ts";
 export {
   canGivePriority,
@@ -139,8 +139,10 @@ export {
   turnLost,
   verifyAndMark,
 } from "./queue.ts";
+export type { Channel, QueueSetup, ReleaseBefore } from "./queue-setup.ts";
+export { appMode, isInternal, modeOf, queueProblems, sessionMode, sessionPath } from "./queue-setup.ts";
 export type { QueueMode } from "./queues.ts";
-export { canChangeRequiresTriage, changeQueueMode, countActive } from "./queues.ts";
+export { changeQueueMode, countActive } from "./queues.ts";
 export type { Occurrence, Series, Window } from "./recurrence.ts";
 export { expand, MATERIALIZATION_WINDOW_DAYS, materializationWindow, seriesBreaksError } from "./recurrence.ts";
 export type { ErrorCode, Event, EventKind, Result } from "./result.ts";

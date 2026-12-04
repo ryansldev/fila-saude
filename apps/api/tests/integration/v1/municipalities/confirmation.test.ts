@@ -40,7 +40,7 @@ beforeAll(async () => {
       visibility: "private",
       waivesPreRegistration: false,
       professional: null,
-      rooms: [c.e1],
+      rooms: [{ roomId: c.e1, queueId: c.queueId }],
     })
   ).body.id;
   for (const name of ["Ana", "Bruno"]) {

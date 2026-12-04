@@ -1,3 +1,4 @@
+import { OPERATE_CAVEAT } from "@fila-saude/domain";
 import { allowed, conditionsInUnit } from "infra/panel/guard";
 import { describe, expect, it } from "vitest";
 
@@ -36,8 +37,8 @@ describe("guard pela matriz", () => {
   it("P1: profissional em operate_calls sem a ressalva conferida → negado; conferida → passa", async () => {
     const prof = [{ profile: "care" as const, unitId: U1 }];
     expect(await allowed(prof, "operate_calls", U1)).toBe(false);
-    expect(await allowed(prof, "operate_calls", U1, { atendimento: () => false })).toBe(false);
-    expect(await allowed(prof, "operate_calls", U1, { atendimento: async () => true })).toBe(true);
+    expect(await allowed(prof, "operate_calls", U1, { [OPERATE_CAVEAT]: () => false })).toBe(false);
+    expect(await allowed(prof, "operate_calls", U1, { [OPERATE_CAVEAT]: async () => true })).toBe(true);
   });
 
   it("P1: recepção em view_life_risk_answer sem conferência → negado", async () => {

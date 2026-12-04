@@ -12,6 +12,11 @@ O código, os campos da API e do banco, os comentários e os testes são em ingl
 | sessão (atendimento numa data) | `session` |
 | dia da sessão (quem espera e quem foi chamado) | `sessionDay` |
 | sala (onde a pessoa é chamada; a tela que a opera é a "Estação") | `room` |
+| caminho de chegada (app, app com requisição, balcão, regulação, encaminhada) | `channel` (`app`, `app_referral`, `desk`, `regulation`, `forward`) |
+| prazo do caminho (até a abertura, 24 h ou 3 dias antes) | `releaseBefore` (`opening`, `24h`, `3d`) |
+| fila interna (só encaminhada) | `isInternal` |
+| fila com classificação de risco | `classifiesRisk` |
+| caminho da sessão (a fila de entrada e as internas) | `path` |
 | TV | `tv` |
 | entrada (pedido de atendimento de uma pessoa numa fila) | `entry` |
 | item da fila | `queueItem` |

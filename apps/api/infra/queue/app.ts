@@ -9,6 +9,7 @@ import {
   MAX_PER_ACCOUNT,
   onTheWayUntil,
   refusalEnds,
+  sessionMode,
   turnLost,
 } from "@fila-saude/domain";
 import { normalizeCpf } from "@fila-saude/schemas/cpf";
@@ -66,17 +67,19 @@ export async function schedule(db: TenantDb, now: number, unitId?: string): Prom
     .innerJoin(unit, eq(queue.unitId, unit.id))
     .where(and(inSchedule(now), unitId ? eq(unit.id, unitId) : undefined))
     .orderBy(asc(session.start));
-  return rows.map(({ s, srv, u }) => ({
-    id: s.id,
-    unit: { id: u.id, name: u.name, neighborhood: u.neighborhood, timeZone: u.timeZone },
-    queue: { id: srv.id, name: srv.name },
-    start: s.start.toISOString(),
-    end: s.end.toISOString(),
-    breaks: s.breaks,
-    professional: s.professional,
-    remainingSlots: s.slots === null ? null : Math.max(0, s.slots - s.taken),
-    state: s.state as "planned" | "open",
-  }));
+  return rows
+    .filter(({ srv }) => sessionMode(srv.channels) !== "regulated")
+    .map(({ s, srv, u }) => ({
+      id: s.id,
+      unit: { id: u.id, name: u.name, neighborhood: u.neighborhood, timeZone: u.timeZone },
+      queue: { id: srv.id, name: srv.name },
+      start: s.start.toISOString(),
+      end: s.end.toISOString(),
+      breaks: s.breaks,
+      professional: s.professional,
+      remainingSlots: s.slots === null ? null : Math.max(0, s.slots - s.taken),
+      state: s.state as "planned" | "open",
+    }));
 }
 
 /** Lançada para desfazer a verificação (nada é gravado). */
@@ -187,9 +190,14 @@ export async function signUpPatient(
   data: SignUpInput,
   now: number,
 ) {
-  const [s] = await db.select({ visibility: session.visibility }).from(session).where(eq(session.id, sessionId));
+  const [s] = await db
+    .select({ visibility: session.visibility, channels: queue.channels })
+    .from(session)
+    .innerJoin(queue, eq(session.queueId, queue.id))
+    .where(eq(session.id, sessionId));
   if (!s) throw new ApiError(404, "not_found");
-  if (s.visibility !== "public") throw new ApiError(409, "private_session");
+  // AD-085: a sessão é do app só se for pública e o app for um caminho da fila.
+  if (s.visibility !== "public" || sessionMode(s.channels) === "regulated") throw new ApiError(409, "private_session");
   const person = await personFromRequest(p, data.forWhom);
   // RN-ID-07 (enxuto): uma conta não lota a sessão com pessoas inventadas; conferido sob a trava.
   const e = await signUp(db, sessionId, {
@@ -274,10 +282,14 @@ export async function mine(
       birthDate: p.birthDate,
       refusalEnds: refusalEnds(e),
       canCancel: e.reassigned === null && CANCELLABLE.includes(e.state) && item?.state !== "called",
-      stage: item ? stageOf(item.queueId) : null,
-      triaged: Boolean(item?.attendedIn.includes("triage")),
+      stage: item ? stageOf(day, item.queueId) : null,
+      triaged: Boolean(item?.attendedIn.some((q) => stageOf(day, q) === "triage")),
       // AD-059: encaminhado = atendido na triagem com o vermelho confirmado; vermelho atendido aqui segue.
-      referred: item?.queueId === "triage" && item.state === "done_in_queue" && item.risk === "emergency",
+      referred:
+        item !== null &&
+        stageOf(day, item.queueId) === "triage" &&
+        item.state === "done_in_queue" &&
+        item.risk === "emergency",
       confirmationDeadline:
         e.state === "allocated" && s && e.allocatedAt
           ? new Date(

@@ -36,7 +36,7 @@ const session = (start: number, end: number, rooms = [c.e1]) =>
     visibility: "public",
     waivesPreRegistration: false,
     professional: null,
-    rooms,
+    rooms: rooms.map((roomId) => ({ roomId, queueId: c.queueId })),
   });
 
 // Não há GET de uma sessão: a versão vem da lista da unidade.
@@ -116,7 +116,7 @@ describe("sessões e estações", () => {
     expect(r).toMatchObject({ status: 409, body: { error: "session_closed" } });
   });
 
-  it("estação de sessão aberta não é arquivada nem tirada da sessão (ficaria impossível encerrar)", async () => {
+  it("sala de sessão aberta não é arquivada nem tirada da sessão (ficaria impossível encerrar)", async () => {
     await c.request("POST", `/v1/panel/sessions/${c.sessionId}/open`, c.admin);
     expect(await c.request("DELETE", `/v1/panel/rooms/${c.e2}`, c.admin)).toMatchObject({
       status: 409,
@@ -125,7 +125,7 @@ describe("sessões e estações", () => {
     const current = await readSession(c.sessionId);
     const r = await c.request("PATCH", `/v1/panel/sessions/${c.sessionId}`, c.admin, {
       version: current?.version,
-      rooms: [c.e1],
+      rooms: [{ roomId: c.e1, queueId: c.queueId }],
     });
     expect(r).toMatchObject({ status: 409, body: { error: "forbidden_transition" } });
   });

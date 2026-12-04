@@ -14,8 +14,8 @@ describe("acesso às páginas do painel", () => {
     expect(canAccess("/unidades", sms)).toBe(true);
     expect(canAccess("/unidades", manager)).toBe(false);
     expect(canAccess("/unidades/123", manager)).toBe(false);
-    expect(canAccess("/servicos", manager)).toBe(true);
-    expect(canAccess("/servicos", sms)).toBe(false);
+    expect(canAccess("/filas", manager)).toBe(true);
+    expect(canAccess("/filas", sms)).toBe(false);
     expect(canAccess("/equipe", manager)).toBe(true);
     expect(canAccess("/equipe", reception)).toBe(false);
     expect(canAccess("/sessoes", reception)).toBe(false);

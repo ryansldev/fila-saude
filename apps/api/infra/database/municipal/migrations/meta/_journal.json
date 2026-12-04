@@ -57,6 +57,20 @@
       "when": 1796400737298,
       "tag": "0007_rename_station_to_room",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796401306877,
+      "tag": "0008_queue_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796401324272,
+      "tag": "0009_drop_stage_and_mode",
+      "breakpoints": true
     }
   ]
 }

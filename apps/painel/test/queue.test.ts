@@ -43,17 +43,16 @@ describe("presença pela recepção (RN-PRES-03, RN-FILA-05), revisão 2026-11-1
   });
 });
 
-describe("estação: só as que o perfil opera (PD-46), revisão 2026-11-13", () => {
-  const ests = [
-    { id: "t1", name: "Triagem", stage: "triage" as const },
-    { id: "a1", name: "Sala 1", stage: "care" as const },
+describe("estação: as salas de quem chama (PD-46, AD-085)", () => {
+  const rooms = [
+    { id: "t1", name: "Triagem" },
+    { id: "a1", name: "Sala 1" },
   ];
-  it("técnico nenhuma (sem o acolhimento, AD-085); enfermeiro as duas; perfil de outra unidade, nenhuma", () => {
-    expect(roomsItOperates(ests, [{ profile: "nursing_technician", unitId: "u1" }], "u1")).toEqual([]);
-    expect(roomsItOperates(ests, [{ profile: "nurse", unitId: "u1" }], "u1").map((e) => e.id)).toEqual(["t1", "a1"]);
-    expect(roomsItOperates(ests, [{ profile: "nurse", unitId: "u2" }], "u1")).toEqual([]);
-    // Médico, dentista, eMulti: perfil "care", ressalva "atendimento" da matriz.
-    expect(roomsItOperates(ests, [{ profile: "care", unitId: "u1" }], "u1").map((e) => e.id)).toEqual(["a1"]);
+  it("quem chama vê as salas da unidade (a API confere a fila da sala); recepção e outra unidade, nenhuma", () => {
+    for (const profile of ["nurse", "nursing_technician", "care"] as const)
+      expect(roomsItOperates(rooms, [{ profile, unitId: "u1" }], "u1").map((e) => e.id)).toEqual(["t1", "a1"]);
+    expect(roomsItOperates(rooms, [{ profile: "reception", unitId: "u1" }], "u1")).toEqual([]);
+    expect(roomsItOperates(rooms, [{ profile: "nurse", unitId: "u2" }], "u1")).toEqual([]);
   });
 });
 

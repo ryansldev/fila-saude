@@ -4,7 +4,7 @@ import { joinWaitlist } from "infra/queue/entries";
 import webserver from "infra/webserver";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, occupation } from "tests/panel";
-import { queueScenario, ROUTINE } from "tests/queue";
+import { INTERNAL, queueInput, queueScenario, ROUTINE } from "tests/queue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let c: Awaited<ReturnType<typeof queueScenario>>;
@@ -39,7 +39,7 @@ async function privateOne(slots: number, inDays = 2) {
     visibility: "private",
     waivesPreRegistration: false,
     professional: null,
-    rooms: [c.e1],
+    rooms: [{ roomId: c.e1, queueId: c.queueId }],
   });
   return r.body.id as string;
 }
@@ -193,5 +193,16 @@ describe("agendador (T5.3, T5.4)", () => {
     });
     expect(general.waiting).toBeGreaterThanOrEqual(1);
     expect(general.alerts).toBe(1); // Aline voltou à lista; urgente sugerida não alocada
+  });
+
+  it("AD-085: a fila interna não tem lista de espera nem sessão própria; não aparece", async () => {
+    const internal = await c.request(
+      "POST",
+      `/v1/panel/units/${c.unitId}/queues`,
+      c.admin,
+      queueInput({ name: "Consulta interna", ...INTERNAL, occupations: ["physician"] }),
+    );
+    const r = await c.request("GET", `/v1/panel/units/${c.unitId}/waitlist`, schedule);
+    expect(r.body.map((s: { queue: { id: string } }) => s.queue.id)).not.toContain(internal.body.id);
   });
 });

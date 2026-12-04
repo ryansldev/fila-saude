@@ -1,13 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  type Action,
-  can,
-  cellText,
-  conditions,
-  MATRIX,
-  OPERATE_CAVEAT_CLASSIFIES,
-  type Profile,
-} from "../src/permissions.ts";
+import { type Action, can, cellText, conditions, MATRIX, OPERATE_CAVEAT, type Profile } from "../src/permissions.ts";
 import { canGivePriority } from "../src/priority.ts";
 import { MATRIX_PROFILES, readMatrix } from "./specs-tables.ts";
 
@@ -56,7 +48,7 @@ describe("permissoes (RN-PERF)", () => {
     expect(conditions(["patient"], "view_documents")).toEqual(["próprios"]);
     expect(conditions(["patient"], "view_life_risk_answer")).toEqual(["própria"]);
     expect(conditions(["reception"], "view_life_risk_answer")).toEqual(["só ao aplicar no balcão"]);
-    expect(conditions(["care"], "operate_calls")).toEqual(["atendimento"]);
+    expect(conditions(["care"], "operate_calls")).toEqual([OPERATE_CAVEAT]);
     expect(conditions(["patient", "reception"], "view_life_risk_answer")).toEqual([
       "própria",
       "só ao aplicar no balcão",
@@ -70,11 +62,11 @@ describe("permissoes (RN-PERF)", () => {
     }
   });
 
-  it("RN-PERF-05 (Cofen 661/2021): classificar risco é só do enfermeiro; sem acolhimento, o técnico não chama (AD-085)", () => {
+  it("RN-PERF-05 (Cofen 661/2021): classificar risco é só do enfermeiro; o técnico chama nas filas que o aceitam (AD-085)", () => {
     expect(can(["nurse"], "confirm_risk_level")).toBe(true);
     expect(can(["nursing_technician"], "confirm_risk_level")).toBe(false);
     expect(can(["scheduler"], "confirm_risk_level")).toBe(false);
-    expect(can(["nursing_technician"], "operate_calls")).toBe(false);
+    expect(conditions(["nursing_technician"], "operate_calls")).toEqual([OPERATE_CAVEAT]);
   });
 
   it("RN-PERF-04: cadastrar a equipe é da gestão SMS e do gerente da UBS; unidades e regras, só da SMS", () => {
@@ -85,14 +77,13 @@ describe("permissoes (RN-PERF)", () => {
   });
 });
 
-describe("ressalvas de operar a estação (PD-46)", () => {
-  it("toda ressalva de operate_calls na matriz diz se a fila da estação classifica", () => {
+describe("ressalva de operar a sala (PD-46, AD-085)", () => {
+  it("quem chama tem a ressalva da fila da sala: a fila aceita a sua ocupação", () => {
     const row = MATRIX.find((r) => r.action === "operate_calls");
-    const caveats = Object.values(row?.profiles ?? {}).flatMap((c) =>
-      typeof c === "object" && "caveat" in c ? [c.caveat] : [],
-    );
-    expect(caveats.length).toBeGreaterThan(0);
-    for (const c of caveats) expect(OPERATE_CAVEAT_CLASSIFIES[c], c).toBeDefined();
-    expect(OPERATE_CAVEAT_CLASSIFIES).toEqual({ atendimento: false });
+    expect(row?.profiles).toEqual({
+      nurse: { caveat: OPERATE_CAVEAT },
+      nursing_technician: { caveat: OPERATE_CAVEAT },
+      care: { caveat: OPERATE_CAVEAT },
+    });
   });
 });

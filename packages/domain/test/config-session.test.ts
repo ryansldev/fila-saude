@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { changeVisibility, type SessionConfig, validateSession } from "../src/config-session.ts";
+import type { Channel } from "../src/queue-setup.ts";
 import { freeze } from "./fixtures.ts";
 
 const BASE: SessionConfig = freeze({
@@ -7,10 +8,17 @@ const BASE: SessionConfig = freeze({
   visibility: "public",
   waivesPreRegistration: false,
   professional: null,
-  rooms: ["e1"],
+  rooms: [{ roomId: "e1", queueId: "cli" }],
+  channelSlots: {},
 });
-const FREE = freeze({ mode: "direct" as const, queueRooms: ["e1", "e2"] });
-const REGULATED = freeze({ mode: "regulated" as const, queueRooms: ["e1", "e2"] });
+const PATH = [{ id: "cli", label: "Consulta clínica" }];
+const FREE = freeze({
+  mode: "direct" as const,
+  unitRooms: ["e1", "e2"],
+  path: PATH,
+  channels: ["app", "desk"] as Channel[],
+});
+const REGULATED = freeze({ ...FREE, mode: "regulated" as const });
 
 describe("validateSession", () => {
   it("INV-02: vagas 0 recusado, 1 aceito, nulo aceito", () => {
@@ -38,12 +46,13 @@ describe("validateSession", () => {
     expect(validateSession(REGULATED, { ...BASE, visibility: "private" })).toEqual({ ok: true });
   });
 
-  it("AD-038: estações só as que atendem o serviço", () => {
-    expect(validateSession(FREE, { ...BASE, rooms: ["e1", "e2"] })).toEqual({ ok: true });
-    expect(validateSession(FREE, { ...BASE, rooms: ["e1", "e9"] })).toEqual({
+  it("AD-085: só salas da unidade", () => {
+    const rooms = (...ids: string[]) => ids.map((roomId) => ({ roomId, queueId: "cli" }));
+    expect(validateSession(FREE, { ...BASE, rooms: rooms("e1", "e2") })).toEqual({ ok: true });
+    expect(validateSession(FREE, { ...BASE, rooms: rooms("e1", "e9") })).toEqual({
       ok: false,
       error: "invalid_input",
-      fields: { rooms: expect.any(String) },
+      fields: { rooms: "escolha salas desta unidade" },
     });
   });
 });
@@ -64,43 +73,70 @@ describe("changeVisibility", () => {
   });
 });
 
-describe("validarSessao: estações que chamam (revisão 2026-11-13, AD-085)", () => {
+describe("validateSession: as salas de cada fila do caminho (AD-085)", () => {
   const WITH_PATH = freeze({
-    mode: "direct" as const,
-    queueRooms: ["t1", "a1"],
-    queues: {
-      path: [
-        { id: "triage", label: "triagem" },
-        { id: "care", label: "atendimento" },
-      ],
-      roomQueue: { t1: "triage", a1: "care" },
-    },
+    ...FREE,
+    path: [
+      { id: "tri", label: "Triagem" },
+      { id: "cli", label: "Consulta clínica" },
+    ],
+    unitRooms: ["t1", "a1", "a2"],
+  });
+  const at = (roomId: string, queueId: string) => ({ roomId, queueId });
+
+  it("cada fila do caminho precisa de uma sala, senão ninguém seria chamado nela", () => {
+    const error = (label: string) => ({
+      ok: false,
+      error: "invalid_input",
+      fields: { rooms: `inclua uma sala de ${label}` },
+    });
+    expect(validateSession(WITH_PATH, { ...BASE, rooms: [] })).toEqual(error("Triagem"));
+    expect(validateSession(WITH_PATH, { ...BASE, rooms: [at("a1", "cli")] })).toEqual(error("Triagem"));
+    expect(validateSession(WITH_PATH, { ...BASE, rooms: [at("t1", "tri")] })).toEqual(error("Consulta clínica"));
+    expect(validateSession(WITH_PATH, { ...BASE, rooms: [at("t1", "tri"), at("a1", "cli")] })).toEqual({ ok: true });
   });
 
-  it("cada fila do caminho precisa de uma estação, senão ninguém seria chamado nela", () => {
-    expect(validateSession(WITH_PATH, { ...BASE, rooms: [] })).toEqual({
+  it("uma sala chama de uma fila só por vez; a fila é do caminho", () => {
+    expect(validateSession(WITH_PATH, { ...BASE, rooms: [at("t1", "tri"), at("t1", "cli")] })).toEqual({
       ok: false,
       error: "invalid_input",
-      fields: { rooms: "inclua uma estação de triagem" },
+      fields: { rooms: "uma sala chama de uma fila só por vez" },
     });
-    expect(validateSession(WITH_PATH, { ...BASE, rooms: ["a1"] })).toEqual({
+    expect(validateSession(WITH_PATH, { ...BASE, rooms: [at("t1", "tri"), at("a1", "cur")] })).toEqual({
       ok: false,
       error: "invalid_input",
-      fields: { rooms: "inclua uma estação de triagem" },
+      fields: { rooms: "a sala só chama de uma fila deste caminho" },
     });
-    expect(validateSession(WITH_PATH, { ...BASE, rooms: ["t1"] })).toEqual({
-      ok: false,
-      error: "invalid_input",
-      fields: { rooms: "inclua uma estação de atendimento" },
-    });
-    expect(validateSession(WITH_PATH, { ...BASE, rooms: ["t1", "a1"] })).toEqual({ ok: true });
   });
 
-  it("estação repetida é recusada", () => {
-    expect(validateSession(FREE, { ...BASE, rooms: ["e1", "e1"] })).toEqual({
+  it("a sala que já chama noutra sessão no mesmo horário é recusada", () => {
+    const busy = { ...WITH_PATH, busyRooms: ["a1"] };
+    expect(validateSession(busy, { ...BASE, rooms: [at("t1", "tri"), at("a1", "cli")] })).toEqual({
       ok: false,
       error: "invalid_input",
-      fields: { rooms: "estação repetida" },
+      fields: { rooms: "a sala já chama noutra sessão nesse horário" },
+    });
+  });
+});
+
+describe("validateSession: as vagas por canal (AD-085)", () => {
+  it("só os canais da fila, e a soma é o total de vagas", () => {
+    expect(validateSession(FREE, { ...BASE, slots: 10, channelSlots: { app: 6, desk: 4 } })).toEqual({ ok: true });
+    expect(validateSession(FREE, { ...BASE, slots: 10, channelSlots: { app: 6, regulation: 4 } })).toEqual({
+      ok: false,
+      error: "invalid_input",
+      fields: { channelSlots: "esta fila não entra por esse caminho" },
+    });
+    expect(validateSession(FREE, { ...BASE, slots: 10, channelSlots: { app: 6, desk: 3 } })).toEqual({
+      ok: false,
+      error: "invalid_input",
+      fields: { channelSlots: "as vagas dos canais somam 9, e o total é 10" },
+    });
+    // Sem limite de vagas, não há o que dividir.
+    expect(validateSession(FREE, { ...BASE, slots: null, channelSlots: { app: 3 } })).toEqual({
+      ok: false,
+      error: "invalid_input",
+      fields: { channelSlots: "sem limite de vagas, não há o que dividir entre os caminhos" },
     });
   });
 });

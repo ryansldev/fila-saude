@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EntryState } from "../src/contracts.ts";
-import { canChangeRequiresTriage, changeQueueMode, countActive } from "../src/queues.ts";
+import { changeQueueMode, countActive } from "../src/queues.ts";
 import { freeze } from "./fixtures.ts";
 
 type E = { id: string; state: EntryState; safeSlot: boolean; sessionOpened: boolean };
@@ -67,13 +67,5 @@ describe("changeQueueMode", () => {
   it("RN-ENC-07: mesmo modo não muda nada", () => {
     const r = changeQueueMode("referral", "referral", [e("a", "awaiting_referral")]);
     expect(r.ok && r.state.changes).toEqual([]);
-  });
-});
-
-describe("canChangeRequiresTriage", () => {
-  it("RN-TRI-01: exige triagem não muda com sessão aberta", () => {
-    expect(canChangeRequiresTriage([])).toBe(true);
-    expect(canChangeRequiresTriage([{ state: "planned" }, { state: "closed" }, { state: "cancelled" }])).toBe(true);
-    expect(canChangeRequiresTriage([{ state: "planned" }, { state: "open" }])).toBe(false);
   });
 });

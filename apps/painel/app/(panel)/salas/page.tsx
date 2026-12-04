@@ -1,0 +1,177 @@
+"use client";
+
+import { roomEditSchema, roomInputSchema } from "@fila-saude/schemas/room";
+import { PlusIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useConfirm } from "@/components/dialogs";
+import { DataTable, FormField, Notice, Section, SidePanel, Text } from "@/components/form";
+import { PageHeader, RowActions } from "@/components/page";
+import { Button } from "@/components/ui/button";
+import { TableCell, TableRow } from "@/components/ui/table";
+import { useApi } from "@/lib/api-context";
+import { useCurrentUnit } from "@/lib/current-unit";
+import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
+import { useList } from "@/lib/use-list";
+
+type Room = { id: string; name: string; open: boolean };
+
+const WITHOUT_ERRORS: SendingErrors = { general: null, fields: {} };
+
+/** AD-085: a sala é só o nome; a fila que ela chama é escolhida ao abrir cada sessão. */
+function RoomPanel({
+  open,
+  onClose,
+  title,
+  action,
+  initial,
+  send,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  action: string;
+  initial: string;
+  send: (name: string) => Promise<void>;
+}) {
+  const [name, setName] = useState(initial);
+  const [errors, setErrors] = useState(WITHOUT_ERRORS);
+  const [sending, setSending] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: só ao abrir.
+  useEffect(() => {
+    if (open) {
+      setName(initial);
+      setErrors(WITHOUT_ERRORS);
+    }
+  }, [open]);
+
+  async function onSend() {
+    setSending(true);
+    try {
+      await send(name);
+      onClose();
+    } catch (err) {
+      setErrors(err instanceof LocalErrors ? err.errors : sendingErrors(err));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <SidePanel
+      open={open}
+      onClose={onClose}
+      title={title}
+      description="Uma sala ou consultório onde a pessoa é chamada. A fila que ela chama você escolhe ao abrir a sessão."
+      onSend={onSend}
+      action={action}
+      sending={sending}
+    >
+      <Section title="Identificação" description="O nome aparece na TV quando a sala chama alguém.">
+        <FormField label="Nome" error={errors.fields.name}>
+          <Text required placeholder="Ex.: Consultório 3" value={name} onChange={setName} />
+        </FormField>
+      </Section>
+      <Notice text={errors.general} />
+    </SidePanel>
+  );
+}
+
+/** Erro de validação no cliente, levado do `enviar` até o painel para marcar os campos. */
+class LocalErrors extends Error {
+  constructor(readonly errors: SendingErrors) {
+    super("validação");
+  }
+}
+
+export default function Rooms() {
+  const api = useApi();
+  const confirm = useConfirm();
+  const { current } = useCurrentUnit(["configure_queues_sessions_rooms_tv"]);
+  const rooms = useList<Room>(current ? `/v1/panel/units/${current}/rooms` : null);
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<Room | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [ok, setOk] = useState<string | null>(null);
+
+  async function archive(room: Room) {
+    if (!(await confirm({ title: `Arquivar a sala ${room.name}?`, action: "Arquivar", danger: true }))) return;
+    try {
+      await api.del(`/v1/panel/rooms/${room.id}`);
+      setNotice(null);
+      setOk(`Sala ${room.name} arquivada.`);
+      rooms.reload();
+    } catch (err) {
+      setNotice(errorMessage(err));
+    }
+  }
+
+  return (
+    <div className="flex w-full flex-col gap-6">
+      <PageHeader
+        title="Salas"
+        description="Salas e consultórios onde as pessoas são chamadas."
+        actions={
+          current ? (
+            <Button onClick={() => setCreating(true)}>
+              <PlusIcon data-icon="inline-start" strokeWidth={2.75} />
+              Adicionar sala
+            </Button>
+          ) : null
+        }
+      />
+      <Notice text={rooms.error ?? notice} />
+      <Notice text={ok} kind="ok" />
+      {current ? (
+        <DataTable header={["Nome", ""]}>
+          {rooms.items.map((room) => (
+            <TableRow key={room.id}>
+              <TableCell className="font-semibold text-slate-900">{room.name}</TableCell>
+              <TableCell>
+                <RowActions
+                  exclude={{ label: `Arquivar ${room.name}`, onClick: () => archive(room) }}
+                  edit={{ label: `Renomear ${room.name}`, onClick: () => setEditing(room) }}
+                />
+              </TableCell>
+            </TableRow>
+          ))}
+          {rooms.items.length === 0 && !rooms.error ? (
+            <TableRow>
+              <TableCell colSpan={2} className="py-8 text-center text-slate-500">
+                Nenhuma sala nesta unidade. Use "Adicionar sala".
+              </TableCell>
+            </TableRow>
+          ) : null}
+        </DataTable>
+      ) : null}
+      <RoomPanel
+        open={creating}
+        onClose={() => setCreating(false)}
+        title="Adicionar sala"
+        action="Criar sala"
+        initial=""
+        send={async (name) => {
+          const invalid = validateClient(roomInputSchema, { name });
+          if (invalid) throw new LocalErrors(invalid);
+          await api.post(`/v1/panel/units/${current}/rooms`, { name });
+          setOk(`Sala ${name.trim()} criada.`);
+          rooms.reload();
+        }}
+      />
+      <RoomPanel
+        open={editing !== null}
+        onClose={() => setEditing(null)}
+        title={`Renomear ${editing?.name ?? "sala"}`}
+        action="Salvar"
+        initial={editing?.name ?? ""}
+        send={async (name) => {
+          if (!editing || name === editing.name) return;
+          const invalid = validateClient(roomEditSchema, { name });
+          if (invalid) throw new LocalErrors(invalid);
+          await api.patch(`/v1/panel/rooms/${editing.id}`, { name });
+          setOk(`Sala ${name.trim()} salva.`);
+          rooms.reload();
+        }}
+      />
+    </div>
+  );
+}

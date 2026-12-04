@@ -1,3 +1,4 @@
+import type { Channel } from "@fila-saude/domain";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -30,6 +31,8 @@ export const session = pgTable(
     // RN-SES-06: os vãos entre as faixas do horário (ISO); vazio, uma faixa só.
     breaks: jsonb("breaks").$type<{ start: string; end: string }[]>().notNull().default([]),
     slots: integer("slots"),
+    // AD-085: as vagas de cada canal (somam `slots`); a sobra de um canal passa aos outros na fatia 8.
+    channelSlots: jsonb("channel_slots").$type<Partial<Record<Channel, number>>>().notNull().default({}),
     taken: integer("taken").notNull().default(0),
     visibility: sessionVisibility("visibility").notNull().default("private"),
     waivesPreRegistration: boolean("waives_pre_registration").notNull().default(false),
@@ -55,6 +58,10 @@ export const sessionRoom = pgTable(
     roomId: uuid("room_id")
       .notNull()
       .references(() => room.id),
+    // AD-085: a fila do caminho que a sala chama nesta sessão.
+    queueId: uuid("queue_id")
+      .notNull()
+      .references(() => queue.id),
   },
   (t) => [primaryKey({ columns: [t.sessionId, t.roomId] })],
 );

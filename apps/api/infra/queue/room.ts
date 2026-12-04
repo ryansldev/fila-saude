@@ -19,7 +19,7 @@ import {
   finish,
   firstName,
   noShow,
-  OPERATE_CAVEAT_CLASSIFIES,
+  OPERATE_CAVEAT,
   type PauseBack,
   pausedAt,
   pauseNow,
@@ -42,13 +42,15 @@ import {
   waitingBeforePause,
 } from "@fila-saude/domain";
 import type { RoomCommand, RoomOperation } from "@fila-saude/schemas/queue";
-import { and, desc, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { SESSION } from "infra/config/common";
 import { requireRoom } from "infra/config/rooms";
 import { entry } from "infra/database/municipal/schema/entry";
 import { queue } from "infra/database/municipal/schema/queue";
 import { session, sessionRoom } from "infra/database/municipal/schema/session";
 import { sessionDay } from "infra/database/municipal/schema/session-day";
+import { unitLink } from "infra/database/municipal/schema/staff";
 import { tv } from "infra/database/municipal/schema/tv";
 import { unit } from "infra/database/municipal/schema/unit";
 import type { TenantDatabase } from "infra/database/tenants";
@@ -57,7 +59,7 @@ import { type ActionContext, runAction } from "infra/panel/action";
 import { allowed, type Caveats } from "infra/panel/guard";
 import { inSession, readDay, type SessionContext, unitConfig } from "./day";
 import { entryNames } from "./panel";
-import { classifiesRisk, stageOf } from "./path";
+import { stageOf } from "./path";
 import { roomSignal } from "./signal";
 
 const IN_QUEUE = 3;
@@ -65,33 +67,69 @@ const MIN = 60_000;
 /** Sem cor confirmada (ainda não triado), o tempo-alvo da pílula "o mais antigo". */
 const UNCOLORED_TARGET_MIN = 30;
 
-const targetTime = (i: QueueItem): number =>
-  i.confirmedUrgency || i.attendedIn.includes("triage") ? TARGET_TIME_MIN[i.risk] : UNCOLORED_TARGET_MIN;
+const targetTime = (day: SessionDay, i: QueueItem): number =>
+  i.confirmedUrgency || i.attendedIn.some((q) => stageOf(day, q) === "triage")
+    ? TARGET_TIME_MIN[i.risk]
+    : UNCOLORED_TARGET_MIN;
 
 export const OPERATE: Action = "operate_calls";
 
 type RoomRow = Awaited<ReturnType<typeof requireRoom>>;
 
-// PD-46: as ressalvas de `operate_calls` (texto da matriz) dizem se a fila da estação classifica.
-const caveatsOf = (e: RoomRow): Caveats =>
-  Object.fromEntries(
-    Object.entries(OPERATE_CAVEAT_CLASSIFIES).map(([caveat, classifies]) => [
-      caveat,
-      () => classifiesRisk(e.stage) === classifies,
-    ]),
-  );
+/** A sessão aberta da sala e a fila do caminho que a sala chama nela (AD-085); `null` sem sessão aberta. */
+type Current = {
+  session: { id: string; queue: string; state: string };
+  queue: { id: string; classifiesRisk: boolean; occupations: string[] };
+};
 
-async function openSession(db: TenantDatabase, roomId: string) {
+const pathQueue = alias(queue, "path_queue");
+
+async function openSession(db: TenantDatabase, roomId: string): Promise<Current | null> {
   const [row] = await db
-    .select({ id: session.id, queue: queue.name, state: session.state })
+    .select({
+      id: session.id,
+      queue: queue.name,
+      state: session.state,
+      queueId: pathQueue.id,
+      classifiesRisk: pathQueue.classifiesRisk,
+      occupations: pathQueue.occupations,
+    })
     .from(sessionRoom)
     .innerJoin(session, eq(sessionRoom.sessionId, session.id))
     .innerJoin(queue, eq(session.queueId, queue.id))
+    .innerJoin(pathQueue, eq(sessionRoom.queueId, pathQueue.id))
     .where(and(eq(sessionRoom.roomId, roomId), eq(session.state, "open")))
     .orderBy(desc(session.start))
     .limit(1);
-  return row ?? null;
+  if (!row) return null;
+  return {
+    session: { id: row.id, queue: row.queue, state: row.state },
+    queue: { id: row.queueId, classifiesRisk: row.classifiesRisk, occupations: row.occupations },
+  };
 }
+
+/**
+ * PD-46 / AD-085: a ressalva de `operate_calls`: quem opera tem, na unidade, uma ocupação que a fila da sala aceita
+ * agora. Sem sessão aberta a sala não chama ninguém, e a tela só mostra isso.
+ */
+const caveatsOf = (ctx: ActionContext, unitId: string, current: Current | null): Caveats => ({
+  [OPERATE_CAVEAT]: async () => {
+    if (!current) return true;
+    if (current.queue.occupations.length === 0) return false;
+    const [link] = await ctx.db
+      .select({ id: unitLink.userId })
+      .from(unitLink)
+      .where(
+        and(
+          eq(unitLink.userId, ctx.actor.userId),
+          eq(unitLink.unitId, unitId),
+          inArray(unitLink.occupation, current.queue.occupations as (typeof unitLink.$inferSelect)["occupation"][]),
+        ),
+      )
+      .limit(1);
+    return link !== undefined;
+  },
+});
 
 // A prioridade de quem está chamado e, na triagem, a ficha para classificar (RN-RISCO-01/06): uma leitura só.
 async function calledData(db: TenantDatabase, entryId: string, triage: boolean) {
@@ -105,19 +143,21 @@ async function calledData(db: TenantDatabase, entryId: string, triage: boolean) 
 async function build(
   db: TenantDatabase,
   e: RoomRow,
-  s: { id: string; queue: string; state: string } | null,
+  cur: Current | null,
   day: SessionDay | null,
   now: number,
   who: Operator,
   notice: RoomOperation["notice"] = null,
 ): Promise<RoomOperation> {
   const { classifies } = who;
+  const s = cur?.session ?? null;
+  const here = cur?.queue ?? null;
   // O relógio da pausa até agora (a varredura grava o mesmo a cada giro).
   const current = day ? advancePauses(day, now) : null;
   const est = current?.rooms.find((x) => x.id === e.id);
   const item = est?.calledItemId ? day?.items.find((i) => i.id === est.calledItemId) : undefined;
   const waitingHere = day && est ? eligible(day, e.id) : [];
-  const remote = day ? day.items.filter((i) => i.state === "remote" && i.queueId === e.stage) : [];
+  const remote = day ? day.items.filter((i) => i.state === "remote" && i.queueId === here?.id) : [];
   const onTheWay = [...remote].sort((a, b) => a.number - b.number).slice(0, IN_QUEUE);
   const upcoming = waitingHere.slice(0, IN_QUEUE);
   // Opção C: quem chegou no prazo e espera a estação responder "atender antes de pausar?".
@@ -141,7 +181,7 @@ async function build(
     room: {
       id: e.id,
       name: e.name,
-      stage: e.stage,
+      stage: here?.classifiesRisk ? "triage" : "care",
       closedAt: est?.closedAt === undefined ? null : new Date(est.closedAt).toISOString(),
       closing: day?.state === "open" ? closingConsequence(day, e.id) : null,
       pause:
@@ -149,7 +189,7 @@ async function build(
           ? pauseOf(est.pause, {
               waiting: asked.map((i) => ({ ticket: i.ticket, name: names.get(i.entryId) ?? "" })),
               canServe: order.canServe,
-              avgMin: averageTime(current, e.stage, now),
+              avgMin: averageTime(current, here?.id ?? "", now),
               now,
             })
           : null,
@@ -162,19 +202,19 @@ async function build(
             itemId: item.id,
             ticket: item.ticket,
             name: names.get(item.entryId) ?? "",
-            stage: stageOf(item.queueId),
+            stage: stageOf(day, item.queueId),
             skips: item.skips,
             calledAt: new Date(last ? last.at : now).toISOString(),
             toleranceExceeded: toleranceExceeded(day, e.id, now),
             showedUpAt: came === null ? null : new Date(came).toISOString(),
-            ...(await calledData(db, item.entryId, e.stage === "triage")),
+            ...(await calledData(db, item.entryId, here?.classifiesRisk === true)),
           }
         : null,
     waiting: waitingHere.length,
     remote: remote.length,
     upcoming: upcoming.map((i) => ({ ticket: i.ticket, name: short(i), presentSince: since(i) })),
     onTheWay: onTheWay.map((i) => ({ ticket: i.ticket, name: short(i) })),
-    oldest: old ? { presentSince: since(old), targetTimeMin: targetTime(old) } : null,
+    oldest: old && day ? { presentSince: since(old), targetTimeMin: targetTime(day, old) } : null,
     toleranceMin: day?.config.toleranceMin ?? 0,
     notice,
     callAgainAt: await (async () => {
@@ -190,7 +230,7 @@ async function build(
     })(),
     now: new Date(now).toISOString(),
     // RN-PERF-05: na fila que classifica, só o enfermeiro opera e manda a cor.
-    classifies: e.stage === "triage" && classifies,
+    classifies: here?.classifiesRisk === true && classifies,
     canCloseSession: who.closesSession,
     timeZone: day?.config.timeZone ?? null,
   };
@@ -297,10 +337,12 @@ export async function roomOperation(
 ): Promise<RoomOperation> {
   const e = await requireRoom(ctx.db, roomId);
   onUnit?.(e.unitId);
-  if (!(await allowed(ctx.actor.profiles, OPERATE, e.unitId, caveatsOf(e)))) throw new ApiError(403, "no_permission");
+  const cur = await openSession(ctx.db, roomId);
+  if (!(await allowed(ctx.actor.profiles, OPERATE, e.unitId, caveatsOf(ctx, e.unitId, cur))))
+    throw new ApiError(403, "no_permission");
   await roomSignal(ctx.db, roomId, ctx.now);
-  const s = await openSession(ctx.db, roomId);
-  return build(ctx.db, e, s, s ? await readDay(ctx.db, s.id) : null, ctx.now, await operator(ctx, e.unitId));
+  const day = cur ? await readDay(ctx.db, cur.session.id) : null;
+  return build(ctx.db, e, cur, day, ctx.now, await operator(ctx, e.unitId));
 }
 
 // Itens que ficaram finais nesta ação fecham a entrada (desfechoDaEntrada).
@@ -413,20 +455,23 @@ export async function commandInRoom(
       action: OPERATE,
       target: { kind: "room", id: roomId },
       unitId: e.unitId,
-      caveats: caveatsOf(e),
+      caveats: caveatsOf(ctx, e.unitId, await openSession(ctx.db, roomId)),
       data: (r) => ({ command, before, after: r.called?.ticket ?? null, ...(consequence ? { consequence } : {}) }),
     },
     async (tx) => {
       await roomSignal(tx, roomId, ctx.now);
       const s = await openSession(tx, roomId);
       if (!s) throw new ApiError(409, "session_closed", undefined, "Nenhuma sessão aberta nesta estação.");
-      return inSession(tx, s.id, async (c) => {
+      // A permissão foi decidida antes da transação; a sessão pode ter aberto no meio: confere de novo nesta.
+      if (!(await allowed(ctx.actor.profiles, OPERATE, e.unitId, caveatsOf(ctx, e.unitId, s))))
+        throw new ApiError(403, "no_permission");
+      return inSession(tx, s.session.id, async (c) => {
         if (!c.day) throw new ApiError(409, "session_closed");
         // H3: na triagem, quem sai do chamado sai classificado (só o enfermeiro confirma, AD-056).
         const closes = command === "call" || command === "finish";
         const called = c.day.rooms.find((x) => x.id === roomId)?.calledItemId;
         before = c.day.items.find((i) => i.id === called)?.ticket ?? null;
-        if (classifiesRisk(e.stage) && closes && called && confirmedRisk === undefined) {
+        if (s.queue.classifiesRisk && closes && called && confirmedRisk === undefined) {
           throw new ApiError(422, "classify_risk", undefined, "Escolha a cor da classificação de risco.");
         }
         const extra =

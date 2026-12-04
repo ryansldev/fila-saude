@@ -6,7 +6,7 @@ import { tv } from "infra/database/municipal/schema/tv";
 import { unit } from "infra/database/municipal/schema/unit";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, occupation } from "tests/panel";
-import { queueScenario, signUpPerson } from "tests/queue";
+import { queueInput, queueScenario, signUpPerson } from "tests/queue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let c: Awaited<ReturnType<typeof queueScenario>>;
@@ -123,21 +123,15 @@ describe("estação de chamada (T3.7)", () => {
 
   it("RN-TV-07 (AD-083): a TV é da unidade; a chamada de outra sessão aberta (outro serviço) também segura", async () => {
     const queueId = (
-      await c.request("POST", `/v1/panel/units/${c.unitId}/queues`, c.admin, {
-        name: "Curativos",
-        prefix: "V",
-        requiresTriage: false,
-        mode: "direct",
-        averageTimeMin: {},
-      })
+      await c.request(
+        "POST",
+        `/v1/panel/units/${c.unitId}/queues`,
+        c.admin,
+        queueInput({ name: "Curativos", prefix: "V" }),
+      )
     ).body.id as string;
-    const e3 = (
-      await c.request("POST", `/v1/panel/units/${c.unitId}/rooms`, c.admin, {
-        name: "Sala 3",
-        stage: "care",
-        queues: [queueId],
-      })
-    ).body.id as string;
+    const e3 = (await c.request("POST", `/v1/panel/units/${c.unitId}/rooms`, c.admin, { name: "Sala 3" })).body
+      .id as string;
     const now = Date.now();
     const other = (
       await c.request("POST", `/v1/panel/units/${c.unitId}/sessions`, c.admin, {
@@ -147,7 +141,7 @@ describe("estação de chamada (T3.7)", () => {
         visibility: "public",
         waivesPreRegistration: false,
         professional: null,
-        rooms: [e3],
+        rooms: [{ roomId: e3, queueId }],
       })
     ).body.id as string;
     const dora = (await signUpPerson(c.slug, other, "Dora")).id;

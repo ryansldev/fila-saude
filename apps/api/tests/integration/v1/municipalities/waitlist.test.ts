@@ -1,7 +1,7 @@
 import { joinWaitlistFromApp } from "infra/queue/waitlist";
 import webserver from "infra/webserver";
 import orchestrator from "tests/orchestrator";
-import { queueScenario, ROUTINE } from "tests/queue";
+import { INTERNAL, queueInput, queueScenario, ROUTINE } from "tests/queue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let c: Awaited<ReturnType<typeof queueScenario>>;
@@ -15,18 +15,17 @@ beforeAll(async () => {
   c = await queueScenario();
   ana = await orchestrator.loginPatient(orchestrator.registrationData({ name: "Ana Lista" }));
   other = await orchestrator.loginPatient();
-  const queue = async (name: string, prefix: string, mode: string) =>
+  const queue = async (name: string, prefix: string, channel: string) =>
     (
-      await c.request("POST", `/v1/panel/units/${c.unitId}/queues`, c.admin, {
-        name,
-        prefix,
-        requiresTriage: false,
-        mode,
-        averageTimeMin: {},
-      })
+      await c.request(
+        "POST",
+        `/v1/panel/units/${c.unitId}/queues`,
+        c.admin,
+        queueInput({ name, prefix, channels: [{ channel, releaseBefore: "opening" }] }),
+      )
     ).body.id as string;
-  regulatedId = await queue("Cardiologia", "K", "regulated");
-  referralId = await queue("Raio-X", "R", "referral");
+  regulatedId = await queue("Cardiologia", "K", "regulation");
+  referralId = await queue("Raio-X", "R", "app_referral");
 });
 afterAll(() => orchestrator.dropMunicipalities());
 
@@ -104,6 +103,35 @@ describe("lista de espera pelo app (T5.1)", () => {
     expect(dup.status).toBe(409);
     expect(dup.body.error).toBe("duplicate");
     expect(dup.body.data).toBeUndefined();
+  });
+
+  it("AD-085: fila interna ou sem o app entre os caminhos não aceita inscrição pelo app → 404", async () => {
+    const make = async (body: Record<string, unknown>) =>
+      (await c.request("POST", `/v1/panel/units/${c.unitId}/queues`, c.admin, queueInput(body))).body.id as string;
+    const internal = await make({ name: "Consulta interna", ...INTERNAL, occupations: ["physician"] });
+    const deskOnly = await make({
+      name: "Só balcão",
+      prefix: "BA",
+      channels: [{ channel: "desk", releaseBefore: "opening" }],
+    });
+    expect(await enter(internal, other.cookie, me)).toMatchObject({ status: 404, body: { error: "not_found" } });
+    expect(await enter(deskOnly, other.cookie, me)).toMatchObject({ status: 404, body: { error: "not_found" } });
+    // Regulação e balcão, sem o app: aparece como regulada e o app não inscreve.
+    const regulatedDesk = await make({
+      name: "Ortopedia",
+      prefix: "OR",
+      channels: [
+        { channel: "regulation", releaseBefore: "opening" },
+        { channel: "desk", releaseBefore: "opening" },
+      ],
+    });
+    expect((await enter(regulatedDesk, other.cookie, me)).body.error).toBe("regulated_queue");
+    // A lista do app e a inscrição concordam: nem a interna nem a só de balcão aparecem.
+    const list = await app("GET", `${m()}/units/${c.unitId}/queues`);
+    const byName = Object.fromEntries(list.body.map((s: { name: string; mode: string }) => [s.name, s.mode]));
+    expect(byName).toMatchObject({ Ortopedia: "regulated" });
+    expect(byName).not.toHaveProperty("Só balcão");
+    expect(byName).not.toHaveProperty("Consulta interna");
   });
 
   it("RN-ENC-05 e I2: regulado e requisição recusados; emergência não cria", async () => {

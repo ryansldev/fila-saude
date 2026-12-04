@@ -1,12 +1,4 @@
-import {
-  type Action,
-  can,
-  conditions,
-  instantToLocal,
-  OPERATE_CAVEAT_CLASSIFIES,
-  type Profile,
-  type SessionState,
-} from "@fila-saude/domain";
+import { type Action, can, conditions, instantToLocal, type Profile, type SessionState } from "@fila-saude/domain";
 import type { Relationship } from "@fila-saude/schemas/queue";
 import type { UserProfile } from "@/lib/navigation";
 
@@ -54,19 +46,17 @@ export function documentText(d: { birthDate: string; cpf: string | null }): [str
   return [`nasc. ${day}/${m}/${a}`, d.cpf ? `CPF ${d.cpf}` : "sem CPF"];
 }
 
-/** PD-46: as estações da unidade que o perfil pode operar (a API recusaria as outras com 403). */
-export function roomsItOperates<E extends { stage: "triage" | "care" }>(
+/**
+ * PD-46 / AD-085: as salas da unidade para quem chama. Se a fila da sala aceita a ocupação depende da sessão daquela
+ * hora: a API confere (403) e a tela da estação mostra.
+ */
+export function roomsItOperates<E>(
   rooms: E[],
   profiles: { profile: Profile; unitId: string | null }[],
   unitId: string,
 ): E[] {
   const valid = profiles.filter((p) => p.unitId === null || p.unitId === unitId).map((p) => p.profile);
-  const c = conditions(valid, "operate_calls");
-  if (c === null) return [];
-  if (c === "free") return rooms;
-  // A estação de triagem chama a fila que classifica (a ponte da AD-085 até as filas configuráveis).
-  const allowed = new Set(c.map((r) => OPERATE_CAVEAT_CLASSIFIES[r]));
-  return rooms.filter((e) => allowed.has(e.stage === "triage"));
+  return conditions(valid, "operate_calls") === null ? [] : rooms;
 }
 
 type ItemWithState = { ticket: string; state: string; pendingChecks: string[] };

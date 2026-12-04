@@ -34,6 +34,12 @@ export const PROFILES: readonly Profile[] = [
   "care",
 ];
 
+/**
+ * PD-46 / AD-085: a ressalva de `operate_calls`: chama quem tem, na unidade, uma ocupação que a fila da sala aceita
+ * naquela hora (a fila que classifica aceita só o enfermeiro, RN-PERF-05). A API confere pela fila da sessão aberta.
+ */
+export const OPERATE_CAVEAT = "a fila da sala aceita a ocupação";
+
 export type Action =
   | "create_units_and_rules"
   | "register_staff"
@@ -216,8 +222,9 @@ const ROWS: MatrixRow[] = [
     action: "operate_calls",
     text: "Chamar, rechamar, pular, finalizar",
     profiles: {
-      nurse: true,
-      care: { caveat: "atendimento" },
+      nurse: { caveat: OPERATE_CAVEAT },
+      nursing_technician: { caveat: OPERATE_CAVEAT },
+      care: { caveat: OPERATE_CAVEAT },
     },
   },
 ];
@@ -238,12 +245,6 @@ export function can(profiles: Profile[], action: Action): boolean {
  * "livre" se algum perfil tem ✓ simples; senão as ressalvas/textos dos perfis que têm a ação
  * (a checar por quem chama); `null` se nenhum perfil tem a ação.
  */
-/**
- * PD-46: as ressalvas de `operate_calls` (texto da matriz) dizem se a fila da estação pode classificar o risco:
- * "atendimento" é só a fila que não classifica (a que classifica é do enfermeiro, RN-PERF-05). A API confere a
- * fila da estação por elas; o painel mostra só as estações que a pessoa pode operar.
- */
-export const OPERATE_CAVEAT_CLASSIFIES: Readonly<Record<string, boolean>> = { atendimento: false };
 
 export function conditions(profiles: Profile[], action: Action): "free" | string[] | null {
   const row = MATRIX.find((l) => l.action === action);

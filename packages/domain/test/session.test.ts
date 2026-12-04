@@ -38,9 +38,9 @@ const DAY = 24 * H;
 const T = Date.UTC(2026, 10, 12, 10, 0);
 const START = Date.UTC(2026, 10, 13, 10, 0);
 
-const FREE: Queue = freeze({ id: "cli", mode: "direct", requiresTriage: false });
-const REFERRAL: Queue = freeze({ id: "car", mode: "referral", requiresTriage: false });
-const REGULATED: Queue = freeze({ id: "reg", mode: "regulated", requiresTriage: false });
+const FREE: Queue = freeze({ id: "cli", mode: "direct" });
+const REFERRAL: Queue = freeze({ id: "car", mode: "referral" });
+const REGULATED: Queue = freeze({ id: "reg", mode: "regulated" });
 
 function apply<E>(r: Result<E>): E {
   if (!r.ok) throw new Error(`ação recusada: ${r.error}`);
