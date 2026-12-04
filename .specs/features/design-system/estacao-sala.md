@@ -1,0 +1,49 @@
+# Estação: em qual sala você está?
+
+> Desenho combinado na conversa de 2026-12-04 (salas genéricas, AD-085 e AD-086), em rodadas de teste A/B. Protótipo em `.superpowers/brainstorm/filas/estacao-sala.html` (fora do git), publicado como "Estação: escolher a sala". Base: [estacao.md](estacao.md) e [design.md](design.md).
+
+## Por quê
+
+Com as salas genéricas, a sala não tem etapa nem ocupação: o que ela chama depende da sessão daquela hora (a Sala de curativo faz Curativo de manhã e Coleta à tarde), e quem pode chamar depende da fila. Hoje a estação entra sozinha na primeira da lista; com sala física isso põe a pessoa no lugar errado. E hoje nada impede duas pessoas na mesma estação, nem uma pessoa de operar a estação de outra.
+
+## O desenho
+
+### A primeira vez
+
+Sem sala guardada no computador, a Estação abre a lista **em qual sala você está?** ("escolha a sala onde está este computador. aparecem primeiro as que chamam agora uma fila que você atende. ela fica guardada aqui."). Depois, a sala fica no cartão de uma linha do topo (ícone de porta, nome, seta), que abre a mesma lista num painel lateral, "trocar de sala".
+
+### A lista (rodada 1: por disponibilidade)
+
+- **Busca** no topo, com a lupa: "buscar sala ou fila", ex.: "consultório 12, cardiologia". Acha pelo nome da sala ou da fila que ela chama agora ou mais tarde; sem acento e sem maiúscula. Esc apaga. Sem resultado: "nenhuma sala ou fila com “xyz”. confira o nome ou apague a busca."
+- **você pode chamar agora** (com o número): cartões com o nome da sala, a pílula da fila, "até 11:00" e "6 aguardando, 3 a caminho".
+- **mais tarde hoje**: a pílula da fila e "a partir das 13:00"; embaixo, o que a sala faz agora ("agora: Curativo, de técnico(a)...") ou "nada nesta sala agora".
+- **No máximo 12 cartões por grupo**: "mostrar mais 12" e "mostrando 12 de 22. busque pelo nome para achar mais rápido". Só os cartões que aparecem são montados.
+- A rodada B (um bloco por fila, o cartão só com o nome) ficou de fora: a A é mais bonita e simples.
+
+### As salas que você não atende (rodada 3: não aparecem)
+
+As salas de filas que a pessoa não atende hoje não aparecem. No fim da lista, a linha "as salas de filas que você não atende hoje não aparecem. busque pelo nome se procura uma delas." Quando a busca acha uma delas, um aviso diz por quê ("Consultório 1: agora chama da Consulta clínica, só médico(a)"), até 3 e "e mais N".
+
+### A sala em uso (rodadas 2 e 4)
+
+O cartão da sala que outra pessoa ocupa fica apagado, com o cadeado, a pílula e o motivo. Regras na [AD-086](../../decisions.md):
+
+- **Com alguém chamado ou na sala:** "atendendo C-014: Paulo", "em atendimento há 40 min. não dá para assumir até Paulo finalizar." Sem botão.
+- **Em pausa:** "em pausa: Rita", "em pausa até 09:00. não dá para assumir uma sala em pausa." Sem botão.
+- **Livre, com ação há menos de 30 min:** "em uso: Lia", "sala livre, última ação há 18 min. libera para assumir com 30 min parada; antes, peça para Lia sair." Sem botão.
+- **Livre e parada há 30 min ou mais:** "em uso: Marta", "tela parada há 40 min. se Marta já saiu, você pode assumir." e **assumir mesmo assim** (`secundario`, compacto). Confirma: "assumir a Triagem 2?", "a tela de Marta está parada há 40 min. ela sai da sala e vê quem assumiu, com “não fui eu que saí” para avisar a coordenação." (**cancelar** e **assumir a sala**).
+- Depois de assumir, o aviso "você assumiu a Triagem 2 (1 de 3 na última hora). na tela de Marta aparece: “Bia assumiu esta sala”, com “não fui eu que saí”."
+- **Passou de 3 na hora:** "você já assumiu 3 salas na última hora. para outra, fale com a coordenação." Sem botão.
+
+### A estação depois de escolher
+
+- O topo mostra a pílula da fila e "até 11:00".
+- A sala muda de fila no dia: segue sozinha e avisa "desde 13:00 a Sala de curativo chama da Coleta (antes: Curativo). a sala continua a mesma."
+- Nada nesta sala agora: "às 13:00 a Sala de curativo chama da Coleta; a fila aparece aqui sozinha."
+- A fila da sala é de outra ocupação: "a Consulta clínica é atendida por médico(a)", com **trocar de sala**.
+- Nenhuma sessão no resto do dia: "quando a recepção abrir uma, a fila aparece aqui.", com **trocar de sala**.
+- **computador novo** (`texto`) esquece a sala guardada.
+
+## Ainda em aberto
+
+Onde a lista aparece na primeira vez, o que vai no cartão e no topo, e lembrar a sala por computador ou por pessoa. Depois, finalizar encaminhando para outra fila.
