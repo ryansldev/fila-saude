@@ -1,5 +1,5 @@
 import { applyTransition, PAUSE_TRANSITIONS, type PauseState } from "./contracts.ts";
-import type { QueueItem, SessionDay, Stage, Station } from "./queue.ts";
+import { pathQueue, type QueueItem, type SessionDay, type Station } from "./queue.ts";
 import type { Event } from "./result.ts";
 
 /**
@@ -10,9 +10,9 @@ import type { Event } from "./result.ts";
  */
 
 /**
- * A pausa da etapa, para a estimativa: desde `from`; `until` nulo, sem hora de volta. `beforeTurn`: a pessoa
+ * A pausa da fila, para a estimativa: desde `from`; `until` nulo, sem hora de volta. `beforeTurn`: a pessoa
  * chegou no prazo e a estação pausou antes de chamá-la (opção C, com a justificativa); `alone`, e só ela está
- * segurada na etapa (a vez dela vem logo na volta). `pending`: a conta já a considera, mas alguma estação ainda
+ * segurada na fila (a vez dela vem logo na volta). `pending`: a conta já a considera, mas alguma estação ainda
  * atende (antes de pausar, ou passando da hora marcada); o app não a mostra antes de começar (PM2).
  */
 export type Pause = { from: number; until: number | null; beforeTurn?: true; alone?: true; pending?: true };
@@ -43,13 +43,13 @@ const withoutPause = (e: Station): Station => {
 
 type OwnPause = NonNullable<Station["pause"]>;
 
-const serves = (day: SessionDay, e: Station, stage: Stage) =>
-  e.open && e.stage === stage && e.services.includes(day.serviceId);
+const serves = (day: SessionDay, e: Station, queueId: string) =>
+  e.open && e.queueId === queueId && pathQueue(day, queueId) !== undefined;
 
-/** Opção C: de `ids`, quem está na unidade esperando a etapa da estação (não foi chamado nem saiu). */
+/** Opção C: de `ids`, quem está na unidade esperando a fila da estação (não foi chamado nem saiu). */
 export function waitingIn(day: SessionDay, e: Station, ids: readonly string[]): QueueItem[] {
   const set = new Set(ids);
-  return day.items.filter((i) => set.has(i.id) && i.state === "present" && i.stage === e.stage);
+  return day.items.filter((i) => set.has(i.id) && i.state === "present" && i.queueId === e.queueId);
 }
 
 /**
@@ -65,23 +65,18 @@ function callingStored(x: Station, now: number, ahead: boolean): boolean {
   return p.state === "paused" && p.until !== null && p.until <= now;
 }
 
-/** A estação pode chamar a pessoa: quem já foi acolhido só quem classifica chama (RN-PERF-05, OC9). */
-const canCall = (x: Station, i: QueueItem) => !(i.welcomed && x.classifies === false);
-
 /**
- * Outra estação da etapa vai chamar a pessoa, fora do intervalo da sessão (`callingStored`). Lê o estado gravado,
+ * Outra estação da fila vai chamar a pessoa, fora do intervalo da sessão (`callingStored`). Lê o estado gravado,
  * sem `advance`, para não andar em círculo entre estações.
  */
-export function othersCalling(day: SessionDay, e: Station, i: QueueItem, now: number, ahead = false): boolean {
+export function othersCalling(day: SessionDay, e: Station, now: number, ahead = false): boolean {
   if (inBreak(day, now)) return false;
-  return day.stations.some(
-    (x) => x.id !== e.id && serves(day, x, e.stage) && canCall(x, i) && callingStored(x, now, ahead),
-  );
+  return day.stations.some((x) => x.id !== e.id && serves(day, x, e.queueId) && callingStored(x, now, ahead));
 }
 
-/** Opção C: de `ids`, quem espera e nenhuma outra estação da etapa vai chamar (só esses seguram a pergunta). */
+/** Opção C: de `ids`, quem espera e nenhuma outra estação da fila vai chamar (só esses seguram a pergunta). */
 export const onlyHere = (day: SessionDay, e: Station, ids: readonly string[], now: number) =>
-  waitingIn(day, e, ids).filter((i) => !othersCalling(day, e, i, now));
+  othersCalling(day, e, now) ? [] : waitingIn(day, e, ids);
 
 /**
  * Guarda quem recebeu a justificativa (opção C), de qual estação e de qual parada dela (`since`: o início da
@@ -95,10 +90,10 @@ export function withHeld(day: SessionDay, notices: Event[], since: number): Sess
   return { ...day, heldByPause: [...(day.heldByPause ?? []), ...added] };
 }
 
-/** A primeira volta das outras estações da etapa (em pausa ou perguntando, com hora); nulo sem nenhuma. */
+/** A primeira volta das outras estações da fila (em pausa ou perguntando, com hora); nulo sem nenhuma. */
 function othersReturn(day: SessionDay, e: Station): number | null {
   const backs = day.stations.flatMap((x) =>
-    x.id !== e.id && serves(day, x, e.stage) && (x.pause?.state === "paused" || x.pause?.state === "asking")
+    x.id !== e.id && serves(day, x, e.queueId) && (x.pause?.state === "paused" || x.pause?.state === "asking")
       ? x.pause.until === null
         ? []
         : [x.pause.until]
@@ -111,7 +106,7 @@ const earliest = (a: number | null, b: number | null) => (a === null ? b : b ===
 
 /**
  * A pausa que segura a pessoa (opção C): a mesma parada (pausa ou fechamento) da estação que mandou a
- * justificativa, enquanto nenhuma outra estação da etapa a chama. A volta é a primeira da etapa: a desta estação (em
+ * justificativa, enquanto nenhuma outra estação da fila a chama. A volta é a primeira da fila: a desta estação (em
  * pausa) ou a de outra; sem nenhuma, sem hora. Nulo se nada a segura.
  */
 function holding(day: SessionDay, itemId: string, now: number): Pause | null {
@@ -119,7 +114,7 @@ function holding(day: SessionDay, itemId: string, now: number): Pause | null {
     if (h.id !== itemId) continue;
     const e = day.stations.find((x) => x.id === h.stationId);
     const i = day.items.find((x) => x.id === itemId);
-    if (!e || !i || othersCalling(day, e, i, now, true)) continue;
+    if (!e || !i || othersCalling(day, e, now, true)) continue;
     if (!e.open && e.closedAt === h.since) return { from: h.since, until: othersReturn(day, e), beforeTurn: true };
     if (e.open && e.pause?.state === "paused" && e.pause.since === h.since)
       return { from: h.since, until: earliest(e.pause.until, othersReturn(day, e)), beforeTurn: true };
@@ -133,7 +128,7 @@ export function heldNow(day: SessionDay, now: number): Set<string> {
 }
 
 /**
- * A pausa que segura a pessoa, para a estimativa (`holding`). `alone`: só ela está segurada na etapa, então a vez
+ * A pausa que segura a pessoa, para a estimativa (`holding`). `alone`: só ela está segurada na fila, então a vez
  * dela vem logo na volta (o mesmo critério do `first` da justificativa, OC8 e OC10).
  */
 export function heldPause(day: SessionDay, itemId: string, now: number): Pause | null {
@@ -142,22 +137,22 @@ export function heldPause(day: SessionDay, itemId: string, now: number): Pause |
   if (!p || !i) return p;
   const held = heldNow(day, now);
   const others = day.items.some(
-    (x) => x.id !== itemId && held.has(x.id) && x.state === "present" && x.stage === i.stage,
+    (x) => x.id !== itemId && held.has(x.id) && x.state === "present" && x.queueId === i.queueId,
   );
   return others ? p : { ...p, alone: true };
 }
 
-/** A justificativa (opção C) para quem esperava; nada se outra estação da etapa vai chamá-los. */
+/** A justificativa (opção C) para quem esperava; nada se outra estação da fila vai chamá-los. */
 export function pauseNotices(day: SessionDay, e: Station, until: number | null, now: number): Event[] {
   const p = e.pause;
   if (p?.state !== "asking" && p?.state !== "serving") return [];
   // Quem já recebeu a justificativa (de outra estação, ou ao fechar) não recebe de novo; quem outra estação da
-  // etapa vai chamar também não.
+  // fila vai chamar também não.
   const held = heldNow(day, now);
-  const who = waitingIn(day, e, p.waitFor).filter((i) => !held.has(i.id) && !othersCalling(day, e, i, now, true));
-  // Só a única pessoa segurada pela pausa na etapa ouve que a vez dela vem logo na volta.
-  const heldHere = day.items.some((i) => held.has(i.id) && i.state === "present" && i.stage === e.stage);
-  // A volta que a pessoa ouve é a primeira da etapa, a mesma que o app mostra (`heldPause`).
+  const who = waitingIn(day, e, p.waitFor).filter((i) => !held.has(i.id) && !othersCalling(day, e, now, true));
+  // Só a única pessoa segurada pela pausa na fila ouve que a vez dela vem logo na volta.
+  const heldHere = day.items.some((i) => held.has(i.id) && i.state === "present" && i.queueId === e.queueId);
+  // A volta que a pessoa ouve é a primeira da fila, a mesma que o app mostra (`heldPause`).
   const back = earliest(until, othersReturn(day, e));
   return who.map((i) => turnAfterPause(day, e, i, back, now, who.length === 1 && !heldHere));
 }
@@ -176,12 +171,12 @@ function turnAfterPause(
     entryId: i.entryId,
     sessionId: day.sessionId,
     stationId: e.id,
-    data: { until, at: now, stage: i.stage, first },
+    data: { until, at: now, queueId: i.queueId, first },
   };
 }
 
 /**
- * Quem saiu da chamada (atendido, acolhido ou não compareceu) não segura mais nenhuma pausa (opção C): sai das
+ * Quem saiu da chamada (atendido ou não compareceu) não segura mais nenhuma pausa (opção C): sai das
  * listas de espera.
  */
 export function dropWaiting(day: SessionDay, itemId: string): SessionDay {
@@ -200,22 +195,22 @@ export function dropWaiting(day: SessionDay, itemId: string): SessionDay {
 /**
  * Fechar a estação (opção C): quem esperava a pergunta ou o atendimento antes, e quem já tinha a justificativa
  * desta pausa (com a hora de volta, que não vale mais), recebe a justificativa com a volta de outra estação da
- * etapa, ou sem hora.
+ * fila, ou sem hora.
  */
 export function closeNotices(day: SessionDay, e: Station, now: number): Event[] {
   const p = e.pause;
-  // Fechada, a volta que vale é a de outra estação da etapa (se houver).
+  // Fechada, a volta que vale é a de outra estação da fila (se houver).
   const until = othersReturn(day, e);
   if (p?.state !== "paused") return pauseNotices(day, e, until, now);
   const mine = new Set(
     (day.heldByPause ?? []).filter((h) => h.stationId === e.id && h.since === p.since).map((h) => h.id),
   );
   const who = day.items.filter(
-    (i) => mine.has(i.id) && i.state === "present" && i.stage === e.stage && !othersCalling(day, e, i, now, true),
+    (i) => mine.has(i.id) && i.state === "present" && i.queueId === e.queueId && !othersCalling(day, e, now, true),
   );
   const held = heldNow(day, now);
   const heldElsewhere = day.items.some(
-    (i) => held.has(i.id) && !mine.has(i.id) && i.state === "present" && i.stage === e.stage,
+    (i) => held.has(i.id) && !mine.has(i.id) && i.state === "present" && i.queueId === e.queueId,
   );
   return who.map((i) => turnAfterPause(day, e, i, until, now, who.length === 1 && !heldElsewhere));
 }
@@ -241,7 +236,7 @@ function arrivedInTime(
  * - Marcada, na hora e com a estação livre: desde a hora marcada, ou desde agora se o atendimento acabou de
  *   terminar (`callEnded`). Com a volta em minutos, a pausa anda inteira (PE1); em horário, se a volta passou
  *   durante o atendimento, a pausa não aconteceu. Com alguém que estava
- *   a caminho esperando (chegou no prazo) e nenhuma outra estação da etapa chamando, pergunta (opção C); senão,
+ *   a caminho esperando (chegou no prazo) e nenhuma outra estação da fila chamando, pergunta (opção C); senão,
  *   entra em pausa.
  * - Perguntando: sem mais ninguém esperando, entra em pausa (desde quando passou a perguntar); na hora da volta, sai.
  * - Atendendo antes: só ao fim do atendimento (`callEnded`), pergunta de novo se ainda há alguém esperando, ou
@@ -447,13 +442,13 @@ function pausedSince(list: Interval[], t: number): number {
 }
 
 /**
- * A pausa da etapa (a atual ou a próxima a partir de `now`): quando todas as estações abertas da etapa estão
+ * A pausa da fila (a atual ou a próxima a partir de `now`): quando todas as estações abertas da fila estão
  * paradas, ninguém chama. `from` é quando a última delas parou (contando paradas emendadas); `until`, quando a
- * primeira volta (nulo, sem hora de volta). Sem estação aberta não há pausa (a etapa está fechada). `origin`: o
+ * primeira volta (nulo, sem hora de volta). Sem estação aberta não há pausa (a fila está fechada). `origin`: o
  * agora real, quando `now` é um instante à frente na conta da espera (a pausa de quem atende antes conta dele).
  */
-export function stagePause(day: SessionDay, stage: Stage, now: number, origin = now): Pause | null {
-  const stations = day.stations.filter((e) => serves(day, e, stage));
+export function queuePause(day: SessionDay, queueId: string, now: number, origin = now): Pause | null {
+  const stations = day.stations.filter((e) => serves(day, e, queueId));
   if (stations.length === 0) return null;
   const lists = stations.map((e) => timeline(day, e, now, true, origin));
   const starts = lists.flatMap((l) => l.map((i) => i.start)).filter((t) => t > now);

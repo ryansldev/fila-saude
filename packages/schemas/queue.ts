@@ -6,7 +6,7 @@ import { sessionSchema } from "./session";
 // Fatia 1 da v0.1: fila do dia (painel), operação da estação e as telas do app.
 
 export const stageSchema = z.enum(["triage", "care"]);
-export const itemStateSchema = z.enum(["remote", "present", "called", "done_in_stage", "left_queue", "reassigned"]);
+export const itemStateSchema = z.enum(["remote", "present", "called", "done_in_queue", "left_queue", "reassigned"]);
 
 /** Quem inscreve outra pessoa diz o que é dela (2026-11-16; texto da declaração provisório até o D5). */
 export const relationshipSchema = z.enum(["legal_guardian", "caregiver", "family_or_friend"]);
@@ -110,7 +110,7 @@ export const stationOperationSchema = z.object({
     name: z.string(),
     stage: stageSchema,
     closedAt: z.iso.datetime().nullable(),
-    closing: z.enum(["closes_session", "closes_stage"]).nullable(),
+    closing: z.enum(["closes_session", "closes_queue"]).nullable(),
     /**
      * A pausa da estação (RN-EST-06): marcada (começa em `from`) ou em curso (desde `from`); `until` nulo, sem hora de
      * volta. Opção C: perguntando (desde `from`), quem chegou no prazo e não foi chamado (`waiting`) e a volta se
@@ -130,7 +130,7 @@ export const stationOperationSchema = z.object({
           until: z.iso.datetime().nullable(),
           waiting: z.array(z.object({ ticket: z.string(), name: z.string() })),
           untilIfServed: z.iso.datetime().nullable(),
-          /** Alguém dos que esperam pode ser chamado por quem opera esta estação (o técnico não chama o acolhido). */
+          /** Alguém dos que esperam pode ser chamado por quem opera esta estação (alguém dele espera nesta fila). */
           canServe: z.boolean(),
         }),
         z.object({ state: z.literal("serving"), lengthMin: z.number().int().min(0).nullable() }),
@@ -159,7 +159,7 @@ export const stationOperationSchema = z.object({
   callAgainAt: z.iso.datetime().nullable(),
   /** Hora do servidor: o cronômetro conta por ela (o relógio do computador pode estar errado). */
   now: z.iso.datetime(),
-  /** RN-PERF-05: quem opera classifica o risco (enfermeiro); o técnico só acolhe e finaliza sem cor. */
+  /** RN-PERF-05: quem opera classifica o risco (enfermeiro); só ele opera a fila que classifica. */
   classifies: z.boolean(),
   /**
    * FE1: quem opera também encerra a sessão (gestão da unidade). Sem isso, a última estação do atendimento não fecha

@@ -16,7 +16,19 @@ import {
 } from "./priority.ts";
 import { type Event, failure, ok, type Result } from "./result.ts";
 
-export type Stage = "triage" | "care";
+/**
+ * Uma fila do caminho da sessão (AD-085): a 1ª é a de entrada; as outras são internas (a pessoa chega nelas
+ * encaminhada). O domínio não conhece os nomes: "Triagem" é só a fila que classifica e manda para outra.
+ */
+export type PathQueue = {
+  id: string;
+  /** Classificação de risco (só enfermeiro): quem sai dela sai com a cor confirmada (RN-TRI-03). */
+  classifiesRisk: boolean;
+  /** Para onde a pessoa vai ao terminar nesta fila (o destino mais comum); `null`: o atendimento termina aqui. */
+  next: string | null;
+  /** Tempo médio inicial (RN-ETA-05), quando difere do padrão da unidade (ex.: triagem mais curta). */
+  initialTimeMin?: number;
+};
 
 /** O que bloqueia o check-in (RN-FILA-05): só a recepção resolve. */
 export type PendingCheck = "account" | "attended_person" | "pre_registration" | "priority";
@@ -34,7 +46,8 @@ export type QueueItem = {
   entryId: string;
   ticket: string;
   number: number;
-  stage: Stage;
+  /** A fila do caminho em que a pessoa espera ou foi chamada agora. */
+  queueId: string;
   state: ItemState;
   pendingChecks: PendingCheck[];
   confirmedUrgency: boolean;
@@ -42,19 +55,15 @@ export type QueueItem = {
   priority: LegalPriority;
   skips: number;
   lockedBehind: string[];
-  /** Remoto desde (entrada na fila ou "Vou sair"); `null` enquanto presente na etapa. */
+  /** Remoto desde (entrada na fila ou "Vou sair"); `null` enquanto presente na fila. */
   leftAt: number | null;
   /**
-   * Presente na etapa desde (check-in, recepção, balcão, passagem da triagem, 1º e 2º pulo); `null` em casa.
+   * Presente na fila desde (check-in, recepção, balcão, encaminhada de outra fila, 1º e 2º pulo); `null` em casa.
    * Opcional: dias gravados antes do campo não o têm (vale `null`). Só para a tela (tempo de espera).
    */
   presentSince?: number | null;
-  attendedInStages: Stage[];
-  /**
-   * RN-PERF-05: o técnico fez o acolhimento na triagem e a pessoa espera o enfermeiro classificar.
-   * Opcional: dias gravados antes do campo não o têm.
-   */
-  welcomed?: boolean;
+  /** As filas do caminho em que a pessoa já foi atendida hoje, em ordem. */
+  attendedIn: string[];
   /** Preenchido quando o item vai a "Saiu da fila"; `null` nos outros estados. */
   exitReason: ExitReason | null;
 };
@@ -65,8 +74,8 @@ export type QueueItem = {
  */
 export type Station = {
   id: string;
-  stage: Stage;
-  services: string[];
+  /** A fila do caminho que a estação chama nesta sessão. */
+  queueId: string;
   open: boolean;
   calledItemId: string | null;
   /**
@@ -93,17 +102,12 @@ export type Station = {
   stops?: { start: number; end: number }[];
   /** Fechada desde (RN-EST-07); a reabertura vira uma parada em `stops`. */
   closedAt?: number;
-  /**
-   * Falso: quem opera agora não classifica (técnico, RN-PERF-05) e não chama quem já foi acolhido. Guardado a cada
-   * ação da estação (`operateStation`); sem o campo, classifica.
-   */
-  classifies?: false;
 };
 
 /** `recalls`: horários de "Rechamar" (RN-CHAM-02), para a TV repetir o anúncio; `em` não muda. */
 export type Call = {
   itemId: string;
-  stage: Stage;
+  queueId: string;
   stationId: string;
   at: number;
   recalls?: number[];
@@ -113,7 +117,7 @@ export type Call = {
   showedUpAt?: number;
   /**
    * A chave da ordem na hora da chamada (RV7): o 80+ chamado guarda a vaga de idoso em que estava, mesmo
-   * que a triagem mude o risco ou o número dele depois. Chamadas gravadas antes disso não têm a chave.
+   * que a fila que classifica mude o risco ou o número dele depois. Chamadas gravadas antes disso não têm a chave.
    */
   orderKey?: OrderKey;
 };
@@ -126,19 +130,19 @@ export type SessionDay = {
    * "antes da sua vez" e não recebe outra justificativa.
    */
   heldByPause?: { id: string; stationId: string; since: number }[];
-  /** Serviço da sessão: a estação só chama se o atende. */
+  /** Serviço da sessão. */
   serviceId: string;
   state: SessionState;
   items: QueueItem[];
   calls: Call[];
   /**
-   * "Venha agora" dados (RN-ETA-06): um por item e etapa, com a hora; vale enquanto o item não
+   * "Venha agora" dados (RN-ETA-06): um por item e fila, com a hora; vale enquanto o item não
    * voltou a remoto depois dele. Ausente nos dias gravados antes da AD-057. `turnLostAt`: hora do aviso
    * "perdeu a vez" (AD-076), quando o prazo desse "venha agora" acabou.
    */
-  comeNow?: { itemId: string; stage: Stage; at: number; turnLostAt?: number }[];
-  /** Tempo médio inicial por etapa (RN-ETA-05), quando difere do padrão da unidade (ex.: triagem mais curta). */
-  initialTimeMin?: Partial<Record<Stage, number>>;
+  comeNow?: { itemId: string; queueId: string; at: number; turnLostAt?: number }[];
+  /** O caminho da sessão (AD-085): a 1ª fila é a de entrada. */
+  path: PathQueue[];
   stations: Station[];
   config: UnitConfig;
   /** Períodos de contingência registrados (RN-CONT-02), com o motivo. */
@@ -170,8 +174,6 @@ export type SessionDay = {
   nextNumber: number;
   /** Prefixo de senha do serviço (RN-FILA-04), ex.: "C" → "C-001". */
   ticketPrefix: string;
-  /** Serviço com triagem: quem entra começa na etapa de triagem (RN-TRI-01). */
-  requiresTriage: boolean;
   /**
    * Preenchido ao encerrar (RN-SES-02): hora, itens que levaram falta no encerramento (os que um
    * período de contingência registrado no mesmo dia pode apagar, RN-CONT-03) e a origem que o
@@ -204,26 +206,26 @@ export const orderKey = (i: QueueItem): OrderKey => ({
 });
 
 /**
- * `items` (da etapa `stage`) em ordem(RN-ORD) com as vagas dos idosos (RV7). O 80+ já chamado na etapa
+ * `items` (da fila `queueId`) em ordem(RN-ORD) com as vagas dos idosos (RV7). O 80+ já chamado na fila
  * que não voltou a esperar nela continua com a vaga de idoso que ocupou, pela chave da chamada: senão,
  * chamado ele, o idoso de 60-79 que ele passou voltaria à frente dos outros grupos, e a ordem mudaria
  * depois de cada chamada. Quem voltou a esperar (remoto ou presente, em qualquer metade da fila) ocupa a
  * vaga só pelo lugar de agora. Os de `gone` (já postos à frente) também guardam a vaga.
  * Uso interno do pacote (estimativa e chamada).
  */
-export function stageOrder(day: SessionDay, stage: Stage, items: QueueItem[], gone: QueueItem[] = []): QueueItem[] {
+export function queueOrder(day: SessionDay, queueId: string, items: QueueItem[], gone: QueueItem[] = []): QueueItem[] {
   const ids = new Set(items.map((i) => i.id));
   const goneIds = new Set(gone.map((i) => i.id));
-  const lastCall = new Map(day.calls.filter((c) => c.stage === stage).map((c) => [c.itemId, c]));
-  const waiting = (i: QueueItem) => i.stage === stage && (i.state === "remote" || i.state === "present");
+  const lastCall = new Map(day.calls.filter((c) => c.queueId === queueId).map((c) => [c.itemId, c]));
+  const waiting = (i: QueueItem) => i.queueId === queueId && (i.state === "remote" || i.state === "present");
   const held = day.items.flatMap((i): QueueItem[] => {
     if (ids.has(i.id) || elderlyLevel(i.priority) !== 2) return [];
     if (goneIds.has(i.id)) return [i];
     const c = lastCall.get(i.id);
     if (!c || waiting(i)) return [];
-    // Voltou a esperar na etapa depois da chamada (pulo, "Vou sair") e saiu da fila depois: não guarda a vaga.
+    // Voltou a esperar na fila depois da chamada (pulo, "Vou sair") e saiu da fila depois: não guarda a vaga.
     const backAfter = (t: number | null | undefined) => t != null && t > c.at;
-    if (i.stage === stage && (backAfter(i.presentSince) || backAfter(i.leftAt))) return [];
+    if (i.queueId === queueId && (backAfter(i.presentSince) || backAfter(i.leftAt))) return [];
     return [c.orderKey ? { ...i, ...c.orderKey } : i];
   });
   return orderItems([...items, ...held], orderKey, day.config.municipalityOrder).filter((i) => ids.has(i.id));
@@ -238,15 +240,15 @@ export function stageOrder(day: SessionDay, stage: Stage, items: QueueItem[], go
  * (Review Focus 3).
  */
 function callOrder(day: SessionDay, set: QueueItem[]): QueueItem[] {
-  const stage = set[0]?.stage;
-  if (stage === undefined) return [];
+  const queueId = set[0]?.queueId;
+  if (queueId === undefined) return [];
   const inSet = new Set(set.map((i) => i.id));
   const placed: QueueItem[] = [];
   const done = new Set<string>();
   const free = (i: QueueItem) => i.confirmedUrgency || i.lockedBehind.every((t) => !inSet.has(t) || done.has(t));
   while (placed.length < set.length) {
     const rest = set.filter((i) => !done.has(i.id));
-    const first = (items: QueueItem[]) => stageOrder(day, stage, items, placed)[0];
+    const first = (items: QueueItem[]) => queueOrder(day, queueId, items, placed)[0];
     const next = first(rest.filter(free)) ?? first(rest);
     if (!next) break;
     placed.push(next);
@@ -255,24 +257,40 @@ function callOrder(day: SessionDay, set: QueueItem[]): QueueItem[] {
   return placed;
 }
 
-/** Presentes da etapa que a estação atende, dos serviços dela, em ordem de chamada com a janela protegida. */
-export function eligible(day: SessionDay, stationId: string, operator: { classifies?: boolean } = {}): QueueItem[] {
-  const station = day.stations.find((e) => e.id === stationId);
-  if (!station?.services.includes(day.serviceId)) return [];
-  const present = day.items.filter((i) => i.state === "present" && i.stage === station.stage);
-  // RN-PERF-05: acolhido pelo técnico espera quem classifica (vem antes para ele); o técnico não o chama de novo.
-  const classifies = operator.classifies ?? true;
-  const welcomed = present.filter((i) => i.welcomed);
-  const others = present.filter((i) => !i.welcomed);
-  return classifies ? [...callOrder(day, welcomed), ...callOrder(day, others)] : callOrder(day, others);
+/** A fila de entrada da sessão (a 1ª do caminho), onde quem entra começa (RN-TRI-01). */
+export function entryQueue(day: SessionDay): string {
+  const first = day.path[0];
+  if (first === undefined) throw new Error(`sessão ${day.sessionId} sem caminho`);
+  return first.id;
 }
 
 /**
- * Prazo de chegada de X (RN-ETA-06, AD-057, AD-076): da hora do "venha agora" da etapa atual até essa
+ * A fila de entrada fecha sozinha quando o caminho continua depois dela; as outras, ao fechar, encerram a sessão.
+ * Uso interno do pacote.
+ */
+export const closesAlone = (day: SessionDay, queueId: string): boolean =>
+  day.path.length > 1 && day.path[0]?.id === queueId;
+
+/** A fila do caminho da sessão, ou `undefined` se não é dele. */
+export const pathQueue = (day: SessionDay, queueId: string): PathQueue | undefined =>
+  day.path.find((q) => q.id === queueId);
+
+/** Presentes da fila que a estação chama (do caminho da sessão), em ordem de chamada com a janela protegida. */
+export function eligible(day: SessionDay, stationId: string): QueueItem[] {
+  const station = day.stations.find((e) => e.id === stationId);
+  if (!station || !pathQueue(day, station.queueId)) return [];
+  return callOrder(
+    day,
+    day.items.filter((i) => i.state === "present" && i.queueId === station.queueId),
+  );
+}
+
+/**
+ * Prazo de chegada de X (RN-ETA-06, AD-057, AD-076): da hora do "venha agora" da fila atual até essa
  * hora mais o prazo da unidade. `null` enquanto X não recebeu "venha agora" desde que ficou remoto.
  */
 function arrivalWindow(day: SessionDay, x: QueueItem): { start: number; end: number } | null {
-  const notice = day.comeNow?.find((a) => a.itemId === x.id && a.stage === x.stage);
+  const notice = day.comeNow?.find((a) => a.itemId === x.id && a.queueId === x.queueId);
   if (!notice || (x.leftAt !== null && notice.at < x.leftAt)) return null;
   // Dias gravados antes da AD-057 não têm o prazo na config: vale o padrão.
   return {
@@ -305,7 +323,7 @@ export function deadlineClock(day: SessionDay, x: QueueItem, now: number): "on_t
 
 /**
  * AD-076 e UN3 (AD-081): remoto que recebeu "venha agora", não chegou no prazo e cuja vez chegou (ninguém da
- * etapa que ainda conta vem antes dele) perdeu a vez ("late"); depois do push "perdeu a vez", não tem volta.
+ * fila que ainda conta vem antes dele) perdeu a vez ("late"); depois do push "perdeu a vez", não tem volta.
  * Passado o prazo com gente à frente, ainda guarda o lugar ("overdue"). Chamadas de outras pessoas não contam.
  * O relógio do prazo para durante as quedas, registradas pela recepção (AD-033) ou percebidas pelo sistema
  * (`outages`, PV5 da AD-076): passado o prazo normal, mas não o estendido pela queda, está "late_in_contingency"
@@ -323,16 +341,16 @@ export function lateness(
   // A vez chegou quando ninguém que ainda conta vem antes de X, na mesma ordem da posição (`aheadIn` da
   // estimativa): sem quem perdeu a vez, porque as vagas dos idosos (RV7) dependem de quem está na conta.
   // Quem perde a vez sai da conta e a ordem é refeita, até ninguém mais sair.
-  const inStage = day.items.filter((i) => i.stage === x.stage && (i.state === "remote" || i.state === "present"));
+  const inQueue = day.items.filter((i) => i.queueId === x.queueId && (i.state === "remote" || i.state === "present"));
   const out = new Set(
-    inStage.filter((i) => i.id !== x.id && i.state === "remote" && lostNoticeSent(day, i)).map((i) => i.id),
+    inQueue.filter((i) => i.id !== x.id && i.state === "remote" && lostNoticeSent(day, i)).map((i) => i.id),
   );
-  for (let guard = 0; guard <= inStage.length; guard++) {
+  for (let guard = 0; guard <= inQueue.length; guard++) {
     let ahead = false;
-    for (const i of stageOrder(
+    for (const i of queueOrder(
       day,
-      x.stage,
-      inStage.filter((i) => !out.has(i.id)),
+      x.queueId,
+      inQueue.filter((i) => !out.has(i.id)),
     )) {
       const lost = deadlineClock(day, i, now) === "late" && !ahead;
       if (i.id === x.id) return lost ? "late" : "overdue";
@@ -359,7 +377,7 @@ export function withinDeadline(day: SessionDay, x: QueueItem, now: number): bool
 /** O push "perdeu a vez" deste "venha agora" já saiu: daí não tem volta. */
 function lostNoticeSent(day: SessionDay, x: QueueItem): boolean {
   const window = arrivalWindow(day, x);
-  const notice = day.comeNow?.find((a) => a.itemId === x.id && a.stage === x.stage);
+  const notice = day.comeNow?.find((a) => a.itemId === x.id && a.queueId === x.queueId);
   return window !== null && notice?.turnLostAt !== undefined;
 }
 
@@ -382,7 +400,7 @@ export function extendedDeadlineEnd(day: SessionDay, x: QueueItem, now: number):
 }
 
 /**
- * AD-080: X recebeu o "venha agora" desta etapa, ainda está em casa e não perdeu a vez: até quando chegar (o
+ * AD-080: X recebeu o "venha agora" desta fila, ainda está em casa e não perdeu a vez: até quando chegar (o
  * prazo estendido pelas quedas). Nulo fora disso. O app mostra "venha agora" com essa hora, como no push.
  */
 export function onTheWayUntil(day: SessionDay, itemId: string, now: number): number | null {
@@ -392,7 +410,7 @@ export function onTheWayUntil(day: SessionDay, itemId: string, now: number): num
 }
 
 /**
- * AD-076/AD-080: X está em casa e perdeu o prazo do "venha agora" desta etapa: vai para o fim ao chegar, e
+ * AD-076/AD-080: X está em casa e perdeu o prazo do "venha agora" desta fila: vai para o fim ao chegar, e
  * nenhum outro aviso sai. O app diz o mesmo que o push "você perdeu a vez".
  */
 export function turnLost(day: SessionDay, itemId: string, now: number): boolean {
@@ -427,7 +445,7 @@ export function stayEligible(
     : callOrder(
         // X volta a esperar: não guarda a vaga da chamada que acabou (RV7).
         { ...day, items: day.items.map((i) => (i.id === x.id ? { ...x, state: "present" as const } : i)) },
-        day.items.filter((i) => i.id !== x.id && i.state === "present" && i.stage === x.stage),
+        day.items.filter((i) => i.id !== x.id && i.state === "present" && i.queueId === x.queueId),
       )
         .slice(0, day.config.windowK)
         .map((i) => i.id);

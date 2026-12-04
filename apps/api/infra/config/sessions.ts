@@ -20,6 +20,7 @@ import { ApiError, domainFields } from "infra/errors";
 import { hoursChangedText } from "infra/notices/outbox";
 import { type ActionContext, runAction } from "infra/panel/action";
 import { inSession } from "infra/queue/day";
+import { QUEUE_LABEL } from "infra/queue/path";
 import { CONFIGURE, requireUnit, SESSION } from "./common";
 import { requireService } from "./services";
 
@@ -71,8 +72,13 @@ async function verify(
     {
       mode: s.mode,
       serviceStations: ests.map((e) => e.id),
-      requiresTriage: s.requiresTriage,
-      stages: Object.fromEntries(ests.map((e) => [e.id, e.stage])),
+      queues: {
+        path: (s.requiresTriage ? (["triage", "care"] as const) : (["care"] as const)).map((id) => ({
+          id,
+          label: QUEUE_LABEL[id],
+        })),
+        stationQueue: Object.fromEntries(ests.map((e) => [e.id, e.stage])),
+      },
     },
     c,
   );

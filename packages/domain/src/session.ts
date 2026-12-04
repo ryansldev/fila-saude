@@ -22,7 +22,7 @@ import {
 } from "./list.ts";
 import { hasPriority } from "./priority.ts";
 import { classify } from "./questionnaire.ts";
-import { DEFAULT_CONFIG, type QueueItem, type SessionDay, stayEligible } from "./queue.ts";
+import { closesAlone, DEFAULT_CONFIG, entryQueue, type QueueItem, type SessionDay, stayEligible } from "./queue.ts";
 import { type ErrorCode, type Event, failure, ok, type Result } from "./result.ts";
 import { ageAt } from "./time.ts";
 
@@ -87,24 +87,25 @@ export const withOpening = (to: EntryState, open: boolean): EntryState =>
 export type Situation = { ok: true; open: boolean } | { ok: false; error: ErrorCode };
 
 /**
- * RN-EST-07: a triagem fechou (a última estação dela) e o atendimento segue: a sessão não aceita gente nova,
- * porque ninguém faria a triagem dela. Reabrir a triagem volta a aceitar.
+ * RN-EST-07: a fila de entrada fechou (a última estação dela) e o caminho segue: a sessão não aceita gente nova,
+ * porque ninguém a atenderia na entrada. Reabrir uma estação dela volta a aceitar.
  */
-export function triageClosed(day: SessionDay): boolean {
-  if (day.state !== "open" || !day.requiresTriage) return false;
-  const triage = day.stations.filter((e) => e.stage === "triage" && e.services.includes(day.serviceId));
-  return triage.length > 0 && !triage.some((e) => e.open);
+export function entryClosed(day: SessionDay): boolean {
+  const entry = day.path[0]?.id;
+  if (day.state !== "open" || entry === undefined || !closesAlone(day, entry)) return false;
+  const stations = day.stations.filter((e) => e.queueId === entry);
+  return stations.length > 0 && !stations.some((e) => e.open);
 }
 
 /**
  * O dia da sessão, se houver: `null` ou planejada = ainda não abriu; encerrada ou cancelada = fechada; aberta com
- * a triagem fechada não aceita gente nova (`triage_closed`).
+ * a fila de entrada fechada não aceita gente nova (`entry_closed`).
  */
 export function situation(day: SessionDay | null, session: SessionSlots): Situation {
   if (day === null) return { ok: true, open: false };
   if (day.sessionId !== session.id) return { ok: false, error: "forbidden_transition" };
   if (day.state === "planned") return { ok: true, open: false };
-  if (triageClosed(day)) return { ok: false, error: "triage_closed" };
+  if (entryClosed(day)) return { ok: false, error: "entry_closed" };
   if (day.state === "open") return { ok: true, open: true };
   return { ok: false, error: "session_closed" };
 }
@@ -127,7 +128,7 @@ export function byQueue(
     entryId: entry.id,
     ticket: ticketOf(day.ticketPrefix, number),
     number,
-    stage: day.requiresTriage ? "triage" : "care",
+    queueId: entryQueue(day),
     state,
     pendingChecks: [],
     confirmedUrgency: isUrgent(entry.confirmedRisk),
@@ -138,7 +139,7 @@ export function byQueue(
     lockedBehind: [],
     leftAt: now,
     presentSince: state === "present" ? now : null,
-    attendedInStages: [],
+    attendedIn: [],
     exitReason: null,
   };
   // INV-05: o número vem de um contador da sessão, então a senha não se repete.
@@ -273,8 +274,8 @@ export function fillFromReserve(
 ): Result<Slots> {
   if (cmd.service.id !== session.serviceId) return failure("forbidden_transition");
   const sit = situation(day, session);
-  // Com a triagem fechada, a reserva espera (a vaga continua livre).
-  if (!sit.ok && sit.error === "triage_closed") return ok({ session, day, entries });
+  // Com a fila de entrada fechada, a reserva espera (a vaga continua livre).
+  if (!sit.ok && sit.error === "entry_closed") return ok({ session, day, entries });
   if (!sit.ok) return failure(sit.error);
   if (session.visibility !== "public") return ok({ session, day, entries });
 
@@ -459,7 +460,7 @@ export function includeAtDesk(
   }
   if (service.mode === "regulated") return failure("regulated_service");
   if (day.state !== "open") return failure("session_closed");
-  if (triageClosed(day)) return failure("triage_closed");
+  if (entryClosed(day)) return failure("entry_closed");
   if (alreadyInSession(day, cmd.id)) return failure("duplicate");
   const created = createEntry(
     cmd.activeEntries,

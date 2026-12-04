@@ -17,13 +17,14 @@ import { PgTransaction } from "drizzle-orm/pg-core";
 import { service } from "infra/database/municipal/schema/service";
 import { session, sessionStation } from "infra/database/municipal/schema/session";
 import { sessionDay } from "infra/database/municipal/schema/session-day";
-import { station, stationService } from "infra/database/municipal/schema/station";
+import { station } from "infra/database/municipal/schema/station";
 import { unit } from "infra/database/municipal/schema/unit";
 import type { TenantDatabase, TenantDb, TenantTx } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
 import { notifyUnit } from "infra/live/notify";
 import { saveNotices } from "infra/notices/outbox";
 import { sessionEntries, updateEntry } from "./entries";
+import { pathOf } from "./path";
 
 type SessionRow = typeof session.$inferSelect;
 type ServiceRow = typeof service.$inferSelect;
@@ -80,39 +81,22 @@ export async function buildDay(db: TenantDatabase, sessionId: string): Promise<S
     .from(sessionStation)
     .innerJoin(station, eq(sessionStation.stationId, station.id))
     .where(eq(sessionStation.sessionId, sessionId));
-  const servicesOf = async (stationId: string) =>
-    (
-      await db
-        .select({ id: stationService.serviceId })
-        .from(stationService)
-        .where(eq(stationService.stationId, stationId))
-    ).map((x) => x.id);
-  const stations = await Promise.all(
-    ests
-      .filter(({ e }) => e.archivedAt === null)
-      .map(async ({ e }) => ({
-        id: e.id,
-        stage: e.stage,
-        services: await servicesOf(e.id),
-        open: true,
-        calledItemId: null,
-      })),
-  );
-  const initialTimeMin: SessionDay["initialTimeMin"] = { care: srv.averageCareTimeMin };
-  if (srv.averageTriageTimeMin !== null) initialTimeMin.triage = srv.averageTriageTimeMin;
+  // A sessão só usa estações do serviço (`validateSession`): cada uma chama a fila da sua etapa.
+  const stations = ests
+    .filter(({ e }) => e.archivedAt === null)
+    .map(({ e }) => ({ id: e.id, queueId: e.stage, open: true, calledItemId: null }));
   return {
     sessionId: s.id,
     serviceId: srv.id,
     state: "planned",
     items: [],
     calls: [],
-    initialTimeMin,
+    path: pathOf(srv),
     stations,
     config: unitConfig(u),
     contingencies: [],
     nextNumber: 1,
     ticketPrefix: srv.prefix,
-    requiresTriage: srv.requiresTriage,
     // RN-SES-06: o vão entre as faixas é a pausa planejada de todas as estações.
     ...(s.breaks.length > 0
       ? { breaks: s.breaks.map((b) => ({ start: Date.parse(b.start), end: Date.parse(b.end) })) }

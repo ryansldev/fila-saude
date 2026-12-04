@@ -49,7 +49,7 @@ export function signalAlerts(input: {
     const refs = sessions.flatMap(({ day, start }) => {
       const e = day.stations.find((x) => x.id === st.id);
       // Com paciente chamado no intervalo ou na pausa, a estação também não precisa dar sinal.
-      if (!e?.open || !e.services.includes(day.serviceId) || pausedAt(day, e, now)) return [];
+      if (!e?.open || !day.path.some((q) => q.id === e.queueId) || pausedAt(day, e, now)) return [];
       return [Math.max(st.signalAt ?? start, start, resumedAt(day, e, now))];
     });
     if (refs.length === 0) continue;

@@ -19,7 +19,7 @@ export {
   cancelEntry,
   chooseDate,
   close,
-  closeStage,
+  closeQueue,
   entryOutcome,
   giveUp,
   holdsSlot,
@@ -94,7 +94,6 @@ export {
   advancePauses,
   callingAt,
   heldNow,
-  operateStation,
   PAUSE_ANSWER_MS,
   type Pause,
   type PauseBack,
@@ -103,15 +102,15 @@ export {
   pauseNow,
   pauseState,
   pauseStation,
+  queuePause,
   reopenStation,
   resumeStation,
   scheduledUntil,
   serveBeforePause,
-  stagePause,
   waitingBeforePause,
 } from "./pause.ts";
 export type { Action, Cell, MatrixRow, Profile } from "./permissions.ts";
-export { can, cellText, conditions, MATRIX, OPERATE_CAVEAT_STAGE, PROFILES } from "./permissions.ts";
+export { can, cellText, conditions, MATRIX, OPERATE_CAVEAT_CLASSIFIES, PROFILES } from "./permissions.ts";
 export type { GivePriorityContext, Group, LegalPriority } from "./priority.ts";
 export {
   canGivePriority,
@@ -127,11 +126,12 @@ export {
 } from "./priority.ts";
 export { tokenQr, validateQr } from "./qr.ts";
 export { alarmOutcome, classify, toggleOption } from "./questionnaire.ts";
-export type { Call, ExitReason, PendingCheck, QueueItem, SessionDay, Stage, Station } from "./queue.ts";
+export type { Call, ExitReason, PathQueue, PendingCheck, QueueItem, SessionDay, Station } from "./queue.ts";
 export {
   checkIn,
   DEFAULT_CONFIG,
   eligible,
+  entryQueue,
   givePriority,
   leaving,
   markAttendanceWithoutApp,
@@ -148,6 +148,7 @@ export { canChangeRequiresTriage, changeServiceMode, countActive } from "./servi
 export type { CmdReserve } from "./session.ts";
 export {
   acceptReferral,
+  entryClosed,
   fillFromReserve,
   includeAtDesk,
   itemIdFor,
@@ -160,7 +161,6 @@ export {
   signUpPublic,
   switchReserve,
   ticketOf,
-  triageClosed,
 } from "./session.ts";
 export {
   type OpenSession,

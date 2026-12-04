@@ -3,11 +3,11 @@ import { callNext, closeStation, finish } from "../src/call.ts";
 import { applyTransition, PAUSE_TRANSITIONS } from "../src/contracts.ts";
 import { averageTime, comeNowNotices, estimate } from "../src/estimate.ts";
 import { stalledSince, trackOutage } from "../src/outage.ts";
-import { advancePauses, pauseState, pauseStation, reopenStation, resumeStation, stagePause } from "../src/pause.ts";
+import { advancePauses, pauseState, pauseStation, queuePause, reopenStation, resumeStation } from "../src/pause.ts";
 import { advance, scheduledUntil } from "../src/pause-time.ts";
 import { checkIn, lateness, type SessionDay, type Station } from "../src/queue.ts";
 import type { Result } from "../src/result.ts";
-import { alreadyNotified, dayWith, freeze } from "./fixtures.ts";
+import { alreadyNotified, dayWith, freeze, triagePath } from "./fixtures.ts";
 
 const MIN = 60_000;
 const T = Date.UTC(2026, 10, 12, 12, 0);
@@ -29,7 +29,7 @@ const startOf = (e: Station) =>
 const two = (day: SessionDay): SessionDay =>
   freeze({
     ...day,
-    stations: [...day.stations, { id: "e2", stage: "care", services: ["cli"], open: true, calledItemId: null }],
+    stations: [...day.stations, { id: "e2", queueId: "care", open: true, calledItemId: null }],
   });
 const present = (day: SessionDay, ...ids: string[]) =>
   ids.reduce((d, id) => apply(checkIn(d, { itemId: id }, T - 10 * MIN)), day);
@@ -293,9 +293,9 @@ describe("pausa da etapa: quando nenhuma estação chama", () => {
   it("só há pausa da etapa quando todas as estações abertas estão em pausa", () => {
     let d = two(dayWith(["ana"]));
     d = apply(pauseStation(d, { stationId: "e1", back: { at: T + 60 * MIN } }, T));
-    expect(stagePause(d, "care", T)).toBeNull();
+    expect(queuePause(d, "care", T)).toBeNull();
     d = apply(pauseStation(d, { stationId: "e2", back: { at: T + 45 * MIN } }, T));
-    expect(stagePause(d, "care", T)).toEqual({ from: T, until: T + 45 * MIN });
+    expect(queuePause(d, "care", T)).toEqual({ from: T, until: T + 45 * MIN });
     // Estação fechada não conta: a outra em pausa basta.
     const closed = apply(
       closeStation(
@@ -306,20 +306,20 @@ describe("pausa da etapa: quando nenhuma estação chama", () => {
         T,
       ),
     );
-    expect(stagePause(closed, "care", T)).toEqual({ from: T, until: null });
+    expect(queuePause(closed, "care", T)).toEqual({ from: T, until: null });
   });
 
   it("pausa da estação emendada no almoço: a pausa da etapa vale desde o começo da primeira", () => {
     let d = dayWith(["ana"], { breaks: [{ start: T + 30 * MIN, end: T + 90 * MIN }] });
     d = apply(pauseStation(d, { stationId: "e1", back: { at: T + 30 * MIN } }, T));
-    expect(stagePause(d, "care", T + 45 * MIN)).toEqual({ from: T, until: T + 90 * MIN });
+    expect(queuePause(d, "care", T + 45 * MIN)).toEqual({ from: T, until: T + 90 * MIN });
   });
 
   it("a faixa de horário planejada (vão entre faixas) pausa todas as estações", () => {
     const d = dayWith(["ana"], { breaks: [{ start: T + 60 * MIN, end: T + 120 * MIN }] });
-    expect(stagePause(d, "care", T)).toEqual({ from: T + 60 * MIN, until: T + 120 * MIN });
-    expect(stagePause(d, "care", T + 90 * MIN)).toEqual({ from: T + 60 * MIN, until: T + 120 * MIN });
-    expect(stagePause(d, "care", T + 120 * MIN)).toBeNull();
+    expect(queuePause(d, "care", T)).toEqual({ from: T + 60 * MIN, until: T + 120 * MIN });
+    expect(queuePause(d, "care", T + 90 * MIN)).toEqual({ from: T + 60 * MIN, until: T + 120 * MIN });
+    expect(queuePause(d, "care", T + 120 * MIN)).toBeNull();
   });
 });
 
@@ -330,7 +330,7 @@ describe("estimativa e avisos com a pausa (RN-ETA)", () => {
     const at = [-45, -30, -15, 0].map((m, k) => ({
       itemId: ids[k] as string,
       stationId: "e1",
-      stage: "care" as const,
+      queueId: "care" as const,
       at: T + m * MIN,
     }));
     d = freeze({ ...d, calls: [...d.calls, ...at] as never });
@@ -338,18 +338,18 @@ describe("estimativa e avisos com a pausa (RN-ETA)", () => {
     d = apply(resumeStation(d, { stationId: "e1" }, T + 30 * MIN));
     d = freeze({
       ...d,
-      calls: [...d.calls, { itemId: "e", stationId: "e1", stage: "care" as const, at: T + 35 * MIN }] as never,
+      calls: [...d.calls, { itemId: "e", stationId: "e1", queueId: "care" as const, at: T + 35 * MIN }] as never,
     });
     // 15, 15, 15 e 35 - 20 de pausa = 15.
-    expect(averageTime(d, "care", d.serviceId, T + 40 * MIN)).toBe(15);
+    expect(averageTime(d, "care", T + 40 * MIN)).toBe(15);
     let c: SessionDay = freeze({ ...present(dayWith(ids), ...ids), calls: at as never });
     c = apply(closeStation(c, { stationId: "e1", confirmed: true }, T + 10 * MIN));
     c = apply(reopenStation(c, { stationId: "e1" }, T + 30 * MIN));
     c = freeze({
       ...c,
-      calls: [...c.calls, { itemId: "e", stationId: "e1", stage: "care" as const, at: T + 35 * MIN }] as never,
+      calls: [...c.calls, { itemId: "e", stationId: "e1", queueId: "care" as const, at: T + 35 * MIN }] as never,
     });
-    expect(averageTime(c, "care", c.serviceId, T + 40 * MIN)).toBe(15);
+    expect(averageTime(c, "care", T + 40 * MIN)).toBe(15);
   });
 
   it("todos em casa e a pausa antes de o 1º chegar: ninguém é atendido antes dela, e o tempo de cada um soma", () => {
@@ -373,12 +373,12 @@ describe("estimativa e avisos com a pausa (RN-ETA)", () => {
   it("na triagem, a previsão da consulta soma a pausa da triagem e some sem hora de volta no atendimento", () => {
     const base = dayWith(["ana", "joao"], {
       stations: [
-        { id: "tri", stage: "triage", services: ["cli"], open: true, calledItemId: null },
-        { id: "e1", stage: "care", services: ["cli"], open: true, calledItemId: null },
+        { id: "tri", queueId: "triage", open: true, calledItemId: null },
+        { id: "e1", queueId: "care", open: true, calledItemId: null },
       ],
-      initialTimeMin: { triage: 5 },
+      path: triagePath({ triage: 5 }),
     });
-    const tri = freeze({ ...base, items: base.items.map((i) => ({ ...i, stage: "triage" as const })) });
+    const tri = freeze({ ...base, items: base.items.map((i) => ({ ...i, queueId: "triage" as const })) });
     const paused = apply(pauseStation(tri, { stationId: "tri", back: { at: T + 60 * MIN } }, T));
     // Triagem: 60 de pausa + 1 × 5; consulta: isso + 1 × 15.
     expect(estimate(paused, "joao", T, AUTO)).toMatchObject({ minutes: 65, query: { minutes: 80 } });
@@ -409,12 +409,12 @@ describe("estimativa e avisos com a pausa (RN-ETA)", () => {
     const calls = [-40, -25, -10].map((m, k) => ({
       itemId: ids[k] as string,
       stationId: "e1",
-      stage: "care" as const,
+      queueId: "care" as const,
       at: T + m * MIN,
     }));
     d = freeze({
       ...d,
-      items: d.items.map((i) => (["a", "b", "c"].includes(i.id) ? { ...i, state: "done_in_stage" as const } : i)),
+      items: d.items.map((i) => (["a", "b", "c"].includes(i.id) ? { ...i, state: "done_in_queue" as const } : i)),
       calls: calls as never,
     });
     d = apply(callNext(d, { stationId: "e1" }, T + 20 * MIN));
@@ -436,11 +436,11 @@ describe("estimativa e avisos com a pausa (RN-ETA)", () => {
     const calls = [-50, -35, -20, -5, 60].map((m, k) => ({
       itemId: ids[k] as string,
       stationId: "e1",
-      stage: "care" as const,
+      queueId: "care" as const,
       at: T + m * MIN,
     }));
     d = freeze({ ...d, calls: [...d.calls, ...calls] as never });
-    expect(averageTime(d, "care", d.serviceId, T + 70 * MIN)).toBe(15);
+    expect(averageTime(d, "care", T + 70 * MIN)).toBe(15);
   });
 
   it("a pausa começando exatamente no fim do prazo de chegada também bloqueia o 'venha agora'", () => {
@@ -460,12 +460,12 @@ describe("estimativa e avisos com a pausa (RN-ETA)", () => {
     const calls = [-50, -35, -20, -5, 40].map((m, k) => ({
       itemId: ["a", "b", "c", "d", "e"][k] as string,
       stationId: "e1",
-      stage: "care" as const,
+      queueId: "care" as const,
       at: T + m * MIN,
     }));
     d = freeze({ ...d, calls: [...d.calls, ...calls] as never });
     // 15, 15, 15 e 45 - 30 de almoço = 15.
-    expect(averageTime(d, "care", d.serviceId, T + 60 * MIN)).toBe(15);
+    expect(averageTime(d, "care", T + 60 * MIN)).toBe(15);
   });
 
   it("em pausa com volta: a posição soma o resto da pausa e diz até quando", () => {
@@ -583,24 +583,24 @@ describe("estimativa e avisos com a pausa (RN-ETA)", () => {
   it("na triagem, a pausa do atendimento que cai na espera conta, mesmo havendo outra que acaba antes", () => {
     const base = dayWith(["ana", "joao", "c1", "c2", "c3"], {
       stations: [
-        { id: "tri", stage: "triage", services: ["cli"], open: true, calledItemId: null },
+        { id: "tri", queueId: "triage", open: true, calledItemId: null },
         {
           id: "e1",
-          stage: "care",
-          services: ["cli"],
+          queueId: "care",
+
           open: true,
           calledItemId: null,
           pause: { state: "scheduled" as const, from: T, until: T + 3 * MIN },
         },
       ],
-      initialTimeMin: { triage: 5 },
+      path: triagePath({ triage: 5 }),
       breaks: [{ start: T + 40 * MIN, end: T + 100 * MIN }],
     });
     // A Ana já está na triagem (presente): a fila da triagem anda desde já.
     const tri = present(
       freeze({
         ...base,
-        items: base.items.map((i) => (["ana", "joao"].includes(i.id) ? { ...i, stage: "triage" as const } : i)),
+        items: base.items.map((i) => (["ana", "joao"].includes(i.id) ? { ...i, queueId: "triage" as const } : i)),
       }),
       "ana",
     );
@@ -611,24 +611,24 @@ describe("estimativa e avisos com a pausa (RN-ETA)", () => {
   it("na triagem, a previsão da consulta soma todas as pausas do atendimento no caminho", () => {
     const base = dayWith(["ana", "joao", "c1", "c2", "c3"], {
       stations: [
-        { id: "tri", stage: "triage", services: ["cli"], open: true, calledItemId: null },
+        { id: "tri", queueId: "triage", open: true, calledItemId: null },
         {
           id: "e1",
-          stage: "care",
-          services: ["cli"],
+          queueId: "care",
+
           open: true,
           calledItemId: null,
           pause: { state: "scheduled" as const, from: T + 20 * MIN, until: T + 30 * MIN },
         },
       ],
-      initialTimeMin: { triage: 5 },
+      path: triagePath({ triage: 5 }),
       breaks: [{ start: T + 40 * MIN, end: T + 100 * MIN }],
     });
     // A Ana já está na triagem (presente): a fila da triagem anda desde já.
     const tri = present(
       freeze({
         ...base,
-        items: base.items.map((i) => (["ana", "joao"].includes(i.id) ? { ...i, stage: "triage" as const } : i)),
+        items: base.items.map((i) => (["ana", "joao"].includes(i.id) ? { ...i, queueId: "triage" as const } : i)),
       }),
       "ana",
     );
@@ -639,19 +639,19 @@ describe("estimativa e avisos com a pausa (RN-ETA)", () => {
   it("na triagem, pausa sem volta do atendimento bem depois da consulta: a previsão da consulta continua", () => {
     const base = dayWith(["ana", "joao"], {
       stations: [
-        { id: "tri", stage: "triage", services: ["cli"], open: true, calledItemId: null },
+        { id: "tri", queueId: "triage", open: true, calledItemId: null },
         {
           id: "e1",
-          stage: "care",
-          services: ["cli"],
+          queueId: "care",
+
           open: true,
           calledItemId: null,
           pause: { state: "scheduled" as const, from: T + 300 * MIN, until: null },
         },
       ],
-      initialTimeMin: { triage: 5 },
+      path: triagePath({ triage: 5 }),
     });
-    const tri = freeze({ ...base, items: base.items.map((i) => ({ ...i, stage: "triage" as const })) });
+    const tri = freeze({ ...base, items: base.items.map((i) => ({ ...i, queueId: "triage" as const })) });
     expect(estimate(tri, "joao", T, AUTO)).toMatchObject({ minutes: 5, query: { minutes: 20 } });
   });
 
@@ -792,8 +792,8 @@ describe("queda percebida com a pausa (QP6)", () => {
       stations: [
         {
           id: "e1",
-          stage: "care" as const,
-          services: ["cli"],
+          queueId: "care" as const,
+
           open: true,
           calledItemId: null,
           pause: { state: "scheduled" as const, from: T + 30 * MIN, until: T + 90 * MIN },
@@ -824,8 +824,8 @@ describe("queda percebida com a pausa (QP6)", () => {
     });
     // Pendente: a estação ainda atende, a pausa não começou de verdade (o app não a mostra, PM2).
     const pending = { from: T + 10 * MIN, until: T + 40 * MIN, pending: true };
-    expect(stagePause(d, "care", T + 15 * MIN)).toEqual(pending);
-    expect(stagePause(d, "care", T + 16 * MIN)).toEqual(pending);
+    expect(queuePause(d, "care", T + 15 * MIN)).toEqual(pending);
+    expect(queuePause(d, "care", T + 16 * MIN)).toEqual(pending);
   });
 
   it("PE1: a volta da pausa marcada, vista agora: em minutos anda com o atendimento; em horário, fica", () => {
@@ -847,9 +847,9 @@ describe("queda percebida com a pausa (QP6)", () => {
       })),
     });
     // Antes da hora: a pausa prevista, das 12:10 às 12:40.
-    expect(stagePause(d, "care", T)).toEqual({ from: T + 10 * MIN, until: T + 40 * MIN });
+    expect(queuePause(d, "care", T)).toEqual({ from: T + 10 * MIN, until: T + 40 * MIN });
     // 12:41, ainda atendendo: a pausa inteira conta de agora (até 13:11), e não acabou às 12:40.
-    expect(stagePause(d, "care", T + 41 * MIN)).toEqual({ from: T + 41 * MIN, until: T + 71 * MIN, pending: true });
+    expect(queuePause(d, "care", T + 41 * MIN)).toEqual({ from: T + 41 * MIN, until: T + 71 * MIN, pending: true });
   });
 
   it("pausa planejada da sessão (almoço, TV desligada): o silêncio da TV conta da volta", () => {

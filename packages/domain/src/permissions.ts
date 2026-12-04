@@ -217,7 +217,6 @@ const ROWS: MatrixRow[] = [
     text: "Chamar, rechamar, pular, finalizar",
     profiles: {
       nurse: true,
-      nursing_technician: { caveat: "acolhimento na triagem" },
       care: { caveat: "atendimento" },
     },
   },
@@ -240,13 +239,11 @@ export function can(profiles: Profile[], action: Action): boolean {
  * (a checar por quem chama); `null` se nenhum perfil tem a ação.
  */
 /**
- * PD-46: as ressalvas de `operate_calls` (texto da matriz) dizem em que etapa a pessoa opera a estação.
- * A API confere a etapa da estação por elas; o painel mostra só as estações que a pessoa pode operar.
+ * PD-46: as ressalvas de `operate_calls` (texto da matriz) dizem se a fila da estação pode classificar o risco:
+ * "atendimento" é só a fila que não classifica (a que classifica é do enfermeiro, RN-PERF-05). A API confere a
+ * fila da estação por elas; o painel mostra só as estações que a pessoa pode operar.
  */
-export const OPERATE_CAVEAT_STAGE: Readonly<Record<string, "triage" | "care">> = {
-  "acolhimento na triagem": "triage",
-  atendimento: "care",
-};
+export const OPERATE_CAVEAT_CLASSIFIES: Readonly<Record<string, boolean>> = { atendimento: false };
 
 export function conditions(profiles: Profile[], action: Action): "free" | string[] | null {
   const row = MATRIX.find((l) => l.action === action);

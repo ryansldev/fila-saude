@@ -15,8 +15,8 @@ export const ERROR_CODES = [
   "pause_during_outage",
   "station_already_paused",
   "closes_session",
-  "closes_stage",
-  "triage_closed",
+  "closes_queue",
+  "entry_closed",
   "session_break",
   "no_show_up",
   "invalid_qr",
@@ -47,7 +47,6 @@ export type EventKind =
   | "priority_removed"
   | "priority_given"
   | "risk_confirmed"
-  | "welcomed"
   | "referred_to_emergency"
   | "risk_suggested"
   | "left"

@@ -3,7 +3,7 @@ import {
   can,
   conditions,
   instantToLocal,
-  OPERATE_CAVEAT_STAGE,
+  OPERATE_CAVEAT_CLASSIFIES,
   type Profile,
   type SessionState,
 } from "@fila-saude/domain";
@@ -28,7 +28,7 @@ const LABELS: Record<string, string> = {
   remote: "A caminho",
   present: "Na unidade",
   called: "Chamado",
-  done_in_stage: "Atendido",
+  done_in_queue: "Atendido",
   left_queue: "Saiu da fila",
   reassigned: "Remanejado",
 };
@@ -64,8 +64,9 @@ export function stationsItOperates<E extends { stage: "triage" | "care" }>(
   const c = conditions(valid, "operate_calls");
   if (c === null) return [];
   if (c === "free") return stations;
-  const stages = new Set(c.map((r) => OPERATE_CAVEAT_STAGE[r]));
-  return stations.filter((e) => stages.has(e.stage));
+  // A estação de triagem chama a fila que classifica (a ponte da AD-085 até as filas configuráveis).
+  const allowed = new Set(c.map((r) => OPERATE_CAVEAT_CLASSIFIES[r]));
+  return stations.filter((e) => allowed.has(e.stage === "triage"));
 }
 
 type ItemWithState = { ticket: string; state: string; pendingChecks: string[] };

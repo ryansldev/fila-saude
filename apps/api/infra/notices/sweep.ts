@@ -127,7 +127,7 @@ export function staleNotices(claimed: NoticeRef[], history: NoticeRef[], queue: 
     if (target.kind === "present") {
       // Uma justificativa mais nova (ao fechar, sem hora de volta) substitui esta.
       const newer = laterOf(a).some((x) => x.kind === a.kind && noticeTarget(x.key)?.item === target.item);
-      if (queue.present?.get(target.item) !== target.stage || newer) stale.add(a.id);
+      if (queue.present?.get(target.item) !== target.queueId || newer) stale.add(a.id);
       continue;
     }
     if (target.kind === "waiting") {
@@ -136,9 +136,9 @@ export function staleNotices(claimed: NoticeRef[], history: NoticeRef[], queue: 
       const comeNowAfter = laterOf(a).some((x) => {
         const t = noticeTarget(x.key);
         const newer = x.kind === "come_now" || x.kind === "turn_lost";
-        return newer && LIVE.has(x.state) && t?.kind === "waiting" && t.stage === target.stage;
+        return newer && LIVE.has(x.state) && t?.kind === "waiting" && t.queueId === target.queueId;
       });
-      if (queue.waiting.get(target.item) !== target.stage || comeNowAfter) stale.add(a.id);
+      if (queue.waiting.get(target.item) !== target.queueId || comeNowAfter) stale.add(a.id);
       continue;
     }
     if (!queue.awaited.has(target.item)) {
@@ -152,7 +152,7 @@ export function staleNotices(claimed: NoticeRef[], history: NoticeRef[], queue: 
 
 /**
  * O estado da fila para os avisos (AD-074): quem as sessões abertas esperam entrar na sala (`awaitedItems`) e
- * quem espera em casa, por etapa (`remoteItems`), e quem espera na unidade segurado pela pausa (opção C). Sessão
+ * quem espera em casa, por fila (`remoteItems`), e quem espera na unidade segurado pela pausa (opção C). Sessão
  * fechada ou cancelada não espera ninguém.
  */
 export function queueFrom(days: SessionDay[], now = Date.now()): QueueNow {
@@ -160,10 +160,10 @@ export function queueFrom(days: SessionDay[], now = Date.now()): QueueNow {
   for (const day of days) {
     if (day.state !== "open") continue;
     for (const i of awaitedItems(day)) queue.awaited.add(i);
-    for (const [i, stage] of remoteItems(day)) queue.waiting.set(i, stage);
+    for (const [i, queueId] of remoteItems(day)) queue.waiting.set(i, queueId);
     // Opção C: a justificativa só vale enquanto a pausa (ou o fechamento) segura a pessoa.
     const held = heldNow(day, now);
-    for (const i of day.items) if (i.state === "present" && held.has(i.id)) queue.present.set(i.id, i.stage);
+    for (const i of day.items) if (i.state === "present" && held.has(i.id)) queue.present.set(i.id, i.queueId);
   }
   return queue;
 }

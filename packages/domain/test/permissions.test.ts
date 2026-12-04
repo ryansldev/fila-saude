@@ -5,7 +5,7 @@ import {
   cellText,
   conditions,
   MATRIX,
-  OPERATE_CAVEAT_STAGE,
+  OPERATE_CAVEAT_CLASSIFIES,
   type Profile,
 } from "../src/permissions.ts";
 import { canGivePriority } from "../src/priority.ts";
@@ -56,7 +56,7 @@ describe("permissoes (RN-PERF)", () => {
     expect(conditions(["patient"], "view_documents")).toEqual(["próprios"]);
     expect(conditions(["patient"], "view_life_risk_answer")).toEqual(["própria"]);
     expect(conditions(["reception"], "view_life_risk_answer")).toEqual(["só ao aplicar no balcão"]);
-    expect(conditions(["nursing_technician"], "operate_calls")).toEqual(["acolhimento na triagem"]);
+    expect(conditions(["care"], "operate_calls")).toEqual(["atendimento"]);
     expect(conditions(["patient", "reception"], "view_life_risk_answer")).toEqual([
       "própria",
       "só ao aplicar no balcão",
@@ -70,11 +70,11 @@ describe("permissoes (RN-PERF)", () => {
     }
   });
 
-  it("RN-PERF-05 (Cofen 661/2021): classificar risco é só do enfermeiro; o técnico acolhe na triagem sem classificar", () => {
+  it("RN-PERF-05 (Cofen 661/2021): classificar risco é só do enfermeiro; sem acolhimento, o técnico não chama (AD-085)", () => {
     expect(can(["nurse"], "confirm_risk_level")).toBe(true);
     expect(can(["nursing_technician"], "confirm_risk_level")).toBe(false);
     expect(can(["scheduler"], "confirm_risk_level")).toBe(false);
-    expect(can(["nursing_technician"], "operate_calls")).toBe(true);
+    expect(can(["nursing_technician"], "operate_calls")).toBe(false);
   });
 
   it("RN-PERF-04: cadastrar a equipe é da gestão SMS e do gerente da UBS; unidades e regras, só da SMS", () => {
@@ -86,13 +86,13 @@ describe("permissoes (RN-PERF)", () => {
 });
 
 describe("ressalvas de operar a estação (PD-46)", () => {
-  it("toda ressalva de operate_calls na matriz tem a etapa da estação", () => {
+  it("toda ressalva de operate_calls na matriz diz se a fila da estação classifica", () => {
     const row = MATRIX.find((r) => r.action === "operate_calls");
     const caveats = Object.values(row?.profiles ?? {}).flatMap((c) =>
       typeof c === "object" && "caveat" in c ? [c.caveat] : [],
     );
     expect(caveats.length).toBeGreaterThan(0);
-    for (const c of caveats) expect(OPERATE_CAVEAT_STAGE[c], c).toBeDefined();
-    expect(OPERATE_CAVEAT_STAGE).toEqual({ "acolhimento na triagem": "triage", atendimento: "care" });
+    for (const c of caveats) expect(OPERATE_CAVEAT_CLASSIFIES[c], c).toBeDefined();
+    expect(OPERATE_CAVEAT_CLASSIFIES).toEqual({ atendimento: false });
   });
 });

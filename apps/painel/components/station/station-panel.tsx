@@ -394,7 +394,7 @@ function Called({
   const phase = calledPhase(called);
   const form = called.triage;
   // As cores aparecem sempre na triagem (não dependem da ficha); sem cor, não finaliza (H3).
-  // RN-PERF-05: só quem classifica (enfermeiro) vê as cores; o técnico finaliza o acolhimento sem cor.
+  // RN-PERF-05: só quem classifica (enfermeiro) vê as cores; a fila que classifica é só dele.
   const classifies = op.classifies;
   const needsColor = needsClassify(op.station.stage, classifies, color);
   const wait = callWait(op.callAgainAt, now);
@@ -539,17 +539,14 @@ function Called({
                 disabled={sending || needsColor}
                 onClick={() => onCommand("finish")}
               >
-                {triage && !classifies ? "Finalizar acolhimento" : "só finalizar"}
+                só finalizar
               </Button>
               <Button
                 icon={CheckIcon}
                 disabled={sending || needsColor || wait !== null}
                 onClick={() => onCommand("call")}
               >
-                {waiting(
-                  triage && !classifies ? "Finalizar acolhimento e chamar o próximo" : "Finalizar e chamar o próximo",
-                  wait,
-                )}
+                {waiting("Finalizar e chamar o próximo", wait)}
               </Button>
             </div>
           </div>

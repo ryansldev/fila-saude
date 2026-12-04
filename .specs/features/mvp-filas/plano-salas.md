@@ -63,6 +63,12 @@ Os nomes no código (você, 2026-12-04), a entrar na [tabela](../../specs/nomes-
    - Ordem, chamada, estimativa, pausa, encerramento e queda passam a olhar a fila, não a etapa.
    - Os testes do domínio de hoje continuam passando, reescritos com os nomes novos.
    - Sai o "acolhida".
+   - **Feita:**
+     - o dia da sessão tem o caminho (`path`): cada fila diz se classifica, para onde manda e o tempo inicial;
+     - o item, a chamada, o "venha agora" e a estação dizem a fila (`queueId`);
+     - fechar a última sala da fila de entrada fecha a entrada, e a das outras encerra a sessão;
+     - até a fatia 2, a API traduz o banco de hoje: serviço com triagem vira as filas `triage` → `care`. As respostas ainda dizem a etapa;
+     - **provisório até a fatia 2:** sem o acolhimento, o técnico não chama em nenhuma estação. Volta a chamar nas filas que o aceitarem.
 2. **Fila configurável.** `service` vira `queue` em tudo: banco, rotas (`/services` vira `/queues`), documentação pública da API, painel e app; sai `dayQueue`; a tela "Fila do dia" vira "Atendimentos do dia".
    - A fila ganha:
      - os canais com prazo;

@@ -57,7 +57,7 @@ async function newSession() {
 }
 
 describe("fila do dia (PD-43, PD-44)", () => {
-  it("PD-44: sessão planejada não tem dia gravado; montarDia usa serviço, estações e config", async () => {
+  it("PD-44: sessão planejada não tem dia gravado; montarDia usa serviço, caminho, estações e config", async () => {
     const id = await newSession();
     expect(await readDay(db(), id)).toBeNull();
     const day = await buildDay(db(), id);
@@ -66,10 +66,9 @@ describe("fila do dia (PD-43, PD-44)", () => {
       serviceId,
       state: "planned",
       ticketPrefix: "C",
-      requiresTriage: false,
       nextNumber: 1,
-      initialTimeMin: { care: 12 },
-      stations: [{ id: stationId, stage: "care", services: [serviceId], open: true, calledItemId: null }],
+      path: [{ id: "care", classifiesRisk: false, next: null, initialTimeMin: 12 }],
+      stations: [{ id: stationId, queueId: "care", open: true, calledItemId: null }],
     });
     expect(day.config.timeZone).toBe("America/Sao_Paulo");
   });

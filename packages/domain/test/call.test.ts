@@ -15,7 +15,7 @@ import {
 } from "../src/call.ts";
 import { checkIn, DEFAULT_CONFIG, eligible, leaving, type SessionDay, type Station } from "../src/queue.ts";
 import type { Result } from "../src/result.ts";
-import { dayWith, freeze, inRoom, withItem } from "./fixtures.ts";
+import { dayWith, freeze, inRoom, triagePath, withItem } from "./fixtures.ts";
 
 const MIN = 60_000;
 const T = Date.UTC(2026, 10, 12, 10, 0);
@@ -42,18 +42,17 @@ const call = (day: SessionDay, stationId = "e1", now = T) =>
 const skip = (day: SessionDay, stationId = "e1", now = T) => apply(noShow(day, { stationId }, now));
 const calledAt = (day: SessionDay, stationId = "e1") => station(day, stationId).calledItemId;
 
-const stationOf = (id: string, stage: Station["stage"]): Station => ({
+const stationOf = (id: string, queueId: string): Station => ({
   id,
-  stage,
-  services: ["cli"],
+  queueId,
   open: true,
   calledItemId: null,
 });
 
 /** Serviço com triagem: estação "t1" de triagem e "e1" de atendimento; todos começam na triagem. */
 function dayWithTriage(ids: string[]): SessionDay {
-  let d = dayWith(ids, { stations: [stationOf("e1", "care"), stationOf("t1", "triage")] });
-  for (const id of ids) d = withItem(d, id, { stage: "triage" });
+  let d = dayWith(ids, { path: triagePath(), stations: [stationOf("e1", "care"), stationOf("t1", "triage")] });
+  for (const id of ids) d = withItem(d, id, { queueId: "triage" });
   return d;
 }
 
@@ -83,7 +82,7 @@ describe("RN-CHAM-01/02: chamar, encerrar a chamada anterior", () => {
     expect(d.calls).toEqual([
       {
         itemId: "joao",
-        stage: "care",
+        queueId: "care",
         stationId: "e1",
         at: T + MIN,
         orderKey: { confirmedUrgency: false, risk: "routine", priority: item(d, "joao").priority, number: 2 },
@@ -96,22 +95,22 @@ describe("RN-CHAM-01/02: chamar, encerrar a chamada anterior", () => {
         entryId: "ent-joao",
         stationId: "e1",
         sessionId: "s1",
-        data: { ticket: "C002", stage: "care", at: T + MIN },
+        data: { ticket: "C002", queueId: "care", at: T + MIN },
       },
     ]);
     const r2 = callNext(d, { stationId: "e1" }, T + 2 * MIN);
     expect(r2.ok).toBe(true);
     if (!r2.ok) return;
     d = freeze(r2.state);
-    expect(item(d, "joao")).toMatchObject({ state: "done_in_stage", attendedInStages: ["care"] });
+    expect(item(d, "joao")).toMatchObject({ state: "done_in_queue", attendedIn: ["care"] });
     expect(item(d, "bruno").state).toBe("called");
     expect(r2.events.map((e) => e.kind)).toEqual(["attended", "called"]);
-    expect(r2.events[0]).toMatchObject({ itemId: "joao", data: { stage: "care", nextStage: null } });
+    expect(r2.events[0]).toMatchObject({ itemId: "joao", data: { queueId: "care", nextQueueId: null } });
     // RN-CHAM-01 (2026-11-12): sem elegível, o chamado anterior é finalizado e a estação fica livre.
     const r3 = callNext(d, { stationId: "e1" }, T + 3 * MIN);
     d = apply(r3);
     expect(r3.ok && r3.events.map((e) => e.kind)).toEqual(["attended"]);
-    expect(item(d, "bruno").state).toBe("done_in_stage");
+    expect(item(d, "bruno").state).toBe("done_in_queue");
     expect(calledAt(d, "e1")).toBeNull();
     expect(item(d, "ana").state).toBe("remote");
     // Sem chamado aberto e sem elegível: aí sim o erro, sem mudar nada.
@@ -126,7 +125,7 @@ describe("RN-CHAM-01/02: chamar, encerrar a chamada anterior", () => {
     const r = finish(d, { stationId: "e1" }, T + MIN);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(item(r.state, "ana").state).toBe("done_in_stage");
+    expect(item(r.state, "ana").state).toBe("done_in_queue");
     expect(item(r.state, "joao").state).toBe("present");
     expect(calledAt(r.state)).toBeNull();
     expect(r.events.map((e) => e.kind)).toEqual(["attended"]);
@@ -213,11 +212,11 @@ describe("RN-CHAM-03 e AD-006: Não compareceu, tolerância", () => {
     d = enter(d, "joao");
     d = call(d, "t1", T + MIN); // Ana na triagem
     d = skip(d, "t1", T + 7 * MIN); // 1º pulo, na triagem
-    expect(item(d, "ana")).toMatchObject({ stage: "triage", state: "present", skips: 1 });
+    expect(item(d, "ana")).toMatchObject({ queueId: "triage", state: "present", skips: 1 });
     d = call(d, "t1", T + 8 * MIN); // João
     d = call(d, "t1", T + 9 * MIN); // Ana
     d = apply(finish(inRoom(d, "t1"), { stationId: "t1" }, T + 12 * MIN)); // Ana triada
-    expect(item(d, "ana")).toMatchObject({ stage: "care", state: "present", skips: 1 });
+    expect(item(d, "ana")).toMatchObject({ queueId: "care", state: "present", skips: 1 });
     d = call(d, "e1", T + 13 * MIN); // João (triado antes, na sala do consultório antes dela)
     d = call(d, "e1", T + 14 * MIN); // Ana no consultório
     expect(calledAt(d)).toBe("ana");
@@ -242,7 +241,7 @@ describe("RN-CHAM-03 e AD-006: Não compareceu, tolerância", () => {
     expect(item(d, "ana")).toMatchObject({ state: "called", skips: 0 });
     d = call(d, "e1", T + 12 * MIN);
     expect(calledAt(d)).toBe("joao");
-    expect(item(d, "ana").state).toBe("done_in_stage");
+    expect(item(d, "ana").state).toBe("done_in_queue");
     expect(toleranceExceeded(d, "e1", T + 18 * MIN)).toBe(true);
     expect(item(d, "joao").skips).toBe(0);
     d = skip(d, "e1", T + 18 * MIN); // "Não compareceu"
@@ -340,16 +339,16 @@ describe("RN-TRI: triagem", () => {
     if (!r.ok) return;
     d = freeze(r.state);
     expect(item(d, "ana")).toMatchObject({
-      stage: "care",
+      queueId: "care",
       state: "present",
       ticket: "C001",
       number: 3, // RN-TRI-04 (2026-11-13): número novo na fila do atendimento
-      attendedInStages: ["triage"],
+      attendedIn: ["triage"],
     });
-    expect(r.events[0]).toMatchObject({ kind: "attended", data: { stage: "triage", nextStage: "care" } });
+    expect(r.events[0]).toMatchObject({ kind: "attended", data: { queueId: "triage", nextQueueId: "care" } });
     expect(item(d, "joao").state).toBe("called");
     d = apply(finish(inRoom(d, "t1"), { stationId: "t1" }, T + 9 * MIN)); // João triado
-    expect(item(d, "joao")).toMatchObject({ stage: "care", state: "present" });
+    expect(item(d, "joao")).toMatchObject({ queueId: "care", state: "present" });
     expect(order(d)).toEqual(["ana", "joao"]);
     d = call(d, "e1", T + 10 * MIN);
     expect(calledAt(d)).toBe("ana");
@@ -381,7 +380,7 @@ describe("RN-TRI: triagem", () => {
     d = call(d, "t1", T + 2 * MIN); // João triado (entra no atendimento); Ana chamada na triagem
     d = apply(finish(inRoom(d, "t1"), { stationId: "t1" }, T + 4 * MIN)); // Ana triada
     // Ana tinha o número 1, mas no atendimento chegou depois de João: número novo, sem travas.
-    expect(item(d, "ana")).toMatchObject({ stage: "care", state: "present", number: 5, lockedBehind: [] });
+    expect(item(d, "ana")).toMatchObject({ queueId: "care", state: "present", number: 5, lockedBehind: [] });
     expect(item(d, "joao").number).toBe(4);
     expect(d.nextNumber).toBe(6);
     d = call(d, "e1", T + 5 * MIN);
@@ -429,35 +428,16 @@ describe("RN-TRI-03/04: classificação confirmada na triagem", () => {
   /** Ana e João já triados e presentes no atendimento; Caio chamado na triagem. */
   function caioInTriage(): SessionDay {
     let d = dayWithTriage(["ana", "joao", "caio", "duda"]);
-    d = withItem(d, "ana", { stage: "care", state: "present", attendedInStages: ["triage"] });
-    d = withItem(d, "joao", { stage: "care", state: "present", attendedInStages: ["triage"] });
+    d = withItem(d, "ana", { queueId: "care", state: "present", attendedIn: ["triage"] });
+    d = withItem(d, "joao", { queueId: "care", state: "present", attendedIn: ["triage"] });
     d = enter(d, "caio");
     return call(d, "t1", T + MIN);
   }
 
-  it("RN-PERF-05: o técnico finaliza o acolhimento sem cor; a pessoa volta à triagem para o enfermeiro classificar", () => {
-    const d = enter(caioInTriage(), "duda");
-    const welcomed = apply(finish(inRoom(d, "t1"), { stationId: "t1", classifies: false }, T + 5 * MIN));
-    expect(item(welcomed, "caio")).toMatchObject({ stage: "triage", state: "present", welcomed: true });
-    // Quem não classifica não chama de novo quem já acolheu; quem classifica chama os acolhidos primeiro.
-    expect(eligible(welcomed, "t1", { classifies: false }).map((i) => i.id)).toEqual(["duda"]);
-    expect(eligible(welcomed, "t1", { classifies: true }).map((i) => i.id)).toEqual(["caio", "duda"]);
-    // O enfermeiro classifica e a pessoa segue para o atendimento, sem a marca de acolhida.
-    const nurse = apply(callNext(welcomed, { stationId: "t1", classifies: true }, T + 6 * MIN));
-    const done = apply(finish(inRoom(nurse, "t1"), { stationId: "t1", confirmedRisk: "attention" }, T + 8 * MIN));
-    expect(item(done, "caio")).toMatchObject({ stage: "care", risk: "attention" });
-    expect(item(done, "caio").welcomed).toBeFalsy();
-  });
-
-  it("RN-PERF-05: quem não classifica não manda cor", () => {
-    const r = finish(inRoom(caioInTriage(), "t1"), { stationId: "t1", confirmedRisk: "urgent", classifies: false }, T);
-    expect(r).toEqual({ ok: false, error: "forbidden_transition" });
-  });
-
   it("RN-TRI-03/04: urgência confirmada na triagem é a 1ª do atendimento", () => {
     const r = finish(inRoom(caioInTriage(), "t1"), { stationId: "t1", confirmedRisk: "urgent" }, T + 5 * MIN);
     const d = apply(r);
-    expect(item(d, "caio")).toMatchObject({ stage: "care", risk: "urgent", confirmedUrgency: true });
+    expect(item(d, "caio")).toMatchObject({ queueId: "care", risk: "urgent", confirmedUrgency: true });
     expect(order(d)).toEqual(["caio", "ana", "joao"]);
     // A API grava entrada.riscoConfirmado (INV-07: só agendador ou triagem).
     expect(r.ok && r.events).toContainEqual({
@@ -466,7 +446,7 @@ describe("RN-TRI-03/04: classificação confirmada na triagem", () => {
       entryId: "ent-caio",
       stationId: "t1",
       sessionId: "s1",
-      data: { level: "urgent", stage: "triage" },
+      data: { level: "urgent", queueId: "triage" },
     });
   });
 
@@ -484,7 +464,7 @@ describe("RN-TRI-03/04: classificação confirmada na triagem", () => {
     d = withItem(d, "caio", { risk: "attention" });
     d = enter(d, "duda", T + 2 * MIN);
     d = apply(callNext(inRoom(d, "t1"), { stationId: "t1", confirmedRisk: "routine" }, T + 5 * MIN));
-    expect(item(d, "caio")).toMatchObject({ stage: "care", risk: "routine", confirmedUrgency: false });
+    expect(item(d, "caio")).toMatchObject({ queueId: "care", risk: "routine", confirmedUrgency: false });
     expect(order(d)).toEqual(["ana", "joao", "caio"]);
   });
 
@@ -493,7 +473,7 @@ describe("RN-TRI-03/04: classificação confirmada na triagem", () => {
     d = withItem(d, "ana", { risk: "very_urgent", confirmedUrgency: true });
     const r = finish(inRoom(d, "t1"), { stationId: "t1", confirmedRisk: "emergency" }, T + 5 * MIN);
     const after = apply(r);
-    expect(item(after, "caio")).toMatchObject({ stage: "care", risk: "emergency", confirmedUrgency: true });
+    expect(item(after, "caio")).toMatchObject({ queueId: "care", risk: "emergency", confirmedUrgency: true });
     expect(order(after)).toEqual(["caio", "ana", "joao"]);
     expect(r.ok && r.events.map((e) => e.kind)).toEqual(["attended", "risk_confirmed"]);
   });
@@ -507,8 +487,8 @@ describe("RN-TRI-03/04: classificação confirmada na triagem", () => {
     const d = apply(r);
     // O dia e a entrada concordam: o item guarda o vermelho confirmado (não o risco sugerido).
     expect(item(d, "caio")).toMatchObject({
-      stage: "triage",
-      state: "done_in_stage",
+      queueId: "triage",
+      state: "done_in_queue",
       risk: "emergency",
       confirmedUrgency: true,
     });
@@ -517,7 +497,7 @@ describe("RN-TRI-03/04: classificação confirmada na triagem", () => {
     const viaCall = apply(
       callNext(inRoom(caioInTriage(), "t1"), { stationId: "t1", confirmedRisk: "emergency", refer: true }, T + 5 * MIN),
     );
-    expect(item(viaCall, "caio").state).toBe("done_in_stage");
+    expect(item(viaCall, "caio").state).toBe("done_in_queue");
     // Encaminhar só com vermelho.
     expect(finish(inRoom(caioInTriage(), "t1"), { stationId: "t1", confirmedRisk: "urgent", refer: true }, T)).toEqual({
       ok: false,
@@ -553,7 +533,7 @@ describe("presenteDesde nas chamadas", () => {
     d = enter(d, "ana");
     d = call(d, "t1", T + MIN);
     d = apply(finish(inRoom(d, "t1"), { stationId: "t1" }, T + 5 * MIN));
-    expect(item(d, "ana")).toMatchObject({ stage: "care", state: "present", presentSince: T + 5 * MIN });
+    expect(item(d, "ana")).toMatchObject({ queueId: "care", state: "present", presentSince: T + 5 * MIN });
   });
 
   it("o 1º pulo (fica presente) recomeça a contar", () => {
@@ -618,7 +598,7 @@ describe("Compareceu: a pessoa entrou na sala", () => {
       error: "no_show_up",
     });
     d = apply(finish(came(d, "t1"), { stationId: "t1", confirmedRisk: "urgent" }, T + MIN));
-    expect(item(d, "ana").stage).toBe("care");
+    expect(item(d, "ana").queueId).toBe("care");
   });
 
   it("atendimento: fechar sem Compareceu marca o comparecimento sozinho", () => {
@@ -678,8 +658,8 @@ describe("toda sala espera a última senha chamada na unidade sair do destaque d
   const T = Date.UTC(2026, 11, 3, 12, 0);
   const clinic = dayWith(["ana", "bia"], {
     calls: [
-      { itemId: "ana", stage: "care", stationId: "e1", at: T },
-      { itemId: "bia", stage: "care", stationId: "e2", at: T + 3_000 },
+      { itemId: "ana", queueId: "care", stationId: "e1", at: T },
+      { itemId: "bia", queueId: "care", stationId: "e2", at: T + 3_000 },
     ],
   });
 
@@ -689,13 +669,15 @@ describe("toda sala espera a última senha chamada na unidade sair do destaque d
   });
 
   it("a TV é da unidade: a chamada de outra sessão aberta (outro serviço) também conta", () => {
-    const dressings = dayWith(["caio"], { calls: [{ itemId: "caio", stage: "care", stationId: "e9", at: T + 5_000 }] });
+    const dressings = dayWith(["caio"], {
+      calls: [{ itemId: "caio", queueId: "care", stationId: "e9", at: T + 5_000 }],
+    });
     expect(callAgainAt([...clinic.calls, ...dressings.calls], 10)).toBe(T + 15_000);
   });
 
   it("o Rechamar é um anúncio novo na TV: conta da rechamada", () => {
     const recalled = dayWith(["ana"], {
-      calls: [{ itemId: "ana", stage: "care", stationId: "e1", at: T, recalls: [T + 30_000] }],
+      calls: [{ itemId: "ana", queueId: "care", stationId: "e1", at: T, recalls: [T + 30_000] }],
     });
     expect(callAgainAt(recalled.calls, 10)).toBe(T + 40_000);
   });

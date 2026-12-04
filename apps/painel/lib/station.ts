@@ -42,7 +42,7 @@ export function closeConfirm(name: string, closing: Closing): { title: string; d
       action: "Fechar e encerrar",
     };
   }
-  if (closing === "closes_stage") {
+  if (closing === "closes_queue") {
     return {
       title: `Fechar ${name} e a triagem de hoje?`,
       description:
@@ -70,7 +70,7 @@ export function closeBlocked(closing: Closing, canCloseSession: boolean): string
 /** A API recusou o "Fechar" porque, nesse meio-tempo, a estação virou a última aberta: o que a próxima confirmação diz. */
 export function closingFromError(e: unknown): Closing {
   if (!(e instanceof ApiError)) return null;
-  return e.error === "closes_session" || e.error === "closes_stage" ? e.error : null;
+  return e.error === "closes_session" || e.error === "closes_queue" ? e.error : null;
 }
 
 /** O aviso que a resposta do comando traz, na faixa da estação. */
@@ -193,7 +193,7 @@ export function askingNotice(
   const names = waiting.map((w) => properName(w.name));
   const many = names.length > 1;
   const title = `${joined(names)} ${many ? "chegaram" : "chegou"} no prazo e ainda ${many ? "esperam" : "espera"} a chamada.`;
-  // Quem opera aqui não chama nenhum deles (ex.: o técnico e o acolhido): só pausar.
+  // Nenhum deles espera nesta fila: só pausar.
   if (!canServe) {
     return {
       title,

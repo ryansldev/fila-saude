@@ -12,7 +12,7 @@ import {
   turnLost,
 } from "../src/queue.ts";
 import type { Result } from "../src/result.ts";
-import { alreadyNotified, dayWith, freeze, inRoom, queueItem, withItem } from "./fixtures.ts";
+import { alreadyNotified, dayWith, freeze, inRoom, queueItem, triagePath, withItem } from "./fixtures.ts";
 
 const MIN = 60_000;
 const T = Date.UTC(2026, 10, 12, 10, 0);
@@ -25,10 +25,9 @@ function apply(r: Result<SessionDay>): SessionDay {
 }
 const enter = (day: SessionDay, id: string) => apply(checkIn(day, { itemId: id }, T));
 const call = (day: SessionDay, stationId = "e1") => apply(callNext(inRoom(day, stationId), { stationId }, T));
-const station = (id: string, stage: Station["stage"], open = true): Station => ({
+const station = (id: string, queueId: string, open = true): Station => ({
   id,
-  stage,
-  services: ["cli"],
+  queueId,
   open,
   calledItemId: null,
 });
@@ -73,9 +72,9 @@ describe("RN-ETA-01/01b/04: posição e tempo", () => {
   const triageDay = (): SessionDay => {
     const d = dayWith(["ana", "joao"], {
       stations: [station("tri", "triage"), station("e1", "care")],
-      initialTimeMin: { triage: 5 },
+      path: triagePath({ triage: 5 }),
     });
-    return freeze({ ...d, items: d.items.map((i) => ({ ...i, stage: "triage" as const })) });
+    return freeze({ ...d, items: d.items.map((i) => ({ ...i, queueId: "triage" as const })) });
   };
 
   it("RN-ETA-01c/AD-009 triage: eta sums both stages (tempo até a triagem, consulta à parte)", () => {
@@ -92,7 +91,7 @@ describe("RN-ETA-01/01b/04: posição e tempo", () => {
     // Triagem fechada: sem tempo.
     const closed = freeze({
       ...tri,
-      stations: tri.stations.map((e) => (e.stage === "triage" ? { ...e, open: false } : e)),
+      stations: tri.stations.map((e) => (e.queueId === "triage" ? { ...e, open: false } : e)),
     });
     expect(estimate(closed, "joao", T, AUTO)).toEqual({ kind: "awaiting_start" });
   });
@@ -153,7 +152,7 @@ describe("RN-ETA-03/AD-080: o aviso único ('venha agora' 30 min antes da vez)",
     expect(a1.events.every((e) => e.kind === "come_now")).toBe(true);
     expect(notified(a1.events).sort()).toEqual(["ana", "dora"]); // 30 min exatos não é "abaixo"
     expect(a1.events.find((e) => e.itemId === "ana")?.data).toEqual({
-      stage: "care",
+      queueId: "care",
       at: T,
       deadlineMin: 30,
       losesTurn: true,
@@ -240,11 +239,11 @@ describe("RN-ETA-03/AD-080: o aviso único ('venha agora' 30 min antes da vez)",
     let d = dayWith(["ana", "joao"], {
       stations: [station("tri", "triage"), station("e1", "care")],
       config: { ...DEFAULT_CONFIG, arrivalDeadlineMin: 10 },
-      initialTimeMin: { triage: 5 },
+      path: triagePath({ triage: 5 }),
     });
-    d = freeze({ ...d, items: d.items.map((i) => ({ ...i, stage: "triage" as const })) });
+    d = freeze({ ...d, items: d.items.map((i) => ({ ...i, queueId: "triage" as const })) });
     const a1 = comeNowNotices(d, T, AUTO);
-    expect(a1.events.map((e) => [e.itemId, e.data?.stage])).toEqual([
+    expect(a1.events.map((e) => [e.itemId, e.data?.queueId])).toEqual([
       ["ana", "triage"],
       ["joao", "triage"],
     ]); // João: ~5 min na triagem (a soma daria 20)
@@ -258,7 +257,7 @@ describe("RN-ETA-03/AD-080: o aviso único ('venha agora' 30 min antes da vez)",
     expect(comeNowNotices(d, T, AUTO).events).toEqual([]);
     d = call(d, "e1"); // Ana entra no consultório
     const a2 = comeNowNotices(d, T, AUTO);
-    expect(a2.events.map((e) => [e.itemId, e.data?.stage])).toEqual([["joao", "care"]]);
+    expect(a2.events.map((e) => [e.itemId, e.data?.queueId])).toEqual([["joao", "care"]]);
     expect(comeNowNotices(freeze(a2.day), T, AUTO).events).toEqual([]);
   });
 });
@@ -284,43 +283,43 @@ describe("RN-ETA-05: tempo médio", () => {
     const items = times.map((_, k) => queueItem(`x${k}`, k + 1));
     return dayWith([], {
       items,
-      calls: times.map((t, k) => ({ itemId: `x${k}`, stage: "care" as const, stationId: "e1", at: t })),
+      calls: times.map((t, k) => ({ itemId: `x${k}`, queueId: "care" as const, stationId: "e1", at: t })),
       ...partial,
     });
   }
   const end = T + 24 * 60 * MIN;
 
   it("RN-ETA-05: menos de 3 atendimentos válidos usa o tempo inicial (e o da unidade)", () => {
-    expect(averageTime(dayWith(["a"]), "care", "cli", end)).toBe(15);
-    expect(averageTime(withIntervals([10, 10]), "care", "cli", end)).toBe(15); // 2 < 3
-    expect(averageTime(withIntervals([10, 10, 10]), "care", "cli", end)).toBe(10);
+    expect(averageTime(dayWith(["a"]), "care", end)).toBe(15);
+    expect(averageTime(withIntervals([10, 10]), "care", end)).toBe(15); // 2 < 3
+    expect(averageTime(withIntervals([10, 10, 10]), "care", end)).toBe(10);
     const d = dayWith([], { config: { ...DEFAULT_CONFIG, initialAverageTimeMin: 20 } });
-    expect(averageTime(d, "care", "cli", end)).toBe(20);
-    expect(averageTime(dayWith([], { initialTimeMin: { triage: 5 } }), "triage", "cli", end)).toBe(5);
-    expect(averageTime(dayWith([]), "care", "outro", end)).toBe(15);
+    expect(averageTime(d, "care", end)).toBe(20);
+    expect(averageTime(dayWith([], { path: triagePath({ triage: 5 }) }), "triage", end)).toBe(5);
+    expect(averageTime(dayWith([]), "outro", end)).toBe(15);
   });
 
   it("RN-ETA-05: média dos últimos 10, a última chamada da estação não entra", () => {
     // 12 durações: as 2 mais antigas (20, não fora da curva) ficam fora da janela; a última chamada não é duração.
     // Com a janela: 10 de 10 min = 10. Sem a janela: (2 x 20 + 10 x 10) / 12 = 11,67.
     const gaps = [20, 20, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10];
-    expect(averageTime(withIntervals(gaps), "care", "cli", end)).toBe(10);
+    expect(averageTime(withIntervals(gaps), "care", end)).toBe(10);
   });
 
   it("RN-ETA-05: descarta fora da curva (< 1/3 ou > 3× a mediana)", () => {
     const gaps = [10, 10, 10, 10, 10, 10, 10, 10, 2, 40]; // mediana 10: 2 < 3,33 e 40 > 30 saem
-    expect(averageTime(withIntervals(gaps), "care", "cli", end)).toBe(10);
+    expect(averageTime(withIntervals(gaps), "care", end)).toBe(10);
     // 30 min exatos (3×) não é "fora".
     const border = [10, 10, 10, 10, 10, 10, 10, 10, 30, 10];
-    expect(averageTime(withIntervals(border), "care", "cli", end)).toBe(12);
+    expect(averageTime(withIntervals(border), "care", end)).toBe(12);
   });
 
   it("RN-ETA-05: o limite inferior é 1/3 da mediana, inclusive (10/3 min não é fora da curva)", () => {
     // mediana 10; 10/3 min = 200 s exatos fica; (10/3 - 1/60) sai.
     const inside = withIntervals([10, 10, 10, 10, 10, 10, 10, 10 / 3, 10, 10]);
-    expect(averageTime(inside, "care", "cli", end)).toBeCloseTo((9 * 10 + 10 / 3) / 10, 9);
+    expect(averageTime(inside, "care", end)).toBeCloseTo((9 * 10 + 10 / 3) / 10, 9);
     const outside = withIntervals([10, 10, 10, 10, 10, 10, 10, 10 / 3 - 1 / 60, 10, 10]);
-    expect(averageTime(outside, "care", "cli", end)).toBe(10);
+    expect(averageTime(outside, "care", end)).toBe(10);
   });
 
   it("RN-ETA-05: o tempo médio calculado alimenta a estimativa", () => {
@@ -328,7 +327,7 @@ describe("RN-ETA-05: tempo médio", () => {
     const day = freeze({
       ...d,
       items: [
-        ...d.items.map((i) => ({ ...i, state: "done_in_stage" as const })),
+        ...d.items.map((i) => ({ ...i, state: "done_in_queue" as const })),
         queueItem("a", 100),
         queueItem("b", 101),
         queueItem("c", 102),
@@ -342,16 +341,16 @@ describe("RN-ETA-05: tempo médio", () => {
       stations: [station("e1", "care"), station("e2", "care")],
       items: [1, 2, 3, 4, 5, 6].map((n) => queueItem(`x${n}`, n)),
       calls: [
-        { itemId: "x1", stage: "care", stationId: "e1", at: T },
-        { itemId: "x2", stage: "care", stationId: "e2", at: T + 1 * MIN },
-        { itemId: "x3", stage: "care", stationId: "e1", at: T + 20 * MIN },
-        { itemId: "x4", stage: "care", stationId: "e2", at: T + 21 * MIN },
-        { itemId: "x5", stage: "care", stationId: "e1", at: T + 40 * MIN },
-        { itemId: "x6", stage: "triage", stationId: "tri", at: T + 41 * MIN },
+        { itemId: "x1", queueId: "care", stationId: "e1", at: T },
+        { itemId: "x2", queueId: "care", stationId: "e2", at: T + 1 * MIN },
+        { itemId: "x3", queueId: "care", stationId: "e1", at: T + 20 * MIN },
+        { itemId: "x4", queueId: "care", stationId: "e2", at: T + 21 * MIN },
+        { itemId: "x5", queueId: "care", stationId: "e1", at: T + 40 * MIN },
+        { itemId: "x6", queueId: "triage", stationId: "tri", at: T + 41 * MIN },
       ],
     });
     // e1: 20, 20 (última não entra); e2: 20 (última não entra) → 3 válidas = 20.
-    expect(averageTime(d, "care", "cli", end)).toBe(20);
+    expect(averageTime(d, "care", end)).toBe(20);
   });
 });
 
@@ -396,13 +395,13 @@ describe("RN-ETA-06/AD-057: prazo de chegada depois do 'venha agora'", () => {
       expect.objectContaining({
         kind: "come_now",
         itemId: "ana",
-        data: { stage: "care", at: T, deadlineMin: 30, losesTurn: true, minutes: 0 },
+        data: { queueId: "care", at: T, deadlineMin: 30, losesTurn: true, minutes: 0 },
       }),
       expect.objectContaining({ kind: "come_now", itemId: "bruno" }),
     ]);
     expect(a1.day.comeNow).toEqual([
-      { itemId: "ana", stage: "care", at: T },
-      { itemId: "bruno", stage: "care", at: T },
+      { itemId: "ana", queueId: "care", at: T },
+      { itemId: "bruno", queueId: "care", at: T },
     ]);
     expect(notify(freeze(a1.day), T + MIN).events).toEqual([]);
   });
@@ -449,8 +448,8 @@ describe("RN-ETA-06/AD-057: prazo de chegada depois do 'venha agora'", () => {
     const a = notify(d, T + 31 * MIN);
     expect(a.events.map((e) => [e.itemId, e.data?.at])).toEqual([["ana", T + 31 * MIN]]);
     expect(a.day.comeNow).toEqual([
-      { itemId: "bruno", stage: "care", at: T },
-      { itemId: "ana", stage: "care", at: T + 31 * MIN },
+      { itemId: "bruno", queueId: "care", at: T },
+      { itemId: "ana", queueId: "care", at: T + 31 * MIN },
     ]);
   });
 
@@ -555,7 +554,7 @@ describe("revisão 2026-11-13: estimativa honesta", () => {
     step(20, false);
     step(5, true);
     d = apply(callNext(d, { stationId: "e1" }, t));
-    expect(averageTime(d, "care", "cli", t)).toBe(20);
+    expect(averageTime(d, "care", t)).toBe(20);
   });
 });
 
@@ -581,7 +580,7 @@ describe("RV7: em casa, a posição usa as vagas dos idosos, como a chamada (AD-
     d = withItem(d, "bia", { priority: g(["elderly"]) });
     d = withItem(d, "gil", { priority: g(["pregnant"]) });
     d = withItem(d, "ana", { priority: g(["elderly80"]), state: "called" });
-    d = { ...d, calls: [{ itemId: "ana", stage: "care", stationId: "e1", at: T }] };
+    d = { ...d, calls: [{ itemId: "ana", queueId: "care", stationId: "e1", at: T }] };
     expect(pos(d, "gil")).toBe("come_now");
     expect(pos(d, "bia")).toBe(2);
   });
@@ -607,7 +606,7 @@ describe('AD-076: push "perdeu a vez" quando o prazo de chegada acaba', () => {
       expect.objectContaining({
         kind: "turn_lost",
         itemId: "ana",
-        data: { stage: "care", at: T + DEADLINE, comeNowAt: T },
+        data: { queueId: "care", at: T + DEADLINE, comeNowAt: T },
       }),
     ]);
     expect(lostNotices(freeze(r.day), T + DEADLINE + MIN).events).toEqual([]);

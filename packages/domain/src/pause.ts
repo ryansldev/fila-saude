@@ -17,7 +17,6 @@ import {
   extendedDeadlineEnd,
   type QueueItem,
   type SessionDay,
-  type Stage,
   type Station,
   withinDeadline,
 } from "./queue.ts";
@@ -30,8 +29,8 @@ export {
   type Pause,
   pausedAt,
   pauseState,
+  queuePause,
   scheduledUntil,
-  stagePause,
 } from "./pause-time.ts";
 
 type Cmd = { stationId: string };
@@ -45,32 +44,21 @@ const withStation = (day: SessionDay, e: Station): SessionDay => ({
   stations: day.stations.map((x) => (x.id === e.id ? e : x)),
 });
 
-/**
- * Quem opera a estação agora (OC9): guarda se classifica, para a opção C saber quem ela pode chamar (o técnico não
- * chama quem já foi acolhido). O dia não muda se já era assim.
- */
-export function operateStation(day: SessionDay, stationId: string, classifies: boolean): SessionDay {
-  const e = day.stations.find((x) => x.id === stationId);
-  if (!e || (e.classifies === undefined) === classifies) return day;
-  const { classifies: _, ...rest } = e;
-  return withStation(day, classifies ? rest : { ...rest, classifies: false });
-}
-
-/** Quem da etapa está a caminho: recebeu "venha agora" e ainda está no prazo (a urgência que passou dele não, PA5). */
+/** Quem da fila está a caminho: recebeu "venha agora" e ainda está no prazo (a urgência que passou dele não, PA5). */
 function onTheWay(
   day: SessionDay,
-  stage: Stage,
+  queueId: string,
   now: number,
 ): { who: { id: string; by: number }[]; until: number | null } {
   const who = day.items
-    .filter((i) => i.state === "remote" && i.stage === stage && withinDeadline(day, i, now))
+    .filter((i) => i.state === "remote" && i.queueId === queueId && withinDeadline(day, i, now))
     .map((i) => ({ id: i.id, by: extendedDeadlineEnd(day, i, now) }))
     .filter((w): w is { id: string; by: number } => w.by !== null);
   return { who, until: who.length > 0 ? Math.max(...who.map((w) => w.by)) : null };
 }
 
 /**
- * "Pausar" (RN-EST-06): sem pausa → marcada. A pausa nunca pega ninguém a caminho: com alguém da etapa no prazo
+ * "Pausar" (RN-EST-06): sem pausa → marcada. A pausa nunca pega ninguém a caminho: com alguém da fila no prazo
  * do "venha agora" (ou no prazo estendido por uma queda), começa depois do prazo da unidade, ou do estendido se
  * for maior; senão, agora (e já entra em pausa). Com pausa marcada ou em curso, recusa (volte ou desmarque
  * antes). A volta é opcional; em minutos, conta do início; antes do início, recusa. Não pausa com paciente
@@ -86,7 +74,7 @@ export function pauseStation(day: SessionDay, cmd: Cmd & { back: PauseBack }, no
   // Com queda aberta ou por confirmar, o prazo de quem vem pode crescer: não dá para saber quando pausar.
   if (inManualMode(day) || pendingOutage(day, now)) return failure("pause_during_outage");
   const deadline = (day.config.arrivalDeadlineMin ?? DEFAULT_CONFIG.arrivalDeadlineMin) * MIN;
-  const coming = onTheWay(day, e.stage, now);
+  const coming = onTheWay(day, e.queueId, now);
   const from = coming.until === null ? now : Math.max(now + deadline, coming.until);
   const back = cmd.back;
   const until = back === null ? null : "at" in back ? back.at : from + back.inMin * MIN;
@@ -170,13 +158,9 @@ function asking(day: SessionDay, stationId: string, now: number): Result<Station
 /**
  * Opção C, "atender antes de pausar": chama o primeiro de quem chegou no prazo (na ordem de sempre, que esta
  * estação pode chamar) e a pausa espera o fim do atendimento, com a mesma duração. Sem nenhum deles que esta
- * estação chame (ex.: o técnico e o acolhido), entra em pausa com a justificativa.
+ * estação chame, entra em pausa com a justificativa.
  */
-export function serveBeforePause(
-  day: SessionDay,
-  cmd: Cmd & { classifies?: boolean },
-  now: number,
-): Result<SessionDay> {
+export function serveBeforePause(day: SessionDay, cmd: Cmd, now: number): Result<SessionDay> {
   const found = asking(day, cmd.stationId, now);
   if (!found.ok) return found;
   const e = found.state;
@@ -186,7 +170,7 @@ export function serveBeforePause(
   const p = e.pause;
   if (p?.state !== "asking") return failure("forbidden_transition");
   const ids = new Set(onlyHere(day, e, p.waitFor, now).map((i) => i.id));
-  const next = eligible(day, e.id, { classifies: cmd.classifies ?? true }).find((i) => ids.has(i.id));
+  const next = eligible(day, e.id).find((i) => ids.has(i.id));
   if (!next) return pauseAsking(day, e, "Ninguém dos que esperam pode ser chamado aqui", now);
   move(e, "Atender antes de pausar");
   const length = p.until === null ? null : p.until - p.since;

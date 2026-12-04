@@ -48,10 +48,8 @@ describe("estação: só as que o perfil opera (PD-46), revisão 2026-11-13", ()
     { id: "t1", name: "Triagem", stage: "triage" as const },
     { id: "a1", name: "Sala 1", stage: "care" as const },
   ];
-  it("técnico só triagem; enfermeiro as duas; perfil de outra unidade, nenhuma", () => {
-    expect(stationsItOperates(ests, [{ profile: "nursing_technician", unitId: "u1" }], "u1").map((e) => e.id)).toEqual([
-      "t1",
-    ]);
+  it("técnico nenhuma (sem o acolhimento, AD-085); enfermeiro as duas; perfil de outra unidade, nenhuma", () => {
+    expect(stationsItOperates(ests, [{ profile: "nursing_technician", unitId: "u1" }], "u1")).toEqual([]);
     expect(stationsItOperates(ests, [{ profile: "nurse", unitId: "u1" }], "u1").map((e) => e.id)).toEqual(["t1", "a1"]);
     expect(stationsItOperates(ests, [{ profile: "nurse", unitId: "u2" }], "u1")).toEqual([]);
     // Médico, dentista, eMulti: perfil "care", ressalva "atendimento" da matriz.
@@ -66,7 +64,7 @@ describe("fila do dia por situação (redesenho 2026-11-13)", () => {
     it_("C-002", "present"),
     it_("C-004", "remote", ["account"]),
     it_("C-001", "called"),
-    it_("C-003", "done_in_stage"),
+    it_("C-003", "done_in_queue"),
     it_("C-006", "left_queue"),
     it_("C-007", "present"),
   ];

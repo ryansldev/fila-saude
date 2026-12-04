@@ -79,7 +79,7 @@ export function trackOutage(day: SessionDay, now: number, signal: UnitSignal): S
   const live = ref !== null && now - ref <= silence;
   const signalLive = signalAt !== null && now - signalAt <= silence;
   const seen = day.liveSignalAt !== undefined;
-  const anyOpen = day.stations.some((e) => e.open && e.services.includes(day.serviceId));
+  const anyOpen = day.stations.some((e) => e.open && day.path.some((q) => q.id === e.queueId));
   if (held !== undefined) {
     // Chegou um sinal depois do guardado (a unidade estava no ar) ou não sobrou estação aberta: não houve queda.
     if ((signalAt !== null && signalAt > held) || !anyOpen) held = undefined;
@@ -113,7 +113,7 @@ export function trackOutage(day: SessionDay, now: number, signal: UnitSignal): S
 
 // Estação em pausa ou fechada não chama: o silêncio dela não é queda (QP6).
 const calling = (day: SessionDay, now: number) =>
-  day.stations.filter((e) => e.services.includes(day.serviceId) && callingAt(day, e, now));
+  day.stations.filter((e) => day.path.some((q) => q.id === e.queueId) && callingAt(day, e, now));
 const callingStations = (day: SessionDay, now: number) => calling(day, now).length > 0;
 
 /**

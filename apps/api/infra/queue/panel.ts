@@ -28,6 +28,7 @@ import { ApiError } from "infra/errors";
 import { type ActionContext, runAction } from "infra/panel/action";
 import { conditionsInUnit } from "infra/panel/guard";
 import { buildDay, inSession, readDay } from "./day";
+import { stageOf } from "./path";
 
 // "52998224725" → "•••.982.247-••": o bastante para conferir com o documento sem expor o CPF inteiro.
 const maskedCpf = (cpf: string | null) => (cpf ? `•••.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-••` : null);
@@ -113,7 +114,7 @@ async function forQueue(
       entryId: i.entryId,
       ticket: i.ticket,
       name: data.get(i.entryId)?.name ?? "",
-      stage: i.stage,
+      stage: stageOf(i.queueId),
       state: i.state,
       skips: i.skips,
       risk: i.risk,
@@ -341,7 +342,7 @@ export async function todayQueue(ctx: ActionContext, unitId: string): Promise<To
         inUnit: inStates(["present"]),
         onTheWay: inStates(["remote"]),
         called: inStates(["called"]),
-        attended: inStates(["done_in_stage"]),
+        attended: inStates(["done_in_queue"]),
       },
     });
     for (const i of queue.items) {

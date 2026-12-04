@@ -1,15 +1,15 @@
-import { advancePauses, heldPause, type Pause, pausedBetween, stagePause, stopsForGood } from "./pause-time.ts";
+import { advancePauses, heldPause, type Pause, pausedBetween, queuePause, stopsForGood } from "./pause-time.ts";
 import {
   arrivalDeadlineEnd,
   DEFAULT_CONFIG,
   eligible,
   extendedDeadlineEnd,
   lateness,
+  pathQueue,
   type QueueItem,
+  queueOrder,
   type SessionDay,
-  type Stage,
   type Station,
-  stageOrder,
   turnPassed,
   withinDeadline,
 } from "./queue.ts";
@@ -18,7 +18,7 @@ import type { Event } from "./result.ts";
 const MIN = 60_000;
 
 export type Estimate =
-  /** `pause`: a pausa da etapa que atrasa a vez (atual ou à frente); o tempo já a soma, menos sem hora de volta. */
+  /** `pause`: a pausa da fila que atrasa a vez (atual ou à frente); o tempo já a soma, menos sem hora de volta. */
   | { kind: "position"; position: number; minutes: number; query?: { minutes: number }; pause?: Pause }
   | { kind: "come_now"; query?: { minutes: number } }
   | { kind: "awaiting_start" }
@@ -35,19 +35,19 @@ const median = (sorted: number[]): number => {
   return sorted.length % 2 === 1 ? (sorted[m] as number) : ((sorted[m - 1] as number) + (sorted[m] as number)) / 2;
 };
 
-const initial = (day: SessionDay, stage: Stage): number =>
-  day.initialTimeMin?.[stage] ?? day.config.initialAverageTimeMin;
+const initial = (day: SessionDay, queueId: string): number =>
+  pathQueue(day, queueId)?.initialTimeMin ?? day.config.initialAverageTimeMin;
 
 /**
  * RN-ETA-05: duração = da chamada até a próxima chamada na mesma estação (a última de cada estação
- * não entra). Últimos 10 da etapa, sem os fora da curva (< 1/3 ou > 3× a mediana); média dos que
- * sobram, ou o tempo inicial se forem menos de 3. Só vale para o serviço da sessão.
+ * não entra). Últimos 10 da fila, sem os fora da curva (< 1/3 ou > 3× a mediana); média dos que
+ * sobram, ou o tempo inicial se forem menos de 3. Fila fora do caminho da sessão: o tempo inicial da unidade.
  */
-export function averageTime(day: SessionDay, stage: Stage, serviceId: string, now: number): number {
-  if (serviceId !== day.serviceId) return initial(day, stage);
+export function averageTime(day: SessionDay, queueId: string, now: number): number {
+  if (!pathQueue(day, queueId)) return initial(day, queueId);
   const byStation = new Map<string, { at: number; skip: boolean }[]>();
   for (const c of day.calls) {
-    if (c.stage !== stage || c.at > now) continue;
+    if (c.queueId !== queueId || c.at > now) continue;
     byStation.set(c.stationId, [...(byStation.get(c.stationId) ?? []), { at: c.at, skip: Boolean(c.noShow) }]);
   }
   const durations: { end: number; min: number }[] = [];
@@ -68,10 +68,10 @@ export function averageTime(day: SessionDay, stage: Stage, serviceId: string, no
     .sort((a, b) => a.end - b.end)
     .slice(-10)
     .map((d) => d.min);
-  if (last.length === 0) return initial(day, stage);
+  if (last.length === 0) return initial(day, queueId);
   const doc = median([...last].sort((a, b) => a - b));
   const valid = last.filter((m) => m >= doc / 3 && m <= doc * 3);
-  if (valid.length < 3) return initial(day, stage);
+  if (valid.length < 3) return initial(day, queueId);
   return valid.reduce((s, m) => s + m, 0) / valid.length;
 }
 
@@ -81,13 +81,13 @@ const inBreakBetween = (day: SessionDay, a: number, b: number) =>
 
 /**
  * Capacidade (PA3): a estação que para sem hora de volta antes da vez (`by`) não conta; a pausa com volta é
- * passageira e conta. Todas paradas: conta as abertas, para o tempo depois da volta (a pausa da etapa decide).
+ * passageira e conta. Todas paradas: conta as abertas, para o tempo depois da volta (a pausa da fila decide).
  */
 const capacity = (stations: Station[], by: number) =>
   stations.filter((e) => !stopsForGood(e, by)).length || stations.length;
 
-const open = (day: SessionDay, stage: Stage) =>
-  day.stations.filter((e) => e.open && e.stage === stage && e.services.includes(day.serviceId));
+const open = (day: SessionDay, queueId: string) =>
+  pathQueue(day, queueId) ? day.stations.filter((e) => e.open && e.queueId === queueId) : [];
 
 const inQueue = (i: QueueItem): boolean => i.state === "remote" || i.state === "present";
 
@@ -97,15 +97,15 @@ const inQueue = (i: QueueItem): boolean => i.state === "remote" || i.state === "
  * e quem não tem prioridade ficam no mesmo lugar que a senha lhes dá.
  */
 const aheadIn = (day: SessionDay, set: QueueItem[], item: QueueItem): number =>
-  stageOrder(day, item.stage, set.some((i) => i.id === item.id) ? set : [...set, item]).findIndex(
+  queueOrder(day, item.queueId, set.some((i) => i.id === item.id) ? set : [...set, item]).findIndex(
     (i) => i.id === item.id,
   );
 
 /** `unknown`: uma pausa sem hora de volta no caminho; não há como saber quando é a vez. */
-type Staged = { minutes: number; pause?: Pause; blocked: boolean; unknown?: true };
+type Waited = { minutes: number; pause?: Pause; blocked: boolean; unknown?: true };
 
 /**
- * A pausa da etapa no tempo (plano-pausa-e-fechar): em pausa agora, soma o resto dela; a vez de quem está em casa
+ * A pausa da fila no tempo (plano-pausa-e-fechar): em pausa agora, soma o resto dela; a vez de quem está em casa
  * que cairia a menos do prazo de chegada do início de uma pausa vai para a volta; quem seria chamado depois do
  * início de uma pausa à frente soma a duração. Sem hora de volta, o tempo não a soma. O "venha agora" (AD-080) sai
  * pelo tempo que daqui resulta.
@@ -118,8 +118,8 @@ function withPause(
   queue: number,
   now: number,
   ready: number,
-): Staged {
-  const r = stagedPause(pendingFor(seen, item.id), item, ahead, queue, now, ready);
+): Waited {
+  const r = waitedPause(pendingFor(seen, item.id), item, ahead, queue, now, ready);
   // Opção C: quem recebeu a justificativa vê a pausa da estação que o segurou ("antes da sua vez"), mesmo fechada.
   const held = heldPause(seen, item.id, now);
   return held ? { ...r, pause: held } : r;
@@ -135,32 +135,32 @@ function pendingFor(day: SessionDay, itemId: string): SessionDay {
   return { ...day, stations: day.stations.map((e) => (pending(e) ? withoutOwnPause(e) : e)) };
 }
 
-function stagedPause(
+function waitedPause(
   day: SessionDay,
   item: QueueItem,
   ahead: number,
   queue: number,
   now: number,
   ready: number,
-): Staged {
+): Waited {
   // Já com "venha agora" e a caminho (PA6): a pausa do consultório começa depois do prazo dele, então só o
   // intervalo da sessão, que não espera ninguém, entra no tempo. Uma queda que comece depois de marcada a pausa
   // pode fazê-lo chegar e esperar a volta (PA4).
   const onTheWay = item.state === "remote" && withinDeadline(day, item, now);
   if (onTheWay) {
     const sessionOnly = { ...day, stations: day.stations.map(({ pause: _, ...e }) => e) };
-    const wait = pausedWait(sessionOnly, item.stage, now, queue * MIN, 0);
+    const wait = pausedWait(sessionOnly, item.queueId, now, queue * MIN, 0);
     if (!wait.pause) return { minutes: queue, blocked: false };
     return { minutes: wait.end === null ? queue : (wait.end - now) / MIN, pause: wait.pause, blocked: false };
   }
-  const p = stagePause(day, item.stage, now);
+  const p = queuePause(day, item.queueId, now);
   if (!p) return { minutes: queue, blocked: false };
   const deadline = (day.config.arrivalDeadlineMin ?? DEFAULT_CONFIG.arrivalDeadlineMin) * MIN;
   const remote = item.state === "remote";
   // O app não mostra "venha agora" ao primeiro em casa na pausa nem se o prazo cair nela (o aviso sai pelo tempo).
   const blocked = p.from <= now || (remote && ahead === 0 && p.from <= now + deadline);
   // Em casa, a vez vale com o prazo de chegada: a que cairia perto do início da pausa vai para a volta.
-  const wait = pausedWait(day, item.stage, now, queue * MIN, remote ? deadline : 0, ready);
+  const wait = pausedWait(day, item.queueId, now, queue * MIN, remote ? deadline : 0, ready);
   if (!wait.pause) return { minutes: queue, blocked };
   // Sem hora de volta no caminho (mesmo depois de outra pausa com volta): sem tempo. A 1ª pausa vai junto para o
   // app; `unknown` segura o "venha agora".
@@ -172,8 +172,8 @@ function stagedPause(
  * Em quanto tempo a estação tem alguém da fila à frente de `item` para atender: já, com alguém presente; quando
  * chega o primeiro a caminho ("venha agora"); ou, todos em casa, o prazo de chegada do primeiro chamado.
  */
-function readyIn(day: SessionDay, inStage: QueueItem[], item: QueueItem, now: number): number {
-  const others = inStage.filter((i) => i.id !== item.id && lateness(day, i, now) !== "late");
+function readyIn(day: SessionDay, inQueueNow: QueueItem[], item: QueueItem, now: number): number {
+  const others = inQueueNow.filter((i) => i.id !== item.id && lateness(day, i, now) !== "late");
   if (others.some((i) => i.state === "present")) return 0;
   // Só quem ainda está no prazo tem hora prevista para chegar; quem passou dele (UN3) não entra na conta.
   const arrivals = others
@@ -185,7 +185,7 @@ function readyIn(day: SessionDay, inStage: QueueItem[], item: QueueItem, now: nu
 }
 
 /**
- * A espera com todas as pausas da etapa no caminho (PA1): a fila anda até cada pausa, para nela e segue na
+ * A espera com todas as pausas da fila no caminho (PA1): a fila anda até cada pausa, para nela e segue na
  * volta. `lead` é o prazo de chegada de quem está em casa: a vez que cairia a menos dele de uma pausa só sai
  * na volta. `ready` é quando a estação tem alguém para atender (o 1º da fila em casa ainda vem): antes da
  * 1ª pausa, só o tempo depois disso anda a fila. Devolve quando chega a vez (nulo se uma pausa sem hora de
@@ -193,7 +193,7 @@ function readyIn(day: SessionDay, inStage: QueueItem[], item: QueueItem, now: nu
  */
 function pausedWait(
   day: SessionDay,
-  stage: Stage,
+  queueId: string,
   start: number,
   work: number,
   lead: number,
@@ -205,7 +205,7 @@ function pausedWait(
   let left = work;
   let first: Pause | undefined;
   for (let guard = 0; guard < 20; guard++) {
-    const p = stagePause(day, stage, t, origin);
+    const p = queuePause(day, queueId, t, origin);
     const busy = left > 0 ? wait : 0;
     if (!p || (p.from > t && t + busy + left + lead < p.from)) {
       return { end: t + left, ...(first ? { pause: first } : {}) };
@@ -222,8 +222,8 @@ function pausedWait(
 /**
  * RN-ETA-01/01b/01c/02/04 (AD-002, AD-003, AD-009) e RN-SES-05 (AD-043).
  * Presente: lugar na ordem de chamada real (janela protegida); remoto: quantos vêm antes em
- * ordem(todas), presentes e remotos. Quem está na triagem vê o tempo até a triagem e, à parte,
- * a previsão da consulta. Só quem espera (remoto ou presente) na sessão aberta tem posição:
+ * ordem(todas), presentes e remotos. Quem está numa fila que encaminha vê o tempo até ela e, à parte,
+ * a previsão da próxima. Só quem espera (remoto ou presente) na sessão aberta tem posição:
  * sessão planejada aguarda o início; encerrada ou cancelada, ou item em estado final, está fora
  * da fila; chamado vê a chamada. Item inexistente é erro de programação: lança.
  */
@@ -249,11 +249,11 @@ function estimateDetail(
   if (item.state === "called") return { kind: "called" };
   if (options.manualMode) return { kind: "manual_mode" };
 
-  const stations = open(day, item.stage);
+  const stations = open(day, item.queueId);
   const first = stations[0];
   if (!first) return { kind: "awaiting_start" };
 
-  const inStage = day.items.filter((i) => inQueue(i) && i.stage === item.stage);
+  const inQueueNow = day.items.filter((i) => inQueue(i) && i.queueId === item.queueId);
   // AD-076: remoto que perdeu o prazo de chegada perdeu a vez: vai para o fim ao chegar e não está "à
   // frente" de ninguém. Urgência confirmada não perde a vez, mas também não segura a fila parada. Com o
   // prazo estendido por uma contingência, ainda está a caminho.
@@ -264,14 +264,14 @@ function estimateDetail(
     item.state === "present"
       ? eligible(day, first.id).findIndex((i) => i.id === item.id)
       : passed(item)
-        ? inStage.filter((i) => i.id !== item.id && account(i)).length
+        ? inQueueNow.filter((i) => i.id !== item.id && account(i)).length
         : aheadIn(
             day,
-            inStage.filter((i) => i.id === item.id || account(i)),
+            inQueueNow.filter((i) => i.id === item.id || account(i)),
             item,
           );
   if (ahead < 0) return { kind: "awaiting_start" };
-  const avg = averageTime(day, item.stage, day.serviceId, now);
+  const avg = averageTime(day, item.queueId, now);
   const n = capacity(stations, now + ((ahead * avg) / stations.length) * MIN);
   const queue = (ahead * avg) / n;
   const { minutes, pause, blocked, unknown } = withPause(
@@ -280,46 +280,47 @@ function estimateDetail(
     ahead,
     queue,
     now,
-    readyIn(day, inStage, item, now),
+    readyIn(day, inQueueNow, item, now),
   );
   if (unknown) out.unknown = true;
   const comeNow = item.state === "remote" && ahead === 0 && !blocked;
   const primary: Estimate = comeNow
     ? { kind: "come_now" }
     : { kind: "position", position: ahead + 1, minutes: Math.ceil(minutes), ...(pause ? { pause } : {}) };
-  if (item.stage !== "triage") return primary;
+  const next = pathQueue(day, item.queueId)?.next ?? null;
+  if (next === null) return primary;
 
-  // RN-ETA-01c/AD-009: na triagem, a previsão da consulta vai à parte (inclusive com "venha agora").
-  const careStations = open(day, "care");
-  if (careStations.length === 0) return primary;
-  // Sem hora de volta na triagem, não há como prever a consulta.
+  // RN-ETA-01c/AD-009: na fila que encaminha, a previsão da próxima vai à parte (inclusive com "venha agora").
+  const nextStations = open(day, next);
+  if (nextStations.length === 0) return primary;
+  // Sem hora de volta aqui, não há como prever a próxima.
   if (pause?.until === null) return primary;
-  // Quem já está na fila do atendimento é atendido antes de X chegar lá (RN-TRI-04: fila nova);
-  // da triagem, contam os que vêm antes de X, como na posição (quem perdeu a vez vai para o fim, AD-076).
-  const fromTriage = passed(item)
+  // Quem já está na próxima fila é atendido antes de X chegar lá (RN-TRI-04: fila nova); desta fila, contam os
+  // que vêm antes de X, como na posição (quem perdeu a vez vai para o fim, AD-076).
+  const fromHere = passed(item)
     ? ahead
     : aheadIn(
         day,
-        inStage.filter((i) => i.id === item.id || account(i)),
+        inQueueNow.filter((i) => i.id === item.id || account(i)),
         item,
       );
-  const beforeQuery = day.items.filter((i) => i.id !== item.id && inQueue(i) && i.stage === "care").length + fromTriage;
-  // A triagem com a pausa dela (o tempo da posição); o atendimento soma a pausa dele se cair na espera.
-  const triageWeight = comeNow ? 0 : minutes;
-  const careStart = now + triageWeight * MIN;
-  const careAvg = averageTime(day, "care", day.serviceId, now);
-  const nA = capacity(careStations, careStart + ((beforeQuery * careAvg) / careStations.length) * MIN);
-  const careQueue = (beforeQuery * careAvg) / nA;
-  // Todas as pausas do atendimento no caminho; uma sem hora de volta: não há como prever a consulta.
-  const careWait = pausedWait(day, "care", careStart, careQueue * MIN, 0, 0, now);
-  if (careWait.end === null) return primary;
-  return { ...primary, query: { minutes: Math.ceil((careWait.end - now) / MIN) } };
+  const beforeNext = day.items.filter((i) => i.id !== item.id && inQueue(i) && i.queueId === next).length + fromHere;
+  // Esta fila com a pausa dela (o tempo da posição); a próxima soma a pausa dela se cair na espera.
+  const hereWeight = comeNow ? 0 : minutes;
+  const nextStart = now + hereWeight * MIN;
+  const nextAvg = averageTime(day, next, now);
+  const nA = capacity(nextStations, nextStart + ((beforeNext * nextAvg) / nextStations.length) * MIN);
+  const nextQueue = (beforeNext * nextAvg) / nA;
+  // Todas as pausas da próxima no caminho; uma sem hora de volta: não há como prever.
+  const nextWait = pausedWait(day, next, nextStart, nextQueue * MIN, 0, 0, now);
+  if (nextWait.end === null) return primary;
+  return { ...primary, query: { minutes: Math.ceil((nextWait.end - now) / MIN) } };
 }
 
 /**
  * RN-ETA-03/RN-ETA-06 (AD-057, AD-080): o aviso único. "Venha agora" para o remoto cuja vez está a menos do
  * prazo de chegada da unidade, pelo tempo estimado (com as pausas no caminho; sem hora de volta, não sai), uma
- * vez por item e etapa enquanto ele não volta a remoto ("Vou sair" recomeça). Urgência confirmada vem antes de
+ * vez por item e fila enquanto ele não volta a remoto ("Vou sair" recomeça). Urgência confirmada vem antes de
  * todos e por isso, em geral, recebe na hora (RN-ORD-02). A hora fica em `day.comeNow`: o prazo de chegada conta dela e não tem volta. Em modo manual nada
  * é enviado nem registrado.
  */
@@ -343,7 +344,7 @@ export function comeNowNotices(day: SessionDay, now: number, options: Options): 
       entryId: i.entryId,
       sessionId: day.sessionId,
       data: {
-        stage: i.stage,
+        queueId: i.queueId,
         at: now,
         deadlineMin,
         // Urgência confirmada não perde a vez pelo prazo (AD-076): o aviso não diz que perde.
@@ -356,21 +357,21 @@ export function comeNowNotices(day: SessionDay, now: number, options: Options): 
   if (fresh.length === 0) return { day, events };
   const ids = new Set(fresh.map((i) => i.id));
   const kept = (day.comeNow ?? []).filter((a) => !ids.has(a.itemId));
-  const notified = { ...day, comeNow: [...kept, ...fresh.map((i) => ({ itemId: i.id, stage: i.stage, at: now }))] };
+  const notified = { ...day, comeNow: [...kept, ...fresh.map((i) => ({ itemId: i.id, queueId: i.queueId, at: now }))] };
   return { day: { ...notified, stations: waitedByScheduled(notified, fresh, now) }, events };
 }
 
 /**
- * OC11: quem recebe "venha agora" com uma pausa já marcada na etapa entra na lista dela, como quem estava a
+ * OC11: quem recebe "venha agora" com uma pausa já marcada na fila entra na lista dela, como quem estava a
  * caminho quando ela foi marcada: se chegar no prazo e ninguém mais o chamar, a estação pergunta na hora da pausa.
  */
 function waitedByScheduled(day: SessionDay, fresh: QueueItem[], now: number): SessionDay["stations"] {
   return day.stations.map((e) => {
     const p = e.pause;
-    if (p?.state !== "scheduled" || !e.services.includes(day.serviceId)) return e;
+    if (p?.state !== "scheduled" || !pathQueue(day, e.queueId)) return e;
     // Um novo "venha agora" troca o prazo de quem já estava na lista.
     const add = fresh
-      .filter((i) => i.stage === e.stage)
+      .filter((i) => i.queueId === e.queueId)
       .map((i) => ({ id: i.id, by: extendedDeadlineEnd(day, i, now) }))
       .filter((w): w is { id: string; by: number } => w.by !== null);
     if (add.length === 0) return e;
@@ -390,14 +391,14 @@ export function turnLostNotices(day: SessionDay, now: number, options: Options):
   const events: Event[] = [];
   const comeNow = (day.comeNow ?? []).map((a) => {
     const i = day.items.find((x) => x.id === a.itemId);
-    if (a.turnLostAt !== undefined || !i || i.stage !== a.stage || i.confirmedUrgency) return a;
+    if (a.turnLostAt !== undefined || !i || i.queueId !== a.queueId || i.confirmedUrgency) return a;
     if (!turnPassed(day, i, now)) return a;
     events.push({
       kind: "turn_lost",
       itemId: i.id,
       entryId: i.entryId,
       sessionId: day.sessionId,
-      data: { stage: a.stage, at: now, comeNowAt: a.at },
+      data: { queueId: a.queueId, at: now, comeNowAt: a.at },
     });
     return { ...a, turnLostAt: now };
   });

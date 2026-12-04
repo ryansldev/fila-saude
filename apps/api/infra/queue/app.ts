@@ -30,6 +30,7 @@ import type { TenantDb } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
 import { forService, inSession, readDay, unitConfig } from "./day";
 import { type InformedPerson, lockEntry, updateEntry } from "./entries";
+import { stageOf } from "./path";
 import { signUp } from "./sign-up";
 
 const FINAL_STATES = INACTIVE_ENTRY_STATES;
@@ -272,10 +273,10 @@ export async function mine(
       birthDate: p.birthDate,
       refusalEnds: refusalEnds(e),
       canCancel: e.reassigned === null && CANCELLABLE.includes(e.state) && item?.state !== "called",
-      stage: item?.stage ?? null,
-      triaged: Boolean(item?.attendedInStages.includes("triage")),
+      stage: item ? stageOf(item.queueId) : null,
+      triaged: Boolean(item?.attendedIn.includes("triage")),
       // AD-059: encaminhado = atendido na triagem com o vermelho confirmado; vermelho atendido aqui segue.
-      referred: item?.stage === "triage" && item.state === "done_in_stage" && item.risk === "emergency",
+      referred: item?.queueId === "triage" && item.state === "done_in_queue" && item.risk === "emergency",
       confirmationDeadline:
         e.state === "allocated" && s && e.allocatedAt
           ? new Date(

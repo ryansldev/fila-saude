@@ -24,7 +24,7 @@ describe("tempo real: o giro só avisa as telas quando muda algo que alguém vê
 
   it("o 'venha agora' do giro avisa", () => {
     const before = freeze(dayWith(["ana"], { lastSweepAt: T - 5_000 }));
-    const after = { ...before, lastSweepAt: T, comeNow: [{ itemId: "ana", stage: "care" as const, at: T }] };
+    const after = { ...before, lastSweepAt: T, comeNow: [{ itemId: "ana", queueId: "care" as const, at: T }] };
     expect(visibleChange(before, after, T)).toBe(true);
   });
 

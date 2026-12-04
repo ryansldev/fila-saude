@@ -5,7 +5,7 @@ import {
   cancelEntry,
   chooseDate,
   close,
-  closeStage,
+  closeQueue,
   entryOutcome,
   giveUp,
   holdsSlot,
@@ -20,7 +20,18 @@ import { reopenStation } from "../src/pause.ts";
 import { checkIn, leaving, type SessionDay, verifyAndMark } from "../src/queue.ts";
 import type { Result } from "../src/result.ts";
 import { fillFromReserve, removeRegulatedEntry } from "../src/session.ts";
-import { alreadyNotified, answers, call, dayWith, entry, freeze, sessionSlots, withItem } from "./fixtures.ts";
+import {
+  alreadyNotified,
+  answers,
+  CARE_PATH,
+  call,
+  dayWith,
+  entry,
+  freeze,
+  sessionSlots,
+  triagePath,
+  withItem,
+} from "./fixtures.ts";
 
 const MIN = 60_000;
 const H = 60 * MIN;
@@ -108,7 +119,7 @@ describe("encerramento (RN-SES-01..04, RN-FALTA-01)", () => {
     expect(ent(entries, "ent-ana").state).toBe("reassigned");
     expect(events(r).some((e) => e.kind === "no_show")).toBe(false);
     // Bruno já foi atendido: o item não muda e a entrada é concluída (C1).
-    expect(item(d, "bruno").state).toBe("done_in_stage");
+    expect(item(d, "bruno").state).toBe("done_in_queue");
     expect(ent(entries, "ent-bruno").state).toBe("completed");
   });
 
@@ -143,8 +154,8 @@ describe("encerramento (RN-SES-01..04, RN-FALTA-01)", () => {
 
   it("AD-041: triado que saiu é remanejado, não faltoso", () => {
     // Luísa foi atendida na triagem, tocou "Vou sair" e, fora, a vez dela passou no consultório.
-    let day = dayWith(["luisa", "bruno"], { requiresTriage: true });
-    day = withItem(day, "luisa", { state: "present", attendedInStages: ["triage"] });
+    let day = dayWith(["luisa", "bruno"], { path: triagePath() });
+    day = withItem(day, "luisa", { state: "present", attendedIn: ["triage"] });
     day = step(leaving(day, { itemId: "luisa" }, T));
     day = step(checkIn(day, { itemId: "bruno" }, T + MIN));
     day = step(callNext(day, E1, T + 10 * MIN));
@@ -370,7 +381,7 @@ describe("cancelamento da sessão (RN-REM)", () => {
     expect(d.state).toBe("cancelled");
     expect(item(d, "caio").state).toBe("reassigned");
     expect(item(d, "ana").state).toBe("reassigned"); // cancelamento nunca gera falta
-    expect(item(d, "bruno").state).toBe("done_in_stage"); // já atendido não é afetado
+    expect(item(d, "bruno").state).toBe("done_in_queue"); // já atendido não é afetado
     expect(d.stations[0]?.calledItemId).toBeNull();
     expect(ent(entries, "ent-caio").state).toBe("reassigned");
     expect(ent(entries, "ent-bruno").state).toBe("completed"); // atendido: concluída, não remanejada (C1)
@@ -657,7 +668,7 @@ describe("desfecho da fila do dia na entrada (C1)", () => {
   });
 
   it("H2: encaminhado à emergência na triagem (atendido na triagem, sem atendimento) → Concluída", () => {
-    const inTriage = withItem(dayWith(["bruno"]), "bruno", { stage: "triage", state: "done_in_stage" });
+    const inTriage = withItem(dayWith(["bruno"]), "bruno", { queueId: "triage", state: "done_in_queue" });
     expect(apply(entryOutcome(first(["bruno"]), item(inTriage, "bruno"))).state).toBe("completed");
   });
 
@@ -770,10 +781,10 @@ describe("holdsSlot", () => {
 describe("fechar a última estação (RN-EST-07)", () => {
   const triageAndCare = (ids: string[]) =>
     dayWith(ids, {
-      requiresTriage: true,
+      path: triagePath(),
       stations: [
-        { id: "tri", stage: "triage", services: ["cli"], open: true, calledItemId: null },
-        { id: "e1", stage: "care", services: ["cli"], open: true, calledItemId: null },
+        { id: "tri", queueId: "triage", open: true, calledItemId: null },
+        { id: "e1", queueId: "care", open: true, calledItemId: null },
       ],
     });
 
@@ -788,10 +799,7 @@ describe("fechar a última estação (RN-EST-07)", () => {
     // Com outra estação aberta, fecha sem confirmar e nada muda para quem espera.
     const two = freeze({
       ...day,
-      stations: [
-        ...day.stations,
-        { id: "e2", stage: "care" as const, services: ["cli"], open: true, calledItemId: null },
-      ],
+      stations: [...day.stations, { id: "e2", queueId: "care" as const, open: true, calledItemId: null }],
     });
     expect(closingConsequence(two, "e1")).toBeNull();
     expect(step(closeStation(two, E1, T)).state).toBe("open");
@@ -800,16 +808,16 @@ describe("fechar a última estação (RN-EST-07)", () => {
   it("a última do atendimento com a triagem aberta também encerra a sessão (ninguém mais seria atendido)", () => {
     expect(closingConsequence(triageAndCare(["ana"]), "e1")).toBe("closes_session");
     // Serviço sem triagem obrigatória: a estação de triagem fecha sem pedir nada.
-    expect(closingConsequence({ ...triageAndCare(["ana"]), requiresTriage: false }, "tri")).toBeNull();
+    expect(closingConsequence({ ...triageAndCare(["ana"]), path: CARE_PATH }, "tri")).toBeNull();
   });
 
   it("a última da triagem com o atendimento aberto: encerra só para quem espera a triagem", () => {
     const base = triageAndCare(["ana", "bruno"]);
-    const day = withItem(base, "ana", { stage: "triage" });
-    expect(closingConsequence(day, "tri")).toBe("closes_stage");
-    expect(closeStation(day, { stationId: "tri" }, T)).toEqual({ ok: false, error: "closes_stage" });
+    const day = withItem(base, "ana", { queueId: "triage" });
+    expect(closingConsequence(day, "tri")).toBe("closes_queue");
+    expect(closeStation(day, { stationId: "tri" }, T)).toEqual({ ok: false, error: "closes_queue" });
     const d = step(closeStation(day, { stationId: "tri", confirmed: true }, T));
-    const r = closeStage(d, inQueue(["ana", "bruno"]), SLOTS2, "triage", T, PRIVATE);
+    const r = closeQueue(d, inQueue(["ana", "bruno"]), SLOTS2, "triage", T, PRIVATE);
     const { day: after, entries } = apply(r);
     expect(after.state).toBe("open");
     expect(item(after, "ana").state).not.toBe("remote");
@@ -820,14 +828,14 @@ describe("fechar a última estação (RN-EST-07)", () => {
     // A remanejada sai da sessão: a vaga dela fica livre para a reserva quando a triagem reabrir.
     expect(apply(r).session.taken).toBe(1);
     // Mesmo sem ninguém esperando a triagem, fechar a última dela pede confirmação: a sessão para de aceitar gente.
-    expect(closingConsequence(base, "tri")).toBe("closes_stage");
+    expect(closingConsequence(base, "tri")).toBe("closes_queue");
   });
 
   it("a falta de quem esperava a triagem fechada entra nas faltas do encerramento", () => {
-    let day = withItem(triageAndCare(["ana", "bruno"]), "ana", { stage: "triage" });
+    let day = withItem(triageAndCare(["ana", "bruno"]), "ana", { queueId: "triage" });
     day = alreadyNotified(day, "ana", T - 2 * H, 30);
     day = step(closeStation(day, { stationId: "tri", confirmed: true }, T));
-    const staged = apply(closeStage(day, inQueue(["ana", "bruno"]), SLOTS2, "triage", T, PRIVATE));
+    const staged = apply(closeQueue(day, inQueue(["ana", "bruno"]), SLOTS2, "triage", T, PRIVATE));
     expect(item(staged.day, "ana").exitReason).toBe("no_show");
     const { day: closed } = apply(close(staged.day, staged.entries, T + H, WITHOUT_NOTICE));
     expect(closed.closing?.noShows).toContain("ana");
@@ -835,26 +843,26 @@ describe("fechar a última estação (RN-EST-07)", () => {
 
   it("não fecha a última do atendimento com paciente chamado em outra estação (a sessão não encerraria)", () => {
     const day = step(
-      callNext(present(withItem(triageAndCare(["ana"]), "ana", { stage: "triage" })), { stationId: "tri" }, T),
+      callNext(present(withItem(triageAndCare(["ana"]), "ana", { queueId: "triage" })), { stationId: "tri" }, T),
     );
     expect(closeStation(day, { ...E1, confirmed: true }, T)).toEqual({ ok: false, error: "station_has_call" });
   });
 
   it("a falta na triagem fechada não libera a vaga (só quem sai da sessão remanejado)", () => {
-    let day = withItem(triageAndCare(["ana", "bruno"]), "ana", { stage: "triage" });
+    let day = withItem(triageAndCare(["ana", "bruno"]), "ana", { queueId: "triage" });
     day = alreadyNotified(day, "ana", T - 2 * H, 30);
     day = step(closeStation(day, { stationId: "tri", confirmed: true }, T));
-    expect(apply(closeStage(day, inQueue(["ana", "bruno"]), SLOTS2, "triage", T, PRIVATE)).session.taken).toBe(2);
+    expect(apply(closeQueue(day, inQueue(["ana", "bruno"]), SLOTS2, "triage", T, PRIVATE)).session.taken).toBe(2);
   });
 
   it("reabrir a triagem fechada volta a aceitar gente: a reserva entra na vaga de quem foi remanejado", () => {
     const base = triageAndCare(["ana", "bruno"]);
     const day = step(
-      closeStation(withItem(base, "ana", { stage: "triage" }), { stationId: "tri", confirmed: true }, T),
+      closeStation(withItem(base, "ana", { queueId: "triage" }), { stationId: "tri", confirmed: true }, T),
     );
     const reserve = entry("ent-carla", { state: "in_reserve", sessionId: "s1" });
     const pub = sessionSlots({ visibility: "public", slots: 2, taken: 2 });
-    const staged = apply(closeStage(day, [...inQueue(["ana", "bruno"]), reserve], pub, "triage", T, PRIVATE));
+    const staged = apply(closeQueue(day, [...inQueue(["ana", "bruno"]), reserve], pub, "triage", T, PRIVATE));
     // Fechada, a reserva espera mesmo com vaga.
     const waiting = apply(
       fillFromReserve(staged.session, staged.day, staged.entries, { service: FREE, acceptedPhotos: [] }, T),
@@ -868,10 +876,10 @@ describe("fechar a última estação (RN-EST-07)", () => {
     expect(filled.session.taken).toBe(2);
   });
 
-  it("closeStage só fecha a triagem, e só sem estação aberta nela", () => {
-    const day = withItem(triageAndCare(["ana"]), "ana", { stage: "triage" });
-    expect(error(closeStage(day, inQueue(["ana"]), SLOTS2, "triage", T, PRIVATE))).toBe("forbidden_transition");
+  it("closeQueue só fecha a triagem, e só sem estação aberta nela", () => {
+    const day = withItem(triageAndCare(["ana"]), "ana", { queueId: "triage" });
+    expect(error(closeQueue(day, inQueue(["ana"]), SLOTS2, "triage", T, PRIVATE))).toBe("forbidden_transition");
     const closed = step(closeStation(day, { stationId: "tri", confirmed: true }, T));
-    expect(error(closeStage(closed, inQueue(["ana"]), SLOTS2, "care", T, PRIVATE))).toBe("forbidden_transition");
+    expect(error(closeQueue(closed, inQueue(["ana"]), SLOTS2, "care", T, PRIVATE))).toBe("forbidden_transition");
   });
 });

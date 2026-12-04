@@ -10,7 +10,7 @@ import {
 } from "./contracts.ts";
 import { type Entry, type Exit, type Origin, otherDateInSession, type Service, type SessionSlots } from "./list.ts";
 import { endOutages } from "./outage.ts";
-import { deadlineClock, type ExitReason, type QueueItem, type SessionDay, type Stage } from "./queue.ts";
+import { closesAlone, deadlineClock, type ExitReason, type QueueItem, type SessionDay } from "./queue.ts";
 import { type Event, failure, ok, type Result } from "./result.ts";
 import { alreadyInSession, byQueue, createdItem, free, hasSlot, situation, take, withOpening } from "./session.ts";
 import { sameDay } from "./time.ts";
@@ -85,7 +85,7 @@ const reassign = (e: Entry, state: EntryState, origin: Origin): Entry => ({
   allocatedAt: null,
 });
 
-const ITEM_FINAL: ItemState[] = ["done_in_stage", "left_queue", "reassigned"];
+const ITEM_FINAL: ItemState[] = ["done_in_queue", "left_queue", "reassigned"];
 
 /** Item ainda na fila (não final). */
 const inQueue = (i: QueueItem): boolean => !ITEM_FINAL.includes(i.state);
@@ -100,7 +100,7 @@ type Outcome = "reassigned" | "no_show";
  * pulos sai na hora do 2º pulo (RN-CHAM-03).
  */
 function outcomeInClosing(day: SessionDay, x: QueueItem, now: number): { outcome: Outcome; condition: string } {
-  if (x.attendedInStages.length > 0) return { outcome: "reassigned", condition: "Já atendido em etapa anterior" };
+  if (x.attendedIn.length > 0) return { outcome: "reassigned", condition: "Já atendido em etapa anterior" };
   if (x.state === "present") return { outcome: "reassigned", condition: "Na unidade" };
   // O relógio do prazo, não a vez (AD-081): quem passou do prazo e não veio leva falta, tenha chegado a vez ou
   // não; uma queda registrada, mesmo depois do "perdeu a vez", livra.
@@ -133,8 +133,8 @@ const EVENT_BY_REASON: Partial<Record<ExitReason, string>> = {
 export function entryOutcome(entry: Entry, item: QueueItem): Result<Entry> {
   if (entry.state !== "in_queue" || item.entryId !== entry.id) return failure("forbidden_transition");
   let event: string | undefined;
-  // Atendido que não segue para outra etapa: o atendimento, ou a triagem que encaminhou à emergência (H2).
-  if (item.state === "done_in_stage") event = ENTRY_COMPLETED;
+  // Atendido que não segue para outra fila: a última do caminho, ou a que classifica e encaminhou à emergência (H2).
+  if (item.state === "done_in_queue") event = ENTRY_COMPLETED;
   else if (item.state === "left_queue" && item.exitReason !== null) event = EVENT_BY_REASON[item.exitReason];
   if (event === undefined) return failure("forbidden_transition");
   const to = guaranteed(ENTRY_TRANSITIONS, entry.state, event);
@@ -213,25 +213,25 @@ function closeItems(
 }
 
 /**
- * RN-EST-07: a última estação da triagem fechou com o atendimento ainda aberto (`closingConsequence`): quem
- * espera a triagem sai como no encerramento (remanejado, ou falta se perdeu o prazo); a sessão segue para os
- * demais. Recusa com paciente chamado na triagem. A falta fica no item e entra nas faltas do encerramento.
- * O remanejado sai da sessão e libera a vaga (`session`), que a reserva ocupa quando a triagem reabrir
+ * RN-EST-07: a última estação da fila de entrada fechou com o resto do caminho aberto (`closingConsequence`):
+ * quem espera a entrada sai como no encerramento (remanejado, ou falta se perdeu o prazo); a sessão segue para
+ * os demais. Recusa com paciente chamado nela. A falta fica no item e entra nas faltas do encerramento.
+ * O remanejado sai da sessão e libera a vaga (`session`), que a reserva ocupa quando a entrada reabrir
  * (`fillFromReserve`); a falta não libera.
  */
-export function closeStage(
+export function closeQueue(
   day: SessionDay,
   entries: Entry[],
   session: SessionSlots,
-  stage: Stage,
+  queueId: string,
   now: number,
   origin: Origin,
 ): Result<DayAndEntries & { session: SessionSlots }> {
   if (day.state !== "open" || session.id !== day.sessionId) return failure("session_closed");
-  // Só a triagem fecha sozinha (a última do atendimento encerra a sessão), e só sem estação aberta nela.
-  if (stage !== "triage" || openIn(day, stage, "")) return failure("forbidden_transition");
-  if (day.items.some((i) => i.state === "called" && i.stage === stage)) return failure("station_has_call");
-  const r = closeItems(day, entries, now, origin, (x) => x.stage === stage && x.state !== "called", false);
+  // Só a fila de entrada fecha sozinha (as outras encerram a sessão), e só sem estação aberta nela.
+  if (!closesAlone(day, queueId) || openIn(day, queueId, "")) return failure("forbidden_transition");
+  if (day.items.some((i) => i.state === "called" && i.queueId === queueId)) return failure("station_has_call");
+  const r = closeItems(day, entries, now, origin, (x) => x.queueId === queueId && x.state !== "called", false);
   const left = r.entries.filter((e, i) => e.sessionId === null && entries[i]?.sessionId === day.sessionId).length;
   const freed = { ...session, taken: Math.max(0, session.taken - left) };
   return ok({ day: { ...day, items: r.items }, entries: r.entries, session: freed }, r.events);
@@ -261,7 +261,7 @@ export function close(
     ...endOutages(day, now),
     state: "closed",
     items,
-    // As faltas de quem esperava a triagem fechada antes (closeStage) também contam.
+    // As faltas de quem esperava a fila de entrada fechada antes (closeQueue) também contam.
     closing: {
       at: now,
       noShows: [...day.items.filter((i) => i.exitReason === "no_show").map((i) => i.id), ...noShows],

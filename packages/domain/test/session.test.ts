@@ -29,7 +29,7 @@ import {
   signUpPublic,
   switchReserve,
 } from "../src/session.ts";
-import { answers, entry, freeze, newProblem, sessionSlots } from "./fixtures.ts";
+import { answers, CARE_PATH, entry, freeze, newProblem, sessionSlots, triagePath } from "./fixtures.ts";
 
 const MIN = 60_000;
 const H = 60 * MIN;
@@ -62,12 +62,12 @@ function plannedDay(partial: Partial<SessionDay> = {}): SessionDay {
     state: "planned",
     items: [],
     calls: [],
-    stations: [{ id: "e1", stage: "care", services: ["cli"], open: true, calledItemId: null }],
+    stations: [{ id: "e1", queueId: "care", open: true, calledItemId: null }],
     config: DEFAULT_CONFIG,
     contingencies: [],
     nextNumber: 1,
     ticketPrefix: "C",
-    requiresTriage: false,
+    path: CARE_PATH,
     ...partial,
   });
 }
@@ -152,8 +152,8 @@ describe("abertura (RN-FILA-01)", () => {
 
   it("RN-TRI-01: serviço com triagem abre na etapa de triagem", () => {
     const e = entry("y", { state: "confirmed", sessionId: "s1" });
-    const { day } = apply(open(plannedDay({ requiresTriage: true }), freeze([e]), START));
-    expect(day.items[0]?.stage).toBe("triage");
+    const { day } = apply(open(plannedDay({ path: triagePath() }), freeze([e]), START));
+    expect(day.items[0]?.queueId).toBe("triage");
   });
 
   it("RN-SES-07: guarda a hora em que abriu (o alerta de sinal conta dela)", () => {
@@ -616,7 +616,7 @@ describe("lançamento regulado (RN-ENC-06)", () => {
     expect(itemOf(outside.day, "ze")?.state).toBe("left_queue");
     const called = freeze({
       ...ab.day,
-      calls: [{ itemId: itemIdFor("ze", "s1"), stage: "care" as const, stationId: "e1", at: START }],
+      calls: [{ itemId: itemIdFor("ze", "s1"), queueId: "care" as const, stationId: "e1", at: START }],
     });
     expect(error(removeRegulatedEntry(inQueue, ab.session, called, { service: REGULATED, reason: "x" }, START))).toBe(
       "forbidden_transition",
@@ -882,7 +882,7 @@ describe("AD-010: quem entra na fila com a sessão aberta", () => {
   it("AD-010: lançamento regulado com a sessão aberta não perde a vez por chamadas anteriores", () => {
     const regulatedDay = plannedDay({
       serviceId: "reg",
-      stations: [{ id: "e1", stage: "care", services: ["reg"], open: true, calledItemId: null }],
+      stations: [{ id: "e1", queueId: "care", open: true, calledItemId: null }],
     });
     const register = (
       s: SessionSlots,
@@ -1051,10 +1051,10 @@ describe("triagem fechada com o atendimento aberto (RN-EST-07)", () => {
   const closedTriage = (partial: Partial<SessionDay> = {}) =>
     plannedDay({
       state: "open",
-      requiresTriage: true,
+      path: triagePath(),
       stations: [
-        { id: "tri", stage: "triage", services: ["cli"], open: false, calledItemId: null, closedAt: START },
-        { id: "e1", stage: "care", services: ["cli"], open: true, calledItemId: null },
+        { id: "tri", queueId: "triage", open: false, calledItemId: null, closedAt: START },
+        { id: "e1", queueId: "care", open: true, calledItemId: null },
       ],
       ...partial,
     });
@@ -1076,7 +1076,7 @@ describe("triagem fechada com o atendimento aberto (RN-EST-07)", () => {
       },
       START + MIN,
     );
-    expect(error(r)).toBe("triage_closed");
+    expect(error(r)).toBe("entry_closed");
     const desk = includeAtDesk(
       day,
       {
@@ -1089,7 +1089,7 @@ describe("triagem fechada com o atendimento aberto (RN-EST-07)", () => {
       },
       START + MIN,
     );
-    expect(error(desk)).toBe("triage_closed");
+    expect(error(desk)).toBe("entry_closed");
   });
 
   it("a reserva espera: a vaga livre não puxa ninguém enquanto a triagem está fechada", () => {
@@ -1104,8 +1104,8 @@ describe("triagem fechada com o atendimento aberto (RN-EST-07)", () => {
   it("reaberta a triagem, volta a aceitar", () => {
     const day = closedTriage({
       stations: [
-        { id: "tri", stage: "triage", services: ["cli"], open: true, calledItemId: null },
-        { id: "e1", stage: "care", services: ["cli"], open: true, calledItemId: null },
+        { id: "tri", queueId: "triage", open: true, calledItemId: null },
+        { id: "e1", queueId: "care", open: true, calledItemId: null },
       ],
     });
     const reserve = [entry("bia", { state: "in_reserve", sessionId: "s1" })];

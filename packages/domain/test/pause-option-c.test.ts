@@ -3,8 +3,6 @@ import { callNext, closeStation, finish, noShow } from "../src/call.ts";
 import { comeNowNotices, estimate } from "../src/estimate.ts";
 import {
   advancePauses,
-  heldNow,
-  operateStation,
   PAUSE_ANSWER_MS,
   pauseAnswerTimeouts,
   pauseNow,
@@ -17,7 +15,7 @@ import {
 import { pausedAt } from "../src/pause-time.ts";
 import { checkIn, type SessionDay, type Station } from "../src/queue.ts";
 import type { Result } from "../src/result.ts";
-import { alreadyNotified, dayWith, freeze, inRoom } from "./fixtures.ts";
+import { alreadyNotified, dayWith, freeze, inRoom, triagePath } from "./fixtures.ts";
 
 const MIN = 60_000;
 const T = Date.UTC(2026, 10, 12, 12, 0);
@@ -37,7 +35,7 @@ const present = (day: SessionDay, ...ids: string[]) =>
 const two = (day: SessionDay): SessionDay =>
   freeze({
     ...day,
-    stations: [...day.stations, { id: "e2", stage: "care", services: ["cli"], open: true, calledItemId: null }],
+    stations: [...day.stations, { id: "e2", queueId: "care", open: true, calledItemId: null }],
   });
 const kinds = (r: Result<SessionDay>) => (r.ok ? r.events.map((e) => [e.kind, e.itemId ?? null]) : r.error);
 
@@ -184,7 +182,7 @@ describe("quem estava a caminho chegou e não foi chamado antes da pausa (opçã
         entryId: "ent-bia",
         sessionId: "s1",
         stationId: "e1",
-        data: { until: T + 90 * MIN, at: T + 32 * MIN, stage: "care", first: true },
+        data: { until: T + 90 * MIN, at: T + 32 * MIN, queueId: "care", first: true },
       },
       { kind: "station_paused", stationId: "e1", data: { from: T + 31 * MIN, until: T + 90 * MIN } },
     ]);
@@ -241,32 +239,6 @@ describe("quem estava a caminho chegou e não foi chamado antes da pausa (opçã
     expect(r.events).toEqual([]);
     expect(pauseState(station(r.day))).toBe("paused");
   });
-
-  it("atender antes respeita quem classifica: o técnico não chama o acolhido, e a pausa começa com justificativa", () => {
-    const base = dayWith(["bia"]);
-    const d = freeze({
-      ...base,
-      items: base.items.map((i) => ({ ...i, stage: "triage" as const, state: "present" as const, welcomed: true })),
-      stations: [
-        {
-          id: "t1",
-          stage: "triage" as const,
-          services: ["cli"],
-          open: true,
-          calledItemId: null,
-          pause: { state: "asking" as const, since: T, askedAt: T, until: T + 60 * MIN, waitFor: ["bia"] },
-        },
-      ],
-    });
-    const r = serveBeforePause(d, { stationId: "t1", classifies: false }, T + MIN);
-    expect(kinds(r)).toEqual([
-      ["turn_after_pause", "bia"],
-      ["station_paused", null],
-    ]);
-    expect(station(apply(r), "t1").pause).toEqual({ state: "paused", since: T, until: T + 60 * MIN });
-    expect(apply(r).heldByPause).toEqual([{ id: "bia", stationId: "t1", since: T }]);
-  });
-
   it("atender antes ou pausar agora fora da pergunta é recusado", () => {
     const d = apply(
       pauseStation(
@@ -309,8 +281,8 @@ describe("quem estava a caminho chegou e não foi chamado antes da pausa (opçã
         ...d.stations,
         {
           id: "e2",
-          stage: "care" as const,
-          services: ["cli"],
+          queueId: "care" as const,
+
           open: true,
           calledItemId: null,
           pause: { state: "paused" as const, since: T, until: null },
@@ -322,17 +294,14 @@ describe("quem estava a caminho chegou e não foi chamado antes da pausa (opçã
       ["turn_after_pause", "bia"],
       ["station_closed", null],
     ]);
-    expect(r.ok && r.events[0]?.data).toEqual({ until: null, at: T + 32 * MIN, stage: "care", first: true });
+    expect(r.ok && r.events[0]?.data).toEqual({ until: null, at: T + 32 * MIN, queueId: "care", first: true });
   });
 
   it("fechar com outra estação chamando: quem esperava não recebe a justificativa (a outra o chama)", () => {
     const d = scene();
     const withOther = freeze({
       ...d,
-      stations: [
-        ...d.stations,
-        { id: "e2", stage: "care" as const, services: ["cli"], open: true, calledItemId: null },
-      ],
+      stations: [...d.stations, { id: "e2", queueId: "care" as const, open: true, calledItemId: null }],
     });
     expect(kinds(closeStation(withOther, { stationId: "e1" }, T + 32 * MIN))).toEqual([["station_closed", null]]);
   });
@@ -436,27 +405,27 @@ describe("quem estava a caminho chegou e não foi chamado antes da pausa (opçã
       expect(station(r.day).pause).toBeUndefined();
     });
 
-    it("na triagem, o técnico que acolhe antes de pausar: a pessoa acolhida não segura a pausa", () => {
+    it("na triagem, atender antes de pausar: quem segue para a consulta não segura a pausa", () => {
       const base = dayWith(["bia"]);
       let d: SessionDay = freeze({
         ...base,
-        requiresTriage: true,
-        items: base.items.map((i) => ({ ...i, stage: "triage" as const, state: "present" as const })),
+        path: triagePath(),
+        items: base.items.map((i) => ({ ...i, queueId: "triage" as const, state: "present" as const })),
         stations: [
           {
             id: "t1",
-            stage: "triage" as const,
-            services: ["cli"],
+            queueId: "triage" as const,
+
             open: true,
             calledItemId: null,
             pause: { state: "asking" as const, since: T, askedAt: T, until: T + 60 * MIN, waitFor: ["bia"] },
           },
         ],
       });
-      d = apply(serveBeforePause(d, { stationId: "t1", classifies: false }, T + MIN));
+      d = apply(serveBeforePause(d, { stationId: "t1" }, T + MIN));
       expect(station(d, "t1").calledItemId).toBe("bia");
       d = inRoom(d, "t1");
-      d = apply(finish(d, { stationId: "t1", classifies: false }, T + 10 * MIN));
+      d = apply(finish(d, { stationId: "t1", confirmedRisk: "routine" }, T + 10 * MIN));
       expect(station(d, "t1").pause).toMatchObject({ state: "paused", since: T + 10 * MIN });
     });
   });
@@ -544,8 +513,8 @@ describe("quem estava a caminho chegou e não foi chamado antes da pausa (opçã
           ...d.stations,
           {
             id: "e2",
-            stage: "care" as const,
-            services: ["cli"],
+            queueId: "care" as const,
+
             open: true,
             calledItemId: null,
             pause: { state: "paused" as const, since: T, until: null },
@@ -584,8 +553,8 @@ describe("quem estava a caminho chegou e não foi chamado antes da pausa (opçã
           ...d.stations,
           {
             id: "e2",
-            stage: "care" as const,
-            services: ["cli"],
+            queueId: "care" as const,
+
             open: true,
             calledItemId: null,
             pause: { state: "paused" as const, since: T - 60 * MIN, until: T + 30 * MIN },
@@ -615,14 +584,14 @@ describe("quem estava a caminho chegou e não foi chamado antes da pausa (opçã
       const day = (pause?: Station["pause"]): SessionDay =>
         freeze({
           ...base,
-          requiresTriage: true,
-          items: base.items.map((i) => ({ ...i, stage: "triage" as const, state: "present" as const })),
+          path: triagePath(),
+          items: base.items.map((i) => ({ ...i, queueId: "triage" as const, state: "present" as const })),
           stations: [
-            { id: "t1", stage: "triage" as const, services: ["cli"], open: true, calledItemId: null },
+            { id: "t1", queueId: "triage" as const, open: true, calledItemId: null },
             {
               id: "e1",
-              stage: "care" as const,
-              services: ["cli"],
+              queueId: "care" as const,
+
               open: true,
               calledItemId: "x",
               ...(pause ? { pause } : {}),
@@ -684,8 +653,8 @@ describe("quem estava a caminho chegou e não foi chamado antes da pausa (opçã
           ...d.stations,
           {
             id: "e2",
-            stage: "care" as const,
-            services: ["cli"],
+            queueId: "care" as const,
+
             open: true,
             calledItemId: null,
             pause: { state: "scheduled" as const, from: T + 35 * MIN, until: null },
@@ -781,8 +750,8 @@ describe("quem estava a caminho chegou e não foi chamado antes da pausa (opçã
           ...d.stations,
           {
             id: "e2",
-            stage: "care" as const,
-            services: ["cli"],
+            queueId: "care" as const,
+
             open: true,
             calledItemId: null,
             pause: { state: "paused" as const, since: T, until: T + 120 * MIN },
@@ -813,8 +782,8 @@ describe("quem estava a caminho chegou e não foi chamado antes da pausa (opçã
           ...d.stations,
           {
             id: "e2",
-            stage: "care" as const,
-            services: ["cli"],
+            queueId: "care" as const,
+
             open: true,
             calledItemId: null,
             ...(pause ? { pause } : {}),
@@ -834,85 +803,6 @@ describe("quem estava a caminho chegou e não foi chamado antes da pausa (opçã
       expect(r.ok && r.events[0]?.data).toMatchObject({ until: T + 60 * MIN });
       expect(estimate(apply(r), "bia", T + 33 * MIN, AUTO)).toMatchObject({ pause: { until: T + 60 * MIN } });
     });
-  });
-});
-
-/**
- * OC9: na triagem, o Acolhimento (técnica) não classifica; a estação guarda isso (`operateStation`). Bia já foi
- * acolhida e só a Classificação (enfermeiro) a chama; Caio ainda não foi acolhido e o Acolhimento o chama.
- */
-describe("quem a outra estação pode chamar (OC9)", () => {
-  const triage = (pause: NonNullable<Station["pause"]>, ...ids: string[]) => {
-    const base = dayWith(ids);
-    return freeze({
-      ...base,
-      items: base.items.map((i) => ({
-        ...i,
-        stage: "triage" as const,
-        state: "present" as const,
-        presentSince: T - 5 * MIN,
-        welcomed: i.id === "bia" || i.id === "dani",
-      })),
-      stations: [
-        { id: "t1", stage: "triage" as const, services: ["cli"], open: true, calledItemId: null, pause },
-        {
-          id: "a1",
-          stage: "triage" as const,
-          services: ["cli"],
-          open: true,
-          calledItemId: null,
-          classifies: false as const,
-        },
-      ],
-    });
-  };
-  const asking = (...ids: string[]) =>
-    triage({ state: "asking", since: T, askedAt: T, until: T + 60 * MIN, waitFor: ids }, ...ids);
-
-  it("operar a estação guarda se quem opera classifica", () => {
-    const d = asking("bia");
-    expect(station(operateStation(d, "t1", false), "t1").classifies).toBe(false);
-    expect(station(operateStation(d, "a1", true), "a1")).not.toHaveProperty("classifies");
-    expect(operateStation(d, "t1", true)).toBe(d);
-  });
-
-  it("o Acolhimento aberto não chama a acolhida: pausar agora manda a justificativa para a Bia", () => {
-    const r = pauseNow(asking("bia"), { stationId: "t1" }, T + MIN);
-    expect(kinds(r)).toEqual([
-      ["turn_after_pause", "bia"],
-      ["station_paused", null],
-    ]);
-    expect([...heldNow(apply(r), T + 2 * MIN)]).toEqual(["bia"]);
-  });
-
-  it("quem ainda não foi acolhido o Acolhimento chama: só a Bia recebe a justificativa", () => {
-    const r = pauseNow(asking("bia", "caio"), { stationId: "t1" }, T + MIN);
-    expect(kinds(r)).toEqual([
-      ["turn_after_pause", "bia"],
-      ["station_paused", null],
-    ]);
-  });
-
-  it("perguntando, se só sobra quem o Acolhimento chama, a Classificação entra em pausa (não fica parada perguntando)", () => {
-    expect(pauseState(station(advancePauses(asking("caio"), T + MIN), "t1"))).toBe("paused");
-  });
-
-  it("o app sabe se a pessoa é a única que a pausa segura na etapa, como o push (OC8, OC10)", () => {
-    const one = apply(pauseNow(asking("bia", "caio"), { stationId: "t1" }, T + MIN));
-    expect(estimate(one, "bia", T + 2 * MIN, AUTO)).toMatchObject({ pause: { beforeTurn: true, alone: true } });
-    const two = apply(pauseNow(asking("bia", "dani"), { stationId: "t1" }, T + MIN));
-    const bia = estimate(two, "bia", T + 2 * MIN, AUTO);
-    expect(bia).toMatchObject({ pause: { beforeTurn: true } });
-    expect(bia && "pause" in bia ? bia.pause : null).not.toHaveProperty("alone");
-  });
-
-  it("a pergunta só fala de quem o Acolhimento não chama", () => {
-    expect(waitingBeforePause(asking("bia", "caio"), "t1", T + MIN).map((i) => i.id)).toEqual(["bia"]);
-  });
-
-  it("na hora da pausa, com o Acolhimento aberto e a Bia acolhida esperando, a Classificação pergunta", () => {
-    const d = triage({ state: "scheduled", from: T, until: T + 60 * MIN, waitFor: [{ id: "bia", by: T }] }, "bia");
-    expect(pauseState(station(advancePauses(d, T + MIN), "t1"))).toBe("asking");
   });
 });
 

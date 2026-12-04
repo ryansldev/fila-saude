@@ -45,7 +45,7 @@ describe("estação de chamada (T3.7)", () => {
     expect(r.body).toMatchObject({ station: { name: "Sala 1" }, called: null, waiting: 3 });
   });
 
-  it("PD-46: gerente não opera; técnico só na triagem → 403 na estação de atendimento", async () => {
+  it("PD-46: gerente não opera; o técnico, sem o acolhimento (AD-085), também não", async () => {
     expect((await op(c.e1, c.admin, "call")).status).toBe(403);
     expect((await op(c.e1, technician, "call")).status).toBe(403);
   });

@@ -34,9 +34,9 @@ const MESSAGES: Record<string, string | ((e: ApiError) => string)> = {
   pause_during_outage: "A unidade está sem sinal (modo manual). Pause depois que o sinal voltar, ou feche a estação.",
   closes_session:
     'Outra estação acabou de fechar: esta agora é a última aberta do atendimento, e fechá-la encerra a sessão. Toque em "Fechar a estação" de novo para confirmar.',
-  closes_stage:
+  closes_queue:
     'Outra estação acabou de fechar: esta agora é a última aberta da triagem, e fechá-la fecha a triagem de hoje. Toque em "Fechar a estação" de novo para confirmar.',
-  triage_closed: "A triagem desta sessão está fechada: não entra gente nova até ela reabrir.",
+  entry_closed: "A triagem desta sessão está fechada: não entra gente nova até ela reabrir.",
   station_already_paused: "A estação já tem uma pausa. Volte (ou desmarque a pausa) antes de pausar de novo.",
   pause_back_before_start: "A volta precisa ser depois do início da pausa e de agora.",
   reason_required: "Escreva o motivo.",

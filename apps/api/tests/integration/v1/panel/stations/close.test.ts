@@ -107,7 +107,7 @@ describe("fechar a última estação do atendimento (RN-EST-07)", () => {
     await t.request("POST", `/v1/panel/sessions/${t.sessionId}/open`, t.admin);
     const op = (id: string) => t.request("GET", `/v1/panel/stations/${id}/operation`, t.nurse);
     expect((await op(t.e1)).body.station.closing).toBeNull();
-    expect((await op(t.t1 as string)).body.station.closing).toBe("closes_stage");
+    expect((await op(t.t1 as string)).body.station.closing).toBe("closes_queue");
     await t.request("POST", `/v1/panel/stations/${t.e2}/close`, t.nurse, {});
     expect((await op(t.e1)).body.station.closing).toBe("closes_session");
   });
@@ -122,14 +122,14 @@ describe("fechar a última estação da triagem (RN-EST-07)", () => {
     expect(bruno.state).toBe("in_reserve");
     const tri = t.t1 as string;
     const close = (body: unknown) => t.request("POST", `/v1/panel/stations/${tri}/close`, t.nurse, body);
-    expect((await close({})).body).toMatchObject({ error: "closes_stage" });
+    expect((await close({})).body).toMatchObject({ error: "closes_queue" });
     const r = await close({ confirmed: true });
     expect(r.status).toBe(200);
     expect(r.body.session.state).toBe("open");
     expect(await stateOf(t.slug, ana.id)).toBe("reassigned");
     // A reserva espera a triagem reabrir; a inscrição nova é recusada.
     expect(await stateOf(t.slug, bruno.id)).toBe("in_reserve");
-    await expect(signUpPerson(t.slug, t.sessionId, "Carla Dias")).rejects.toMatchObject({ code: "triage_closed" });
+    await expect(signUpPerson(t.slug, t.sessionId, "Carla Dias")).rejects.toMatchObject({ code: "entry_closed" });
 
     const back = await t.request("POST", `/v1/panel/stations/${tri}/reopen`, t.nurse, {});
     expect(back.status).toBe(200);

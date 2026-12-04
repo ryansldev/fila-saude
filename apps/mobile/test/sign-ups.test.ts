@@ -138,7 +138,7 @@ describe("conferência antes do questionário (/verificar): onde o erro aparece 
     expect(checkError(error("session_closed"))).toMatchObject({ kind: "banner", exit: "schedule" });
     expect(checkError(error("private_session"))).toMatchObject({ kind: "banner", exit: "schedule" });
     // RN-EST-07: a triagem fechou; a inscrição volta quando ela reabrir.
-    expect(checkError(error("triage_closed"))).toMatchObject({
+    expect(checkError(error("entry_closed"))).toMatchObject({
       kind: "banner",
       title: "a triagem está fechada agora",
       exit: "schedule",

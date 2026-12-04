@@ -88,13 +88,13 @@ describe("tela da fila: linha do tempo", () => {
       session: SESSION_PLANNED,
     };
     expect(steps(signedUp)).toEqual(["sign_up:done", "home:pending", "unit:future", "care:future"]);
-    const attended = { ...base, state: "completed", itemState: "done_in_stage" as const };
+    const attended = { ...base, state: "completed", itemState: "done_in_queue" as const };
     expect(steps(attended).every((p) => p.endsWith(":done"))).toBe(true);
   });
 
   it("encerrado sem atendimento (cancelado, saiu, encaminhado) não tem linha do tempo", () => {
     expect(steps({ ...base, state: "cancelled", itemState: null })).toEqual([]);
-    expect(steps({ ...base, state: "completed", itemState: "done_in_stage", referred: true })).toEqual([]);
+    expect(steps({ ...base, state: "completed", itemState: "done_in_queue", referred: true })).toEqual([]);
   });
 });
 

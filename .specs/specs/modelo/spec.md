@@ -120,4 +120,4 @@ Estados da entrada:
 | Cancelada | Desistiu, foi removida ou recusada na conferência | Sim |
 | Encerrada sem atendimento | Saiu por 2 pulos, ou faltou | Sim (revertida só pela contingência registrada depois) |
 
-Estados da entrada na fila do dia: **Remoto**, **Presente**, **Chamado**, **Atendido na etapa**, **Saiu da fila**, **Remanejado**.
+Estados da entrada na fila do dia: **Remoto**, **Presente**, **Chamado**, **Atendido na fila**, **Saiu da fila**, **Remanejado**.

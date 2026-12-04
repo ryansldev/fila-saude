@@ -162,7 +162,7 @@ describe("minha fila: estado de cada entrada, como no design do app", () => {
       state: "planned",
     };
     expect(sit({ ...base, session: planned, estimate: { kind: "awaiting_start" } }).kind).toBe("waiting");
-    expect(sit({ ...base, state: "completed", itemState: "done_in_stage" }).kind).toBe("completed");
+    expect(sit({ ...base, state: "completed", itemState: "done_in_queue" }).kind).toBe("completed");
     expect(sit({ ...base, state: "reassigned", itemState: "reassigned" }).kind).toBe("reassigned");
     expect(sit({ ...base, state: "closed_without_care", itemState: "left_queue" }).kind).toBe("left");
   });
@@ -321,7 +321,7 @@ describe("minha fila clara: etapa, se já está na fila e o grupo (redesenho 202
   });
 
   it("encerrados: atendido completa a trilha; cancelado e saiu não têm trilha", () => {
-    expect(r({ ...base, session: today, state: "completed", itemState: "done_in_stage" })).toMatchObject({
+    expect(r({ ...base, session: today, state: "completed", itemState: "done_in_queue" })).toMatchObject({
       stage: 4,
       group: "closed",
     });
@@ -396,7 +396,7 @@ describe("triagem no app (fatia 3)", () => {
     const ref = {
       ...base,
       state: "completed",
-      itemState: "done_in_stage" as const,
+      itemState: "done_in_queue" as const,
       stage: "triage" as const,
       referred: true,
     };
@@ -456,7 +456,7 @@ describe("mensagens de erro no estilo do app (minúsculas)", () => {
     expect(errorMessage(new ApiError(409, "session_closed", "Este atendimento já terminou."))).toBe(
       "este atendimento já foi encerrado.",
     );
-    expect(errorMessage(new ApiError(409, "triage_closed"))).toBe(
+    expect(errorMessage(new ApiError(409, "entry_closed"))).toBe(
       "a triagem deste atendimento fechou e ninguém novo entra por enquanto. tente de novo mais tarde ou escolha outro atendimento.",
     );
     expect(errorMessage(new ApiError(409, "limit_per_account", "Uma conta põe até 5 pessoas."))).toBe(

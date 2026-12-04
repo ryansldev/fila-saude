@@ -1,6 +1,5 @@
 // Configuração de uma sessão (RN-ENC-05, RN-PUB-03, AD-016, AD-038, INV-02).
 
-import type { Stage } from "./queue.ts";
 import { failure, ok, type Result } from "./result.ts";
 import type { ServiceMode } from "./service.ts";
 
@@ -26,9 +25,8 @@ export function validateSession(
   service: {
     mode: ServiceMode;
     serviceStations: string[];
-    /** Com as etapas, exige estação que chame cada etapa do serviço (sem isso ninguém é chamado). */
-    requiresTriage?: boolean;
-    stages?: Record<string, Stage>;
+    /** O caminho (AD-085): cada fila dele precisa de uma estação na sessão, senão ninguém é chamado nela. */
+    queues?: { path: { id: string; label: string }[]; stationQueue: Record<string, string> };
   },
   c: SessionConfig,
 ): SessionValidation {
@@ -44,11 +42,11 @@ export function validateSession(
     fields.stations = "a sessão só pode usar estações que atendem o serviço";
   } else if (new Set(c.stations).size !== c.stations.length) {
     fields.stations = "estação repetida";
-  } else if (service.stages) {
-    const stages = new Set(c.stations.map((e) => service.stages?.[e]));
-    if (!stages.has("care")) fields.stations = "inclua uma estação de atendimento";
-    else if (service.requiresTriage && !stages.has("triage"))
-      fields.stations = "inclua uma estação de triagem: o serviço exige triagem";
+  } else if (service.queues) {
+    const { path, stationQueue } = service.queues;
+    const covered = new Set(c.stations.map((e) => stationQueue[e]));
+    const missing = path.find((q) => !covered.has(q.id));
+    if (missing) fields.stations = `inclua uma estação de ${missing.label}`;
   }
   if (Object.keys(fields).length > 0) return { ok: false, error: "invalid_input", fields };
   if (service.mode === "regulated" && c.visibility === "public") return { ok: false, error: "regulated_service" };

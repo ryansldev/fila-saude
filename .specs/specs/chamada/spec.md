@@ -81,7 +81,7 @@ Os estados da pausa da estação (gerado de `PAUSE_TRANSITIONS`):
 | Marcada | Hora da pausa com a estação livre | Na hora marcada, ou quando o atendimento em curso termina | Em pausa | Não chama mais |
 | Marcada | Hora da pausa com quem chegou no prazo esperando | Estação livre; alguém que estava a caminho quando a pausa foi marcada chegou antes dela e não foi chamado; nenhuma outra estação da etapa que possa chamá-lo chamando | Perguntando | Não chama; pergunta: atender antes de pausar ou pausar agora |
 | Perguntando | Atender antes de pausar | Alguém dos que esperam pode ser chamado por esta estação | Atendendo antes | Chama o primeiro deles; a pausa guarda a duração |
-| Perguntando | Ninguém dos que esperam pode ser chamado aqui | Atender antes de pausar, mas a estação não chama nenhum deles (ex.: técnico e acolhido) | Em pausa | Justificativa para quem espera |
+| Perguntando | Ninguém dos que esperam pode ser chamado aqui | Atender antes de pausar, mas nenhum deles espera nesta fila | Em pausa | Justificativa para quem espera |
 | Perguntando | Pausar agora | — | Em pausa | Justificativa para quem espera (sem outra estação da etapa que possa chamá-la) |
 | Perguntando | Sem resposta | 3 min perguntando (a varredura) | Em pausa | Justificativa para quem espera (sem outra estação da etapa que possa chamá-la) |
 | Perguntando | Ninguém mais esperando | Quem esperava foi chamado por outra estação, saiu da fila ou outra estação da etapa vai chamá-lo | Em pausa | Sem justificativa |
@@ -144,8 +144,7 @@ Entrada na fila do dia (por etapa):
 | Chamado | Rechamar | — | (mesmo) | Novo anúncio; tolerância não reinicia |
 | Chamado | Compareceu | — | (mesmo) | Grava a entrada na sala; Rechamar e Não compareceu deixam de valer; a tolerância para |
 | Chamado | Desfazer compareceu | Compareceu marcado | (mesmo) | Volta a esperar a pessoa entrar |
-| Chamado | Estação chama o próximo ou toca Finalizar | — | Atendido na etapa | Há outra etapa: Presente nela, mesmo número. Senão: entrada Concluída |
-| Chamado | Técnico finaliza o acolhimento na triagem | — | Presente | Volta à triagem como acolhida; quem classifica a chama antes dos outros (RN-PERF-05) |
+| Chamado | Estação chama o próximo ou toca Finalizar | — | Atendido na fila | Há outra etapa: Presente nela, mesmo número. Senão: entrada Concluída |
 | Chamado | "Não compareceu" | Pulos no dia = 0 | Presente | Pulos = 1; a vez fica guardada: aplica janela protegida |
 | Chamado | "Não compareceu" | Pulos no dia = 1 | Saiu da fila | Pulos = 2; falta; entrada Encerrada sem atendimento; push |
 | Qualquer não final | Sessão cancelada | — | Remanejado | Push |

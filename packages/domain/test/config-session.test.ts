@@ -64,26 +64,36 @@ describe("changeVisibility", () => {
   });
 });
 
-describe("validarSessao: estações que chamam (revisão 2026-11-13)", () => {
-  const WITH_STAGES = freeze({
+describe("validarSessao: estações que chamam (revisão 2026-11-13, AD-085)", () => {
+  const WITH_PATH = freeze({
     mode: "direct" as const,
     serviceStations: ["t1", "a1"],
-    requiresTriage: true,
-    stages: { t1: "triage" as const, a1: "care" as const },
+    queues: {
+      path: [
+        { id: "triage", label: "triagem" },
+        { id: "care", label: "atendimento" },
+      ],
+      stationQueue: { t1: "triage", a1: "care" },
+    },
   });
 
-  it("sem estação de atendimento (ou de triagem, se o serviço exige) ninguém seria chamado", () => {
-    expect(validateSession(WITH_STAGES, { ...BASE, stations: [] })).toMatchObject({
+  it("cada fila do caminho precisa de uma estação, senão ninguém seria chamado nela", () => {
+    expect(validateSession(WITH_PATH, { ...BASE, stations: [] })).toEqual({
       ok: false,
       error: "invalid_input",
+      fields: { stations: "inclua uma estação de triagem" },
     });
-    expect(validateSession(WITH_STAGES, { ...BASE, stations: ["a1"] })).toEqual({
+    expect(validateSession(WITH_PATH, { ...BASE, stations: ["a1"] })).toEqual({
       ok: false,
       error: "invalid_input",
-      fields: { stations: "inclua uma estação de triagem: o serviço exige triagem" },
+      fields: { stations: "inclua uma estação de triagem" },
     });
-    expect(validateSession(WITH_STAGES, { ...BASE, stations: ["t1"] }).ok).toBe(false);
-    expect(validateSession(WITH_STAGES, { ...BASE, stations: ["t1", "a1"] })).toEqual({ ok: true });
+    expect(validateSession(WITH_PATH, { ...BASE, stations: ["t1"] })).toEqual({
+      ok: false,
+      error: "invalid_input",
+      fields: { stations: "inclua uma estação de atendimento" },
+    });
+    expect(validateSession(WITH_PATH, { ...BASE, stations: ["t1", "a1"] })).toEqual({ ok: true });
   });
 
   it("estação repetida é recusada", () => {

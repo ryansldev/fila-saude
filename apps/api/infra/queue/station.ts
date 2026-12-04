@@ -6,19 +6,20 @@ import {
   callAgainAt,
   callNext,
   close,
-  closeStage,
+  closeQueue,
   closeStation,
   closingConsequence,
   type Entry,
   type Event,
   eligible,
+  entryClosed,
   entryOutcome,
+  entryQueue,
   fillFromReserve,
   finish,
   firstName,
   noShow,
-  OPERATE_CAVEAT_STAGE,
-  operateStation,
+  OPERATE_CAVEAT_CLASSIFIES,
   type PauseBack,
   pausedAt,
   pauseNow,
@@ -37,7 +38,6 @@ import {
   showedUpAt,
   TARGET_TIME_MIN,
   toleranceExceeded,
-  triageClosed,
   undoShowedUp,
   waitingBeforePause,
 } from "@fila-saude/domain";
@@ -57,6 +57,7 @@ import { type ActionContext, runAction } from "infra/panel/action";
 import { allowed, type Caveats } from "infra/panel/guard";
 import { inSession, readDay, type SessionContext, unitConfig } from "./day";
 import { entryNames } from "./panel";
+import { classifiesRisk, stageOf } from "./path";
 import { stationSignal } from "./signal";
 
 const IN_QUEUE = 3;
@@ -65,15 +66,20 @@ const MIN = 60_000;
 const UNCOLORED_TARGET_MIN = 30;
 
 const targetTime = (i: QueueItem): number =>
-  i.confirmedUrgency || i.attendedInStages.includes("triage") ? TARGET_TIME_MIN[i.risk] : UNCOLORED_TARGET_MIN;
+  i.confirmedUrgency || i.attendedIn.includes("triage") ? TARGET_TIME_MIN[i.risk] : UNCOLORED_TARGET_MIN;
 
 export const OPERATE: Action = "operate_calls";
 
 type StationRow = Awaited<ReturnType<typeof requireStation>>;
 
-// PD-46: as ressalvas de `operate_calls` (texto da matriz) são a etapa da estação.
+// PD-46: as ressalvas de `operate_calls` (texto da matriz) dizem se a fila da estação classifica.
 const caveatsOf = (e: StationRow): Caveats =>
-  Object.fromEntries(Object.entries(OPERATE_CAVEAT_STAGE).map(([caveat, stage]) => [caveat, () => e.stage === stage]));
+  Object.fromEntries(
+    Object.entries(OPERATE_CAVEAT_CLASSIFIES).map(([caveat, classifies]) => [
+      caveat,
+      () => classifiesRisk(e.stage) === classifies,
+    ]),
+  );
 
 async function openSession(db: TenantDatabase, stationId: string) {
   const [row] = await db
@@ -110,15 +116,13 @@ async function build(
   const current = day ? advancePauses(day, now) : null;
   const est = current?.stations.find((x) => x.id === e.id);
   const item = est?.calledItemId ? day?.items.find((i) => i.id === est.calledItemId) : undefined;
-  const queue = day && est ? eligible(day, e.id, { classifies }) : [];
-  const remote = day ? day.items.filter((i) => i.state === "remote" && i.stage === e.stage) : [];
+  const queue = day && est ? eligible(day, e.id) : [];
+  const remote = day ? day.items.filter((i) => i.state === "remote" && i.queueId === e.stage) : [];
   const onTheWay = [...remote].sort((a, b) => a.number - b.number).slice(0, IN_QUEUE);
   const upcoming = queue.slice(0, IN_QUEUE);
   // Opção C: quem chegou no prazo e espera a estação responder "atender antes de pausar?".
   const order =
-    current && est?.pause?.state === "asking"
-      ? inCallOrder(current, e.id, classifies, now)
-      : { items: [], canServe: false };
+    current && est?.pause?.state === "asking" ? inCallOrder(current, e.id, now) : { items: [], canServe: false };
   const asked = order.items;
   const names = await entryNames(db, [
     ...(item ? [item.entryId] : []),
@@ -132,7 +136,7 @@ async function build(
     .filter((i) => i.presentSince != null)
     .reduce<QueueItem | null>((m, i) => (m === null || (i.presentSince ?? 0) < (m.presentSince ?? 0) ? i : m), null);
   const came = day && item ? showedUpAt(day, e.id) : null;
-  const last = item && day?.calls.findLast((ch) => ch.itemId === item.id && ch.stage === item.stage);
+  const last = item && day?.calls.findLast((ch) => ch.itemId === item.id && ch.queueId === item.queueId);
   return {
     station: {
       id: e.id,
@@ -145,7 +149,7 @@ async function build(
           ? pauseOf(est.pause, {
               waiting: asked.map((i) => ({ ticket: i.ticket, name: names.get(i.entryId) ?? "" })),
               canServe: order.canServe,
-              avgMin: averageTime(current, e.stage, current.serviceId, now),
+              avgMin: averageTime(current, e.stage, now),
               now,
             })
           : null,
@@ -158,7 +162,7 @@ async function build(
             itemId: item.id,
             ticket: item.ticket,
             name: names.get(item.entryId) ?? "",
-            stage: item.stage,
+            stage: stageOf(item.queueId),
             skips: item.skips,
             calledAt: new Date(last ? last.at : now).toISOString(),
             toleranceExceeded: toleranceExceeded(day, e.id, now),
@@ -185,7 +189,7 @@ async function build(
       return at === null ? null : new Date(at).toISOString();
     })(),
     now: new Date(now).toISOString(),
-    // RN-PERF-05: quem opera classifica o risco (enfermeiro); o técnico só acolhe.
+    // RN-PERF-05: na fila que classifica, só o enfermeiro opera e manda a cor.
     classifies: e.stage === "triage" && classifies,
     canCloseSession: who.closesSession,
     timeZone: day?.config.timeZone ?? null,
@@ -225,15 +229,10 @@ const iso = (t: number) => new Date(t).toISOString();
  * Opção C: quem espera a resposta, na ordem em que "atender antes" chama (os que esta estação pode chamar
  * primeiro), para o botão "Atender <nome>" nomear quem vai mesmo ser chamado.
  */
-function inCallOrder(
-  day: SessionDay,
-  stationId: string,
-  classifies: boolean,
-  now: number,
-): { items: QueueItem[]; canServe: boolean } {
+function inCallOrder(day: SessionDay, stationId: string, now: number): { items: QueueItem[]; canServe: boolean } {
   const waiting = waitingBeforePause(day, stationId, now);
   const ids = new Set(waiting.map((i) => i.id));
-  const callable = eligible(day, stationId, { classifies }).filter((i) => ids.has(i.id));
+  const callable = eligible(day, stationId).filter((i) => ids.has(i.id));
   return { items: [...callable, ...waiting.filter((i) => !callable.includes(i))], canServe: callable.length > 0 };
 }
 
@@ -332,7 +331,7 @@ function closingAfter(c: SessionContext, day: SessionDay, stationId: string, com
   const before = c.day as SessionDay;
   const origin = sessionOrigin(c.session, c.service);
   if (command === "reopen") {
-    if (!triageClosed(before) || triageClosed(day)) return null;
+    if (!entryClosed(before) || entryClosed(day)) return null;
     const r = fillFromReserve(c.session, day, c.entries, { service: c.service, acceptedPhotos: [] }, now);
     if (!r.ok) throw new ApiError(409, r.error);
     return {
@@ -350,8 +349,8 @@ function closingAfter(c: SessionContext, day: SessionDay, stationId: string, com
     if (!r.ok) throw new ApiError(409, r.error);
     return { consequence, day: r.state.day, entries: r.state.entries, session: null, events: r.events };
   }
-  if (consequence === "closes_stage") {
-    const r = closeStage(day, c.entries, c.session, "triage", now, origin);
+  if (consequence === "closes_queue") {
+    const r = closeQueue(day, c.entries, c.session, entryQueue(day), now, origin);
     if (!r.ok) throw new ApiError(409, r.error);
     return { consequence, day: r.state.day, entries: r.state.entries, session: r.state.session, events: r.events };
   }
@@ -362,7 +361,7 @@ const COMMANDS: Record<
   StationCommand,
   (
     d: SessionDay,
-    cmd: { stationId: string; confirmedRisk?: RiskLevel; refer?: boolean; classifies?: boolean; back?: PauseBack },
+    cmd: { stationId: string; confirmedRisk?: RiskLevel; refer?: boolean; back?: PauseBack },
     now: number,
   ) => Result<SessionDay>
 > = {
@@ -427,8 +426,7 @@ export async function commandInStation(
         const closes = command === "call" || command === "finish";
         const called = c.day.stations.find((x) => x.id === stationId)?.calledItemId;
         before = c.day.items.find((i) => i.id === called)?.ticket ?? null;
-        // O técnico fecha sem cor: a pessoa volta para o enfermeiro classificar (RN-PERF-05).
-        if (classifies && e.stage === "triage" && closes && called && confirmedRisk === undefined) {
+        if (classifiesRisk(e.stage) && closes && called && confirmedRisk === undefined) {
           throw new ApiError(422, "classify_risk", undefined, "Escolha a cor da classificação de risco.");
         }
         const extra =
@@ -445,9 +443,7 @@ export async function commandInStation(
           throw new ApiError(403, "no_permission", undefined, "Só a gestão da unidade encerra a sessão.");
         }
         const pause = command === "pause" && back !== undefined ? { back } : {};
-        // OC9: a estação guarda se quem a opera classifica (o técnico não chama quem já foi acolhido).
-        const operated = e.stage === "triage" ? operateStation(c.day, stationId, classifies) : c.day;
-        const r = COMMANDS[command](operated, { stationId, ...extra, ...close, ...pause, classifies }, ctx.now);
+        const r = COMMANDS[command](c.day, { stationId, ...extra, ...close, ...pause }, ctx.now);
         if (!r.ok) {
           if (r.error === "none_eligible" && command === "call") {
             return { result: await build(tx, e, s, c.day, ctx.now, who, "nobody_waiting") };
