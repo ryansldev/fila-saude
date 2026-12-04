@@ -48,6 +48,4 @@ O cartão da sala que outra pessoa ocupa fica apagado, com o cadeado, a pílula 
 - Nenhuma sessão no resto do dia: "quando a recepção abrir uma, a fila aparece aqui.", com **trocar de sala**.
 - **computador novo** (`texto`) esquece a sala guardada.
 
-## Ainda em aberto
-
-Finalizar encaminhando para outra fila (o destino já marcado; lotado, ainda vai abrir, encerrado).
+Finalizar encaminhando está em [estacao-encaminhar.md](estacao-encaminhar.md).
