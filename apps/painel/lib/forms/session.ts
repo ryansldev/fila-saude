@@ -148,8 +148,8 @@ export function allowedVisibilities(mode: QueueMode): Visibility[] {
   return mode === "regulated" ? ["private"] : ["public", "private"];
 }
 
-export function queueStations<E extends { queues: string[] }>(stations: E[], queueId: string): E[] {
-  return stations.filter((e) => e.queues.includes(queueId));
+export function queueRooms<E extends { queues: string[] }>(rooms: E[], queueId: string): E[] {
+  return rooms.filter((e) => e.queues.includes(queueId));
 }
 
 /** Hoje (AAAA-MM-DD) no fuso da unidade. */

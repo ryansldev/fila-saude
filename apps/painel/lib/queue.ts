@@ -55,18 +55,18 @@ export function documentText(d: { birthDate: string; cpf: string | null }): [str
 }
 
 /** PD-46: as estações da unidade que o perfil pode operar (a API recusaria as outras com 403). */
-export function stationsItOperates<E extends { stage: "triage" | "care" }>(
-  stations: E[],
+export function roomsItOperates<E extends { stage: "triage" | "care" }>(
+  rooms: E[],
   profiles: { profile: Profile; unitId: string | null }[],
   unitId: string,
 ): E[] {
   const valid = profiles.filter((p) => p.unitId === null || p.unitId === unitId).map((p) => p.profile);
   const c = conditions(valid, "operate_calls");
   if (c === null) return [];
-  if (c === "free") return stations;
+  if (c === "free") return rooms;
   // A estação de triagem chama a fila que classifica (a ponte da AD-085 até as filas configuráveis).
   const allowed = new Set(c.map((r) => OPERATE_CAVEAT_CLASSIFIES[r]));
-  return stations.filter((e) => allowed.has(e.stage === "triage"));
+  return rooms.filter((e) => allowed.has(e.stage === "triage"));
 }
 
 type ItemWithState = { ticket: string; state: string; pendingChecks: string[] };
@@ -129,12 +129,12 @@ export type RowContext = { text: string; time: string | null; tone: "neutral" | 
  * tempo (quando se sabe) e o tom. O serviço a linha mostra à parte.
  */
 export function rowContext(
-  i: { state: string; stage: string; pendingChecks: string[]; since: string | null; station: string | null },
+  i: { state: string; stage: string; pendingChecks: string[]; since: string | null; room: string | null },
   now: number,
 ): RowContext {
   const minutes = i.since ? minutesSince(i.since, now) : null;
   const time = minutes === null ? null : minutes === 0 ? "agora" : `há ${minutes} min`;
-  if (i.state === "called") return { text: i.station ? `chamado para ${i.station}` : "chamado", time, tone: "called" };
+  if (i.state === "called") return { text: i.room ? `chamado para ${i.room}` : "chamado", time, tone: "called" };
   if (i.state === "present")
     return { text: i.stage === "triage" ? "esperando a triagem" : "esperando o atendimento", time, tone: "neutral" };
   if (i.state === "remote" && i.pendingChecks.length > 0)

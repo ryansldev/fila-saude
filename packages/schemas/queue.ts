@@ -23,7 +23,7 @@ export const queueItemSchema = z.object({
   skips: z.number().int().min(0),
   risk: z.enum(["emergency", "very_urgent", "urgent", "attention", "routine"]),
   priority: z.boolean(),
-  stationId: z.string().nullable(),
+  roomId: z.string().nullable(),
   /** RN-FILA-05: o que a recepção precisa conferir antes da presença. */
   pendingChecks: z.array(z.string()),
   /** RN-PRES-03: para comparar com o documento; CPF mascarado (LGPD), só os dígitos do meio. */
@@ -80,7 +80,7 @@ export const commandBodySchema = z
   .object({
     confirmedRisk: riskLevelSchema.optional(),
     refer: z.boolean().optional(),
-    /** Fechar a última estação (RN-EST-07): confirma que encerra a sessão ou fecha a triagem (`station.closing`). */
+    /** Fechar a última estação (RN-EST-07): confirma que encerra a sessão ou fecha a triagem (`room.closing`). */
     confirmed: z.boolean().optional(),
     /** "Pausar" (RN-EST-06): a volta num horário, em minutos contados do início da pausa, ou sem hora (`null`). */
     back: z
@@ -100,12 +100,12 @@ export const commandBodySchema = z
   .default({});
 
 /** Tela da estação (T3.7): a sessão aberta de hoje que ela atende, o chamado e quantos aguardam presentes. */
-export const stationOperationSchema = z.object({
+export const roomOperationSchema = z.object({
   /**
    * `closedAt`: a estação fechou nesta sessão (RN-EST-07), desde quando; `null` aberta. `closing`: o que fechá-la
    * agora faz (é a última do atendimento, encerra a sessão; a última da triagem, fecha a triagem); `null` nada.
    */
-  station: z.object({
+  room: z.object({
     id: z.uuid(),
     name: z.string(),
     stage: stageSchema,
@@ -163,15 +163,15 @@ export const stationOperationSchema = z.object({
   classifies: z.boolean(),
   /**
    * FE1: quem opera também encerra a sessão (gestão da unidade). Sem isso, a última estação do atendimento não fecha
-   * (`station.closing` "closes_session"): a sessão encerra pela fila do dia.
+   * (`room.closing` "closes_session"): a sessão encerra pela fila do dia.
    */
   canCloseSession: z.boolean(),
   /** Fuso da unidade, para as horas da estação (ex.: "fechado às 15:10"); `null` sem sessão aberta. */
   timeZone: z.string().nullable(),
 });
-export type StationOperation = z.infer<typeof stationOperationSchema>;
+export type RoomOperation = z.infer<typeof roomOperationSchema>;
 
-export const stationCommandSchema = z.enum([
+export const roomCommandSchema = z.enum([
   "call",
   "recall",
   "finish",
@@ -185,7 +185,7 @@ export const stationCommandSchema = z.enum([
   "serve-before-pause",
   "pause-now",
 ]);
-export type StationCommand = z.infer<typeof stationCommandSchema>;
+export type RoomCommand = z.infer<typeof roomCommandSchema>;
 
 // ---- App do paciente ----
 
@@ -309,7 +309,7 @@ export const myEntrySchema = z.object({
   ticket: z.string().nullable(),
   itemState: itemStateSchema.nullable(),
   estimate: estimateSchema.nullable(),
-  call: z.object({ station: z.string(), at: z.iso.datetime() }).nullable(),
+  call: z.object({ room: z.string(), at: z.iso.datetime() }).nullable(),
   pendingChecks: z.array(z.string()),
   /**
    * RN-ETA-03/RN-ETA-06 (AD-080): o "venha agora" desta etapa já saiu e a pessoa ainda está em casa: até quando
@@ -371,7 +371,7 @@ export const attendanceInputSchema = z.object({
 /** O dia da unidade para a equipe: sessões de hoje (com o nome do serviço) e as estações. */
 export const todayInUnitSchema = z.object({
   sessions: z.array(sessionSchema.extend({ queue: z.string() })),
-  stations: z.array(z.object({ id: z.uuid(), name: z.string(), stage: stageSchema })),
+  rooms: z.array(z.object({ id: z.uuid(), name: z.string(), stage: stageSchema })),
 });
 export type TodayInUnit = z.infer<typeof todayInUnitSchema>;
 
@@ -398,7 +398,7 @@ export const todayListSchema = z.object({
       /** Chamado: hora da chamada; na unidade: desde quando está presente; senão (ou dia antigo) `null`. */
       since: z.iso.datetime().nullable(),
       /** Sala de quem está chamado. */
-      station: z.string().nullable(),
+      room: z.string().nullable(),
     }),
   ),
 });

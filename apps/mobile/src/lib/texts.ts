@@ -4,7 +4,7 @@ import { hour, isToday, shortDay } from "./dates";
 
 /** Estado de uma entrada na tela "minha fila", na mesma divisão das telas do design do app. */
 export type Situation =
-  | { kind: "turn"; ticket: string; station: string | null }
+  | { kind: "turn"; ticket: string; room: string | null }
   /** RN-FILA-05: passe na recepção; `until`, a hora para chegar se o "venha agora" já saiu (AD-080). */
   | { kind: "reception"; until?: string; overdue?: true }
   /**
@@ -96,7 +96,7 @@ export function entrySituation(e: MyEntry, now: number): Situation {
   // Fim da entrada primeiro: cancelada ou arquivada nunca é "não compareceu".
   if (e.state === "cancelled" || e.state === "archived") return { kind: "cancelled" };
   if (e.itemState === "called" && e.ticket) {
-    return { kind: "turn", ticket: e.ticket, station: e.call?.station ?? null };
+    return { kind: "turn", ticket: e.ticket, room: e.call?.room ?? null };
   }
   if (e.referred) return { kind: "referred" };
   if (e.state === "completed" || e.itemState === "done_in_queue") return { kind: "completed" };

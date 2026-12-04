@@ -7,10 +7,10 @@ const BASE: SessionConfig = freeze({
   visibility: "public",
   waivesPreRegistration: false,
   professional: null,
-  stations: ["e1"],
+  rooms: ["e1"],
 });
-const FREE = freeze({ mode: "direct" as const, queueStations: ["e1", "e2"] });
-const REGULATED = freeze({ mode: "regulated" as const, queueStations: ["e1", "e2"] });
+const FREE = freeze({ mode: "direct" as const, queueRooms: ["e1", "e2"] });
+const REGULATED = freeze({ mode: "regulated" as const, queueRooms: ["e1", "e2"] });
 
 describe("validateSession", () => {
   it("INV-02: vagas 0 recusado, 1 aceito, nulo aceito", () => {
@@ -39,11 +39,11 @@ describe("validateSession", () => {
   });
 
   it("AD-038: estações só as que atendem o serviço", () => {
-    expect(validateSession(FREE, { ...BASE, stations: ["e1", "e2"] })).toEqual({ ok: true });
-    expect(validateSession(FREE, { ...BASE, stations: ["e1", "e9"] })).toEqual({
+    expect(validateSession(FREE, { ...BASE, rooms: ["e1", "e2"] })).toEqual({ ok: true });
+    expect(validateSession(FREE, { ...BASE, rooms: ["e1", "e9"] })).toEqual({
       ok: false,
       error: "invalid_input",
-      fields: { stations: expect.any(String) },
+      fields: { rooms: expect.any(String) },
     });
   });
 });
@@ -67,40 +67,40 @@ describe("changeVisibility", () => {
 describe("validarSessao: estações que chamam (revisão 2026-11-13, AD-085)", () => {
   const WITH_PATH = freeze({
     mode: "direct" as const,
-    queueStations: ["t1", "a1"],
+    queueRooms: ["t1", "a1"],
     queues: {
       path: [
         { id: "triage", label: "triagem" },
         { id: "care", label: "atendimento" },
       ],
-      stationQueue: { t1: "triage", a1: "care" },
+      roomQueue: { t1: "triage", a1: "care" },
     },
   });
 
   it("cada fila do caminho precisa de uma estação, senão ninguém seria chamado nela", () => {
-    expect(validateSession(WITH_PATH, { ...BASE, stations: [] })).toEqual({
+    expect(validateSession(WITH_PATH, { ...BASE, rooms: [] })).toEqual({
       ok: false,
       error: "invalid_input",
-      fields: { stations: "inclua uma estação de triagem" },
+      fields: { rooms: "inclua uma estação de triagem" },
     });
-    expect(validateSession(WITH_PATH, { ...BASE, stations: ["a1"] })).toEqual({
+    expect(validateSession(WITH_PATH, { ...BASE, rooms: ["a1"] })).toEqual({
       ok: false,
       error: "invalid_input",
-      fields: { stations: "inclua uma estação de triagem" },
+      fields: { rooms: "inclua uma estação de triagem" },
     });
-    expect(validateSession(WITH_PATH, { ...BASE, stations: ["t1"] })).toEqual({
+    expect(validateSession(WITH_PATH, { ...BASE, rooms: ["t1"] })).toEqual({
       ok: false,
       error: "invalid_input",
-      fields: { stations: "inclua uma estação de atendimento" },
+      fields: { rooms: "inclua uma estação de atendimento" },
     });
-    expect(validateSession(WITH_PATH, { ...BASE, stations: ["t1", "a1"] })).toEqual({ ok: true });
+    expect(validateSession(WITH_PATH, { ...BASE, rooms: ["t1", "a1"] })).toEqual({ ok: true });
   });
 
   it("estação repetida é recusada", () => {
-    expect(validateSession(FREE, { ...BASE, stations: ["e1", "e1"] })).toEqual({
+    expect(validateSession(FREE, { ...BASE, rooms: ["e1", "e1"] })).toEqual({
       ok: false,
       error: "invalid_input",
-      fields: { stations: "estação repetida" },
+      fields: { rooms: "estação repetida" },
     });
   });
 });

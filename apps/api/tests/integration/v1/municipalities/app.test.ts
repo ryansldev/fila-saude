@@ -25,7 +25,7 @@ beforeAll(async () => {
       visibility: "private",
       waivesPreRegistration: false,
       professional: null,
-      stations: [c.e1],
+      rooms: [c.e1],
     })
   ).body.id;
 });
@@ -173,12 +173,12 @@ describe("app do paciente na API (T3.2, T3.3, T3.4)", () => {
       entryId: my.entryId,
       result: "matches",
     });
-    await c.request("POST", `/v1/panel/stations/${c.e1}/call`, c.nurse, {});
+    await c.request("POST", `/v1/panel/rooms/${c.e1}/call`, c.nurse, {});
     r = await app("GET", `${m()}/mine`, ana.cookie);
     expect(r.body.find((e: { person: string }) => e.person === "Ana Paciente")).toMatchObject({
       itemState: "called",
       estimate: { kind: "called" },
-      call: { station: "Sala 1" },
+      call: { room: "Sala 1" },
     });
   });
 });

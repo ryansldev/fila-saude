@@ -119,7 +119,7 @@ describe("a aba hoje", () => {
       sentence: "já já",
     });
     expect(rowFor({ kind: "reserve" }).sentence).toBe("na reserva: se alguém desistir, a vaga é sua");
-    expect(rowFor({ kind: "turn", ticket: "C-001", station: "Sala 1" }).sentence).toBe("é a sua vez");
+    expect(rowFor({ kind: "turn", ticket: "C-001", room: "Sala 1" }).sentence).toBe("é a sua vez");
     expect(rowFor({ kind: "late" }).sentence).toBe("a fila vai abrir");
     expect(ticketCardFor({ ticket: null, itemState: null }, { kind: "reserve" }).banner).toBe("você está na reserva");
   });

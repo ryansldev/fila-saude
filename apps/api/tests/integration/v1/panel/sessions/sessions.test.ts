@@ -10,8 +10,8 @@ let unitId: string;
 let admin: string;
 let queueId: string;
 let regulatedId: string;
-let stationId: string;
-let otherStation: string;
+let roomId: string;
+let otherRoom: string;
 
 const answers = { alarms: [], reason: "follow_up", severity: null, conditions: [], groups: [] } as const;
 
@@ -30,9 +30,9 @@ beforeAll(async () => {
   queueId = (await s({ name: "Odonto", prefix: "O" })).body.id;
   regulatedId = (await s({ name: "Cardio", prefix: "K", mode: "regulated" })).body.id;
   const e = (name: string, queues: string[]) =>
-    request("POST", `/v1/panel/units/${unitId}/stations`, admin, { name, stage: "care", queues });
-  stationId = (await e("C1", [queueId])).body.id;
-  otherStation = (await e("C2", [regulatedId])).body.id;
+    request("POST", `/v1/panel/units/${unitId}/rooms`, admin, { name, stage: "care", queues });
+  roomId = (await e("C1", [queueId])).body.id;
+  otherRoom = (await e("C2", [regulatedId])).body.id;
 });
 afterAll(() => orchestrator.dropMunicipalities());
 
@@ -45,7 +45,7 @@ const base = (extra: object = {}) => ({
   visibility: "public",
   waivesPreRegistration: false,
   professional: "Dra. Helena",
-  stations: [stationId],
+  rooms: [roomId],
   ...extra,
 });
 const create = (body: unknown) => request("POST", `/v1/panel/units/${unitId}/sessions`, admin, body);
@@ -55,7 +55,7 @@ describe("sessões avulsas", () => {
     const r = await create(base());
     expect(r).toMatchObject({
       status: 201,
-      body: { state: "planned", slots: 20, taken: 0, version: 0, stations: [stationId] },
+      body: { state: "planned", slots: 20, taken: 0, version: 0, rooms: [roomId] },
     });
     const list = await request(
       "GET",
@@ -75,11 +75,11 @@ describe("sessões avulsas", () => {
     expect((await create(base({ slots: 0 }))).status).toBe(400);
     expect((await create(base({ slots: 1 }))).status).toBe(201);
     expect((await create(base({ visibility: "private", waivesPreRegistration: true }))).status).toBe(400);
-    expect((await create(base({ stations: [otherStation] }))).status).toBe(400);
+    expect((await create(base({ rooms: [otherRoom] }))).status).toBe(400);
   });
 
   it("pública em serviço regulado → 409 servico_regulado", async () => {
-    expect(await create(base({ queueId: regulatedId, stations: [otherStation] }))).toMatchObject({
+    expect(await create(base({ queueId: regulatedId, rooms: [otherRoom] }))).toMatchObject({
       status: 409,
       body: { error: "regulated_queue" },
     });

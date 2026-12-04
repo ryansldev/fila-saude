@@ -136,9 +136,9 @@ describe("minha fila: estado de cada entrada, como no design do app", () => {
         ...base,
         itemState: "called",
         estimate: { kind: "called" },
-        call: { station: "Sala 1", at: "2026-11-12T12:00:00.000Z" },
+        call: { room: "Sala 1", at: "2026-11-12T12:00:00.000Z" },
       }),
-    ).toEqual({ kind: "turn", ticket: "C-001", station: "Sala 1" });
+    ).toEqual({ kind: "turn", ticket: "C-001", room: "Sala 1" });
   });
 
   it("RN-FILA-05: QR recusado → passe na recepção, antes da posição", () => {
@@ -267,7 +267,7 @@ describe("estados que não podem mentir para o paciente (revisão 2026-11-13)", 
     expect(entrySituation({ ...base, itemState: "called", call: null }, NOW)).toEqual({
       kind: "turn",
       ticket: "C-001",
-      station: null,
+      room: null,
     });
   });
 });
@@ -316,7 +316,7 @@ describe("minha fila clara: etapa, se já está na fila e o grupo (redesenho 202
       estimate: { kind: "position", position: 1, minutes: 0 },
     });
     expect(inUnit).toMatchObject({ inQueue: true, stage: 2, badge: "na unidade" });
-    const turn = r({ ...base, session: today, itemState: "called", call: { station: "Sala 1", at: today.start } });
+    const turn = r({ ...base, session: today, itemState: "called", call: { room: "Sala 1", at: today.start } });
     expect(turn).toMatchObject({ inQueue: true, stage: 3, badge: "sua vez" });
   });
 

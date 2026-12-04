@@ -8,13 +8,13 @@ import {
   orderKey,
   pathQueue,
   type QueueItem,
+  type Room,
   type SessionDay,
-  type Station,
   stayEligible,
 } from "./queue.ts";
 import { type ErrorCode, type Event, failure, ok, type Result } from "./result.ts";
 
-type Cmd = { stationId: string };
+type Cmd = { roomId: string };
 
 /**
  * Fechar o chamado da estação (Finalizar ou chamar o próximo). Na fila que classifica, o profissional pode
@@ -28,9 +28,9 @@ const EVENT_CALL = "Estação chama o próximo";
 const EVENT_CLOSE = "Estação chama o próximo ou toca Finalizar";
 const EVENT_NO_SHOW = '"Não compareceu"';
 
-const withStation = (day: SessionDay, stationId: string, partial: Partial<Station>): SessionDay => ({
+const withRoom = (day: SessionDay, roomId: string, partial: Partial<Room>): SessionDay => ({
   ...day,
-  stations: day.stations.map((e) => (e.id === stationId ? { ...e, ...partial } : e)),
+  rooms: day.rooms.map((e) => (e.id === roomId ? { ...e, ...partial } : e)),
 });
 
 const withItem = (day: SessionDay, fresh: QueueItem): SessionDay => ({
@@ -46,27 +46,27 @@ const releaseLocks = (day: SessionDay, itemId: string): SessionDay => ({
   ),
 });
 
-const base = (day: SessionDay, i: QueueItem, stationId: string) => ({
+const base = (day: SessionDay, i: QueueItem, roomId: string) => ({
   itemId: i.id,
   entryId: i.entryId,
-  stationId,
+  roomId,
   sessionId: day.sessionId,
 });
 
-type CalledInStation =
-  | { ok: true; station: Station; item: QueueItem }
+type CalledInRoom =
+  | { ok: true; room: Room; item: QueueItem }
   | { ok: false; error: "session_closed" | "forbidden_transition" };
 
 /**
  * O paciente chamado nesta estação, nesta sessão. Um chamado de outra sessão (item que não está
  * aqui) não é deste dia: as ações sobre ele recusam em vez de derrubá-lo.
  */
-function calledInStation(day: SessionDay, stationId: string): CalledInStation {
+function calledInRoom(day: SessionDay, roomId: string): CalledInRoom {
   if (day.state !== "open") return { ok: false, error: "session_closed" };
-  const station = day.stations.find((e) => e.id === stationId);
-  const item = station?.calledItemId ? day.items.find((i) => i.id === station.calledItemId) : undefined;
-  if (!station || item?.state !== "called") return { ok: false, error: "forbidden_transition" };
-  return { ok: true, station, item };
+  const room = day.rooms.find((e) => e.id === roomId);
+  const item = room?.calledItemId ? day.items.find((i) => i.id === room.calledItemId) : undefined;
+  if (!room || item?.state !== "called") return { ok: false, error: "forbidden_transition" };
+  return { ok: true, room, item };
 }
 
 /** Índice da chamada em curso do item (a última dele). */
@@ -115,27 +115,27 @@ export function callAgainAt(calls: Call[], highlightSeconds: number | null): num
 }
 
 /** Hora do "Compareceu" de quem está chamado na estação, ou `null`. */
-export function showedUpAt(day: SessionDay, stationId: string): number | null {
-  const found = calledInStation(day, stationId);
+export function showedUpAt(day: SessionDay, roomId: string): number | null {
+  const found = calledInRoom(day, roomId);
   if (!found.ok) return null;
   return day.calls[lastCall(day, found.item.id)]?.showedUpAt ?? null;
 }
 
 /** A pessoa chamada entrou na sala: grava a hora; repetir não muda nada. */
 export function showedUp(day: SessionDay, cmd: Cmd, now: number): Result<SessionDay> {
-  const found = calledInStation(day, cmd.stationId);
+  const found = calledInRoom(day, cmd.roomId);
   if (!found.ok) return failure(found.error);
-  if (showedUpAt(day, cmd.stationId) !== null) return ok(day);
+  if (showedUpAt(day, cmd.roomId) !== null) return ok(day);
   return ok(withCall(day, lastCall(day, found.item.id), { showedUpAt: now }), [
-    { kind: "showed_up", ...base(day, found.item, cmd.stationId), data: { at: now } },
+    { kind: "showed_up", ...base(day, found.item, cmd.roomId), data: { at: now } },
   ]);
 }
 
 /** Desfaz o "Compareceu" (clique errado): volta a esperar a pessoa entrar. */
 export function undoShowedUp(day: SessionDay, cmd: Cmd, _now: number): Result<SessionDay> {
-  const found = calledInStation(day, cmd.stationId);
+  const found = calledInRoom(day, cmd.roomId);
   if (!found.ok) return failure(found.error);
-  if (showedUpAt(day, cmd.stationId) === null) return failure("forbidden_transition");
+  if (showedUpAt(day, cmd.roomId) === null) return failure("forbidden_transition");
   return ok(withCall(day, lastCall(day, found.item.id), {}));
 }
 
@@ -145,13 +145,13 @@ export function undoShowedUp(day: SessionDay, cmd: Cmd, _now: number): Result<Se
  */
 function requireShowUp(
   day: SessionDay,
-  station: Station,
+  room: Room,
   item: QueueItem,
   now: number,
 ): { ok: true; day: SessionDay } | { ok: false } {
   const idx = lastCall(day, item.id);
   if (day.calls[idx]?.showedUpAt !== undefined) return { ok: true, day };
-  if (pathQueue(day, station.queueId)?.classifiesRisk) return { ok: false };
+  if (pathQueue(day, room.queueId)?.classifiesRisk) return { ok: false };
   return { ok: true, day: withCall(day, idx, { showedUpAt: now }) };
 }
 
@@ -173,7 +173,7 @@ function invalidRisk(day: SessionDay, item: QueueItem | undefined, cmd: CmdClose
  */
 function closeCalled(
   day: SessionDay,
-  station: Station,
+  room: Room,
   item: QueueItem,
   now: number,
   confirmedRisk?: RiskLevel,
@@ -187,7 +187,7 @@ function closeCalled(
   const emergency = refer && confirmedRisk === "emergency";
   const nextQueueId = emergency ? null : (pathQueue(day, item.queueId)?.next ?? null);
   const events: Event[] = [
-    { kind: "attended", ...base(day, item, station.id), data: { queueId: item.queueId, nextQueueId, at: now } },
+    { kind: "attended", ...base(day, item, room.id), data: { queueId: item.queueId, nextQueueId, at: now } },
   ];
   // O risco confirmado fica no item do dia, inclusive de quem é encaminhado: o dia e a entrada concordam.
   // A API grava entry.confirmedRisk (INV-07: só agendador ou a fila que classifica).
@@ -196,14 +196,14 @@ function closeCalled(
   if (confirmedRisk !== undefined) {
     events.push({
       kind: "risk_confirmed",
-      ...base(day, item, station.id),
+      ...base(day, item, room.id),
       data: { level: confirmedRisk, queueId: item.queueId },
     });
   }
   if (emergency) {
-    events.push({ kind: "referred_to_emergency", ...base(day, item, station.id), data: { queueId: item.queueId } });
+    events.push({ kind: "referred_to_emergency", ...base(day, item, room.id), data: { queueId: item.queueId } });
   }
-  const free = withStation(day, station.id, { calledItemId: null });
+  const free = withRoom(day, room.id, { calledItemId: null });
   if (nextQueueId === null) {
     return { day: withItem(free, { ...confirmed, state: "done_in_queue", attendedIn }), events };
   }
@@ -223,30 +223,28 @@ function closeCalled(
   return { day: { ...withItem(free, forwarded), nextNumber: free.nextNumber + 1 }, events };
 }
 
-const stationOf = (day: SessionDay, id: string): Station => day.stations.find((e) => e.id === id) as Station;
-const withStationState = (day: SessionDay, e: Station): SessionDay =>
-  e === stationOf(day, e.id) ? day : { ...day, stations: day.stations.map((x) => (x.id === e.id ? e : x)) };
+const roomOf = (day: SessionDay, id: string): Room => day.rooms.find((e) => e.id === id) as Room;
+const withRoomState = (day: SessionDay, e: Room): SessionDay =>
+  e === roomOf(day, e.id) ? day : { ...day, rooms: day.rooms.map((x) => (x.id === e.id ? e : x)) };
 
 /**
  * O relógio da pausa da estação depois de um atendimento (`callEnded`): a marcada que chegou nele começa agora;
  * atendendo antes de pausar (opção C), a pausa começa (com o evento) ou a estação pergunta de novo. `ended`: quem
  * saiu da chamada; nulo sem chamada encerrada.
  */
-function afterCall(day: SessionDay, stationId: string, now: number, ended: string | null): Result<SessionDay> {
+function afterCall(day: SessionDay, roomId: string, now: number, ended: string | null): Result<SessionDay> {
   // Quem saiu da chamada (atendido) não segura mais a pausa de ninguém.
   if (ended !== null) day = dropWaiting(day, ended);
   const callEnded = ended !== null;
-  const before = stationOf(day, stationId);
+  const before = roomOf(day, roomId);
   const after = advance(day, before, now, callEnded);
-  const current = withStationState(day, after);
+  const current = withRoomState(day, after);
   if (before.pause?.state !== "serving" || after.pause?.state !== "paused") return ok(current);
-  return ok(current, [
-    { kind: "station_paused", stationId, data: { from: after.pause.since, until: after.pause.until } },
-  ]);
+  return ok(current, [{ kind: "room_paused", roomId, data: { from: after.pause.since, until: after.pause.until } }]);
 }
 
 /** Chama `next` na estação (RN-CHAM-01): o item vira "chamado", a chamada fica registrada e as travas sobre ele acabam. */
-export function callItem(day: SessionDay, stationId: string, next: QueueItem, now: number): Result<SessionDay> {
+export function callItem(day: SessionDay, roomId: string, next: QueueItem, now: number): Result<SessionDay> {
   if (applyTransition(ITEM_TRANSITIONS, next.state, EVENT_CALL) !== "called") {
     throw new Error(`contrato: ${next.state} não é chamado`);
   }
@@ -256,13 +254,13 @@ export function callItem(day: SessionDay, stationId: string, next: QueueItem, no
     current = { ...current, heldByPause: current.heldByPause.filter((h) => h.id !== next.id) };
   }
   current = withItem(current, { ...next, state: "called", lockedBehind: [] });
-  current = withStation(current, stationId, { calledItemId: next.id });
+  current = withRoom(current, roomId, { calledItemId: next.id });
   current = {
     ...current,
-    calls: [...current.calls, { itemId: next.id, queueId: next.queueId, stationId, at: now, orderKey: orderKey(next) }],
+    calls: [...current.calls, { itemId: next.id, queueId: next.queueId, roomId, at: now, orderKey: orderKey(next) }],
   };
   return ok(current, [
-    { kind: "called", ...base(day, next, stationId), data: { ticket: next.ticket, queueId: next.queueId, at: now } },
+    { kind: "called", ...base(day, next, roomId), data: { ticket: next.ticket, queueId: next.queueId, at: now } },
   ]);
 }
 
@@ -271,81 +269,81 @@ export function callItem(day: SessionDay, stationId: string, next: QueueItem, no
  * `confirmedRisk` confirma ou reclassifica o risco de quem sai (RN-TRI-03).
  * Sem elegível, o chamado anterior é finalizado e a estação fica livre (ok, sem evento "chamado");
  * sem chamado anterior (ou estação fechada), `nenhum_elegivel` sem mudar nada. Em pausa (RN-EST-06), só
- * finaliza o chamado anterior; sem ele, `station_paused`. A seleção usa o estado recebido: uma 2ª estação chamando
+ * finaliza o chamado anterior; sem ele, `room_paused`. A seleção usa o estado recebido: uma 2ª estação chamando
  * sobre o estado devolvido pela 1ª não pega o mesmo paciente (INV-04).
  */
 export function callNext(day: SessionDay, cmd: CmdClose, now: number): Result<SessionDay> {
   if (day.state !== "open") return failure("session_closed");
-  const station = day.stations.find((e) => e.id === cmd.stationId);
-  if (!station?.open) return failure("none_eligible");
-  const previous = station.calledItemId ? day.items.find((i) => i.id === station.calledItemId) : undefined;
+  const room = day.rooms.find((e) => e.id === cmd.roomId);
+  if (!room?.open) return failure("none_eligible");
+  const previous = room.calledItemId ? day.items.find((i) => i.id === room.calledItemId) : undefined;
   // Chamado de outra sessão em aberto nesta estação: não é derrubado.
-  if (station.calledItemId !== null && previous === undefined) return failure("station_busy");
+  if (room.calledItemId !== null && previous === undefined) return failure("room_busy");
   const invalid = invalidRisk(day, previous, cmd);
   if (invalid) return failure(invalid);
 
   let current = day;
   const events: Event[] = [];
   if (previous?.state === "called") {
-    const present = requireShowUp(current, station, previous, now);
+    const present = requireShowUp(current, room, previous, now);
     if (!present.ok) return failure("no_show_up");
     current = present.day;
-    const closed = closeCalled(current, station, previous, now, cmd.confirmedRisk, cmd.refer);
+    const closed = closeCalled(current, room, previous, now, cmd.confirmedRisk, cmd.refer);
     current = closed.day;
     events.push(...closed.events);
   }
   // O relógio da pausa: o atendimento que acabou de terminar deixa a pausa marcada começar agora.
-  const clock = afterCall(current, station.id, now, events.length > 0 && previous ? previous.id : null);
+  const clock = afterCall(current, room.id, now, events.length > 0 && previous ? previous.id : null);
   if (!clock.ok) return clock;
   current = clock.state;
   events.push(...clock.events);
-  const own = stationOf(current, station.id).pause;
+  const own = roomOf(current, room.id).pause;
   // Opção C: perguntando, a estação escolhe atender antes ou pausar agora (só finaliza o anterior).
   if (own?.state === "asking") {
     if (events.length > 0) return ok(current, events);
     return failure(inBreak(current, now) ? "session_break" : "pause_has_waiting");
   }
   // Em pausa (RN-EST-06): só finaliza o chamado anterior, não chama ninguém.
-  if (pausedAt(current, stationOf(current, station.id), now)) {
+  if (pausedAt(current, roomOf(current, room.id), now)) {
     if (events.length > 0) return ok(current, events);
     // No intervalo da sessão, "voltar agora" não resolve, a não ser que a pausa própria passe dele.
     const breakEnd = Math.max(...(current.breaks ?? []).filter((b) => b.start <= now && now < b.end).map((b) => b.end));
     // A pausa própria em curso, ou marcada para começar ainda no intervalo, que passa dele.
     const ownInBreak = own?.state === "paused" || (own?.state === "scheduled" && own.from < breakEnd);
     const ownPastBreak = own !== undefined && ownInBreak && (own.until === null || own.until > breakEnd);
-    return failure(inBreak(current, now) && !ownPastBreak ? "session_break" : "station_paused");
+    return failure(inBreak(current, now) && !ownPastBreak ? "session_break" : "room_paused");
   }
-  const next = eligible(current, station.id)[0];
+  const next = eligible(current, room.id)[0];
   // RN-CHAM-01: sem elegível, o chamado anterior fica encerrado e a estação livre ("ninguém aguardando").
   if (!next) return events.length > 0 ? ok(current, events) : failure("none_eligible");
-  const called = callItem(current, station.id, next, now);
+  const called = callItem(current, room.id, next, now);
   return called.ok ? ok(called.state, [...events, ...called.events]) : called;
 }
 
 /** RN-CHAM-02: repete o anúncio; a tolerância conta da chamada, então não reinicia. */
 export function recall(day: SessionDay, cmd: Cmd, now: number): Result<SessionDay> {
-  const found = calledInStation(day, cmd.stationId);
+  const found = calledInRoom(day, cmd.roomId);
   if (!found.ok) return failure(found.error);
   if (applyTransition(ITEM_TRANSITIONS, found.item.state, "Rechamar") !== "(mesmo)")
     return failure("forbidden_transition");
-  if (showedUpAt(day, cmd.stationId) !== null) return failure("forbidden_transition");
+  if (showedUpAt(day, cmd.roomId) !== null) return failure("forbidden_transition");
   const last = day.calls.findLastIndex((c) => c.itemId === found.item.id);
   const calls = day.calls.map((c, i) => (i === last ? { ...c, recalls: [...(c.recalls ?? []), now] } : c));
   return ok({ ...day, calls }, [
-    { kind: "recalled", ...base(day, found.item, cmd.stationId), data: { ticket: found.item.ticket, at: now } },
+    { kind: "recalled", ...base(day, found.item, cmd.roomId), data: { ticket: found.item.ticket, at: now } },
   ]);
 }
 
 /** RN-CHAM-02: encerra o atendimento atual sem chamar outro; na fila que classifica, com o risco confirmado (RN-TRI-03). */
 export function finish(day: SessionDay, cmd: CmdClose, now: number): Result<SessionDay> {
-  const found = calledInStation(day, cmd.stationId);
+  const found = calledInRoom(day, cmd.roomId);
   if (!found.ok) return failure(found.error);
   const invalid = invalidRisk(day, found.item, cmd);
   if (invalid) return failure(invalid);
-  const present = requireShowUp(day, found.station, found.item, now);
+  const present = requireShowUp(day, found.room, found.item, now);
   if (!present.ok) return failure("no_show_up");
-  const closed = closeCalled(present.day, found.station, found.item, now, cmd.confirmedRisk, cmd.refer);
-  const clock = afterCall(closed.day, found.station.id, now, found.item.id);
+  const closed = closeCalled(present.day, found.room, found.item, now, cmd.confirmedRisk, cmd.refer);
+  const clock = afterCall(closed.day, found.room.id, now, found.item.id);
   return clock.ok ? ok(clock.state, [...closed.events, ...clock.events]) : clock;
 }
 
@@ -365,20 +363,20 @@ function skipDestination(skips: number): ItemState {
  * confirmada; a entrada vai a "Encerrada sem atendimento" com `entryOutcome` (ou no encerramento).
  */
 export function noShow(day: SessionDay, cmd: Cmd, now: number): Result<SessionDay> {
-  const found = calledInStation(day, cmd.stationId);
+  const found = calledInRoom(day, cmd.roomId);
   if (!found.ok) return failure(found.error);
   const { item } = found;
-  if (showedUpAt(day, cmd.stationId) !== null) return failure("forbidden_transition");
+  if (showedUpAt(day, cmd.roomId) !== null) return failure("forbidden_transition");
   const to = skipDestination(item.skips);
   const skips = item.skips + 1;
-  const free = withStation(day, cmd.stationId, { calledItemId: null });
-  const ids = base(day, item, cmd.stationId);
+  const free = withRoom(day, cmd.roomId, { calledItemId: null });
+  const ids = base(day, item, cmd.roomId);
   const skipped: Event = { kind: "skipped", ...ids, data: { skips, for: to, at: now } };
   const lastCall = day.calls.findLastIndex((c) => c.itemId === item.id);
   // O atendimento terminou: a pausa marcada que chegou nele começa agora (e a de quem atendia antes, opção C).
   const markSkip = (d: SessionDay, evs: Event[]): Result<SessionDay> => {
     const marked = { ...d, calls: d.calls.map((c, i) => (i === lastCall ? { ...c, noShow: true } : c)) };
-    const clock = afterCall(marked, cmd.stationId, now, item.id);
+    const clock = afterCall(marked, cmd.roomId, now, item.id);
     return clock.ok ? ok(clock.state, [...evs, ...clock.events]) : clock;
   };
 
@@ -404,7 +402,7 @@ export function noShow(day: SessionDay, cmd: Cmd, now: number): Result<SessionDa
 
 /** Outra estação aberta (fora `except`) chama da fila `queueId`. */
 export const openIn = (day: SessionDay, queueId: string, except: string) =>
-  day.stations.some((e) => e.id !== except && e.open && e.queueId === queueId);
+  day.rooms.some((e) => e.id !== except && e.open && e.queueId === queueId);
 
 /**
  * RN-EST-07: o que fechar a estação faz com a fila. Fechar é de verdade (só a pausa é passageira): sem outra
@@ -413,11 +411,11 @@ export const openIn = (day: SessionDay, queueId: string, except: string) =>
  * outra numa fila depois dela, ninguém mais seria atendido e a sessão é encerrada (`closes_session`). Nulo quando
  * a fila segue com as outras estações.
  */
-export function closingConsequence(day: SessionDay, stationId: string): "closes_session" | "closes_queue" | null {
-  const station = day.stations.find((e) => e.id === stationId);
-  if (!station?.open || !pathQueue(day, station.queueId)) return null;
-  if (openIn(day, station.queueId, station.id)) return null;
-  return closesAlone(day, station.queueId) ? "closes_queue" : "closes_session";
+export function closingConsequence(day: SessionDay, roomId: string): "closes_session" | "closes_queue" | null {
+  const room = day.rooms.find((e) => e.id === roomId);
+  if (!room?.open || !pathQueue(day, room.queueId)) return null;
+  if (openIn(day, room.queueId, room.id)) return null;
+  return closesAlone(day, room.queueId) ? "closes_queue" : "closes_session";
 }
 
 /**
@@ -426,28 +424,28 @@ export function closingConsequence(day: SessionDay, stationId: string): "closes_
  * (`closingConsequence`), recusa com esse código até vir `confirmed`; quem chama encerra em seguida
  * (`close` ou `closeQueue`).
  */
-export function closeStation(day: SessionDay, cmd: Cmd & { confirmed?: boolean }, now: number): Result<SessionDay> {
+export function closeRoom(day: SessionDay, cmd: Cmd & { confirmed?: boolean }, now: number): Result<SessionDay> {
   if (day.state !== "open") return failure("session_closed");
-  const station = day.stations.find((e) => e.id === cmd.stationId);
-  if (!station) return failure("forbidden_transition");
+  const room = day.rooms.find((e) => e.id === cmd.roomId);
+  if (!room) return failure("forbidden_transition");
   // Já fechada (toque duplo, nova tentativa): nada muda.
-  if (!station.open) return ok(day);
-  if (station.calledItemId !== null) return failure("station_has_call");
-  const consequence = closingConsequence(day, station.id);
+  if (!room.open) return ok(day);
+  if (room.calledItemId !== null) return failure("room_has_call");
+  const consequence = closingConsequence(day, room.id);
   if (consequence !== null && !cmd.confirmed) return failure(consequence);
   // A sessão só encerra sem ninguém chamado (RN-SES-01): sem isso, o atendimento ficaria sem estação.
-  const anyCalled = day.stations.some((e) => e.calledItemId !== null) || day.items.some((i) => i.state === "called");
-  if (consequence === "closes_session" && anyCalled) return failure("station_has_call");
+  const anyCalled = day.rooms.some((e) => e.calledItemId !== null) || day.items.some((i) => i.state === "called");
+  if (consequence === "closes_session" && anyCalled) return failure("room_has_call");
   // A pausa sai (em pausa, vira parada no histórico); o tempo fechada conta a partir de agora.
-  const current = advance(day, station, now);
+  const current = advance(day, room, now);
   // Opção C: quem chegou no prazo e esperava recebe a justificativa, sem hora de volta.
   // Fechando a última estação, a sessão (ou a fila de entrada) encerra: ninguém espera a volta.
   const notices = consequence === null ? closeNotices(day, current, now) : [];
   const left = current.pause ? leavePause(current, "Fechar a estação", now) : current;
   const closed = { ...left, open: false, closedAt: now };
-  return ok(withHeld({ ...day, stations: day.stations.map((e) => (e.id === station.id ? closed : e)) }, notices, now), [
+  return ok(withHeld({ ...day, rooms: day.rooms.map((e) => (e.id === room.id ? closed : e)) }, notices, now), [
     ...notices,
-    { kind: "station_closed", stationId: station.id },
+    { kind: "room_closed", roomId: room.id },
   ]);
 }
 
@@ -455,8 +453,8 @@ export function closeStation(day: SessionDay, cmd: Cmd & { confirmed?: boolean }
  * AD-006: a tolerância é só um contador desde a chamada (Rechamar não reinicia); esgotada,
  * a estação avisa, mas ninguém é pulado sozinho.
  */
-export function toleranceExceeded(day: SessionDay, stationId: string, now: number): boolean {
-  const found = calledInStation(day, stationId);
+export function toleranceExceeded(day: SessionDay, roomId: string, now: number): boolean {
+  const found = calledInRoom(day, roomId);
   if (!found.ok) return false;
   const last = day.calls.findLast((c) => c.itemId === found.item.id && c.queueId === found.item.queueId);
   if (!last || last.showedUpAt !== undefined) return false;

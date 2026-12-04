@@ -1,9 +1,9 @@
 import { type Answers, open, type SessionDay } from "@fila-saude/domain";
 import { eq } from "drizzle-orm";
 import { queue } from "infra/database/municipal/schema/queue";
-import { session, sessionStation } from "infra/database/municipal/schema/session";
+import { room, roomQueue } from "infra/database/municipal/schema/room";
+import { session, sessionRoom } from "infra/database/municipal/schema/session";
 import { sessionDay } from "infra/database/municipal/schema/session-day";
-import { station, stationQueue } from "infra/database/municipal/schema/station";
 import env from "infra/env";
 import { LIVE_CHANNEL } from "infra/live/notify";
 import { buildDay, inSession, readDay } from "infra/queue/day";
@@ -15,7 +15,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let slug: string;
 let queueId: string;
-let stationId: string;
+let roomId: string;
 let unitId: string;
 
 const answers: Answers = { alarms: [], reason: "follow_up", severity: null, conditions: [], groups: [] };
@@ -31,9 +31,9 @@ beforeAll(async () => {
     .values({ unitId, name: "Clínico", prefix: "C", averageCareTimeMin: 12 })
     .returning();
   queueId = s?.id as string;
-  const [e] = await db.insert(station).values({ unitId, name: "Sala 1", stage: "care" }).returning();
-  stationId = e?.id as string;
-  await db.insert(stationQueue).values({ stationId, queueId });
+  const [e] = await db.insert(room).values({ unitId, name: "Sala 1", stage: "care" }).returning();
+  roomId = e?.id as string;
+  await db.insert(roomQueue).values({ roomId, queueId });
 });
 afterAll(() => orchestrator.dropMunicipalities());
 
@@ -51,8 +51,8 @@ async function newSession() {
     })
     .returning();
   await db()
-    .insert(sessionStation)
-    .values({ sessionId: s?.id as string, stationId });
+    .insert(sessionRoom)
+    .values({ sessionId: s?.id as string, roomId });
   return s?.id as string;
 }
 
@@ -68,7 +68,7 @@ describe("fila do dia (PD-43, PD-44)", () => {
       ticketPrefix: "C",
       nextNumber: 1,
       path: [{ id: "care", classifiesRisk: false, next: null, initialTimeMin: 12 }],
-      stations: [{ id: stationId, queueId: "care", open: true, calledItemId: null }],
+      rooms: [{ id: roomId, queueId: "care", open: true, calledItemId: null }],
     });
     expect(day.config.timeZone).toBe("America/Sao_Paulo");
   });

@@ -4,16 +4,16 @@ import { describe, expect, it, vi } from "vitest";
 
 describe("tempo real: as telas que o canal transmite", () => {
   it("só as telas que mudam com a fila", () => {
-    expect(watchable("/v1/panel/stations/abc/operation")).toBe(true);
+    expect(watchable("/v1/panel/rooms/abc/operation")).toBe(true);
     expect(watchable("/v1/panel/units/abc/today-list")).toBe(true);
     expect(watchable("/v1/panel/units/abc/signal-alerts")).toBe(true);
     expect(watchable("/v1/tv/screen")).toBe(true);
     expect(watchable("/v1/municipalities/exemplo/mine")).toBe(true);
     // Fora da lista: nenhuma outra leitura, e nada com query, barra a mais ou caminho que sobe.
     expect(watchable("/v1/panel/users")).toBe(false);
-    expect(watchable("/v1/panel/stations/abc/operation?x=1")).toBe(false);
-    expect(watchable("/v1/panel/stations/abc/operation/")).toBe(false);
-    expect(watchable("/v1/panel/stations/../users/operation")).toBe(false);
+    expect(watchable("/v1/panel/rooms/abc/operation?x=1")).toBe(false);
+    expect(watchable("/v1/panel/rooms/abc/operation/")).toBe(false);
+    expect(watchable("/v1/panel/rooms/../users/operation")).toBe(false);
     expect(watchable("/v1/municipalities/exemplo/mine/../../panel/users")).toBe(false);
   });
 
@@ -31,7 +31,7 @@ describe("tempo real: as telas que o canal transmite", () => {
     expect(nextRefreshMs("/v1/tv/screen", { state: "paired", qr: null }, now)).toBeNull();
     // O relógio pode ter passado da hora (a montagem demorou): no mínimo 1 s, sem laço apertado.
     expect(nextRefreshMs("/v1/tv/screen", qr, now + 60_000)).toBe(1_000);
-    expect(nextRefreshMs("/v1/panel/stations/abc/operation", qr, now)).toBeNull();
+    expect(nextRefreshMs("/v1/panel/rooms/abc/operation", qr, now)).toBeNull();
   });
 
   it("o município vem do caminho do app; no painel e na TV, do Host", () => {

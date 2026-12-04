@@ -3,8 +3,8 @@ import type { Queue, QueueEdit, QueueInput } from "@fila-saude/schemas/queues";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { entry } from "infra/database/municipal/schema/entry";
 import { queue } from "infra/database/municipal/schema/queue";
+import { room, roomQueue } from "infra/database/municipal/schema/room";
 import { session } from "infra/database/municipal/schema/session";
-import { station, stationQueue } from "infra/database/municipal/schema/station";
 import type { TenantDatabase } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
 import { type ActionContext, runAction } from "infra/panel/action";
@@ -80,11 +80,11 @@ export async function editQueue(ctx: ActionContext, queueId: string, data: Queue
           throw new ApiError(409, "session_open", undefined, "Há sessão aberta deste serviço.");
         if (!data.requiresTriage) {
           const [triage] = await tx
-            .select({ id: station.id })
-            .from(stationQueue)
-            .innerJoin(station, eq(stationQueue.stationId, station.id))
-            .where(and(eq(stationQueue.queueId, queueId), eq(station.stage, "triage"), isNull(station.archivedAt)));
-          if (triage) throw new ApiError(409, "queue_in_triage_station");
+            .select({ id: room.id })
+            .from(roomQueue)
+            .innerJoin(room, eq(roomQueue.roomId, room.id))
+            .where(and(eq(roomQueue.queueId, queueId), eq(room.stage, "triage"), isNull(room.archivedAt)));
+          if (triage) throw new ApiError(409, "queue_in_triage_room");
         }
       }
 

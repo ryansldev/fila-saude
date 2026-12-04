@@ -118,7 +118,7 @@ export function ConfirmCancellation({
 }
 
 /** "é a sua vez!": tela cheia verde, como no design. */
-export function YourTurn({ ticket, station, close }: { ticket: string; station: string | null; close: () => void }) {
+export function YourTurn({ ticket, room, close }: { ticket: string; room: string | null; close: () => void }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: COLOR.call }}>
       <View
@@ -132,7 +132,7 @@ export function YourTurn({ ticket, station, close }: { ticket: string; station: 
           {ticket}
         </Text>
         <Text style={{ fontFamily: FONT.extra, fontSize: 28, lineHeight: 34, color: "#ffffff" }}>
-          {station ? station.toLowerCase() : "veja a sala na TV"}
+          {room ? room.toLowerCase() : "veja a sala na TV"}
         </Text>
         <View style={{ alignSelf: "stretch", marginTop: 24 }}>
           <Button text="estou indo" variant="white" onPress={close} />
@@ -595,7 +595,7 @@ export function useMyQueue() {
       ? {
           entryId: turn.en.entryId,
           ticket: turn.sit.ticket,
-          station: turn.sit.station,
+          room: turn.sit.room,
           dismiss: () => {
             const key = `${turn.en.entryId}:${turn.en.call?.at}`;
             SEEN_TURNS.add(key);

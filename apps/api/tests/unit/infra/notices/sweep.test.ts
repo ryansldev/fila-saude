@@ -321,7 +321,7 @@ describe("o estado da fila para os avisos (AD-074)", () => {
           { id: "b", state: "remote", queueId: "triage" },
           { id: "c", state: "present" },
         ],
-        [{ itemId: "a", queueId: "care", stationId: "e1", at: 1 }],
+        [{ itemId: "a", queueId: "care", roomId: "e1", at: 1 }],
       ),
     ]);
     expect(q.awaited).toEqual(new Set(["a"]));
@@ -334,8 +334,8 @@ describe("o estado da fila para os avisos (AD-074)", () => {
         state: "open",
         items: [{ id: "c", state: "present", queueId: "care" }],
         calls: [],
-        stations: [{ id: "e1", queueId: "care", open: true, calledItemId: null, ...(pause ? { pause } : {}) }],
-        heldByPause: [{ id: "c", stationId: "e1", since: 5 }],
+        rooms: [{ id: "e1", queueId: "care", open: true, calledItemId: null, ...(pause ? { pause } : {}) }],
+        heldByPause: [{ id: "c", roomId: "e1", since: 5 }],
       }) as unknown as Parameters<typeof queueFrom>[0][number];
     expect(queueFrom([base({ state: "paused", since: 5, until: null })]).present).toEqual(new Map([["c", "care"]]));
     expect(queueFrom([base(undefined)]).present).toEqual(new Map());
@@ -349,7 +349,7 @@ describe("o estado da fila para os avisos (AD-074)", () => {
           { id: "a", state: "called" },
           { id: "b", state: "remote" },
         ],
-        [{ itemId: "a", queueId: "care", stationId: "e1", at: 1 }],
+        [{ itemId: "a", queueId: "care", roomId: "e1", at: 1 }],
       ),
       day("cancelled", [{ id: "c", state: "remote" }]),
     ]);

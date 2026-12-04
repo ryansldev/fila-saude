@@ -147,7 +147,7 @@ describe("useQuery ao vivo (plano do WebSocket)", () => {
     };
     render(
       <ApiProvider api={api}>
-        <LiveShows path="/v1/panel/stations/e1/operation" />
+        <LiveShows path="/v1/panel/rooms/e1/operation" />
       </ApiProvider>,
     );
     const s = sockets[0] as FakeLive;

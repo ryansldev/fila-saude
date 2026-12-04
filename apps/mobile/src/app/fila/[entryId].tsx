@@ -40,7 +40,7 @@ export default function QueueScreen() {
   }, [entryId, inUnit]);
 
   if (f.turn && f.turn.entryId === entryId) {
-    return <YourTurn ticket={f.turn.ticket} station={f.turn.station} close={f.turn.dismiss} />;
+    return <YourTurn ticket={f.turn.ticket} room={f.turn.room} close={f.turn.dismiss} />;
   }
   if (f.entries === null) {
     return (

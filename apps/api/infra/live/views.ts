@@ -6,7 +6,7 @@ const SEGMENT = "[A-Za-z0-9_-]+";
  * os atendimentos do dia, a faixa de sinal, a TV e o "meus" do app. Caminho exato, sem query.
  */
 const VIEWS = [
-  `/v1/panel/stations/${SEGMENT}/operation`,
+  `/v1/panel/rooms/${SEGMENT}/operation`,
   `/v1/panel/units/${SEGMENT}/today-list`,
   `/v1/panel/units/${SEGMENT}/signal-alerts`,
   "/v1/tv/screen",

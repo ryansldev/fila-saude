@@ -15,9 +15,9 @@ import {
 import { eq, sql } from "drizzle-orm";
 import { PgTransaction } from "drizzle-orm/pg-core";
 import { queue } from "infra/database/municipal/schema/queue";
-import { session, sessionStation } from "infra/database/municipal/schema/session";
+import { room } from "infra/database/municipal/schema/room";
+import { session, sessionRoom } from "infra/database/municipal/schema/session";
 import { sessionDay } from "infra/database/municipal/schema/session-day";
-import { station } from "infra/database/municipal/schema/station";
 import { unit } from "infra/database/municipal/schema/unit";
 import type { TenantDatabase, TenantDb, TenantTx } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
@@ -77,12 +77,12 @@ export async function readDay(db: TenantDatabase, sessionId: string): Promise<Se
 export async function buildDay(db: TenantDatabase, sessionId: string): Promise<SessionDay> {
   const { s, srv, u } = await rows(db, sessionId, false);
   const ests = await db
-    .select({ e: station })
-    .from(sessionStation)
-    .innerJoin(station, eq(sessionStation.stationId, station.id))
-    .where(eq(sessionStation.sessionId, sessionId));
+    .select({ e: room })
+    .from(sessionRoom)
+    .innerJoin(room, eq(sessionRoom.roomId, room.id))
+    .where(eq(sessionRoom.sessionId, sessionId));
   // A sessão só usa estações do serviço (`validateSession`): cada uma chama a fila da sua etapa.
-  const stations = ests
+  const rooms = ests
     .filter(({ e }) => e.archivedAt === null)
     .map(({ e }) => ({ id: e.id, queueId: e.stage, open: true, calledItemId: null }));
   return {
@@ -92,7 +92,7 @@ export async function buildDay(db: TenantDatabase, sessionId: string): Promise<S
     items: [],
     calls: [],
     path: pathOf(srv),
-    stations,
+    rooms,
     config: unitConfig(u),
     contingencies: [],
     nextNumber: 1,

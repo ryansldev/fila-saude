@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomInt } from "node:crypto";
 import type { TvRecord, TvState, UnitTv } from "@fila-saude/schemas/tv";
 import { and, eq, gt, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
 import { CONFIGURE, requireUnit } from "infra/config/common";
-import { station } from "infra/database/municipal/schema/station";
+import { room } from "infra/database/municipal/schema/room";
 import { tv } from "infra/database/municipal/schema/tv";
 import { unit } from "infra/database/municipal/schema/unit";
 import type { TenantDatabase, TenantDb } from "infra/database/tenants";
@@ -126,13 +126,14 @@ export async function tvScreen(db: TenantDb, slug: string, token: string | null,
   if (!u || u.archivedAt) throw new ApiError(401, "tv_not_paired");
 
   const open = await unitOpen(db, u.id);
-  const stationIds = [...new Set(open.flatMap(({ day }) => day.calls.map((c) => c.stationId)))];
+  const roomIds = [...new Set(open.flatMap(({ day }) => day.calls.map((c) => c.roomId)))];
   const names = new Map(
-    stationIds.length === 0
+    roomIds.length === 0
       ? []
-      : (
-          await db.select({ id: station.id, name: station.name }).from(station).where(inArray(station.id, stationIds))
-        ).map((e) => [e.id, e.name]),
+      : (await db.select({ id: room.id, name: room.name }).from(room).where(inArray(room.id, roomIds))).map((e) => [
+          e.id,
+          e.name,
+        ]),
   );
 
   const calls = open
@@ -142,7 +143,7 @@ export async function tvScreen(db: TenantDb, slug: string, token: string | null,
         [c.at, ...(c.recalls ?? [])].map((at) => ({
           id: `${c.itemId}:${at}`,
           ticket: day.items.find((i) => i.id === c.itemId)?.ticket ?? "",
-          destination: names.get(c.stationId) ?? "",
+          destination: names.get(c.roomId) ?? "",
           at,
         })),
       ),
@@ -169,6 +170,6 @@ export async function tvScreen(db: TenantDb, slug: string, token: string | null,
     calls,
     queues: [...byQueue].map(([name, n]) => ({ name, ...n })).sort((a, b) => a.name.localeCompare(b.name)),
     qr: qr.content && qr.expiresAt ? { content: qr.content, expiresAt: qr.expiresAt } : null,
-    careStarted: open.some(({ day }) => day.stations.some((e) => e.open)),
+    careStarted: open.some(({ day }) => day.rooms.some((e) => e.open)),
   };
 }

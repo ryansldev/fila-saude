@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { municipalityConfigSchema } from "../config.ts";
 import { queueInputSchema } from "../queues.ts";
+import { roomInputSchema } from "../room.ts";
 import { seriesInputSchema } from "../series.ts";
 import { sessionInputSchema } from "../session.ts";
-import { stationInputSchema } from "../station.ts";
 import { tvStateSchema } from "../tv.ts";
 import { unitInputSchema } from "../unit.ts";
 import { staffUserInputSchema } from "../user.ts";
@@ -221,14 +221,14 @@ describe("queueInputSchema", () => {
   it("modo inválido recusado", () => expect(ok(queueInputSchema, { ...s, mode: "x" })).toBe(false));
 });
 
-describe("stationInputSchema", () => {
+describe("roomInputSchema", () => {
   const e = { name: "Sala 1", stage: "care", queues: [id] };
-  it("aceita válido", () => expect(ok(stationInputSchema, e)).toBe(true));
+  it("aceita válido", () => expect(ok(roomInputSchema, e)).toBe(true));
   it("servicos 0/1", () => {
-    expect(ok(stationInputSchema, { ...e, queues: [] })).toBe(false);
-    expect(ok(stationInputSchema, e)).toBe(true);
+    expect(ok(roomInputSchema, { ...e, queues: [] })).toBe(false);
+    expect(ok(roomInputSchema, e)).toBe(true);
   });
-  it("etapa inválida recusada", () => expect(ok(stationInputSchema, { ...e, stage: "x" })).toBe(false));
+  it("etapa inválida recusada", () => expect(ok(roomInputSchema, { ...e, stage: "x" })).toBe(false));
 });
 
 describe("sessionInputSchema", () => {
@@ -240,7 +240,7 @@ describe("sessionInputSchema", () => {
     visibility: "public",
     waivesPreRegistration: false,
     professional: null,
-    stations: [],
+    rooms: [],
   };
   it("aceita válida", () => expect(ok(sessionInputSchema, s)).toBe(true));
   it("PD-37: vagas 0 recusado, 1 aceito, nulo aceito", () => {
@@ -272,7 +272,7 @@ describe("seriesInputSchema", () => {
     visibility: "public",
     waivesPreRegistration: false,
     professional: null,
-    stations: [],
+    rooms: [],
   };
   it("aceita válida", () => expect(ok(seriesInputSchema, s)).toBe(true));
   it("duracaoMin 0/1", () => {

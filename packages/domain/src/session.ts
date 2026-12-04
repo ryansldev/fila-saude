@@ -93,8 +93,8 @@ export type Situation = { ok: true; open: boolean } | { ok: false; error: ErrorC
 export function entryClosed(day: SessionDay): boolean {
   const entry = day.path[0]?.id;
   if (day.state !== "open" || entry === undefined || !closesAlone(day, entry)) return false;
-  const stations = day.stations.filter((e) => e.queueId === entry);
-  return stations.length > 0 && !stations.some((e) => e.open);
+  const rooms = day.rooms.filter((e) => e.queueId === entry);
+  return rooms.length > 0 && !rooms.some((e) => e.open);
 }
 
 /**

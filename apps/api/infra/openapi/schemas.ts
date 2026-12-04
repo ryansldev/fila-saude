@@ -58,11 +58,11 @@ const API_CONFLICTS = [
   "referral_coming_soon",
   "remove_self",
   "queue_has_entries",
-  "queue_in_triage_station",
+  "queue_in_triage_room",
   "session_has_patients",
   "session_open",
   "slots_below_taken",
-  "station_in_use",
+  "room_in_use",
   "unit_has_entries",
   "unit_has_sessions",
 ];

@@ -1,14 +1,14 @@
 import type { Entry, Event, SessionDay } from "@fila-saude/domain";
 import { inArray } from "drizzle-orm";
 import { notice } from "infra/database/municipal/schema/notice";
-import { station } from "infra/database/municipal/schema/station";
+import { room } from "infra/database/municipal/schema/room";
 import type { TenantTx } from "infra/database/tenants";
 
 type Text = { kind: string; key: string; title: string; body: string };
 type Context = {
   unit: string;
   ticket: string;
-  station: (id: string | undefined) => string;
+  room: (id: string | undefined) => string;
   /** A hora no fuso da unidade, como nas outras horas do app ("13h32"). */
   time: (at: number) => string;
 };
@@ -55,14 +55,14 @@ export function noticeText(ev: Event, ctx: Context): Text | null {
         kind: "your_turn",
         key: `${YOUR_TURN_KEY}:${item}:${d.at}`,
         title: `é a sua vez! senha ${ctx.ticket}`,
-        body: `vá para ${min(ctx.station(ev.stationId))} na ${ctx.unit}.`,
+        body: `vá para ${min(ctx.room(ev.roomId))} na ${ctx.unit}.`,
       };
     case "recalled":
       return {
         kind: "recalled",
         key: `${RECALL_KEY}:${item}:${d.at}`,
         title: `chamando você de novo! senha ${ctx.ticket}`,
-        body: `vá para ${min(ctx.station(ev.stationId))} na ${ctx.unit}.`,
+        body: `vá para ${min(ctx.room(ev.roomId))} na ${ctx.unit}.`,
       };
     case "skipped": {
       const body =
@@ -120,8 +120,8 @@ export function noticeText(ev: Event, ctx: Context): Text | null {
           : `${turn} quando o atendimento voltar${law}. avisamos por aqui quando for a hora.`;
       return {
         kind: "turn_after_pause",
-        key: `${PAUSE_BEFORE_TURN_KEY}:${item}:${d.queueId}:${ev.stationId}:${d.at}`,
-        title: `${min(ctx.station(ev.stationId))} entrou em pausa`,
+        key: `${PAUSE_BEFORE_TURN_KEY}:${item}:${d.queueId}:${ev.roomId}:${d.at}`,
+        title: `${min(ctx.room(ev.roomId))} entrou em pausa`,
         body: `a equipe precisou pausar antes de chamar você. ${back} obrigado pela paciência.`,
       };
     }
@@ -208,13 +208,14 @@ export async function saveNotices(
   events: Event[],
 ): Promise<void> {
   if (events.length === 0) return;
-  const ids = [...new Set(events.map((e) => e.stationId).filter((x): x is string => Boolean(x)))];
+  const ids = [...new Set(events.map((e) => e.roomId).filter((x): x is string => Boolean(x)))];
   const names = new Map(
     ids.length === 0
       ? []
-      : (await tx.select({ id: station.id, name: station.name }).from(station).where(inArray(station.id, ids))).map(
-          (e) => [e.id, e.name],
-        ),
+      : (await tx.select({ id: room.id, name: room.name }).from(room).where(inArray(room.id, ids))).map((e) => [
+          e.id,
+          e.name,
+        ]),
   );
   const rows: (typeof notice.$inferInsert)[] = [];
   for (const ev of events) {
@@ -230,7 +231,7 @@ export async function saveNotices(
     const t = noticeText(ev, {
       unit: local.unit,
       ticket: item.ticket,
-      station: (id) => names.get(id ?? "") ?? "",
+      room: (id) => names.get(id ?? "") ?? "",
       time: (at) => hourText(at, local.timeZone),
     });
     if (t) rows.push({ ...t, patientId: entry.guardianId, entryId: entry.id });

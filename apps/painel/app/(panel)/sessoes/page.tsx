@@ -35,7 +35,7 @@ import {
   bandsProblem,
   bandsText,
   editBand,
-  queueStations,
+  queueRooms,
   readSlots,
   sameBands,
   sessionsOfDayPath,
@@ -48,7 +48,7 @@ import { useList } from "@/lib/use-list";
 
 // Os tipos do contrato: estado da sessão e modo do serviço são os enums do schema, não strings soltas.
 type Queue = Pick<QueueSchema, "id" | "name" | "mode">;
-type Station = { id: string; name: string; stage: "triage" | "care"; queues: string[] };
+type Room = { id: string; name: string; stage: "triage" | "care"; queues: string[] };
 
 const WITHOUT_ERRORS: SendingErrors = { general: null, fields: {} };
 
@@ -212,7 +212,7 @@ type NewValues = {
   visibility: Visibility;
   waivesPreRegistration: boolean;
   professional: string;
-  stations: string[];
+  rooms: string[];
 };
 
 const NEW: NewValues = {
@@ -223,7 +223,7 @@ const NEW: NewValues = {
   visibility: "private",
   waivesPreRegistration: false,
   professional: "",
-  stations: [],
+  rooms: [],
 };
 
 function NewSessionPanel({
@@ -232,7 +232,7 @@ function NewSessionPanel({
   day,
   timeZone,
   queues,
-  stations,
+  rooms,
   send,
 }: {
   open: boolean;
@@ -240,7 +240,7 @@ function NewSessionPanel({
   day: string;
   timeZone: string;
   queues: Queue[];
-  stations: Station[];
+  rooms: Room[];
   send: (body: unknown) => Promise<void>;
 }) {
   const [v, setV] = useState(NEW);
@@ -255,7 +255,7 @@ function NewSessionPanel({
 
   const queue = queues.find((s) => s.id === v.queueId);
   const allowed = allowedVisibilities(queue?.mode ?? "direct");
-  const fromSession = queueStations(stations, v.queueId);
+  const fromSession = queueRooms(rooms, v.queueId);
 
   async function onSend() {
     const slots = formSlots(v.withoutLimit, v.slots);
@@ -269,7 +269,7 @@ function NewSessionPanel({
       visibility: v.visibility,
       waivesPreRegistration: v.visibility === "public" && v.waivesPreRegistration,
       professional: v.professional.trim() || null,
-      stations: v.stations,
+      rooms: v.rooms,
     };
     const invalid = validateClient(sessionInputSchema, body);
     if (invalid) return setErrors(invalid);
@@ -305,7 +305,7 @@ function NewSessionPanel({
               const vis = allowedVisibilities(fresh?.mode ?? "direct").includes(v.visibility)
                 ? v.visibility
                 : "private";
-              setV({ ...v, queueId, stations: [], ...adjustVisibility(v, vis) });
+              setV({ ...v, queueId, rooms: [], ...adjustVisibility(v, vis) });
             }}
           />
         </FormField>
@@ -349,8 +349,8 @@ function NewSessionPanel({
       </Section>
       <Section title="Estações" description="As salas que chamam os pacientes desta sessão.">
         <Bookings
-          values={v.stations}
-          onChange={(checked) => setV({ ...v, stations: checked })}
+          values={v.rooms}
+          onChange={(checked) => setV({ ...v, rooms: checked })}
           options={fromSession.map((e) => ({
             value: e.id,
             label: e.name,
@@ -362,7 +362,7 @@ function NewSessionPanel({
               : "Escolha o serviço primeiro para ver as estações que o atendem."
           }
         />
-        {errors.fields.stations ? <p className="text-sm text-destructive">{errors.fields.stations}</p> : null}
+        {errors.fields.rooms ? <p className="text-sm text-destructive">{errors.fields.rooms}</p> : null}
       </Section>
       <Notice text={errors.general} />
     </SidePanel>
@@ -567,7 +567,7 @@ function PanelEditSession({
 export default function Sessions() {
   const api = useApi();
   const confirm = useConfirm();
-  const { current, unit } = useCurrentUnit(["configure_queues_sessions_stations_tv"]);
+  const { current, unit } = useCurrentUnit(["configure_queues_sessions_rooms_tv"]);
   const timeZone = unit?.timeZone ?? "America/Sao_Paulo";
   const [day, setDay] = useState(() => todayInTimeZone("America/Sao_Paulo"));
   // O dia padrão segue o fuso da unidade (Acre e Amazonas viram o dia antes de Brasília).
@@ -577,7 +577,7 @@ export default function Sessions() {
   }, [dayTimeZone]);
   const sessions = useList<Session>(current ? sessionsOfDayPath(current, day, timeZone) : null);
   const { items: queues } = useList<Queue>(current ? `/v1/panel/units/${current}/queues` : null);
-  const { items: stations } = useList<Station>(current ? `/v1/panel/units/${current}/stations` : null);
+  const { items: rooms } = useList<Room>(current ? `/v1/panel/units/${current}/rooms` : null);
 
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Session | null>(null);
@@ -684,7 +684,7 @@ export default function Sessions() {
         day={day}
         timeZone={timeZone}
         queues={queues}
-        stations={stations}
+        rooms={rooms}
         send={async (body) => {
           await api.post(`/v1/panel/units/${current}/sessions`, body);
           setNotice(null);

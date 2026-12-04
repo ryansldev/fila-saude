@@ -3,7 +3,7 @@ export {
   awaitedItems,
   callAgainAt,
   callNext,
-  closeStation,
+  closeRoom,
   closingConsequence,
   finish,
   noShow,
@@ -100,11 +100,11 @@ export {
   pauseAnswerTimeouts,
   pausedAt,
   pauseNow,
+  pauseRoom,
   pauseState,
-  pauseStation,
   queuePause,
-  reopenStation,
-  resumeStation,
+  reopenRoom,
+  resumeRoom,
   scheduledUntil,
   serveBeforePause,
   waitingBeforePause,
@@ -126,7 +126,7 @@ export {
 } from "./priority.ts";
 export { tokenQr, validateQr } from "./qr.ts";
 export { alarmOutcome, classify, toggleOption } from "./questionnaire.ts";
-export type { Call, ExitReason, PathQueue, PendingCheck, QueueItem, SessionDay, Station } from "./queue.ts";
+export type { Call, ExitReason, PathQueue, PendingCheck, QueueItem, Room, SessionDay } from "./queue.ts";
 export {
   checkIn,
   DEFAULT_CONFIG,
@@ -164,8 +164,8 @@ export {
 } from "./session.ts";
 export {
   type OpenSession,
+  ROOM_ALERT_MS,
   type SignalAlert,
-  STATION_ALERT_MS,
   signalAlerts,
   TV_ALERT_MS,
 } from "./signal-alerts.ts";

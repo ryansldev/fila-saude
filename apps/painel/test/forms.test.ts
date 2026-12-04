@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api";
 import { errorMessage, sendingErrors, validateClient } from "@/lib/forms/errors";
 import { averageTimeText, MINUTES_FIELD, queueForSending, showsTriageTime } from "@/lib/forms/queue";
+import { queuesForStage } from "@/lib/forms/room";
 import {
   adjustVisibility,
   allowedVisibilities,
@@ -13,7 +14,7 @@ import {
   bandsProblem,
   bandsText,
   editBand,
-  queueStations,
+  queueRooms,
   readSlots,
   sameBands,
   sessionsOfDayPath,
@@ -21,7 +22,6 @@ import {
   timeForSending,
   validDay,
 } from "@/lib/forms/session";
-import { queuesForStage } from "@/lib/forms/station";
 import { configForSending, inheritedField } from "@/lib/forms/unit";
 import { assignableUnits, grantableRoles, registrationProblems } from "@/lib/forms/user";
 import { panelMenu } from "@/lib/navigation";
@@ -44,7 +44,7 @@ describe("erros da API nos formulários", () => {
   });
   it("409 sessao_aberta, estacao_ocupada, versao_desatualizada e sessao_com_pacientes", () => {
     expect(errorMessage(new ApiError(409, "session_open"))).toMatch(/há sessão aberta/i);
-    expect(errorMessage(new ApiError(409, "station_busy"))).toMatch(/estação está aberta/i);
+    expect(errorMessage(new ApiError(409, "room_busy"))).toMatch(/estação está aberta/i);
     expect(errorMessage(new ApiError(409, "outdated_version"))).toMatch(/recarregue/i);
     expect(errorMessage(new ApiError(409, "session_has_patients"))).toMatch(/pacientes/i);
   });
@@ -329,11 +329,11 @@ describe("sessão", () => {
     expect(allowedVisibilities("direct")).toEqual(["public", "private"]);
   });
   it("só estações que atendem o serviço", () => {
-    const stations = [
+    const rooms = [
       { id: "e1", name: "C1", queues: ["s1"] },
       { id: "e2", name: "C2", queues: ["s2"] },
     ];
-    expect(queueStations(stations, "s1").map((e) => e.id)).toEqual(["e1"]);
+    expect(queueRooms(rooms, "s1").map((e) => e.id)).toEqual(["e1"]);
   });
 });
 
@@ -369,15 +369,15 @@ describe("erros que sumiam (revisão 2026-11-13)", () => {
   });
 
   it("códigos de conflito com mensagem própria", () => {
-    expect(errorMessage(new ApiError(409, "station_has_call"))).toMatch(/paciente chamado/);
+    expect(errorMessage(new ApiError(409, "room_has_call"))).toMatch(/paciente chamado/);
     // Vale para encerrar a sessão, fechar e pausar a estação: não fala de uma ação só.
-    expect(errorMessage(new ApiError(409, "station_has_call"))).not.toMatch(/encerrar/);
+    expect(errorMessage(new ApiError(409, "room_has_call"))).not.toMatch(/encerrar/);
     expect(errorMessage(new ApiError(400, "reason_required"))).toMatch(/motivo/);
-    expect(errorMessage(new ApiError(409, "station_in_use"))).toMatch(/sessão/);
+    expect(errorMessage(new ApiError(409, "room_in_use"))).toMatch(/sessão/);
     expect(errorMessage(new ApiError(409, "session_closed"))).toMatch(/sessão/);
-    expect(errorMessage(new ApiError(409, "station_paused"))).toMatch(/em pausa/);
+    expect(errorMessage(new ApiError(409, "room_paused"))).toMatch(/em pausa/);
     expect(errorMessage(new ApiError(409, "pause_back_before_start"))).toMatch(/volta/);
-    expect(errorMessage(new ApiError(409, "station_already_paused"))).toMatch(/já tem uma pausa/);
+    expect(errorMessage(new ApiError(409, "room_already_paused"))).toMatch(/já tem uma pausa/);
     expect(errorMessage(new ApiError(409, "pause_has_waiting"))).toMatch(/chegou no prazo/);
     expect(errorMessage(new ApiError(409, "session_break"))).toMatch(/intervalo/);
     expect(errorMessage(new ApiError(409, "pause_during_outage"))).toMatch(/sem sinal/);

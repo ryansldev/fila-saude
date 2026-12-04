@@ -13,8 +13,8 @@ import { and, asc, eq, gte, inArray, isNull, lt, notInArray } from "drizzle-orm"
 import { entry } from "infra/database/municipal/schema/entry";
 import { notice } from "infra/database/municipal/schema/notice";
 import { queue } from "infra/database/municipal/schema/queue";
-import { session, sessionStation } from "infra/database/municipal/schema/session";
-import { station, stationQueue } from "infra/database/municipal/schema/station";
+import { room, roomQueue } from "infra/database/municipal/schema/room";
+import { session, sessionRoom } from "infra/database/municipal/schema/session";
 import type { TenantDatabase } from "infra/database/tenants";
 import { ApiError, domainFields } from "infra/errors";
 import { hoursChangedText } from "infra/notices/outbox";
@@ -27,10 +27,7 @@ import { requireQueue } from "./queues";
 type Row = typeof session.$inferSelect;
 
 export async function forSession(db: TenantDatabase, s: Row): Promise<Session> {
-  const stations = await db
-    .select({ id: sessionStation.stationId })
-    .from(sessionStation)
-    .where(eq(sessionStation.sessionId, s.id));
+  const rooms = await db.select({ id: sessionRoom.roomId }).from(sessionRoom).where(eq(sessionRoom.sessionId, s.id));
   return {
     id: s.id,
     queueId: s.queueId,
@@ -47,18 +44,18 @@ export async function forSession(db: TenantDatabase, s: Row): Promise<Session> {
     visibility: s.visibility,
     waivesPreRegistration: s.waivesPreRegistration,
     professional: s.professional,
-    stations: stations.map((e) => e.id),
+    rooms: rooms.map((e) => e.id),
     state: s.state,
     version: s.version,
   };
 }
 
-async function queueStations(db: TenantDatabase, queueId: string) {
+async function queueRooms(db: TenantDatabase, queueId: string) {
   return db
-    .select({ id: station.id, stage: station.stage })
-    .from(stationQueue)
-    .innerJoin(station, eq(stationQueue.stationId, station.id))
-    .where(and(eq(stationQueue.queueId, queueId), isNull(station.archivedAt)));
+    .select({ id: room.id, stage: room.stage })
+    .from(roomQueue)
+    .innerJoin(room, eq(roomQueue.roomId, room.id))
+    .where(and(eq(roomQueue.queueId, queueId), isNull(room.archivedAt)));
 }
 
 // RN-ENC-05 / AD-016: a configuração valida pelo domínio; erros de campo → 400, regulado público → 409.
@@ -67,17 +64,17 @@ async function verify(
   s: { id: string; mode: QueueMode; requiresTriage: boolean },
   c: SessionConfig,
 ) {
-  const ests = await queueStations(db, s.id);
+  const ests = await queueRooms(db, s.id);
   const v = validateSession(
     {
       mode: s.mode,
-      queueStations: ests.map((e) => e.id),
+      queueRooms: ests.map((e) => e.id),
       queues: {
         path: (s.requiresTriage ? (["triage", "care"] as const) : (["care"] as const)).map((id) => ({
           id,
           label: QUEUE_LABEL[id],
         })),
-        stationQueue: Object.fromEntries(ests.map((e) => [e.id, e.stage])),
+        roomQueue: Object.fromEntries(ests.map((e) => [e.id, e.stage])),
       },
     },
     c,
@@ -87,10 +84,9 @@ async function verify(
   throw new ApiError(400, "invalid_input", domainFields(v.fields ?? {}));
 }
 
-async function switchStations(db: TenantDatabase, sessionId: string, stations: string[]) {
-  await db.delete(sessionStation).where(eq(sessionStation.sessionId, sessionId));
-  if (stations.length > 0)
-    await db.insert(sessionStation).values(stations.map((stationId) => ({ sessionId, stationId })));
+async function switchRooms(db: TenantDatabase, sessionId: string, rooms: string[]) {
+  await db.delete(sessionRoom).where(eq(sessionRoom.sessionId, sessionId));
+  if (rooms.length > 0) await db.insert(sessionRoom).values(rooms.map((roomId) => ({ sessionId, roomId })));
 }
 
 export async function requireSession(db: TenantDatabase, id: string) {
@@ -148,7 +144,7 @@ export async function createSession(ctx: ActionContext, unitId: string, data: Se
       })
       .returning();
     const fresh = row as Row;
-    await switchStations(tx, fresh.id, data.stations);
+    await switchRooms(tx, fresh.id, data.rooms);
     return forSession(tx, fresh);
   });
 }
@@ -183,23 +179,23 @@ export async function editSession(ctx: ActionContext, id: string, data: SessionE
       JSON.stringify(breaks) !== JSON.stringify(sorted(current.breaks));
     if (changedTime && current.state !== "planned") throw new ApiError(409, "forbidden_transition");
     // Com a sessão aberta, as estações já estão no dia: tirar uma com paciente chamado travaria o encerramento.
-    if (data.stations && current.state !== "planned")
+    if (data.rooms && current.state !== "planned")
       throw new ApiError(409, "forbidden_transition", undefined, "As estações só mudam antes de abrir a sessão.");
     const slots = data.slots !== undefined ? data.slots : current.slots;
     if (slots !== null && slots < current.taken) {
       throw new ApiError(409, "slots_below_taken", undefined, undefined, { taken: current.taken });
     }
-    const stations =
-      data.stations ??
-      (
-        await tx.select({ id: sessionStation.stationId }).from(sessionStation).where(eq(sessionStation.sessionId, id))
-      ).map((e) => e.id);
+    const rooms =
+      data.rooms ??
+      (await tx.select({ id: sessionRoom.roomId }).from(sessionRoom).where(eq(sessionRoom.sessionId, id))).map(
+        (e) => e.id,
+      );
     await verify(tx, srv, {
       slots,
       visibility: current.visibility,
       waivesPreRegistration: current.waivesPreRegistration,
       professional: data.professional !== undefined ? data.professional : current.professional,
-      stations,
+      rooms,
     });
     const row = await save(tx, current, {
       start,
@@ -208,7 +204,7 @@ export async function editSession(ctx: ActionContext, id: string, data: SessionE
       slots,
       ...(data.professional !== undefined ? { professional: data.professional } : {}),
     });
-    if (data.stations) await switchStations(tx, id, data.stations);
+    if (data.rooms) await switchRooms(tx, id, data.rooms);
     if (changedTime) await noticeHoursChanged(tx, row, srv.unitId, { start, end, breaks });
     // RN-PUB-02: vaga a mais vai ao primeiro da reserva.
     const slotMore = current.slots !== null && (slots === null || slots > current.slots);
@@ -284,7 +280,7 @@ export async function changeSessionVisibility(ctx: ActionContext, id: string, da
       visibility: current.visibility,
       waivesPreRegistration: current.waivesPreRegistration,
       professional: current.professional,
-      stations: [],
+      rooms: [],
     };
     const r = changeVisibility(config, data.visibility, srv.mode);
     if (!r.ok) throw new ApiError(409, r.error);

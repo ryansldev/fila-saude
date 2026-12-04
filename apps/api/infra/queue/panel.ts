@@ -21,8 +21,8 @@ import { patient } from "infra/database/central/schema/auth";
 import { entry } from "infra/database/municipal/schema/entry";
 import { localPerson } from "infra/database/municipal/schema/local-person";
 import { queue } from "infra/database/municipal/schema/queue";
+import { room } from "infra/database/municipal/schema/room";
 import { session } from "infra/database/municipal/schema/session";
-import { station } from "infra/database/municipal/schema/station";
 import type { TenantDatabase } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
 import { type ActionContext, runAction } from "infra/panel/action";
@@ -119,7 +119,7 @@ async function forList(
       skips: i.skips,
       risk: i.risk,
       priority: hasPriority(i.priority),
-      stationId: day?.stations.find((e) => e.calledItemId === i.id)?.id ?? null,
+      roomId: day?.rooms.find((e) => e.calledItemId === i.id)?.id ?? null,
       pendingChecks: i.pendingChecks,
       // RN-PERF-01: documento e quem inscreveu (dado de outra conta) só para quem pode ver documentos.
       document: documents ? (data.get(i.entryId)?.document ?? null) : null,
@@ -308,12 +308,12 @@ export async function todayInUnit(ctx: ActionContext, unitId: string): Promise<T
     if (s.state !== "open" && !sameDay(s.start.getTime(), ctx.now, u.timeZone)) continue;
     sessions.push({ ...(await forSession(ctx.db, s)), queue: name });
   }
-  const stations = await ctx.db
-    .select({ id: station.id, name: station.name, stage: station.stage })
-    .from(station)
-    .where(and(eq(station.unitId, unitId), isNull(station.archivedAt)))
-    .orderBy(asc(station.createdAt));
-  return { sessions, stations };
+  const rooms = await ctx.db
+    .select({ id: room.id, name: room.name, stage: room.stage })
+    .from(room)
+    .where(and(eq(room.unitId, unitId), isNull(room.archivedAt)))
+    .orderBy(asc(room.createdAt));
+  return { sessions, rooms };
 }
 
 const iso = (n: number | null | undefined) => (n == null ? null : new Date(n).toISOString());
@@ -322,7 +322,7 @@ const iso = (n: number | null | undefined) => (n == null ? null : new Date(n).to
 export async function todayList(ctx: ActionContext, unitId: string): Promise<TodayList> {
   const today = await todayInUnit(ctx, unitId);
   const documents = seesDocuments(ctx, unitId);
-  const stationName = new Map(today.stations.map((e) => [e.id, e.name]));
+  const roomName = new Map(today.rooms.map((e) => [e.id, e.name]));
   const sessions: TodayList["sessions"] = [];
   const items: TodayList["items"] = [];
   // As sessões são independentes: lidas em paralelo (a tela consulta a cada poucos segundos).
@@ -354,7 +354,7 @@ export async function todayList(ctx: ActionContext, unitId: string): Promise<Tod
         sessionId: s.id,
         queue: s.queue,
         since,
-        station: i.state === "called" && i.stationId ? (stationName.get(i.stationId) ?? null) : null,
+        room: i.state === "called" && i.roomId ? (roomName.get(i.roomId) ?? null) : null,
       });
     }
   }

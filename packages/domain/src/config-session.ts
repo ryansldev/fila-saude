@@ -10,7 +10,7 @@ export type SessionConfig = {
   visibility: Visibility;
   waivesPreRegistration: boolean;
   professional: string | null;
-  stations: string[];
+  rooms: string[];
 };
 
 export type SessionValidation =
@@ -24,9 +24,9 @@ export type SessionValidation =
 export function validateSession(
   setup: {
     mode: QueueMode;
-    queueStations: string[];
+    queueRooms: string[];
     /** O caminho (AD-085): cada fila dele precisa de uma estação na sessão, senão ninguém é chamado nela. */
-    queues?: { path: { id: string; label: string }[]; stationQueue: Record<string, string> };
+    queues?: { path: { id: string; label: string }[]; roomQueue: Record<string, string> };
   },
   c: SessionConfig,
 ): SessionValidation {
@@ -37,16 +37,16 @@ export function validateSession(
   if (c.waivesPreRegistration && c.visibility !== "public") {
     fields.waivesPreRegistration = "a dispensa de pré-cadastro só vale em sessão pública";
   }
-  const outside = c.stations.filter((e) => !setup.queueStations.includes(e));
+  const outside = c.rooms.filter((e) => !setup.queueRooms.includes(e));
   if (outside.length > 0) {
-    fields.stations = "a sessão só pode usar estações que atendem o serviço";
-  } else if (new Set(c.stations).size !== c.stations.length) {
-    fields.stations = "estação repetida";
+    fields.rooms = "a sessão só pode usar estações que atendem o serviço";
+  } else if (new Set(c.rooms).size !== c.rooms.length) {
+    fields.rooms = "estação repetida";
   } else if (setup.queues) {
-    const { path, stationQueue } = setup.queues;
-    const covered = new Set(c.stations.map((e) => stationQueue[e]));
+    const { path, roomQueue } = setup.queues;
+    const covered = new Set(c.rooms.map((e) => roomQueue[e]));
     const missing = path.find((q) => !covered.has(q.id));
-    if (missing) fields.stations = `inclua uma estação de ${missing.label}`;
+    if (missing) fields.rooms = `inclua uma estação de ${missing.label}`;
   }
   if (Object.keys(fields).length > 0) return { ok: false, error: "invalid_input", fields };
   if (setup.mode === "regulated" && c.visibility === "public") return { ok: false, error: "regulated_queue" };

@@ -30,7 +30,7 @@ describe("abrir, ver a fila e encerrar a sessão (T3.4, T3.9)", () => {
     expect(r.body.sessions.map((s: { id: string; queue: string }) => [s.id, s.queue])).toEqual([
       [c.sessionId, "Clínico"],
     ]);
-    expect(r.body.stations.map((e: { name: string }) => e.name)).toEqual(["Sala 1", "Sala 2"]);
+    expect(r.body.rooms.map((e: { name: string }) => e.name)).toEqual(["Sala 1", "Sala 2"]);
     const other = await orchestrator.createDirectUnit(c.slug, "UBS Norte");
     expect((await c.request("GET", `/v1/panel/units/${other}/today`, c.nurse)).status).toBe(403);
   });

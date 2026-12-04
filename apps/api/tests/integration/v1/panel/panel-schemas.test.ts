@@ -22,7 +22,7 @@ describe("rotas do painel com schema (DOC2)", () => {
     for (const [method, path, body] of [
       ["POST", "/v1/panel/units", { wrong: true }],
       ["PATCH", `/v1/panel/sessions/${c.sessionId}`, { slots: "x" }],
-      ["POST", `/v1/panel/stations/${c.e1}/call`, { refer: "x" }],
+      ["POST", `/v1/panel/rooms/${c.e1}/call`, { refer: "x" }],
       ["GET", "/v1/panel/units/abc", undefined],
       ["GET", `/v1/panel/units/${c.unitId}/sessions?from=x`, undefined],
     ] as const) {
@@ -43,7 +43,7 @@ describe("rotas do painel com schema (DOC2)", () => {
   });
 
   it("comando da estação sem corpo continua aceito", async () => {
-    const r = await panel("POST", `/v1/panel/stations/${c.e1}/recall`, c.nurse);
+    const r = await panel("POST", `/v1/panel/rooms/${c.e1}/recall`, c.nurse);
     expect(r.status).not.toBe(400);
   });
 });

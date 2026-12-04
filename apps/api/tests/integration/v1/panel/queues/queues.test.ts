@@ -72,14 +72,14 @@ describe("serviços", () => {
 
   it("desligar triagem com estação de triagem ligada → 409", async () => {
     const s = (await create(queue("E", { requiresTriage: true }))).body;
-    await request("POST", `/v1/panel/units/${unitId}/stations`, admin, {
+    await request("POST", `/v1/panel/units/${unitId}/rooms`, admin, {
       name: "T1",
       stage: "triage",
       queues: [s.id],
     });
     expect(await request("PATCH", `/v1/panel/queues/${s.id}`, admin, { requiresTriage: false })).toMatchObject({
       status: 409,
-      body: { error: "queue_in_triage_station" },
+      body: { error: "queue_in_triage_room" },
     });
   });
 

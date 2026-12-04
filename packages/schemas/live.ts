@@ -22,7 +22,7 @@ export type LiveSocket = {
 export type LiveOptions = {
   /** `ws(s)://…/v1/live`. */
   url: string;
-  /** A tela, o mesmo caminho da consulta (ex.: `/v1/panel/stations/…/operation`). */
+  /** A tela, o mesmo caminho da consulta (ex.: `/v1/panel/rooms/…/operation`). */
   path: string;
   /** O token da TV ou do app; o painel vai pelo cookie. */
   token?: string | null;

@@ -5,8 +5,8 @@ export type SignalBand = { tone: "danger" | "alert"; title: string; text: string
 
 const TV_ONE = "Os pacientes não veem as chamadas nem o QR. Confira se ela está ligada e com internet.";
 const TV_MANY = "Os pacientes não veem as chamadas nem o QR. Confira se elas estão ligadas e com internet.";
-const STATION_ONE = "A tela da estação está fechada ou sem internet. Se a sala parou, pause ou feche a estação.";
-const STATION_MANY = "As telas das estações estão fechadas ou sem internet. Se a sala parou, pause ou feche a estação.";
+const ROOM_ONE = "A tela da estação está fechada ou sem internet. Se a sala parou, pause ou feche a estação.";
+const ROOM_MANY = "As telas das estações estão fechadas ou sem internet. Se a sala parou, pause ou feche a estação.";
 
 /** "há 3 min"; uma hora ou mais, "há 2 h". */
 function elapsed(since: string, now: number): string {
@@ -25,9 +25,9 @@ const joined = (parts: string[]) =>
 export function signalBand(alerts: SignalAlertOutput[], now: number): SignalBand | null {
   if (alerts.length === 0) return null;
   const tvs = alerts.filter((a) => a.kind === "tv");
-  const stations = alerts.filter((a) => a.kind === "station");
+  const rooms = alerts.filter((a) => a.kind === "room");
   const tone = tvs.length > 0 ? "danger" : "alert";
-  const text = tvs.length > 1 ? TV_MANY : tvs.length === 1 ? TV_ONE : stations.length > 1 ? STATION_MANY : STATION_ONE;
+  const text = tvs.length > 1 ? TV_MANY : tvs.length === 1 ? TV_ONE : rooms.length > 1 ? ROOM_MANY : ROOM_ONE;
   const [only] = alerts;
   if (alerts.length === 1 && only) {
     return { tone, title: `${only.name ?? "TV"} sem sinal ${elapsed(only.since, now)}`, text };
@@ -36,7 +36,7 @@ export function signalBand(alerts: SignalAlertOutput[], now: number): SignalBand
   const names = [
     ...tvs.flatMap((t) => (t.name === null ? [] : [t.name])),
     ...(unnamed === 1 ? ["TV"] : unnamed > 1 ? [`${unnamed} TVs`] : []),
-    ...stations.map((s) => s.name ?? ""),
+    ...rooms.map((s) => s.name ?? ""),
   ];
   return { tone, title: `${joined(names)} sem sinal`, text };
 }

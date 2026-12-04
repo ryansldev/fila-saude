@@ -164,7 +164,7 @@ describe('"Não vou poder ir" (RN-CANC-01..03)', () => {
 describe("QR de novo depois de chamado", () => {
   it("quem já foi chamado lê o QR e ouve 'você já foi chamado', não 'sem senha'", async () => {
     // Aqui só a Ana está na unidade (Bruno saiu, Carla cancelou).
-    await c.request("POST", `/v1/panel/stations/${c.e1}/call`, c.nurse, {});
+    await c.request("POST", `/v1/panel/rooms/${c.e1}/call`, c.nurse, {});
     const r = await checkIn(ana.cookie, tokensOf((await qr()).body.content));
     expect(r.body).toEqual([expect.objectContaining({ person: "Ana Lima", result: "called" })]);
   });

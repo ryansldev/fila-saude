@@ -23,7 +23,7 @@ beforeAll(async () => {
     })
   ).body.id as string;
   const room = (
-    await c.request("POST", `/v1/panel/units/${c.unitId}/stations`, c.admin, {
+    await c.request("POST", `/v1/panel/units/${c.unitId}/rooms`, c.admin, {
       name: "Sala de procedimentos",
       stage: "care",
       queues: [queue],
@@ -38,7 +38,7 @@ beforeAll(async () => {
       visibility: "public",
       waivesPreRegistration: false,
       professional: null,
-      stations: [room],
+      rooms: [room],
     })
   ).body.id as string;
   entries.ana = (await signUpPerson(c.slug, c.sessionId, "Ana Clínico")).id;
@@ -73,7 +73,7 @@ describe("fila de hoje da unidade inteira (Fila do dia, caminho C)", () => {
       Curativos: { inQueue: 1, inUnit: 0, onTheWay: 1, called: 0, attended: 0 },
     });
     const caio = r.body.items.find((i: { name: string }) => i.name === "Caio Curativo");
-    expect(caio).toMatchObject({ sessionId: dressingsId, queue: "Curativos", since: null, station: null });
+    expect(caio).toMatchObject({ sessionId: dressingsId, queue: "Curativos", since: null, room: null });
     const ana = r.body.items.find((i: { name: string }) => i.name === "Ana Clínico");
     expect(ana).toMatchObject({ sessionId: c.sessionId, queue: "Clínico", state: "present" });
     expect(Date.parse(ana.since)).toBeLessThanOrEqual(Date.parse(r.body.now));
@@ -93,10 +93,10 @@ describe("fila de hoje da unidade inteira (Fila do dia, caminho C)", () => {
   });
 
   it("o chamado traz a hora da chamada e a sala", async () => {
-    await c.request("POST", `/v1/panel/stations/${c.e1}/call`, c.nurse, {});
+    await c.request("POST", `/v1/panel/rooms/${c.e1}/call`, c.nurse, {});
     const r = await todayList(reception);
     const ana = r.body.items.find((i: { name: string }) => i.name === "Ana Clínico");
-    expect(ana).toMatchObject({ state: "called", station: "Sala 1" });
+    expect(ana).toMatchObject({ state: "called", room: "Sala 1" });
     expect(ana.since).toEqual(expect.any(String));
     expect(r.body.sessions.find((s: { queue: string }) => s.queue === "Clínico").counts.called).toBe(1);
   });

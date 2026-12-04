@@ -191,7 +191,7 @@ function QueuePanel({
 
 export default function Queues() {
   const api = useApi();
-  const { current } = useCurrentUnit(["configure_queues_sessions_stations_tv"]);
+  const { current } = useCurrentUnit(["configure_queues_sessions_rooms_tv"]);
   const { items, error, reload } = useList<Queue>(current ? `/v1/panel/units/${current}/queues` : null);
   const [editing, setEditing] = useState<Queue | null>(null);
   const [creating, setCreating] = useState(false);

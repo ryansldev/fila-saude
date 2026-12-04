@@ -23,8 +23,8 @@ import { municipality } from "infra/database/central/schema/municipality";
 import { entry } from "infra/database/municipal/schema/entry";
 import { localPerson } from "infra/database/municipal/schema/local-person";
 import { queue } from "infra/database/municipal/schema/queue";
+import { room } from "infra/database/municipal/schema/room";
 import { session } from "infra/database/municipal/schema/session";
-import { station } from "infra/database/municipal/schema/station";
 import { unit } from "infra/database/municipal/schema/unit";
 import type { TenantDb } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
@@ -232,13 +232,14 @@ export async function mine(
   // Um dia por sessão (várias pessoas da conta costumam estar na mesma) e só as estações das chamadas.
   const sessionIds = [...new Set(rows.flatMap(({ s }) => (s ? [s.id] : [])))];
   const days = new Map(await Promise.all(sessionIds.map(async (id) => [id, await readDay(db, id)] as const)));
-  const stationIds = [...new Set([...days.values()].flatMap((d) => d?.calls.map((c) => c.stationId) ?? []))];
-  const stationNames = new Map(
-    stationIds.length === 0
+  const roomIds = [...new Set([...days.values()].flatMap((d) => d?.calls.map((c) => c.roomId) ?? []))];
+  const roomNames = new Map(
+    roomIds.length === 0
       ? []
-      : (
-          await db.select({ id: station.id, name: station.name }).from(station).where(inArray(station.id, stationIds))
-        ).map((x) => [x.id, x.name]),
+      : (await db.select({ id: room.id, name: room.name }).from(room).where(inArray(room.id, roomIds))).map((x) => [
+          x.id,
+          x.name,
+        ]),
   );
   const exit: MyEntry[] = [];
   for (const { e, p, s, srv, u } of rows) {
@@ -264,7 +265,7 @@ export async function mine(
             : null,
       call:
         item?.state === "called" && last
-          ? { station: stationNames.get(last.stationId) ?? "", at: new Date(last.at).toISOString() }
+          ? { room: roomNames.get(last.roomId) ?? "", at: new Date(last.at).toISOString() }
           : null,
       pendingChecks: item?.state === "remote" ? item.pendingChecks : [],
       queueId: srv.id,

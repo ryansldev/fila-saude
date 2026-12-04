@@ -25,17 +25,17 @@ export async function queueScenario(options: { slots?: number; triage?: boolean 
       averageTimeMin: {},
     })
   ).body.id as string;
-  const station = async (name: string, stage = "care") =>
+  const room = async (name: string, stage = "care") =>
     (
-      await request("POST", `/v1/panel/units/${unitId}/stations`, admin, {
+      await request("POST", `/v1/panel/units/${unitId}/rooms`, admin, {
         name,
         stage,
         queues: [queueId],
       })
     ).body.id as string;
-  const e1 = await station("Sala 1");
-  const e2 = await station("Sala 2");
-  const t1 = options.triage ? await station("Acolhimento", "triage") : null;
+  const e1 = await room("Sala 1");
+  const e2 = await room("Sala 2");
+  const t1 = options.triage ? await room("Acolhimento", "triage") : null;
   const now = Date.now();
   const s = await request("POST", `/v1/panel/units/${unitId}/sessions`, admin, {
     queueId,
@@ -45,7 +45,7 @@ export async function queueScenario(options: { slots?: number; triage?: boolean 
     visibility: "public",
     waivesPreRegistration: false,
     professional: null,
-    stations: t1 ? [e1, e2, t1] : [e1, e2],
+    rooms: t1 ? [e1, e2, t1] : [e1, e2],
   });
   if (s.status !== 201) throw new Error(`sessão: ${s.status} ${JSON.stringify(s.body)}`);
   return { slug, manager, unitId, admin, nurse, queueId, e1, e2, t1, sessionId: s.body.id as string, request };

@@ -72,7 +72,7 @@ export type QueueItem = {
  * `open` falso: fechada nesta sessão (RN-EST-07). `pause`: a pausa avisada (RN-EST-06), desde `from`; `until`
  * nulo, sem hora de volta.
  */
-export type Station = {
+export type Room = {
   id: string;
   /** A fila do caminho que a estação chama nesta sessão. */
   queueId: string;
@@ -108,7 +108,7 @@ export type Station = {
 export type Call = {
   itemId: string;
   queueId: string;
-  stationId: string;
+  roomId: string;
   at: number;
   recalls?: number[];
   /** RN-ETA-05: chamada que terminou em "não compareceu" não é atendimento concluído. */
@@ -129,7 +129,7 @@ export type SessionDay = {
    * início da pausa ou a hora em que fechou); sai quando é chamado. Enquanto essa parada dura, vê a pausa como
    * "antes da sua vez" e não recebe outra justificativa.
    */
-  heldByPause?: { id: string; stationId: string; since: number }[];
+  heldByPause?: { id: string; roomId: string; since: number }[];
   /**
    * A fila da sessão no banco (a de entrada). Não é o `queueId` dos itens e das estações, que é a fila do
    * caminho (`path`).
@@ -146,7 +146,7 @@ export type SessionDay = {
   comeNow?: { itemId: string; queueId: string; at: number; turnLostAt?: number }[];
   /** O caminho da sessão (AD-085): a 1ª fila é a de entrada. */
   path: PathQueue[];
-  stations: Station[];
+  rooms: Room[];
   config: UnitConfig;
   /** Períodos de contingência registrados (RN-CONT-02), com o motivo. */
   contingencies: { start: number; end: number; reason?: string }[];
@@ -168,7 +168,7 @@ export type SessionDay = {
   /** O último sinal da fonte que conta, no último giro; com ele parado, o atraso espera (`pendingOutage`). */
   unitSignalAt?: number | null;
   /** De onde veio `unitSignalAt` no último giro: a TV ou as estações (cada uma tem a sua folga). */
-  signalSource?: "tv" | "stations";
+  signalSource?: "tv" | "rooms";
   /**
    * PE4: a queda pendente guardada quando a pausa começou com o sinal já parado (o último sinal). Na pausa o
    * atraso espera; na volta, sem sinal, vira queda desde ele; com o sinal de volta, some.
@@ -279,12 +279,12 @@ export const pathQueue = (day: SessionDay, queueId: string): PathQueue | undefin
   day.path.find((q) => q.id === queueId);
 
 /** Presentes da fila que a estação chama (do caminho da sessão), em ordem de chamada com a janela protegida. */
-export function eligible(day: SessionDay, stationId: string): QueueItem[] {
-  const station = day.stations.find((e) => e.id === stationId);
-  if (!station || !pathQueue(day, station.queueId)) return [];
+export function eligible(day: SessionDay, roomId: string): QueueItem[] {
+  const room = day.rooms.find((e) => e.id === roomId);
+  if (!room || !pathQueue(day, room.queueId)) return [];
   return callOrder(
     day,
-    day.items.filter((i) => i.state === "present" && i.queueId === station.queueId),
+    day.items.filter((i) => i.state === "present" && i.queueId === room.queueId),
   );
 }
 

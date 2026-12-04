@@ -6,7 +6,7 @@ export const sessionConfigFields = {
   visibility: z.enum(["public", "private"]),
   waivesPreRegistration: z.boolean(),
   professional: z.string().trim().min(1).nullable(),
-  stations: z.array(z.uuid()),
+  rooms: z.array(z.uuid()),
 };
 
 /**
@@ -39,7 +39,7 @@ export const sessionEditSchema = z
     bands: bandsSchema,
     slots: sessionConfigFields.slots,
     professional: sessionConfigFields.professional,
-    stations: sessionConfigFields.stations,
+    rooms: sessionConfigFields.rooms,
   })
   .partial()
   .extend({ version: z.number().int().min(0) });

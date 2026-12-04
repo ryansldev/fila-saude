@@ -230,7 +230,7 @@ export function closeQueue(
   if (day.state !== "open" || session.id !== day.sessionId) return failure("session_closed");
   // Só a fila de entrada fecha sozinha (as outras encerram a sessão), e só sem estação aberta nela.
   if (!closesAlone(day, queueId) || openIn(day, queueId, "")) return failure("forbidden_transition");
-  if (day.items.some((i) => i.state === "called" && i.queueId === queueId)) return failure("station_has_call");
+  if (day.items.some((i) => i.state === "called" && i.queueId === queueId)) return failure("room_has_call");
   const r = closeItems(day, entries, now, origin, (x) => x.queueId === queueId && x.state !== "called", false);
   const left = r.entries.filter((e, i) => e.sessionId === null && entries[i]?.sessionId === day.sessionId).length;
   const freed = { ...session, taken: Math.max(0, session.taken - left) };
@@ -252,8 +252,8 @@ export function close(
 ): Result<DayAndEntries> & { notice?: "signal_lost" } {
   if (applyTransition(SESSION_TRANSITIONS, day.state, SESSION_CLOSES) !== "closed")
     return failure("forbidden_transition");
-  if (day.stations.some((e) => e.calledItemId !== null) || day.items.some((i) => i.state === "called")) {
-    return failure("station_has_call");
+  if (day.rooms.some((e) => e.calledItemId !== null) || day.items.some((i) => i.state === "called")) {
+    return failure("room_has_call");
   }
 
   const { items, entries: fresh, events, noShows } = closeItems(day, entries, now, options.origin, () => true, true);
@@ -310,7 +310,7 @@ export function cancel(
     ...endOutages(day, now),
     state: "cancelled",
     items,
-    stations: day.stations.map((s) => (s.calledItemId === null ? s : { ...s, calledItemId: null })),
+    rooms: day.rooms.map((s) => (s.calledItemId === null ? s : { ...s, calledItemId: null })),
   };
   return ok({ day: cancelled, entries: fresh }, [
     ...events,

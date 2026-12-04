@@ -13,8 +13,8 @@ import { eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { authCentral } from "infra/auth/central";
 import { createQueue } from "infra/config/queues";
+import { createRoom } from "infra/config/rooms";
 import { createSession } from "infra/config/sessions";
-import { createStation } from "infra/config/stations";
 import { createUnit } from "infra/config/units";
 import { createUser } from "infra/config/users";
 import type { Db } from "infra/database";
@@ -262,22 +262,22 @@ export async function seedExample(deps: {
       mode: "direct",
       averageTimeMin: { care: 10 },
     });
-    const triage1 = await createStation(asAdmin, ubs.id, {
+    const triage1 = await createRoom(asAdmin, ubs.id, {
       name: "Triagem 1",
       stage: "triage",
       queues: [general.id],
     });
-    const office1 = await createStation(asAdmin, ubs.id, {
+    const office1 = await createRoom(asAdmin, ubs.id, {
       name: "Consultório 1",
       stage: "care",
       queues: [general.id],
     });
-    const office2 = await createStation(asAdmin, ubs.id, {
+    const office2 = await createRoom(asAdmin, ubs.id, {
       name: "Consultório 2",
       stage: "care",
       queues: [dental.id, general.id],
     });
-    const procedures = await createStation(asAdmin, ubs.id, {
+    const procedures = await createRoom(asAdmin, ubs.id, {
       name: "Sala de procedimentos",
       stage: "care",
       queues: [dressings.id],
@@ -294,7 +294,7 @@ export async function seedExample(deps: {
       visibility: "public",
       waivesPreRegistration: false,
       professional: "Enf. Carla",
-      stations: [procedures.id],
+      rooms: [procedures.id],
     });
     // Fatia 3: Clínico geral "de agora" com triagem, para chamar na Triagem 1 e depois no Consultório 1.
     const currentGeneralCare = await createSession(asAdmin, ubs.id, {
@@ -307,7 +307,7 @@ export async function seedExample(deps: {
       waivesPreRegistration: false,
       professional: "Dra. Helena",
       // Dois consultórios: dá para fechar um e ver a fila seguir no outro (RN-EST-07).
-      stations: [triage1.id, office1.id, office2.id],
+      rooms: [triage1.id, office1.id, office2.id],
     });
     const afternoon = { ini: tomorrow(now, "13:00"), end: tomorrow(now, "17:00") };
     // RN-SES-06: Clínico geral de amanhã em duas faixas (08:00 às 12:00 e 13:00 às 17:00), com o almoço no meio.
@@ -321,7 +321,7 @@ export async function seedExample(deps: {
       visibility: "public",
       waivesPreRegistration: false,
       professional: "Dra. Helena",
-      stations: [triage1.id, office1.id],
+      rooms: [triage1.id, office1.id],
     });
     await createSession(asAdmin, ubs.id, {
       queueId: dental.id,
@@ -332,7 +332,7 @@ export async function seedExample(deps: {
       visibility: "private",
       waivesPreRegistration: false,
       professional: "Dr. Paulo",
-      stations: [office2.id],
+      rooms: [office2.id],
     });
 
     // Fatia 4: outra sessão privada da Odontologia, em 3 dias, para a alocação pendente.
@@ -344,7 +344,7 @@ export async function seedExample(deps: {
       visibility: "private",
       waivesPreRegistration: false,
       professional: "Dr. Paulo",
-      stations: [office2.id],
+      rooms: [office2.id],
     });
 
     // Pacientes: cadastro na central e entrada na lista pelo caminho do app (sem auditoria).

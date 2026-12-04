@@ -5,8 +5,8 @@ import { municipality } from "infra/database/central/schema/municipality";
 import { audit } from "infra/database/municipal/schema/audit";
 import { entry } from "infra/database/municipal/schema/entry";
 import { queue } from "infra/database/municipal/schema/queue";
+import { room } from "infra/database/municipal/schema/room";
 import { session } from "infra/database/municipal/schema/session";
-import { station } from "infra/database/municipal/schema/station";
 import { unit } from "infra/database/municipal/schema/unit";
 import env from "infra/env";
 import { EXAMPLE_CPFS, type ExampleSummary, seedExample } from "infra/example/seed";
@@ -33,7 +33,7 @@ async function counts() {
   return {
     units: (await db().select().from(unit)).length,
     queues: (await db().select().from(queue)).length,
-    stations: (await db().select().from(station)).length,
+    rooms: (await db().select().from(room)).length,
     sessions: (await db().select().from(session)).length,
     entries: (await db().select().from(entry)).length,
   };
@@ -41,7 +41,7 @@ async function counts() {
 
 describe("dev:seed", () => {
   it("exemplo: unidade, três serviços (um com triagem), quatro estações e cinco sessões", async () => {
-    expect(await counts()).toEqual({ units: 4, queues: 3, stations: 4, sessions: 5, entries: 9 });
+    expect(await counts()).toEqual({ units: 4, queues: 3, rooms: 4, sessions: 5, entries: 9 });
     const queues = await db().select().from(queue);
     expect(queues.filter((s) => s.requiresTriage)).toHaveLength(1);
   });
@@ -157,8 +157,8 @@ describe("dev:seed", () => {
     expect(by("gestor")).toEqual(["unit", "unit", "unit", "unit", "user", "user"]);
     expect(by("gerente")).toEqual([
       ...Array(3).fill("queue"),
+      ...Array(4).fill("room"),
       ...Array(5).fill("session"),
-      ...Array(4).fill("station"),
       ...Array(5).fill("user"),
     ]);
     expect(by("recepcao")).toEqual(["entry", "entry"]);
@@ -172,7 +172,7 @@ describe("dev:seed", () => {
     summary = await seedExample(deps());
     const [after] = await db().select().from(unit);
     expect(after?.id).not.toBe(before?.id);
-    expect(await counts()).toEqual({ units: 4, queues: 3, stations: 4, sessions: 5, entries: 9 });
+    expect(await counts()).toEqual({ units: 4, queues: 3, rooms: 4, sessions: 5, entries: 9 });
     expect((await orchestrator.panelRequest(slug, "GET", "/v1/panel/me", { cookie })).status).toBe(401);
     const fresh = await orchestrator.loginStaff(slug, "gestor", "exemplo123");
     expect((await orchestrator.panelRequest(slug, "GET", "/v1/panel/me", { cookie: fresh })).status).toBe(200);
@@ -186,7 +186,7 @@ describe("dev:seed", () => {
     summary = await seedExample(deps());
     const [row] = await database.select().from(municipality).where(eq(municipality.slug, slug));
     expect(row?.status).toBe("active");
-    expect(await counts()).toEqual({ units: 4, queues: 3, stations: 4, sessions: 5, entries: 9 });
+    expect(await counts()).toEqual({ units: 4, queues: 3, rooms: 4, sessions: 5, entries: 9 });
     const r = await database.execute<{ n: number }>(sql`select count(*)::int as n from patient where email_verified`);
     expect(r.rows[0]?.n).toBeGreaterThanOrEqual(3);
   }, 60_000);

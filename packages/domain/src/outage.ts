@@ -18,7 +18,7 @@ export const SWEEP_GAP_MS = 3 * 60_000;
 export type UnitSignal = {
   hasTv: boolean;
   tvSignalAt: number | null;
-  stationSignalAt: number | null;
+  roomSignalAt: number | null;
   serverStartedAt: number;
 };
 
@@ -35,7 +35,7 @@ export function inManualMode(day: SessionDay): boolean {
  * no ar).
  */
 export const TV_FRESH_MS = 45_000;
-export const STATION_FRESH_MS = 100_000;
+export const ROOM_FRESH_MS = 100_000;
 /** Um giro da varredura (PD-50); parada por mais de 2 giros com o servidor no ar, o sinal visto já não vale. */
 const SWEEP_MS = 60_000;
 
@@ -65,12 +65,11 @@ export function trackOutage(day: SessionDay, now: number, signal: UnitSignal): S
   const tvLive = signal.hasTv && signal.tvSignalAt !== null && now - signal.tvSignalAt <= OUTAGE_SILENCE_MS;
   // A TV conta se já deu sinal nesta sessão e ainda tem um (a nova, ainda sem sinal, cede às estações).
   const useTv = signal.hasTv && signal.tvSignalAt !== null && (tvLive || day.tvLiveAt !== undefined);
-  const signalAt = useTv ? signal.tvSignalAt : signal.stationSignalAt;
+  const signalAt = useTv ? signal.tvSignalAt : signal.roomSignalAt;
   const silence = useTv ? OUTAGE_SILENCE_MS : NO_TV_SILENCE_MS;
-  const anyCalling = callingStations(day, now);
+  const anyCalling = callingRooms(day, now);
   // PE4: a pausa começou com o sinal já parado no último giro (queda pendente): guarda o último sinal até a volta.
-  const wasPending =
-    last !== undefined && !restarted && !open && callingStations(day, last) && pendingOutage(day, last);
+  const wasPending = last !== undefined && !restarted && !open && callingRooms(day, last) && pendingOutage(day, last);
   const stalled = !anyCalling && wasPending ? stalledSince(day, last) : null;
   let held: number | undefined = day.heldOutageSince ?? stalled ?? undefined;
   // Pausa que acabou: o silêncio conta da volta (a aba pode ter ficado fechada na pausa).
@@ -79,7 +78,7 @@ export function trackOutage(day: SessionDay, now: number, signal: UnitSignal): S
   const live = ref !== null && now - ref <= silence;
   const signalLive = signalAt !== null && now - signalAt <= silence;
   const seen = day.liveSignalAt !== undefined;
-  const anyOpen = day.stations.some((e) => e.open && day.path.some((q) => q.id === e.queueId));
+  const anyOpen = day.rooms.some((e) => e.open && day.path.some((q) => q.id === e.queueId));
   if (held !== undefined) {
     // Chegou um sinal depois do guardado (a unidade estava no ar) ou não sobrou estação aberta: não houve queda.
     if ((signalAt !== null && signalAt > held) || !anyOpen) held = undefined;
@@ -105,7 +104,7 @@ export function trackOutage(day: SessionDay, now: number, signal: UnitSignal): S
     outages,
     lastSweepAt: now,
     unitSignalAt: signalAt,
-    signalSource: useTv ? "tv" : "stations",
+    signalSource: useTv ? "tv" : "rooms",
     ...(signalLive ? { liveSignalAt: signalAt as number } : {}),
     ...(tvLive ? { tvLiveAt: signal.tvSignalAt as number } : {}),
   };
@@ -113,8 +112,8 @@ export function trackOutage(day: SessionDay, now: number, signal: UnitSignal): S
 
 // Estação em pausa ou fechada não chama: o silêncio dela não é queda (QP6).
 const calling = (day: SessionDay, now: number) =>
-  day.stations.filter((e) => day.path.some((q) => q.id === e.queueId) && callingAt(day, e, now));
-const callingStations = (day: SessionDay, now: number) => calling(day, now).length > 0;
+  day.rooms.filter((e) => day.path.some((q) => q.id === e.queueId) && callingAt(day, e, now));
+const callingRooms = (day: SessionDay, now: number) => calling(day, now).length > 0;
 
 /**
  * Desde quando a unidade devia dar sinal: o último sinal, ou a volta da pausa, se veio depois (desde que a
@@ -122,9 +121,9 @@ const callingStations = (day: SessionDay, now: number) => calling(day, now).leng
  */
 function expectedSince(day: SessionDay, signalAt: number | null, now: number): number | null {
   if (signalAt === null) return null;
-  const stations = calling(day, now);
-  if (stations.length === 0) return signalAt;
-  const since = Math.min(...stations.map((e) => resumedAt(day, e, now)));
+  const rooms = calling(day, now);
+  if (rooms.length === 0) return signalAt;
+  const since = Math.min(...rooms.map((e) => resumedAt(day, e, now)));
   return Math.max(signalAt, since);
 }
 
@@ -148,11 +147,11 @@ export function pendingOutage(day: SessionDay, now: number): boolean {
   if (at === undefined || sweep === undefined || inManualMode(day) || day.liveSignalAt === undefined) return false;
   // PE4: a queda guardada na pausa segura o atraso até a volta.
   if (day.heldOutageSince !== undefined) return true;
-  if (!callingStations(day, now)) return false;
+  if (!callingRooms(day, now)) return false;
   const ref = expectedSince(day, at, now);
   if (ref === null) return true;
   // Dia salvo antes de guardar a fonte: o limite das estações, o mais longo.
-  const fresh = day.signalSource === "tv" ? TV_FRESH_MS : STATION_FRESH_MS;
+  const fresh = day.signalSource === "tv" ? TV_FRESH_MS : ROOM_FRESH_MS;
   return sweep - ref > fresh || now - ref > fresh + SWEEP_MS || now - sweep > 2 * SWEEP_MS;
 }
 

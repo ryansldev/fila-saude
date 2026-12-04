@@ -24,7 +24,7 @@ export type Candidate = MenuItem & { actions: Action[] };
 
 const UNITS: Action = "create_units_and_rules";
 const STAFF: Action = "register_staff";
-const CONFIGURE: Action = "configure_queues_sessions_stations_tv";
+const CONFIGURE: Action = "configure_queues_sessions_rooms_tv";
 const SESSION: Action = "open_cancel_close_session";
 const ATTENDANCE: Action = "verify_and_mark_attendance";
 const OPERATE: Action = "operate_calls";

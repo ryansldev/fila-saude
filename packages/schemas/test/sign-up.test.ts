@@ -59,7 +59,7 @@ describe("a relação de quem inscreve outra pessoa (2026-11-16)", () => {
       skips: 0,
       risk: "routine",
       priority: false,
-      stationId: null,
+      roomId: null,
       pendingChecks: [],
       document: { birthDate: "2018-03-03", cpf: null },
     };

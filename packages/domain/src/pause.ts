@@ -16,8 +16,8 @@ import {
   eligible,
   extendedDeadlineEnd,
   type QueueItem,
+  type Room,
   type SessionDay,
-  type Station,
   withinDeadline,
 } from "./queue.ts";
 import { type Event, failure, ok, type Result } from "./result.ts";
@@ -33,15 +33,15 @@ export {
   scheduledUntil,
 } from "./pause-time.ts";
 
-type Cmd = { stationId: string };
+type Cmd = { roomId: string };
 /** A volta: num horário, em minutos contados do início da pausa, ou sem hora (nulo). */
 export type PauseBack = { at: number } | { inMin: number } | null;
 
 const MIN = 60_000;
 
-const withStation = (day: SessionDay, e: Station): SessionDay => ({
+const withRoom = (day: SessionDay, e: Room): SessionDay => ({
   ...day,
-  stations: day.stations.map((x) => (x.id === e.id ? e : x)),
+  rooms: day.rooms.map((x) => (x.id === e.id ? e : x)),
 });
 
 /** Quem da fila está a caminho: recebeu "venha agora" e ainda está no prazo (a urgência que passou dele não, PA5). */
@@ -64,13 +64,13 @@ function onTheWay(
  * antes). A volta é opcional; em minutos, conta do início; antes do início, recusa. Não pausa com paciente
  * chamado, estação fechada ou a unidade sem sinal (PA4).
  */
-export function pauseStation(day: SessionDay, cmd: Cmd & { back: PauseBack }, now: number): Result<SessionDay> {
+export function pauseRoom(day: SessionDay, cmd: Cmd & { back: PauseBack }, now: number): Result<SessionDay> {
   if (day.state !== "open") return failure("session_closed");
-  const found = day.stations.find((x) => x.id === cmd.stationId);
+  const found = day.rooms.find((x) => x.id === cmd.roomId);
   if (!found?.open) return failure("forbidden_transition");
   const e = advance(day, found, now);
-  if (e.pause) return failure("station_already_paused");
-  if (e.calledItemId !== null) return failure("station_has_call");
+  if (e.pause) return failure("room_already_paused");
+  if (e.calledItemId !== null) return failure("room_has_call");
   // Com queda aberta ou por confirmar, o prazo de quem vem pode crescer: não dá para saber quando pausar.
   if (inManualMode(day) || pendingOutage(day, now)) return failure("pause_during_outage");
   const deadline = (day.config.arrivalDeadlineMin ?? DEFAULT_CONFIG.arrivalDeadlineMin) * MIN;
@@ -83,7 +83,7 @@ export function pauseStation(day: SessionDay, cmd: Cmd & { back: PauseBack }, no
   const waitFor = coming.until === null ? {} : { waitFor: coming.who };
   const length = back !== null && "inMin" in back ? { length: back.inMin * MIN } : {};
   const scheduled = advance(day, { ...e, pause: { state: "scheduled", from, until, ...length, ...waitFor } }, now);
-  return ok(withStation(day, scheduled), [{ kind: "station_paused", stationId: e.id, data: { from, until } }]);
+  return ok(withRoom(day, scheduled), [{ kind: "room_paused", roomId: e.id, data: { from, until } }]);
 }
 
 /**
@@ -91,30 +91,30 @@ export function pauseStation(day: SessionDay, cmd: Cmd & { back: PauseBack }, no
  * histórico e o silêncio conta da volta. No intervalo da sessão, tira a pausa própria, mas a estação só chama
  * no fim dele (que já conta como volta).
  */
-export function resumeStation(day: SessionDay, cmd: Cmd, now: number): Result<SessionDay> {
+export function resumeRoom(day: SessionDay, cmd: Cmd, now: number): Result<SessionDay> {
   if (day.state !== "open") return failure("session_closed");
-  const found = day.stations.find((x) => x.id === cmd.stationId);
+  const found = day.rooms.find((x) => x.id === cmd.roomId);
   if (!found?.open) return failure("forbidden_transition");
   const e = advance(day, found, now);
   // Já sem pausa (toque duplo, ou a hora de volta passou antes da varredura): nada muda além do relógio.
-  if (!e.pause) return ok(e === found ? day : withStation(day, e));
+  if (!e.pause) return ok(e === found ? day : withRoom(day, e));
   const paused = e.pause.state === "paused";
   const back = leavePause(e, paused ? "Voltar agora" : "Desmarcar a pausa", now);
   // Em pausa ou perguntando, a estação estava parada: o silêncio conta da volta.
   const stopped = paused || e.pause.state === "asking";
   const since = stopped && !inBreak(day, now) ? { callingSince: now } : {};
-  return ok(withStation(day, { ...back, ...since }), [{ kind: "station_resumed", stationId: e.id }]);
+  return ok(withRoom(day, { ...back, ...since }), [{ kind: "room_resumed", roomId: e.id }]);
 }
 
 /** Reabrir a estação fechada (fechou por engano): volta a chamar nesta sessão; o tempo fechada vira parada. */
-export function reopenStation(day: SessionDay, cmd: Cmd, now: number): Result<SessionDay> {
+export function reopenRoom(day: SessionDay, cmd: Cmd, now: number): Result<SessionDay> {
   if (day.state !== "open") return failure("session_closed");
-  const e = day.stations.find((x) => x.id === cmd.stationId);
+  const e = day.rooms.find((x) => x.id === cmd.roomId);
   if (!e || e.open) return failure("forbidden_transition");
   const { closedAt, ...rest } = e;
   const closed = closedAt === undefined ? undefined : { start: closedAt, end: now };
-  return ok(withStation(day, { ...rest, ...withStop(e, closed), open: true, callingSince: now }), [
-    { kind: "station_reopened", stationId: e.id },
+  return ok(withRoom(day, { ...rest, ...withStop(e, closed), open: true, callingSince: now }), [
+    { kind: "room_reopened", roomId: e.id },
   ]);
 }
 
@@ -122,8 +122,8 @@ export function reopenStation(day: SessionDay, cmd: Cmd, now: number): Result<Se
 export const PAUSE_ANSWER_MS = 3 * 60_000;
 
 /** Opção C: quem chegou no prazo e espera a estação responder (perguntando) ou atender antes de pausar. */
-export function waitingBeforePause(day: SessionDay, stationId: string, now: number): QueueItem[] {
-  const found = day.stations.find((x) => x.id === stationId);
+export function waitingBeforePause(day: SessionDay, roomId: string, now: number): QueueItem[] {
+  const found = day.rooms.find((x) => x.id === roomId);
   if (!found) return [];
   const e = advance(day, found, now);
   const p = e.pause;
@@ -133,24 +133,24 @@ export function waitingBeforePause(day: SessionDay, stationId: string, now: numb
 type AskingEvent = "Pausar agora" | "Sem resposta" | "Ninguém dos que esperam pode ser chamado aqui";
 
 /** Perguntando → em pausa, desde quando passou a perguntar, com a justificativa para quem esperava. */
-function pauseAsking(day: SessionDay, e: Station, event: AskingEvent, now: number): Result<SessionDay> {
+function pauseAsking(day: SessionDay, e: Room, event: AskingEvent, now: number): Result<SessionDay> {
   const p = e.pause;
   if (p?.state !== "asking") return failure("forbidden_transition");
   move(e, event);
   const notices = pauseNotices(day, e, p.until, now);
   const pause = { state: "paused" as const, since: p.since, until: p.until };
-  return ok(withHeld(withStation(day, { ...e, pause }), notices, p.since), [
+  return ok(withHeld(withRoom(day, { ...e, pause }), notices, p.since), [
     ...notices,
-    { kind: "station_paused", stationId: e.id, data: { from: p.since, until: p.until } },
+    { kind: "room_paused", roomId: e.id, data: { from: p.since, until: p.until } },
   ]);
 }
 
 /** A pergunta já foi respondida (ou acabou): em pausa, atendendo antes ou sem pausa. */
-const answered = (e: Station) => e.pause?.state !== "asking" && e.pause?.state !== "scheduled";
+const answered = (e: Room) => e.pause?.state !== "asking" && e.pause?.state !== "scheduled";
 
-function asking(day: SessionDay, stationId: string, now: number): Result<Station> {
+function asking(day: SessionDay, roomId: string, now: number): Result<Room> {
   if (day.state !== "open") return failure("session_closed");
-  const found = day.stations.find((x) => x.id === stationId);
+  const found = day.rooms.find((x) => x.id === roomId);
   if (!found?.open) return failure("forbidden_transition");
   return ok(advance(day, found, now));
 }
@@ -161,11 +161,11 @@ function asking(day: SessionDay, stationId: string, now: number): Result<Station
  * estação chame, entra em pausa com a justificativa.
  */
 export function serveBeforePause(day: SessionDay, cmd: Cmd, now: number): Result<SessionDay> {
-  const found = asking(day, cmd.stationId, now);
+  const found = asking(day, cmd.roomId, now);
   if (!found.ok) return found;
   const e = found.state;
   // Toque duplo, tela velha ou a varredura pausou antes: a pergunta já acabou, nada muda além do relógio.
-  if (answered(e)) return ok(withStation(day, e));
+  if (answered(e)) return ok(withRoom(day, e));
   if (inBreak(day, now)) return failure("session_break");
   const p = e.pause;
   if (p?.state !== "asking") return failure("forbidden_transition");
@@ -176,16 +176,16 @@ export function serveBeforePause(day: SessionDay, cmd: Cmd, now: number): Result
   const length = p.until === null ? null : p.until - p.since;
   // O tempo perguntando a estação não chamou: vira parada, e o silêncio conta de agora.
   const stopped = { ...e, ...withStop(e, { start: p.since, end: now }), callingSince: now };
-  const serving = withStation(day, { ...stopped, pause: { state: "serving", length, waitFor: p.waitFor } });
+  const serving = withRoom(day, { ...stopped, pause: { state: "serving", length, waitFor: p.waitFor } });
   return callItem(serving, e.id, next, now);
 }
 
 /** Opção C, "pausar agora": entra em pausa e quem chegou no prazo recebe a justificativa. */
 export function pauseNow(day: SessionDay, cmd: Cmd, now: number): Result<SessionDay> {
-  const found = asking(day, cmd.stationId, now);
+  const found = asking(day, cmd.roomId, now);
   if (!found.ok) return found;
   // Toque duplo, tela velha ou a varredura pausou antes: a pergunta já acabou, nada muda além do relógio.
-  if (answered(found.state)) return ok(withStation(day, found.state));
+  if (answered(found.state)) return ok(withRoom(day, found.state));
   return pauseAsking(day, found.state, "Pausar agora", now);
 }
 
@@ -203,14 +203,14 @@ export function pauseAnswerTimeouts(day: SessionDay, now: number): { day: Sessio
   // recomeçam quando o sinal voltar (de 2 a 3 min depois). O relógio é reiniciado no máximo uma vez por minuto: com
   // o giro de 5 s, reiniciar a cada giro regravaria o dia e remontaria as telas a cada 5 s durante a queda.
   if (inManualMode(current) || pendingOutage(current, now)) {
-    const stations = current.stations.map((e) =>
+    const rooms = current.rooms.map((e) =>
       e.pause?.state === "asking" && now - e.pause.askedAt >= ASKED_RESTART_MS
         ? { ...e, pause: { ...e.pause, askedAt: now } }
         : e,
     );
-    return { day: stations.some((e, k) => e !== current.stations[k]) ? { ...current, stations } : current, events };
+    return { day: rooms.some((e, k) => e !== current.rooms[k]) ? { ...current, rooms } : current, events };
   }
-  for (const e of current.stations) {
+  for (const e of current.rooms) {
     const p = e.pause;
     if (p?.state !== "asking" || now - p.askedAt < PAUSE_ANSWER_MS) continue;
     const r = pauseAsking(current, e, "Sem resposta", now);

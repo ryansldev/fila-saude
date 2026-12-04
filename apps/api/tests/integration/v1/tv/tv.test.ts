@@ -105,8 +105,8 @@ describe("tela da TV (RN-TV-03, RN-TV-05, RN-TV-07)", () => {
       });
     }
     expect((await screen()).body.queues).toEqual([{ name: "Clínico", waiting: 2, onTheWay: 1 }]);
-    await c.request("POST", `/v1/panel/stations/${c.e1}/call`, c.nurse, {});
-    await c.request("POST", `/v1/panel/stations/${c.e2}/call`, c.nurse, {});
+    await c.request("POST", `/v1/panel/rooms/${c.e1}/call`, c.nurse, {});
+    await c.request("POST", `/v1/panel/rooms/${c.e2}/call`, c.nurse, {});
     const r = (await screen()).body;
     expect(r.calls.map((x: { ticket: string; destination: string }) => [x.ticket, x.destination])).toEqual([
       ["C-002", "Sala 2"],
@@ -118,7 +118,7 @@ describe("tela da TV (RN-TV-03, RN-TV-05, RN-TV-07)", () => {
   });
 
   it("RN-CHAM-02: rechamar repete o anúncio na TV", async () => {
-    await c.request("POST", `/v1/panel/stations/${c.e1}/recall`, c.nurse, {});
+    await c.request("POST", `/v1/panel/rooms/${c.e1}/recall`, c.nurse, {});
     const r = (await screen()).body;
     expect(r.calls[0]).toMatchObject({ ticket: "C-001", destination: "Sala 1" });
     expect(new Set(r.calls.map((x: { id: string }) => x.id)).size).toBe(r.calls.length);

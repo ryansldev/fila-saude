@@ -62,7 +62,7 @@ function plannedDay(partial: Partial<SessionDay> = {}): SessionDay {
     state: "planned",
     items: [],
     calls: [],
-    stations: [{ id: "e1", queueId: "care", open: true, calledItemId: null }],
+    rooms: [{ id: "e1", queueId: "care", open: true, calledItemId: null }],
     config: DEFAULT_CONFIG,
     contingencies: [],
     nextNumber: 1,
@@ -614,7 +614,7 @@ describe("lançamento regulado (RN-ENC-06)", () => {
     expect(itemOf(outside.day, "ze")?.state).toBe("left_queue");
     const called = freeze({
       ...ab.day,
-      calls: [{ itemId: itemIdFor("ze", "s1"), queueId: "care" as const, stationId: "e1", at: START }],
+      calls: [{ itemId: itemIdFor("ze", "s1"), queueId: "care" as const, roomId: "e1", at: START }],
     });
     expect(error(removeRegulatedEntry(inQueue, ab.session, called, { queue: REGULATED, reason: "x" }, START))).toBe(
       "forbidden_transition",
@@ -783,7 +783,7 @@ describe("invariantes", () => {
 });
 
 describe("AD-010: quem entra na fila com a sessão aberta", () => {
-  const E1 = { stationId: "e1" };
+  const E1 = { roomId: "e1" };
   const ATTENTION = newProblem("moderate");
 
   /** Bruno (rotina) inscrito antes, sessão aberta às 07:00 e Bruno chamado às 07:01. */
@@ -880,7 +880,7 @@ describe("AD-010: quem entra na fila com a sessão aberta", () => {
   it("AD-010: lançamento regulado com a sessão aberta não perde a vez por chamadas anteriores", () => {
     const regulatedDay = plannedDay({
       sessionQueueId: "reg",
-      stations: [{ id: "e1", queueId: "care", open: true, calledItemId: null }],
+      rooms: [{ id: "e1", queueId: "care", open: true, calledItemId: null }],
     });
     const register = (
       s: SessionSlots,
@@ -1044,7 +1044,7 @@ describe("triagem fechada com o atendimento aberto (RN-EST-07)", () => {
     plannedDay({
       state: "open",
       path: triagePath(),
-      stations: [
+      rooms: [
         { id: "tri", queueId: "triage", open: false, calledItemId: null, closedAt: START },
         { id: "e1", queueId: "care", open: true, calledItemId: null },
       ],
@@ -1095,7 +1095,7 @@ describe("triagem fechada com o atendimento aberto (RN-EST-07)", () => {
 
   it("reaberta a triagem, volta a aceitar", () => {
     const day = closedTriage({
-      stations: [
+      rooms: [
         { id: "tri", queueId: "triage", open: true, calledItemId: null },
         { id: "e1", queueId: "care", open: true, calledItemId: null },
       ],

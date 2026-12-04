@@ -12,7 +12,7 @@ export const TV_ALERT_MS = 60_000;
  * plano pode consultar só uma vez por minuto (até ~80 s com a tela no ar): 3 min sem sinal já é a tela fechada ou
  * sem internet. O servidor não sabe se a estação está no canal, então o limite vale para as duas (WS4).
  */
-export const STATION_ALERT_MS = 3 * 60_000;
+export const ROOM_ALERT_MS = 3 * 60_000;
 
 /**
  * Uma sessão aberta da unidade: o dia, a hora de início marcada (vale só nos dias gravados antes de `openedAt`;
@@ -20,7 +20,7 @@ export const STATION_ALERT_MS = 3 * 60_000;
  */
 export type OpenSession = { day: SessionDay; start: number; end: number };
 
-export type SignalAlert = { kind: "tv" | "station"; id: string; since: number };
+export type SignalAlert = { kind: "tv" | "room"; id: string; since: number };
 
 /**
  * QP2 (AD-076): o que está sem sinal na unidade, para a faixa do painel. Só com sessão aberta e antes do fim marcado
@@ -31,7 +31,7 @@ export type SignalAlert = { kind: "tv" | "station"; id: string; since: number };
 export function signalAlerts(input: {
   sessions: OpenSession[];
   tvs: { id: string; signalAt: number | null }[];
-  stations: { id: string; signalAt: number | null }[];
+  rooms: { id: string; signalAt: number | null }[];
   now: number;
 }): SignalAlert[] {
   const { now } = input;
@@ -45,16 +45,16 @@ export function signalAlerts(input: {
     const since = Math.max(t.signalAt ?? opened, opened);
     if (now - since > TV_ALERT_MS) alerts.push({ kind: "tv", id: t.id, since });
   }
-  for (const st of input.stations) {
+  for (const st of input.rooms) {
     const refs = sessions.flatMap(({ day, start }) => {
-      const e = day.stations.find((x) => x.id === st.id);
+      const e = day.rooms.find((x) => x.id === st.id);
       // Com paciente chamado no intervalo ou na pausa, a estação também não precisa dar sinal.
       if (!e?.open || !day.path.some((q) => q.id === e.queueId) || pausedAt(day, e, now)) return [];
       return [Math.max(st.signalAt ?? start, start, resumedAt(day, e, now))];
     });
     if (refs.length === 0) continue;
     const since = Math.max(...refs);
-    if (now - since > STATION_ALERT_MS) alerts.push({ kind: "station", id: st.id, since });
+    if (now - since > ROOM_ALERT_MS) alerts.push({ kind: "room", id: st.id, since });
   }
   return alerts;
 }

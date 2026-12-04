@@ -29,9 +29,9 @@ const queueAt = async (cookie: string, unitId: string) =>
   ).body.id as string;
 
 // Sessão precisa de estação que chame (revisão 2026-11-13).
-const stationAt = async (cookie: string, unitId: string, queueId: string) =>
+const roomAt = async (cookie: string, unitId: string, queueId: string) =>
   (
-    await request("POST", `/v1/panel/units/${unitId}/stations`, cookie, {
+    await request("POST", `/v1/panel/units/${unitId}/rooms`, cookie, {
       name: "C1",
       stage: "care",
       queues: [queueId],
@@ -66,7 +66,7 @@ describe("DELETE /v1/panel/units/:id", () => {
       visibility: "private",
       waivesPreRegistration: false,
       professional: null,
-      stations: [await stationAt(g.cookie, id, queueId)],
+      rooms: [await roomAt(g.cookie, id, queueId)],
     });
     expect(await request("DELETE", `/v1/panel/units/${id}`, manager)).toMatchObject({
       status: 409,

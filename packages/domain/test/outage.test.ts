@@ -25,7 +25,7 @@ const apply = (r: Result<SessionDay>): SessionDay => {
 const signal = (last: number | null, serverStartedAt = 0) => ({
   hasTv: true,
   tvSignalAt: last,
-  stationSignalAt: null,
+  roomSignalAt: null,
   serverStartedAt,
 });
 const track = (day: SessionDay, now: number, last: number | null) => freeze(trackOutage(day, now, signal(last)));
@@ -54,7 +54,7 @@ describe("PV5 (AD-076): o sistema percebe a queda da unidade (RN-SES-05)", () =>
 
   it("sem estação aberta não há o que perceber (ninguém chamando)", () => {
     const base = dayWith(["ana"]);
-    const closed = freeze({ ...base, stations: base.stations.map((e) => ({ ...e, open: false })) });
+    const closed = freeze({ ...base, rooms: base.rooms.map((e) => ({ ...e, open: false })) });
     expect(track(alive(closed, T), T + 3 * MIN, T).outages ?? []).toEqual([]);
   });
 
@@ -90,10 +90,10 @@ describe("PV5 (AD-076): o sistema percebe a queda da unidade (RN-SES-05)", () =>
   });
 
   it("com TV, só a TV conta: estação com sinal não segura a unidade no ar, nem estação calada a derruba", () => {
-    const tv = (tvAt: number | null, stationAt: number | null) => ({
+    const tv = (tvAt: number | null, roomAt: number | null) => ({
       hasTv: true,
       tvSignalAt: tvAt,
-      stationSignalAt: stationAt,
+      roomSignalAt: roomAt,
       serverStartedAt: 0,
     });
     const d = alive(dayWith(["ana"]), T);
@@ -102,10 +102,10 @@ describe("PV5 (AD-076): o sistema percebe a queda da unidade (RN-SES-05)", () =>
   });
 
   it("sem TV, as estações contam, mas só depois de 10 min de silêncio (aba em segundo plano)", () => {
-    const noTv = (stationAt: number | null) => ({
+    const noTv = (roomAt: number | null) => ({
       hasTv: false,
       tvSignalAt: null,
-      stationSignalAt: stationAt,
+      roomSignalAt: roomAt,
       serverStartedAt: 0,
     });
     let d = freeze(trackOutage(dayWith(["ana"]), T, noTv(T)));
@@ -116,10 +116,10 @@ describe("PV5 (AD-076): o sistema percebe a queda da unidade (RN-SES-05)", () =>
   });
 
   it("TV pareada que ainda não deu sinal nesta sessão (ou desparelhada): contam as estações", () => {
-    const sig = (hasTv: boolean, tvAt: number | null, stationAt: number) => ({
+    const sig = (hasTv: boolean, tvAt: number | null, roomAt: number) => ({
       hasTv,
       tvSignalAt: tvAt,
-      stationSignalAt: stationAt,
+      roomSignalAt: roomAt,
       serverStartedAt: 0,
     });
     let d = freeze(trackOutage(dayWith(["ana"]), T, sig(false, null, T)));
@@ -138,7 +138,7 @@ describe("PV5 (AD-076): o sistema percebe a queda da unidade (RN-SES-05)", () =>
   it("queda aberta e ninguém mais chamando (estação fechada): a queda fecha", () => {
     let d = track(alive(dayWith(["ana"]), T), T + 3 * MIN, T);
     expect(inManualMode(d)).toBe(true);
-    d = freeze({ ...d, stations: d.stations.map((e) => ({ ...e, open: false })) });
+    d = freeze({ ...d, rooms: d.rooms.map((e) => ({ ...e, open: false })) });
     d = track(d, T + 30 * MIN, T);
     expect(d.outages).toEqual([{ start: T, end: T + 30 * MIN }]);
   });
@@ -169,12 +169,12 @@ describe("PV5: com o sinal parado (queda ainda não confirmada), o atraso não �
   });
 
   it("o sinal é julgado na hora do giro, não depois: sem TV, a estação em segundo plano não para o atraso", () => {
-    const stations = (at: number) => ({ hasTv: false, tvSignalAt: null, stationSignalAt: at, serverStartedAt: 0 });
+    const rooms = (at: number) => ({ hasTv: false, tvSignalAt: null, roomSignalAt: at, serverStartedAt: 0 });
     let d = freeze(
-      trackOutage(alreadyNotified(dayWith(["ana", "bruno"]), "ana", T, 30), T + 29 * MIN, stations(T + 29 * MIN)),
+      trackOutage(alreadyNotified(dayWith(["ana", "bruno"]), "ana", T, 30), T + 29 * MIN, rooms(T + 29 * MIN)),
     );
     // Giro às 10:31:00 com o último sinal às 10:29:50 (aba em segundo plano: 70 s, no ar).
-    d = freeze(trackOutage(d, T + 31 * MIN, stations(T + 29 * MIN + 50_000)));
+    d = freeze(trackOutage(d, T + 31 * MIN, rooms(T + 29 * MIN + 50_000)));
     // 10:31:40: o sinal visto no giro teria 110 s agora, mas no giro estava recente: o prazo acabou mesmo.
     expect(lateness(d, d.items[0] as never, T + 31 * MIN + 40_000)).toBe("late");
     expect(turnLostNotices(d, T + 31 * MIN + 40_000, AUTO).events).toHaveLength(1);
@@ -188,10 +188,10 @@ describe("PV5: com o sinal parado (queda ainda não confirmada), o atraso não �
   });
 
   it("sem TV, 100 s de silêncio da estação no giro já é sinal parado; com TV, 30 s no giro ainda não", () => {
-    const stations = (at: number) => ({ hasTv: false, tvSignalAt: null, stationSignalAt: at, serverStartedAt: 0 });
+    const rooms = (at: number) => ({ hasTv: false, tvSignalAt: null, roomSignalAt: at, serverStartedAt: 0 });
     const base = alreadyNotified(dayWith(["ana", "bruno"]), "ana", T, 30);
-    let d = freeze(trackOutage(base, T + 28 * MIN, stations(T + 28 * MIN)));
-    d = freeze(trackOutage(d, T + 30 * MIN + 30_000, stations(T + 28 * MIN + 45_000)));
+    let d = freeze(trackOutage(base, T + 28 * MIN, rooms(T + 28 * MIN)));
+    d = freeze(trackOutage(d, T + 30 * MIN + 30_000, rooms(T + 28 * MIN + 45_000)));
     expect(lateness(d, d.items[0] as never, T + 30 * MIN + 30_000)).toBe("late_in_contingency");
     let tv = alive(base, T + 29 * MIN);
     tv = track(tv, T + 30 * MIN + 20_000, T + 29 * MIN + 50_000);
@@ -222,17 +222,17 @@ describe("PV5: com o sinal parado (queda ainda não confirmada), o atraso não �
 
   it("sem ninguém chamando (estação fechada), não há queda a confirmar: o 'perdeu a vez' sai", () => {
     let d = alive(alreadyNotified(dayWith(["ana", "bruno"]), "ana", T, 30), T + 20 * MIN);
-    d = freeze({ ...d, stations: d.stations.map((e) => ({ ...e, open: false })) });
+    d = freeze({ ...d, rooms: d.rooms.map((e) => ({ ...e, open: false })) });
     d = track(d, T + 31 * MIN, T + 20 * MIN);
     expect(turnLostNotices(d, T + 31 * MIN, AUTO).events).toHaveLength(1);
   });
 });
 
 describe("PV5: TV trocada e estação reaberta", () => {
-  const sig = (hasTv: boolean, tvAt: number | null, stationAt: number | null) => ({
+  const sig = (hasTv: boolean, tvAt: number | null, roomAt: number | null) => ({
     hasTv,
     tvSignalAt: tvAt,
-    stationSignalAt: stationAt,
+    roomSignalAt: roomAt,
     serverStartedAt: 0,
   });
 
@@ -244,9 +244,9 @@ describe("PV5: TV trocada e estação reaberta", () => {
 
   it("estação reaberta ainda sem sinal: a nova queda não volta para antes do fim da anterior", () => {
     let d = track(alive(dayWith(["ana"]), T), T + 3 * MIN, T);
-    d = freeze({ ...d, stations: d.stations.map((e) => ({ ...e, open: false })) });
+    d = freeze({ ...d, rooms: d.rooms.map((e) => ({ ...e, open: false })) });
     d = track(d, T + 10 * MIN, T);
-    d = freeze({ ...d, stations: d.stations.map((e) => ({ ...e, open: true })) });
+    d = freeze({ ...d, rooms: d.rooms.map((e) => ({ ...e, open: true })) });
     d = track(d, T + 20 * MIN, T);
     expect(d.outages).toEqual([
       { start: T, end: T + 10 * MIN },

@@ -37,7 +37,7 @@ function Situation({ online }: { online: boolean }) {
 export default function Tvs() {
   const api = useApi();
   const confirm = useConfirm();
-  const { current, unit } = useCurrentUnit(["configure_queues_sessions_stations_tv"]);
+  const { current, unit } = useCurrentUnit(["configure_queues_sessions_rooms_tv"]);
   const timeZone = unit?.timeZone ?? "America/Sao_Paulo";
   const tvs = useQuery<UnitTv[]>(current ? `/v1/panel/units/${current}/tvs` : null, 15_000);
   const [pairing, setPairing] = useState(false);

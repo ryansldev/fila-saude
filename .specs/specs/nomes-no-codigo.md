@@ -11,7 +11,7 @@ O código, os campos da API e do banco, os comentários e os testes são em ingl
 | fila (para entrar numa sala: Triagem, Consulta clínica, Curativo) | `queue` |
 | sessão (atendimento numa data) | `session` |
 | dia da sessão (quem espera e quem foi chamado) | `sessionDay` |
-| estação de chamada | `station` |
+| sala (onde a pessoa é chamada; a tela que a opera é a "Estação") | `room` |
 | TV | `tv` |
 | entrada (pedido de atendimento de uma pessoa numa fila) | `entry` |
 | item da fila | `queueItem` |

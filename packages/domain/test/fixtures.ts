@@ -78,7 +78,7 @@ export function dayWith(ids: string[], partial: Partial<SessionDay> = {}): Sessi
     state: "open",
     items: ids.map((id, i) => queueItem(id, i + 1)),
     calls: [],
-    stations: [{ id: "e1", queueId: "care", open: true, calledItemId: null }],
+    rooms: [{ id: "e1", queueId: "care", open: true, calledItemId: null }],
     config: DEFAULT_CONFIG,
     contingencies: [],
     nextNumber: ids.length + 1,
@@ -97,7 +97,7 @@ export function withItem(day: SessionDay, id: string, partial: Partial<QueueItem
  * Simula a chamada da Task 6 (chamarProximo) só no que a fila do dia observa:
  * o item vira "chamado", a chamada é registrada e as travas sobre ele acabam.
  */
-export function call(day: SessionDay, id: string, at: number, stationId = "e1"): SessionDay {
+export function call(day: SessionDay, id: string, at: number, roomId = "e1"): SessionDay {
   const item = day.items.find((i) => i.id === id);
   if (!item) throw new Error(`item ${id} não existe`);
   return freeze({
@@ -107,7 +107,7 @@ export function call(day: SessionDay, id: string, at: number, stationId = "e1"):
         ? { ...i, state: "called" as const, lockedBehind: [] }
         : { ...i, lockedBehind: i.lockedBehind.filter((t) => t !== id) },
     ),
-    calls: [...day.calls, { itemId: id, queueId: item.queueId, stationId, at }],
+    calls: [...day.calls, { itemId: id, queueId: item.queueId, roomId, at }],
   });
 }
 
@@ -166,10 +166,10 @@ export function alreadyNotified(day: SessionDay, itemId: string, at = 0, deadlin
  * Triagem: a pessoa chamada entrou na sala ("Compareceu"), como a estação faz antes de classificar.
  * Fora da triagem (ou sem ninguém chamado) devolve o dia igual.
  */
-export function inRoom(day: SessionDay, stationId: string): SessionDay {
-  const queueId = day.stations.find((e) => e.id === stationId)?.queueId;
+export function inRoom(day: SessionDay, roomId: string): SessionDay {
+  const queueId = day.rooms.find((e) => e.id === roomId)?.queueId;
   if (!day.path.find((q) => q.id === queueId)?.classifiesRisk) return day;
   const at = day.calls[day.calls.length - 1]?.at ?? 0;
-  const r = showedUp(day, { stationId }, at);
+  const r = showedUp(day, { roomId }, at);
   return r.ok ? r.state : day;
 }

@@ -6,10 +6,10 @@ import {
   guardianText,
   minutesSince,
   queueActions,
+  roomsItOperates,
   rowContext,
   searchQueue,
   sessionPill,
-  stationsItOperates,
   stopwatch,
   validFilter,
 } from "@/lib/queue";
@@ -49,11 +49,11 @@ describe("estação: só as que o perfil opera (PD-46), revisão 2026-11-13", ()
     { id: "a1", name: "Sala 1", stage: "care" as const },
   ];
   it("técnico nenhuma (sem o acolhimento, AD-085); enfermeiro as duas; perfil de outra unidade, nenhuma", () => {
-    expect(stationsItOperates(ests, [{ profile: "nursing_technician", unitId: "u1" }], "u1")).toEqual([]);
-    expect(stationsItOperates(ests, [{ profile: "nurse", unitId: "u1" }], "u1").map((e) => e.id)).toEqual(["t1", "a1"]);
-    expect(stationsItOperates(ests, [{ profile: "nurse", unitId: "u2" }], "u1")).toEqual([]);
+    expect(roomsItOperates(ests, [{ profile: "nursing_technician", unitId: "u1" }], "u1")).toEqual([]);
+    expect(roomsItOperates(ests, [{ profile: "nurse", unitId: "u1" }], "u1").map((e) => e.id)).toEqual(["t1", "a1"]);
+    expect(roomsItOperates(ests, [{ profile: "nurse", unitId: "u2" }], "u1")).toEqual([]);
     // Médico, dentista, eMulti: perfil "care", ressalva "atendimento" da matriz.
-    expect(stationsItOperates(ests, [{ profile: "care", unitId: "u1" }], "u1").map((e) => e.id)).toEqual(["a1"]);
+    expect(roomsItOperates(ests, [{ profile: "care", unitId: "u1" }], "u1").map((e) => e.id)).toEqual(["a1"]);
   });
 });
 
@@ -123,7 +123,7 @@ describe("linha de Atendimentos do dia", () => {
     stage: "triage",
     pendingChecks: [] as string[],
     since: null as string | null,
-    station: null as string | null,
+    room: null as string | null,
   };
   const ago = (min: number) => new Date(NOW - min * 60_000).toISOString();
 
@@ -133,7 +133,7 @@ describe("linha de Atendimentos do dia", () => {
   });
 
   it("chamado: a sala e há quanto tempo; na unidade: a etapa e há quanto tempo", () => {
-    expect(rowContext({ ...base, state: "called", station: "Triagem 1", since: ago(2) }, NOW)).toEqual({
+    expect(rowContext({ ...base, state: "called", room: "Triagem 1", since: ago(2) }, NOW)).toEqual({
       text: "chamado para Triagem 1",
       time: "há 2 min",
       tone: "called",
@@ -188,7 +188,7 @@ describe("pílulas de serviço de Atendimentos do dia", () => {
 
 describe("Atendimentos do dia: tempo curto e fila vazia", () => {
   it("menos de 1 minuto é 'agora', não 'há 0 min'", () => {
-    const i = { state: "present", stage: "triage", pendingChecks: [], station: null };
+    const i = { state: "present", stage: "triage", pendingChecks: [], room: null };
     expect(rowContext({ ...i, since: new Date(NOW - 20_000).toISOString() }, NOW).time).toBe("agora");
   });
 

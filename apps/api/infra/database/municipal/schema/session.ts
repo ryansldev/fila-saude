@@ -12,7 +12,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { queue } from "./queue";
-import { station } from "./station";
+import { room } from "./room";
 
 export const sessionVisibility = pgEnum("session_visibility", ["public", "private"]);
 export const sessionState = pgEnum("session_state", ["planned", "open", "cancelled", "closed"]);
@@ -46,15 +46,15 @@ export const session = pgTable(
   ],
 );
 
-export const sessionStation = pgTable(
-  "session_station",
+export const sessionRoom = pgTable(
+  "session_room",
   {
     sessionId: uuid("session_id")
       .notNull()
       .references(() => session.id, { onDelete: "cascade" }),
-    stationId: uuid("station_id")
+    roomId: uuid("room_id")
       .notNull()
-      .references(() => station.id),
+      .references(() => room.id),
   },
-  (t) => [primaryKey({ columns: [t.sessionId, t.stationId] })],
+  (t) => [primaryKey({ columns: [t.sessionId, t.roomId] })],
 );

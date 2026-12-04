@@ -39,7 +39,7 @@ async function privateOne(slots: number, inDays = 2) {
     visibility: "private",
     waivesPreRegistration: false,
     professional: null,
-    stations: [c.e1],
+    rooms: [c.e1],
   });
   return r.body.id as string;
 }

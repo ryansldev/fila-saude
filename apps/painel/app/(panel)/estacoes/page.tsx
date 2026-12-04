@@ -1,6 +1,6 @@
 "use client";
 
-import { stationEditSchema, stationInputSchema } from "@fila-saude/schemas/station";
+import { roomEditSchema, roomInputSchema } from "@fila-saude/schemas/room";
 import { PlusIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
@@ -11,15 +11,15 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
-import { queuesForStage } from "@/lib/forms/station";
+import { queuesForStage } from "@/lib/forms/room";
 import { useList } from "@/lib/use-list";
 
 type Stage = "triage" | "care";
-type Station = { id: string; name: string; stage: Stage; queues: string[]; open: boolean };
+type Room = { id: string; name: string; stage: Stage; queues: string[]; open: boolean };
 type Queue = { id: string; name: string; prefix: string; requiresTriage: boolean };
-type StationValues = { name: string; stage: Stage; queues: string[] };
+type RoomValues = { name: string; stage: Stage; queues: string[] };
 
-const EMPTY: StationValues = { name: "", stage: "care", queues: [] };
+const EMPTY: RoomValues = { name: "", stage: "care", queues: [] };
 const WITHOUT_ERRORS: SendingErrors = { general: null, fields: {} };
 
 const STAGES: Record<Stage, { label: string; description: string }> = {
@@ -28,7 +28,7 @@ const STAGES: Record<Stage, { label: string; description: string }> = {
 };
 
 /** Cadastro (com etapa) ou edição (nome e serviços; a etapa não muda depois de criada). */
-function StationPanel({
+function RoomPanel({
   open,
   onClose,
   title,
@@ -42,11 +42,11 @@ function StationPanel({
   onClose: () => void;
   title: string;
   action: string;
-  initial: StationValues;
+  initial: RoomValues;
   /** Na edição a etapa fica travada e só vai o que mudou. */
   editing: boolean;
   queues: Queue[];
-  send: (v: StationValues) => Promise<void>;
+  send: (v: RoomValues) => Promise<void>;
 }) {
   const [v, setV] = useState(initial);
   const [errors, setErrors] = useState(WITHOUT_ERRORS);
@@ -132,26 +132,26 @@ class LocalErrors extends Error {
   }
 }
 
-export default function Stations() {
+export default function Rooms() {
   const api = useApi();
   const confirm = useConfirm();
-  const { current } = useCurrentUnit(["configure_queues_sessions_stations_tv"]);
-  const stations = useList<Station>(current ? `/v1/panel/units/${current}/stations` : null);
+  const { current } = useCurrentUnit(["configure_queues_sessions_rooms_tv"]);
+  const rooms = useList<Room>(current ? `/v1/panel/units/${current}/rooms` : null);
   const { items: queues } = useList<Queue>(current ? `/v1/panel/units/${current}/queues` : null);
   const [creating, setCreating] = useState(false);
-  const [editing, setEditing] = useState<Station | null>(null);
+  const [editing, setEditing] = useState<Room | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
 
   const queueName = (id: string) => queues.find((s) => s.id === id)?.name ?? "?";
 
-  async function archive(est: Station) {
+  async function archive(est: Room) {
     if (!(await confirm({ title: `Arquivar a estação ${est.name}?`, action: "Arquivar", danger: true }))) return;
     try {
-      await api.del(`/v1/panel/stations/${est.id}`);
+      await api.del(`/v1/panel/rooms/${est.id}`);
       setNotice(null);
       setOk(`Estação ${est.name} arquivada.`);
-      stations.reload();
+      rooms.reload();
     } catch (err) {
       setNotice(errorMessage(err));
     }
@@ -171,11 +171,11 @@ export default function Stations() {
           ) : null
         }
       />
-      <Notice text={stations.error ?? notice} />
+      <Notice text={rooms.error ?? notice} />
       <Notice text={ok} kind="ok" />
       {current ? (
         <DataTable header={["Nome", "Etapa", "Serviços", ""]}>
-          {stations.items.map((est) => (
+          {rooms.items.map((est) => (
             <TableRow key={est.id}>
               <TableCell className="font-semibold text-slate-900">{est.name}</TableCell>
               <TableCell>{STAGES[est.stage].label}</TableCell>
@@ -188,7 +188,7 @@ export default function Stations() {
               </TableCell>
             </TableRow>
           ))}
-          {stations.items.length === 0 && !stations.error ? (
+          {rooms.items.length === 0 && !rooms.error ? (
             <TableRow>
               <TableCell colSpan={4} className="py-8 text-center text-slate-500">
                 Nenhuma estação nesta unidade. Use "Adicionar estação".
@@ -197,7 +197,7 @@ export default function Stations() {
           ) : null}
         </DataTable>
       ) : null}
-      <StationPanel
+      <RoomPanel
         open={creating}
         onClose={() => setCreating(false)}
         title="Adicionar estação"
@@ -206,14 +206,14 @@ export default function Stations() {
         editing={false}
         queues={queues}
         send={async (v) => {
-          const invalid = validateClient(stationInputSchema, v);
+          const invalid = validateClient(roomInputSchema, v);
           if (invalid) throw new LocalErrors(invalid);
-          await api.post(`/v1/panel/units/${current}/stations`, v);
+          await api.post(`/v1/panel/units/${current}/rooms`, v);
           setOk(`Estação ${v.name.trim()} criada.`);
-          stations.reload();
+          rooms.reload();
         }}
       />
-      <StationPanel
+      <RoomPanel
         open={editing !== null}
         onClose={() => setEditing(null)}
         title={`Editar ${editing?.name ?? "estação"}`}
@@ -229,11 +229,11 @@ export default function Stations() {
           const same = v.queues.length === editing.queues.length && v.queues.every((id) => editing.queues.includes(id));
           if (!same) body.queues = v.queues;
           if (Object.keys(body).length === 0) return;
-          const invalid = validateClient(stationEditSchema, body);
+          const invalid = validateClient(roomEditSchema, body);
           if (invalid) throw new LocalErrors(invalid);
-          await api.patch(`/v1/panel/stations/${editing.id}`, body);
+          await api.patch(`/v1/panel/rooms/${editing.id}`, body);
           setOk(`Estação ${v.name.trim()} salva.`);
-          stations.reload();
+          rooms.reload();
         }}
       />
     </div>

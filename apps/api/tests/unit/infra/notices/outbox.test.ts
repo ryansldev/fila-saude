@@ -28,7 +28,7 @@ describe("o item da fila na chave do aviso", () => {
 });
 
 describe("textos dos avisos da fila (AD-076)", () => {
-  const ctx = { unit: "UBS Centro", ticket: "A12", station: () => "Consultório 1", time: () => "13h32" };
+  const ctx = { unit: "UBS Centro", ticket: "A12", room: () => "Consultório 1", time: () => "13h32" };
   // O "venha agora" diz a hora de chegar: a hora do aviso mais o prazo (1 + 30 min) vira "10h30".
   const at = (ms: number) => (ms === 1 + 30 * 60_000 ? "10h30" : "?");
   const come = { ...ctx, time: at };
@@ -81,9 +81,9 @@ describe("textos dos avisos da fila (AD-076)", () => {
 });
 
 describe("justificativa da pausa antes da vez (opção C)", () => {
-  const ctx = { unit: "UBS Centro", ticket: "A12", station: () => "Consultório 2", time: () => "13h32" };
+  const ctx = { unit: "UBS Centro", ticket: "A12", room: () => "Consultório 2", time: () => "13h32" };
   const ev = (data: Record<string, unknown>): Event =>
-    ({ kind: "turn_after_pause", itemId: "item-1", entryId: "ent-1", stationId: "e1", data }) as Event;
+    ({ kind: "turn_after_pause", itemId: "item-1", entryId: "ent-1", roomId: "e1", data }) as Event;
 
   it("com volta: a sua vez vem logo na volta, com a hora e as prioridades da lei (OC8)", () => {
     const t = noticeText(ev({ until: 1, at: 7, queueId: "care", first: true }), ctx);

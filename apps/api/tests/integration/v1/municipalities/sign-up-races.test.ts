@@ -32,7 +32,7 @@ beforeAll(async () => {
       visibility: "public",
       waivesPreRegistration: false,
       professional: null,
-      stations: [c.e1],
+      rooms: [c.e1],
     })
   ).body.id as string;
 });

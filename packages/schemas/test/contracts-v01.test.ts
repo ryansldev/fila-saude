@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { staffMeSchema } from "../auth.ts";
 import { queueEditSchema, queueSchema } from "../queues.ts";
+import { roomEditSchema, roomSchema } from "../room.ts";
 import { sessionEditSchema, sessionSchema, visibilityInputSchema } from "../session.ts";
-import { stationEditSchema, stationSchema } from "../station.ts";
 import { effectiveConfigSchema, unitEditSchema, unitSchema } from "../unit.ts";
 import { assignmentsSchema, staffUserSchema } from "../user.ts";
 
@@ -43,8 +43,8 @@ describe("contratos da configuração da v0.1", () => {
     expect(ok(unitEditSchema, { config: { windowK: 0 } })).toBe(false);
   });
   it("estacaoEdicaoSchema não aceita etapa", () => {
-    expect(ok(stationEditSchema, { name: "C1" })).toBe(true);
-    expect(ok(stationEditSchema, { name: "C1", stage: "triage" })).toBe(false);
+    expect(ok(roomEditSchema, { name: "C1" })).toBe(true);
+    expect(ok(roomEditSchema, { name: "C1", stage: "triage" })).toBe(false);
   });
   it("servicoEdicaoSchema parcial", () => {
     expect(ok(queueEditSchema, { mode: "regulated" })).toBe(true);
@@ -90,7 +90,7 @@ describe("contratos da configuração da v0.1", () => {
         active: true,
       }),
     ).toBe(true);
-    expect(ok(stationSchema, { id, unitId: id, name: "T1", stage: "triage", queues: [id], open: false })).toBe(true);
+    expect(ok(roomSchema, { id, unitId: id, name: "T1", stage: "triage", queues: [id], open: false })).toBe(true);
     expect(
       ok(sessionSchema, {
         id,
@@ -107,7 +107,7 @@ describe("contratos da configuração da v0.1", () => {
         visibility: "private",
         waivesPreRegistration: false,
         professional: null,
-        stations: [],
+        rooms: [],
         state: "planned",
         version: 0,
       }),

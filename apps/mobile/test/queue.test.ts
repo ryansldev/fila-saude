@@ -60,7 +60,7 @@ describe("tela da fila: linha do tempo", () => {
     const turn = {
       ...base,
       itemState: "called" as const,
-      call: { station: "Sala 1", at: base.session?.start ?? "" },
+      call: { room: "Sala 1", at: base.session?.start ?? "" },
     };
     expect(steps(turn)).toEqual(["sign_up:done", "home:done", "unit:done", "care:current"]);
   });
@@ -71,7 +71,7 @@ describe("tela da fila: linha do tempo", () => {
     const calledInTriage = {
       ...inTriage,
       itemState: "called" as const,
-      call: { station: "Triagem 1", at: "" },
+      call: { room: "Triagem 1", at: "" },
     };
     expect(steps(calledInTriage)[3]).toBe("triage:current");
     const homeTriaged = { ...base, triaged: true };
@@ -104,7 +104,7 @@ describe("tela da fila: o destaque (senha grande)", () => {
   });
 
   it("é a sua vez: verde, com a sala", () => {
-    const turn = { ...base, itemState: "called" as const, call: { station: "Sala 1", at: "" } };
+    const turn = { ...base, itemState: "called" as const, call: { room: "Sala 1", at: "" } };
     expect(queueHighlight(base, { kind: "come", overdue: true })).toMatchObject({ label: "venha o quanto antes" });
     // Perdeu a vez: a senha continua (vale para o check-in, no fim da fila).
     expect(queueHighlight(base, { kind: "lost" })).toEqual({

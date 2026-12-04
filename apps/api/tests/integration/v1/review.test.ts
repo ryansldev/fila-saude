@@ -28,7 +28,7 @@ async function app(method: string, path: string, cookie?: string, body?: unknown
   return { status: r.status, body: text ? JSON.parse(text) : undefined };
 }
 const m = () => `/v1/municipalities/${c.slug}`;
-const session = (start: number, end: number, stations = [c.e1]) =>
+const session = (start: number, end: number, rooms = [c.e1]) =>
   c.request("POST", `/v1/panel/units/${c.unitId}/sessions`, c.admin, {
     queueId: c.queueId,
     bands: [{ start: new Date(start).toISOString(), end: new Date(end).toISOString() }],
@@ -36,7 +36,7 @@ const session = (start: number, end: number, stations = [c.e1]) =>
     visibility: "public",
     waivesPreRegistration: false,
     professional: null,
-    stations,
+    rooms,
   });
 
 // Não há GET de uma sessão: a versão vem da lista da unidade.
@@ -101,7 +101,7 @@ describe("sessões e estações", () => {
   it("sessão sem estação de atendimento é recusada (ninguém seria chamado)", async () => {
     const now = Date.now();
     const r = await session(now + 86400_000, now + 90000_000, []);
-    expect(r).toMatchObject({ status: 400, body: { fields: { stations: [expect.any(String)] } } });
+    expect(r).toMatchObject({ status: 400, body: { fields: { rooms: [expect.any(String)] } } });
   });
 
   it("inscrição depois do fim da sessão → sessao_fechada", async () => {
@@ -118,14 +118,14 @@ describe("sessões e estações", () => {
 
   it("estação de sessão aberta não é arquivada nem tirada da sessão (ficaria impossível encerrar)", async () => {
     await c.request("POST", `/v1/panel/sessions/${c.sessionId}/open`, c.admin);
-    expect(await c.request("DELETE", `/v1/panel/stations/${c.e2}`, c.admin)).toMatchObject({
+    expect(await c.request("DELETE", `/v1/panel/rooms/${c.e2}`, c.admin)).toMatchObject({
       status: 409,
-      body: { error: "station_in_use" },
+      body: { error: "room_in_use" },
     });
     const current = await readSession(c.sessionId);
     const r = await c.request("PATCH", `/v1/panel/sessions/${c.sessionId}`, c.admin, {
       version: current?.version,
-      stations: [c.e1],
+      rooms: [c.e1],
     });
     expect(r).toMatchObject({ status: 409, body: { error: "forbidden_transition" } });
   });

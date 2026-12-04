@@ -1,5 +1,5 @@
 import { applyTransition, PAUSE_TRANSITIONS, type PauseState } from "./contracts.ts";
-import { pathQueue, type QueueItem, type SessionDay, type Station } from "./queue.ts";
+import { pathQueue, type QueueItem, type Room, type SessionDay } from "./queue.ts";
 import type { Event } from "./result.ts";
 
 /**
@@ -21,33 +21,33 @@ type Interval = { start: number; end: number };
 
 const NEVER = Number.POSITIVE_INFINITY;
 
-export const pauseState = (e: Station): PauseState => e.pause?.state ?? "none";
+export const pauseState = (e: Room): PauseState => e.pause?.state ?? "none";
 
 /** Confere a transição na tabela (transição não listada é erro de programação). */
-export function move(e: Station, event: string): void {
+export function move(e: Room, event: string): void {
   if (applyTransition(PAUSE_TRANSITIONS, pauseState(e), event) === null) {
     throw new Error(`contrato da pausa: "${event}" não sai de ${pauseState(e)}`);
   }
 }
 
 /** Guarda uma parada encerrada (pausa ou tempo fechada) no histórico da estação. */
-export function withStop(e: Station, stop: Interval | undefined): Pick<Station, "stops"> {
+export function withStop(e: Room, stop: Interval | undefined): Pick<Room, "stops"> {
   if (!stop || stop.end <= stop.start) return e.stops ? { stops: e.stops } : {};
   return { stops: [...(e.stops ?? []), stop] };
 }
 
-const withoutPause = (e: Station): Station => {
+const withoutPause = (e: Room): Room => {
   const { pause: _, ...rest } = e;
   return rest;
 };
 
-type OwnPause = NonNullable<Station["pause"]>;
+type OwnPause = NonNullable<Room["pause"]>;
 
-const serves = (day: SessionDay, e: Station, queueId: string) =>
+const serves = (day: SessionDay, e: Room, queueId: string) =>
   e.open && e.queueId === queueId && pathQueue(day, queueId) !== undefined;
 
 /** Opção C: de `ids`, quem está na unidade esperando a fila da estação (não foi chamado nem saiu). */
-export function waitingIn(day: SessionDay, e: Station, ids: readonly string[]): QueueItem[] {
+export function waitingIn(day: SessionDay, e: Room, ids: readonly string[]): QueueItem[] {
   const set = new Set(ids);
   return day.items.filter((i) => set.has(i.id) && i.state === "present" && i.queueId === e.queueId);
 }
@@ -57,7 +57,7 @@ export function waitingIn(day: SessionDay, e: Station, ids: readonly string[]): 
  * frente, só se `ahead` (para a justificativa: ela ainda chama agora); para a pergunta não conta, porque pode
  * parar antes de chegar a quem espera.
  */
-function callingStored(x: Station, now: number, ahead: boolean): boolean {
+function callingStored(x: Room, now: number, ahead: boolean): boolean {
   const p = x.pause;
   if (!p) return true;
   if (p.state === "scheduled") return ahead && p.from > now;
@@ -69,13 +69,13 @@ function callingStored(x: Station, now: number, ahead: boolean): boolean {
  * Outra estação da fila vai chamar a pessoa, fora do intervalo da sessão (`callingStored`). Lê o estado gravado,
  * sem `advance`, para não andar em círculo entre estações.
  */
-export function othersCalling(day: SessionDay, e: Station, now: number, ahead = false): boolean {
+export function othersCalling(day: SessionDay, e: Room, now: number, ahead = false): boolean {
   if (inBreak(day, now)) return false;
-  return day.stations.some((x) => x.id !== e.id && serves(day, x, e.queueId) && callingStored(x, now, ahead));
+  return day.rooms.some((x) => x.id !== e.id && serves(day, x, e.queueId) && callingStored(x, now, ahead));
 }
 
 /** Opção C: de `ids`, quem espera e nenhuma outra estação da fila vai chamar (só esses seguram a pergunta). */
-export const onlyHere = (day: SessionDay, e: Station, ids: readonly string[], now: number) =>
+export const onlyHere = (day: SessionDay, e: Room, ids: readonly string[], now: number) =>
   othersCalling(day, e, now) ? [] : waitingIn(day, e, ids);
 
 /**
@@ -83,16 +83,14 @@ export const onlyHere = (day: SessionDay, e: Station, ids: readonly string[], no
  * pausa, ou a hora em que fechou).
  */
 export function withHeld(day: SessionDay, notices: Event[], since: number): SessionDay {
-  const added = notices.flatMap((n) =>
-    n.itemId && n.stationId ? [{ id: n.itemId, stationId: n.stationId, since }] : [],
-  );
+  const added = notices.flatMap((n) => (n.itemId && n.roomId ? [{ id: n.itemId, roomId: n.roomId, since }] : []));
   if (added.length === 0) return day;
   return { ...day, heldByPause: [...(day.heldByPause ?? []), ...added] };
 }
 
 /** A primeira volta das outras estações da fila (em pausa ou perguntando, com hora); nulo sem nenhuma. */
-function othersReturn(day: SessionDay, e: Station): number | null {
-  const backs = day.stations.flatMap((x) =>
+function othersReturn(day: SessionDay, e: Room): number | null {
+  const backs = day.rooms.flatMap((x) =>
     x.id !== e.id && serves(day, x, e.queueId) && (x.pause?.state === "paused" || x.pause?.state === "asking")
       ? x.pause.until === null
         ? []
@@ -112,7 +110,7 @@ const earliest = (a: number | null, b: number | null) => (a === null ? b : b ===
 function holding(day: SessionDay, itemId: string, now: number): Pause | null {
   for (const h of day.heldByPause ?? []) {
     if (h.id !== itemId) continue;
-    const e = day.stations.find((x) => x.id === h.stationId);
+    const e = day.rooms.find((x) => x.id === h.roomId);
     const i = day.items.find((x) => x.id === itemId);
     if (!e || !i || othersCalling(day, e, now, true)) continue;
     if (!e.open && e.closedAt === h.since) return { from: h.since, until: othersReturn(day, e), beforeTurn: true };
@@ -143,7 +141,7 @@ export function heldPause(day: SessionDay, itemId: string, now: number): Pause |
 }
 
 /** A justificativa (opção C) para quem esperava; nada se outra estação da fila vai chamá-los. */
-export function pauseNotices(day: SessionDay, e: Station, until: number | null, now: number): Event[] {
+export function pauseNotices(day: SessionDay, e: Room, until: number | null, now: number): Event[] {
   const p = e.pause;
   if (p?.state !== "asking" && p?.state !== "serving") return [];
   // Quem já recebeu a justificativa (de outra estação, ou ao fechar) não recebe de novo; quem outra estação da
@@ -159,7 +157,7 @@ export function pauseNotices(day: SessionDay, e: Station, until: number | null, 
 
 function turnAfterPause(
   day: SessionDay,
-  e: Station,
+  e: Room,
   i: QueueItem,
   until: number | null,
   now: number,
@@ -170,7 +168,7 @@ function turnAfterPause(
     itemId: i.id,
     entryId: i.entryId,
     sessionId: day.sessionId,
-    stationId: e.id,
+    roomId: e.id,
     data: { until, at: now, queueId: i.queueId, first },
   };
 }
@@ -180,7 +178,7 @@ function turnAfterPause(
  * listas de espera.
  */
 export function dropWaiting(day: SessionDay, itemId: string): SessionDay {
-  const without = (e: Station): Station => {
+  const without = (e: Room): Room => {
     const p = e.pause;
     if (p?.state === "scheduled" && p.waitFor?.some((w) => w.id === itemId))
       return { ...e, pause: { ...p, waitFor: p.waitFor.filter((w) => w.id !== itemId) } };
@@ -188,8 +186,8 @@ export function dropWaiting(day: SessionDay, itemId: string): SessionDay {
       return { ...e, pause: { ...p, waitFor: p.waitFor.filter((id) => id !== itemId) } };
     return e;
   };
-  const stations = day.stations.map(without);
-  return stations.some((e, k) => e !== day.stations[k]) ? { ...day, stations } : day;
+  const rooms = day.rooms.map(without);
+  return rooms.some((e, k) => e !== day.rooms[k]) ? { ...day, rooms } : day;
 }
 
 /**
@@ -197,13 +195,13 @@ export function dropWaiting(day: SessionDay, itemId: string): SessionDay {
  * desta pausa (com a hora de volta, que não vale mais), recebe a justificativa com a volta de outra estação da
  * fila, ou sem hora.
  */
-export function closeNotices(day: SessionDay, e: Station, now: number): Event[] {
+export function closeNotices(day: SessionDay, e: Room, now: number): Event[] {
   const p = e.pause;
   // Fechada, a volta que vale é a de outra estação da fila (se houver).
   const until = othersReturn(day, e);
   if (p?.state !== "paused") return pauseNotices(day, e, until, now);
   const mine = new Set(
-    (day.heldByPause ?? []).filter((h) => h.stationId === e.id && h.since === p.since).map((h) => h.id),
+    (day.heldByPause ?? []).filter((h) => h.roomId === e.id && h.since === p.since).map((h) => h.id),
   );
   const who = day.items.filter(
     (i) => mine.has(i.id) && i.state === "present" && i.queueId === e.queueId && !othersCalling(day, e, now, true),
@@ -221,7 +219,7 @@ export function closeNotices(day: SessionDay, e: Station, now: number): Event[] 
  */
 function arrivedInTime(
   day: SessionDay,
-  e: Station,
+  e: Room,
   p: Extract<OwnPause, { state: "scheduled" }>,
   since: number,
 ): string[] {
@@ -244,7 +242,7 @@ function arrivedInTime(
  * - Em pausa, na hora da volta, sai: a pausa vira parada no histórico, e o silêncio de antes não é queda.
  * Com paciente chamado, a marcada espera (a estação ainda atende).
  */
-export function advance(day: SessionDay, e: Station, now: number, callEnded = false): Station {
+export function advance(day: SessionDay, e: Room, now: number, callEnded = false): Room {
   let s = e;
   for (let guard = 0; guard < 4; guard++) {
     const p = s.pause;
@@ -303,16 +301,16 @@ export function advance(day: SessionDay, e: Station, now: number, callEnded = fa
 /** O relógio de todas as estações (as ações da estação e a varredura gravam o estado do momento). */
 export function advancePauses(day: SessionDay, now: number): SessionDay {
   let changed = false;
-  const stations = day.stations.map((e) => {
+  const rooms = day.rooms.map((e) => {
     const next = advance(day, e, now);
     if (next !== e) changed = true;
     return next;
   });
-  return changed ? { ...day, stations } : day;
+  return changed ? { ...day, rooms } : day;
 }
 
 /** Sair da pausa por ação: "Voltar agora", "Desmarcar a pausa" ou "Fechar a estação". */
-export function leavePause(e: Station, event: "Voltar agora" | "Desmarcar a pausa" | "Fechar a estação", now: number) {
+export function leavePause(e: Room, event: "Voltar agora" | "Desmarcar a pausa" | "Fechar a estação", now: number) {
   const p = e.pause;
   if (!p) return e;
   move(e, event);
@@ -332,7 +330,7 @@ const breaks = (day: SessionDay): Interval[] => (day.breaks ?? []).map((b) => ({
  * antes) e as pausas planejadas da sessão. Atendendo antes (opção C), a pausa conta desde `origin` (o agora de
  * quem pergunta), com a mesma duração (OC7).
  */
-function timeline(day: SessionDay, e: Station, at: number, withBreaks = true, origin = at): Interval[] {
+function timeline(day: SessionDay, e: Room, at: number, withBreaks = true, origin = at): Interval[] {
   const s = advance(day, e, at);
   const own = ownInterval(s.pause, origin);
   return [...(s.stops ?? []), ...(own ? [own] : []), ...(withBreaks ? breaks(day) : [])];
@@ -366,31 +364,25 @@ function ownInterval(p: OwnPause | undefined, origin: number): Interval | null {
 const covering = (list: Interval[], t: number) => list.find((i) => i.start <= t && t < i.end);
 
 /** A estação não chama em `t`: em pausa, perguntando (opção C) ou no intervalo da sessão. */
-export function pausedAt(day: SessionDay, e: Station, t: number): boolean {
+export function pausedAt(day: SessionDay, e: Room, t: number): boolean {
   const state = pauseState(advance(day, e, t));
   return state === "paused" || state === "asking" || inBreak(day, t);
 }
 
 /** A estação chama em `t`: aberta e fora de pausa; com paciente em atendimento, ainda não parou. */
-export function callingAt(day: SessionDay, e: Station, t: number): boolean {
+export function callingAt(day: SessionDay, e: Room, t: number): boolean {
   return e.open && (e.calledItemId !== null || !pausedAt(day, e, t));
 }
 
 /** Desde quando a estação chama de novo em `t`: o fim da última parada (dela ou da sessão), a volta ou a reabertura. */
-export function resumedAt(day: SessionDay, e: Station, t: number): number {
+export function resumedAt(day: SessionDay, e: Room, t: number): number {
   const s = advance(day, e, t);
   const ends = [...(s.stops ?? []), ...breaks(day)].map((i) => i.end).filter((end) => end <= t);
   return Math.max(Number.NEGATIVE_INFINITY, s.callingSince ?? Number.NEGATIVE_INFINITY, ...ends);
 }
 
 /** Quanto de [a, b] a estação passou parada (pausas e tempo fechada; as da sessão só com `withBreaks`), em ms. */
-export function pausedBetween(
-  day: SessionDay,
-  e: Station | undefined,
-  a: number,
-  b: number,
-  withBreaks = true,
-): number {
+export function pausedBetween(day: SessionDay, e: Room | undefined, a: number, b: number, withBreaks = true): number {
   const own = e ? timeline(day, e, b, withBreaks) : withBreaks ? breaks(day) : [];
   // Fechada e ainda não reaberta: o tempo fechada até `b` também não é atendimento.
   const closed = e?.closedAt !== undefined ? [{ start: e.closedAt, end: b }] : [];
@@ -412,7 +404,7 @@ export function pausedBetween(
  * A estação para sem hora de volta até `by` (em pausa ou perguntando, ou marcada para antes): não conta na
  * capacidade. Atendendo antes de pausar, ainda atende.
  */
-export function stopsForGood(e: Station, by: number): boolean {
+export function stopsForGood(e: Room, by: number): boolean {
   const p = e.pause;
   if (!p || p.state === "serving" || p.until !== null) return false;
   return p.state !== "scheduled" || p.from <= by;
@@ -448,15 +440,15 @@ function pausedSince(list: Interval[], t: number): number {
  * agora real, quando `now` é um instante à frente na conta da espera (a pausa de quem atende antes conta dele).
  */
 export function queuePause(day: SessionDay, queueId: string, now: number, origin = now): Pause | null {
-  const stations = day.stations.filter((e) => serves(day, e, queueId));
-  if (stations.length === 0) return null;
-  const lists = stations.map((e) => timeline(day, e, now, true, origin));
+  const rooms = day.rooms.filter((e) => serves(day, e, queueId));
+  if (rooms.length === 0) return null;
+  const lists = rooms.map((e) => timeline(day, e, now, true, origin));
   const starts = lists.flatMap((l) => l.map((i) => i.start)).filter((t) => t > now);
   for (const t of [now, ...[...new Set(starts)].sort((a, b) => a - b)]) {
     if (!lists.every((l) => covering(l, t) !== undefined)) continue;
     const from = Math.max(...lists.map((l) => pausedSince(l, t)));
     const until = Math.min(...lists.map((l) => resumesAt(l, t)));
-    const pending = from <= origin && stations.some((e) => !pausedAt(day, e, origin));
+    const pending = from <= origin && rooms.some((e) => !pausedAt(day, e, origin));
     return { from, until: until === NEVER ? null : until, ...(pending ? { pending: true as const } : {}) };
   }
   return null;

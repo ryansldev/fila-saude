@@ -17,7 +17,7 @@ Para saber quem está logado e com quais perfis, chame [`GET /v1/panel/me`](/doc
 | --- | --- |
 | Unidades | [listar](/docs/api/atual/painel/panel-units-get), [criar](/docs/api/atual/painel/panel-units-post), [ver](/docs/api/atual/painel/panel-units-unitid-get), [editar](/docs/api/atual/painel/panel-units-unitid-patch), [remover](/docs/api/atual/painel/panel-units-unitid-delete) |
 | Filas da unidade | [listar](/docs/api/atual/painel/panel-units-unitid-queues-get), [criar](/docs/api/atual/painel/panel-units-unitid-queues-post), [editar](/docs/api/atual/painel/panel-queues-queueid-patch) |
-| Estações (consultórios e salas de triagem) | [listar](/docs/api/atual/painel/panel-units-unitid-stations-get), [criar](/docs/api/atual/painel/panel-units-unitid-stations-post), [editar](/docs/api/atual/painel/panel-stations-stationid-patch), [arquivar](/docs/api/atual/painel/panel-stations-stationid-delete) |
+| Salas (consultórios e salas de triagem) | [listar](/docs/api/atual/painel/panel-units-unitid-rooms-get), [criar](/docs/api/atual/painel/panel-units-unitid-rooms-post), [editar](/docs/api/atual/painel/panel-rooms-roomid-patch), [arquivar](/docs/api/atual/painel/panel-rooms-roomid-delete) |
 | Sessões (dias de atendimento) | [listar num intervalo](/docs/api/atual/painel/panel-units-unitid-sessions-get), [criar](/docs/api/atual/painel/panel-units-unitid-sessions-post), [editar](/docs/api/atual/painel/panel-sessions-sessionid-patch), [mudar a visibilidade](/docs/api/atual/painel/panel-sessions-sessionid-visibility-post), [cancelar](/docs/api/atual/painel/panel-sessions-sessionid-cancel-post) |
 | Configuração efetiva, com a origem de cada valor | [`GET …/units/{unitId}/config`](/docs/api/atual/painel/panel-units-unitid-config-get) |
 | QR de entrada da unidade | [`GET …/units/{unitId}/qr`](/docs/api/atual/painel/panel-units-unitid-qr-get) |
@@ -74,16 +74,16 @@ a presença.
 </Step>
 <Step>
 ### chame na estação
-A tela da estação é [`GET …/stations/{stationId}/operation`](/docs/api/atual/painel/panel-stations-stationid-operation-get).
+A tela da estação é [`GET …/rooms/{roomId}/operation`](/docs/api/atual/painel/panel-rooms-roomid-operation-get).
 Cada comando devolve a tela atualizada:
 
 | Para | Chame |
 | --- | --- |
-| Chamar o próximo | [`call`](/docs/api/atual/painel/panel-stations-stationid-call-post) |
-| Chamar de novo | [`recall`](/docs/api/atual/painel/panel-stations-stationid-recall-post) |
-| A pessoa chegou | [`showed-up`](/docs/api/atual/painel/panel-stations-stationid-showed-up-post) (desfazer: [`undo-showed-up`](/docs/api/atual/painel/panel-stations-stationid-undo-showed-up-post)) |
-| Não compareceu | [`no-show`](/docs/api/atual/painel/panel-stations-stationid-no-show-post) |
-| Finalizar | [`finish`](/docs/api/atual/painel/panel-stations-stationid-finish-post) |
+| Chamar o próximo | [`call`](/docs/api/atual/painel/panel-rooms-roomid-call-post) |
+| Chamar de novo | [`recall`](/docs/api/atual/painel/panel-rooms-roomid-recall-post) |
+| A pessoa chegou | [`showed-up`](/docs/api/atual/painel/panel-rooms-roomid-showed-up-post) (desfazer: [`undo-showed-up`](/docs/api/atual/painel/panel-rooms-roomid-undo-showed-up-post)) |
+| Não compareceu | [`no-show`](/docs/api/atual/painel/panel-rooms-roomid-no-show-post) |
+| Finalizar | [`finish`](/docs/api/atual/painel/panel-rooms-roomid-finish-post) |
 
 Na triagem, quem classifica (o enfermeiro) manda a cor da classificação de risco em `confirmedRisk` ao
 finalizar ou ao chamar o próximo; sem ela, a resposta é 422 `classify_risk`. O técnico fecha sem cor, e a

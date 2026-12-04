@@ -76,7 +76,7 @@ Para o push chegar no celular é preciso um projeto EAS e um build de desenvolvi
 | 6 | Médica | Painel → Estação | Entrar como `medica` (ou a enfermeira), "Consultório 1 · Atendimento", "Chamar próximo" | Só quem já passou pela triagem é chamado; sem cores nesta tela |
 | 7 | Paciente | App → Minha fila | Presente, tocar "meus sintomas pioraram" | Faixa vermelha: avisar a recepção ou a enfermagem, e o botão "ligar 192" |
 
-**Ainda não executado** no navegador nem no celular. Conferido por teste de integração (`tests/integration/v1/panel/stations/triage.test.ts`: passos 3–6 pelas mesmas rotas) e pelos testes do painel e do app.
+**Ainda não executado** no navegador nem no celular. Conferido por teste de integração (`tests/integration/v1/panel/rooms/triage.test.ts`: passos 3–6 pelas mesmas rotas) e pelos testes do painel e do app.
 
 ## Tela da fila no app (2026-11-14)
 

@@ -1,26 +1,26 @@
 "use client";
 
-import type { ApiRiskLevel, StationCommand, StationOperation, TodayInUnit } from "@fila-saude/schemas/queue";
+import type { ApiRiskLevel, RoomCommand, RoomOperation, TodayInUnit } from "@fila-saude/schemas/queue";
 import { ClockIcon, CoffeeIcon, StethoscopeIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import { Notice } from "@/components/form";
 import { PageHeader } from "@/components/page";
-import { PausePanel } from "@/components/station/pause-panel";
-import { StationPanel } from "@/components/station/station-panel";
+import { PausePanel } from "@/components/room/pause-panel";
+import { RoomPanel } from "@/components/room/room-panel";
 import { Button } from "@/components/ui/button";
-import { StationCard } from "@/components/ui/station-card";
+import { RoomCard } from "@/components/ui/room-card";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { errorMessage } from "@/lib/forms/errors";
-import { stationsItOperates } from "@/lib/queue";
+import { roomsItOperates } from "@/lib/queue";
+import { closeBlocked, closeConfirm, closingFromError, noticeText } from "@/lib/room";
 import { useMe } from "@/lib/session";
-import { closeBlocked, closeConfirm, closingFromError, noticeText } from "@/lib/station";
 import { useQuery } from "@/lib/use-query";
 
 const KEY = "fila-painel:estacao";
 
-function readStation(): string | null {
+function readRoom(): string | null {
   try {
     return localStorage.getItem(KEY);
   } catch {
@@ -34,16 +34,16 @@ type PauseBody = { at: string } | { inMin: number } | null;
 /** Estação de chamada (T3.7): um paciente por vez; a tolerância só avisa (AD-006). */
 const NO_PROFILES: never[] = [];
 
-export default function Station() {
+export default function Room() {
   const api = useApi();
   const confirm = useConfirm();
   const { current } = useCurrentUnit(["operate_calls"]);
   const me = useMe();
   const today = useQuery<TodayInUnit>(current ? `/v1/panel/units/${current}/today` : null, 60_000);
-  const [stationId, setStationId] = useState<string | null>(null);
-  const stationIdRef = useRef(stationId);
-  stationIdRef.current = stationId;
-  const op = useQuery<StationOperation>(stationId ? `/v1/panel/stations/${stationId}/operation` : null, 3_000, {
+  const [roomId, setRoomId] = useState<string | null>(null);
+  const roomIdRef = useRef(roomId);
+  roomIdRef.current = roomId;
+  const op = useQuery<RoomOperation>(roomId ? `/v1/panel/rooms/${roomId}/operation` : null, 3_000, {
     live: true,
   });
   const [notice, setNotice] = useState<{ text: string; kind: "error" | "ok" } | null>(null);
@@ -63,31 +63,31 @@ export default function Station() {
 
   // PD-46: só as estações que o perfil opera nesta unidade.
   const profiles = me.state === "authenticated" ? me.me.profiles : NO_PROFILES;
-  const stations = useMemo(
-    () => (current ? stationsItOperates(today.detail?.stations ?? [], profiles, current) : []),
+  const rooms = useMemo(
+    () => (current ? roomsItOperates(today.detail?.rooms ?? [], profiles, current) : []),
     [current, today.detail, profiles],
   );
   // Trocou de unidade: larga a estação (e o aviso) da anterior na hora, sem esperar a lista nova.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `current` é o gatilho.
   useEffect(() => {
-    setStationId(null);
+    setRoomId(null);
     setNotice(null);
   }, [current]);
   useEffect(() => {
     if (!today.detail) return;
-    if (stations.some((e) => e.id === stationId)) return;
+    if (rooms.some((e) => e.id === roomId)) return;
     // Outra unidade (ou estação removida): nunca continuar chamando na estação anterior.
-    const stored = readStation();
-    setStationId(stations.find((e) => e.id === stored)?.id ?? stations[0]?.id ?? null);
-  }, [today.detail, stations, stationId]);
+    const stored = readRoom();
+    setRoomId(rooms.find((e) => e.id === stored)?.id ?? rooms[0]?.id ?? null);
+  }, [today.detail, rooms, roomId]);
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
 
-  function chooseStation(id: string) {
-    setStationId(id);
+  function chooseRoom(id: string) {
+    setRoomId(id);
     try {
       localStorage.setItem(KEY, id);
     } catch {
@@ -95,9 +95,9 @@ export default function Station() {
     }
   }
 
-  async function command(c: StationCommand, refer = false, back: PauseBody = null) {
+  async function command(c: RoomCommand, refer = false, back: PauseBody = null) {
     // RN-EST-07: fechar é de verdade (a pausa é que é passageira), então confirma; a última aberta confirma o fim.
-    const closing = op.detail?.station.closing ?? null;
+    const closing = op.detail?.room.closing ?? null;
     const blocked = c === "close" ? closeBlocked(closing, op.detail?.canCloseSession ?? false) : null;
     if (blocked) {
       setNotice({ text: blocked, kind: "error" });
@@ -105,7 +105,7 @@ export default function Station() {
     }
     if (
       c === "close" &&
-      !(await confirm({ ...closeConfirm(op.detail?.station.name ?? "a estação", closing), danger: true }))
+      !(await confirm({ ...closeConfirm(op.detail?.room.name ?? "a estação", closing), danger: true }))
     )
       return;
     if (
@@ -127,7 +127,7 @@ export default function Station() {
     )
       return;
     setSending(true);
-    const asked = stationId;
+    const asked = roomId;
     try {
       const body =
         classifies && color
@@ -137,9 +137,9 @@ export default function Station() {
             : c === "pause"
               ? { back }
               : {};
-      const r = await api.post<StationOperation>(`/v1/panel/stations/${asked}/${c}`, body);
+      const r = await api.post<RoomOperation>(`/v1/panel/rooms/${asked}/${c}`, body);
       // Trocou de estação durante o pedido: a resposta é da anterior e não vai para a tela.
-      if (stationIdRef.current !== asked) return;
+      if (roomIdRef.current !== asked) return;
       op.setDetail(r);
       if (c === "pause") setPausing(false);
       // "Chamar o próximo" sem ninguém que esta estação possa chamar, ou a sessão que encerrou: diz o que houve.
@@ -151,8 +151,8 @@ export default function Station() {
       // Outra estação fechou antes: o próximo toque já mostra a confirmação certa e manda `confirmed`.
       const now = closingFromError(e);
       const shown = op.detail;
-      if (now !== null && shown && stationIdRef.current === asked) {
-        op.setDetail({ ...shown, station: { ...shown.station, closing: now } });
+      if (now !== null && shown && roomIdRef.current === asked) {
+        op.setDetail({ ...shown, room: { ...shown.room, closing: now } });
       }
     } finally {
       setSending(false);
@@ -167,7 +167,7 @@ export default function Station() {
   }, [d?.now]);
   const called = d?.called ?? null;
   // Deixou de dar para pausar (outra tela pausou, a unidade ficou sem sinal): o painel fecha e não volta sozinho.
-  const canPause = Boolean(d?.station.pauseStartsAt);
+  const canPause = Boolean(d?.room.pauseStartsAt);
   // A recusa que estava no painel vai para o aviso da página, para não sumir junto com ele.
   // Só com o painel aberto: uma recusa de antes (painel já fechado) não volta depois de outra ação.
   useEffect(() => {
@@ -176,7 +176,7 @@ export default function Station() {
     setPausing(false);
     setPauseError(null);
   }, [canPause, pausing, pauseError]);
-  const triage = d?.station.stage === "triage";
+  const triage = d?.room.stage === "triage";
   return (
     <div className="flex w-full flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -190,12 +190,12 @@ export default function Station() {
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {d?.session && d.station.closedAt === null && d.station.pause === null ? (
+          {d?.session && d.room.closedAt === null && d.room.pause === null ? (
             <Button
               variant="secondary"
               size="compact"
               icon={CoffeeIcon}
-              disabled={sending || called !== null || d.station.pauseStartsAt === null}
+              disabled={sending || called !== null || d.room.pauseStartsAt === null}
               title={called !== null ? "Finalize o atendimento antes." : undefined}
               onClick={() => {
                 setPauseError(null);
@@ -205,7 +205,7 @@ export default function Station() {
               Pausar
             </Button>
           ) : null}
-          {d?.session && d.station.closedAt === null ? (
+          {d?.session && d.room.closedAt === null ? (
             <Button
               variant="dangerText"
               size="compact"
@@ -216,14 +216,14 @@ export default function Station() {
               Fechar a estação
             </Button>
           ) : null}
-          <StationCard stations={stations} current={stationId} onChoose={chooseStation} />
+          <RoomCard rooms={rooms} current={roomId} onChoose={chooseRoom} />
         </div>
       </div>
       <Notice
         text={op.error ?? today.error ?? notice?.text ?? null}
         kind={op.error || today.error ? "error" : (notice?.kind ?? "error")}
       />
-      {today.detail && stations.length === 0 ? (
+      {today.detail && rooms.length === 0 ? (
         <p className="text-gray-600">Nenhuma estação que você opere nesta unidade.</p>
       ) : null}
       {d ? (
@@ -238,7 +238,7 @@ export default function Station() {
             </div>
           </div>
         ) : (
-          <StationPanel
+          <RoomPanel
             op={d}
             color={color}
             onChooseColor={setColor}
@@ -248,7 +248,7 @@ export default function Station() {
           />
         )
       ) : null}
-      {d?.station.pauseStartsAt ? (
+      {d?.room.pauseStartsAt ? (
         <PausePanel
           open={pausing}
           error={pauseError}
@@ -256,7 +256,7 @@ export default function Station() {
             setPausing(false);
             setPauseError(null);
           }}
-          startsAt={d.station.pauseStartsAt}
+          startsAt={d.room.pauseStartsAt}
           timeZone={d.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone}
           now={now + deviation}
           sending={sending}
