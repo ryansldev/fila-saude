@@ -8,9 +8,9 @@ Com as salas genéricas, a sala não tem etapa nem ocupação: o que ela chama d
 
 ## O desenho
 
-### A primeira vez
+### A primeira vez (rodada 7: na própria página)
 
-Sem sala guardada no computador, a Estação abre a lista **em qual sala você está?** ("escolha a sala onde está este computador. aparecem primeiro as que chamam agora uma fila que você atende. ela fica guardada aqui."). Depois, a sala fica no cartão de uma linha do topo (ícone de porta, nome, seta), que abre a mesma lista num painel lateral, "trocar de sala".
+Sem sala guardada no computador, a Estação abre, na própria página (não no painel lateral, que cobriria uma página vazia e criaria o estado "painel fechado sem sala"), a lista **em qual sala você está?** ("escolha a sala onde está este computador. aparecem primeiro as que chamam agora uma fila que você atende. ela fica guardada aqui."). Depois, a sala fica no cartão de uma linha do topo (ícone de porta, nome, seta), que abre a mesma lista num painel lateral, "trocar de sala".
 
 ### Lembrar a sala (rodada 5: confirma no 1º acesso do dia)
 
@@ -19,7 +19,7 @@ O computador guarda a sala. No primeiro acesso do dia, a Estação pergunta **vo
 ### A lista (rodada 1: por disponibilidade)
 
 - **Busca** no topo, com a lupa: "buscar sala ou fila", ex.: "consultório 12, cardiologia". Acha pelo nome da sala ou da fila que ela chama agora ou mais tarde; sem acento e sem maiúscula. Esc apaga. Sem resultado: "nenhuma sala ou fila com “xyz”. confira o nome ou apague a busca."
-- **você pode chamar agora** (com o número): cartões com o nome da sala, a pílula da fila, "até 11:00" e "6 aguardando, 3 a caminho".
+- **você pode chamar agora** (com o número): cartões com o nome da sala, a pílula da fila e "até 11:00". Sem quantos aguardam (rodada 6): o número é da fila, igual em todas as salas dela, e aparece na estação depois de entrar.
 - **mais tarde hoje**: a pílula da fila e "a partir das 13:00"; embaixo, o que a sala faz agora ("agora: Curativo, de técnico(a)...") ou "nada nesta sala agora".
 - **No máximo 12 cartões por grupo**: "mostrar mais 12" e "mostrando 12 de 22. busque pelo nome para achar mais rápido". Só os cartões que aparecem são montados.
 - A rodada B (um bloco por fila, o cartão só com o nome) ficou de fora: a A é mais bonita e simples.
@@ -50,4 +50,4 @@ O cartão da sala que outra pessoa ocupa fica apagado, com o cadeado, a pílula 
 
 ## Ainda em aberto
 
-Onde a lista aparece na primeira vez e o que vai no cartão e no topo. Depois, finalizar encaminhando para outra fila.
+Finalizar encaminhando para outra fila (o destino já marcado; lotado, ainda vai abrir, encerrado).
