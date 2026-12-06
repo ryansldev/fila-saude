@@ -1,4 +1,4 @@
-import { roomInputSchema, roomSchema } from "@fila-saude/schemas/room";
+import { roomInputSchema, roomListItemSchema, roomSchema } from "@fila-saude/schemas/room";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { CONFIGURE } from "infra/config/common";
@@ -21,7 +21,7 @@ export default async function (app: FastifyInstance) {
   typed.post("/", { config: { action: CONFIGURE }, schema: create }, async (req, reply) =>
     reply.status(201).send(await createRoom(await panelContext(req), req.params.unitId, req.body)),
   );
-  const list = panelSchema({ summary: "Estações da unidade", params, response: { 200: z.array(roomSchema) } });
+  const list = panelSchema({ summary: "Estações da unidade", params, response: { 200: z.array(roomListItemSchema) } });
   typed.get("/", { preHandler: canConfigureUnit, schema: list }, async (req) =>
     listRooms(await panelContext(req), req.params.unitId),
   );

@@ -1,3 +1,4 @@
+import { session, sessionRoom } from "infra/database/municipal/schema/session";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, occupation } from "tests/panel";
 import { queueScenario, signUpPerson } from "tests/queue";
@@ -17,22 +18,21 @@ describe("abrir, ver a fila e encerrar a sessão (T3.4, T3.9)", () => {
       await loggedInUser(c.slug, c.manager, "community_health_agent", occupation(c.unitId, "community_health_agent"))
     ).cookie;
     expect((await c.request("GET", `/v1/panel/sessions/${c.sessionId}/list`, c.manager)).status).toBe(403);
-    expect((await c.request("GET", `/v1/panel/units/${c.unitId}/today`, c.manager)).status).toBe(403);
+    expect((await c.request("GET", `/v1/panel/units/${c.unitId}/today-list`, c.manager)).status).toBe(403);
     const reception = (await loggedInUser(c.slug, c.manager, "recep", occupation(c.unitId, "reception"))).cookie;
-    expect((await c.request("GET", `/v1/panel/units/${c.unitId}/today`, acs)).status).toBe(403);
+    expect((await c.request("GET", `/v1/panel/units/${c.unitId}/today-list`, acs)).status).toBe(403);
     expect((await c.request("GET", `/v1/panel/sessions/${c.sessionId}/list`, acs)).status).toBe(403);
     expect((await c.request("GET", `/v1/panel/sessions/${c.sessionId}/list`, reception)).status).toBe(200);
   });
 
-  it("F1: quem opera vê as sessões de hoje e as estações; de outra unidade, 403", async () => {
-    const r = await c.request("GET", `/v1/panel/units/${c.unitId}/today`, c.nurse);
+  it("F1: quem opera vê as sessões de hoje; de outra unidade, 403", async () => {
+    const r = await c.request("GET", `/v1/panel/units/${c.unitId}/today-list`, c.nurse);
     expect(r.status).toBe(200);
     expect(r.body.sessions.map((s: { id: string; queue: string }) => [s.id, s.queue])).toEqual([
       [c.sessionId, "Clínico"],
     ]);
-    expect(r.body.rooms.map((e: { name: string }) => e.name)).toEqual(["Sala 1", "Sala 2"]);
     const other = await orchestrator.createDirectUnit(c.slug, "UBS Norte");
-    expect((await c.request("GET", `/v1/panel/units/${other}/today`, c.nurse)).status).toBe(403);
+    expect((await c.request("GET", `/v1/panel/units/${other}/today-list`, c.nurse)).status).toBe(403);
   });
 
   it("RN-FILA-01: abrir põe as confirmadas na fila, remotas e numeradas pela inscrição", async () => {
@@ -65,5 +65,24 @@ describe("abrir, ver a fila e encerrar a sessão (T3.4, T3.9)", () => {
     expect(r.body.session.state).toBe("closed");
     expect(new Set(r.body.items.map((i: { state: string }) => i.state))).toEqual(new Set(["reassigned"]));
     expect((await c.request("POST", `/v1/panel/sessions/${c.sessionId}/close`, c.admin)).status).toBe(409);
+  });
+});
+
+describe("a senha segue no dia (AD-085)", () => {
+  it("não abre a segunda sessão da fila com a primeira ainda aberta (as duas dariam a mesma senha)", async () => {
+    const t = await queueScenario();
+    expect((await t.request("POST", `/v1/panel/sessions/${t.sessionId}/open`, t.admin)).status).toBe(200);
+    // A da tarde, gravada direto (o cadastro recusaria pela sobreposição): a da manhã passou da hora e segue aberta.
+    const db = orchestrator.municipalityDatabase(t.slug);
+    const start = Date.now() + 60_000;
+    const [s] = await db
+      .insert(session)
+      .values({ queueId: t.queueId, start: new Date(start), end: new Date(start + 3600_000), slots: 5 })
+      .returning();
+    await db.insert(sessionRoom).values({ sessionId: s?.id as string, roomId: t.e1, queueId: t.queueId });
+    expect(await t.request("POST", `/v1/panel/sessions/${s?.id}/open`, t.admin)).toMatchObject({
+      status: 409,
+      body: { error: "session_open" },
+    });
   });
 });

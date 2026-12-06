@@ -5,6 +5,8 @@ import {
   type Entry,
   type Event,
   effectiveConfig,
+  instantToLocal,
+  localToInstant,
   modeOf,
   type Queue,
   type SessionDay,
@@ -13,7 +15,7 @@ import {
   type UnitConfig,
   visibleChange,
 } from "@fila-saude/domain";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, gte, lt, ne, sql } from "drizzle-orm";
 import { PgTransaction } from "drizzle-orm/pg-core";
 import { queue } from "infra/database/municipal/schema/queue";
 import { room } from "infra/database/municipal/schema/room";
@@ -96,13 +98,43 @@ export async function buildDay(db: TenantDatabase, sessionId: string): Promise<S
     rooms,
     config: unitConfig(u),
     contingencies: [],
-    nextNumber: 1,
+    nextNumber: await nextNumberOfDay(db, srv.id, s.id, s.start, u.timeZone),
     ticketPrefix: srv.prefix ?? "",
     // RN-SES-06: o vão entre as faixas é a pausa planejada de todas as estações.
     ...(s.breaks.length > 0
       ? { breaks: s.breaks.map((b) => ({ start: Date.parse(b.start), end: Date.parse(b.end) })) }
       : {}),
   };
+}
+
+/**
+ * AD-085: a senha segue no dia pela fila de entrada (a sessão da tarde continua a da manhã: C-041), então não há duas
+ * senhas iguais no dia. As sessões da mesma fila não se sobrepõem, então a anterior já terminou de numerar.
+ */
+async function nextNumberOfDay(
+  db: TenantDatabase,
+  queueId: string,
+  sessionId: string,
+  start: Date,
+  timeZone: string,
+): Promise<number> {
+  const date = instantToLocal(start.getTime(), timeZone).slice(0, 10);
+  const from = localToInstant(`${date}T00:00`, timeZone);
+  const next = new Date(Date.parse(`${date}T12:00:00.000Z`) + 864e5).toISOString().slice(0, 10);
+  const until = localToInstant(`${next}T00:00`, timeZone);
+  const [row] = await db
+    .select({ n: sql<number | null>`max((${sessionDay.day}->>'nextNumber')::int)` })
+    .from(sessionDay)
+    .innerJoin(session, eq(session.id, sessionDay.sessionId))
+    .where(
+      and(
+        eq(session.queueId, queueId),
+        ne(session.id, sessionId),
+        gte(session.start, new Date(from)),
+        lt(session.start, new Date(until)),
+      ),
+    );
+  return row?.n ?? 1;
 }
 
 export type SessionContext = {

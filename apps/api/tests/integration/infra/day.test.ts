@@ -72,6 +72,28 @@ describe("fila do dia (PD-43, PD-44)", () => {
     expect(day.config.timeZone).toBe("America/Sao_Paulo");
   });
 
+  it("AD-085: a senha segue no dia pela fila de entrada: a sessão da tarde continua a numeração da manhã", async () => {
+    const day0 = Date.UTC(2026, 10, 20, 11); // 08:00 em Brasília
+    const at = async (start: number) => {
+      const [s] = await db()
+        .insert(session)
+        .values({ queueId, start: new Date(start), end: new Date(start + 3 * 3600_000), slots: 10 })
+        .returning();
+      await db()
+        .insert(sessionRoom)
+        .values({ sessionId: s?.id as string, roomId, queueId });
+      return s?.id as string;
+    };
+    const morning = await at(day0);
+    const built = await buildDay(db(), morning);
+    await db()
+      .insert(sessionDay)
+      .values({ sessionId: morning, day: { ...built, state: "closed", nextNumber: 41 } });
+    // A da tarde do mesmo dia continua do 41; a do dia seguinte começa do 1.
+    expect((await buildDay(db(), await at(day0 + 5 * 3600_000))).nextNumber).toBe(41);
+    expect((await buildDay(db(), await at(day0 + 24 * 3600_000))).nextNumber).toBe(1);
+  });
+
   it("PD-43: abrir grava o dia, o estado da sessão e as entradas na mesma transação", async () => {
     const id = await newSession();
     const e = await joinWaitlist(db(), {

@@ -12,8 +12,9 @@ import {
   verificationInEntry,
   verifyAndMark,
 } from "@fila-saude/domain";
-import type { QueueItem, SessionList, TodayInUnit, TodayList } from "@fila-saude/schemas/queue";
-import { and, asc, count, eq, gt, inArray, isNull, lt, or } from "drizzle-orm";
+import type { QueueItem, SessionList, TodayList } from "@fila-saude/schemas/queue";
+import type { Session } from "@fila-saude/schemas/session";
+import { and, asc, count, eq, gt, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { requireUnit, SESSION } from "infra/config/common";
 import { forSession, requireSession } from "infra/config/sessions";
 import database from "infra/database";
@@ -138,18 +139,38 @@ export async function sessionList(ctx: ActionContext, sessionId: string): Promis
 
 // T3.4 / PD-33: abertura por botão; o worker chama a mesma função depois.
 export async function openDaySession(ctx: ActionContext, sessionId: string): Promise<SessionList> {
-  const { queue } = await requireSession(ctx.db, sessionId);
+  const { queue: q, s } = await requireSession(ctx.db, sessionId);
   return runAction(
     ctx,
     {
       action: SESSION,
       target: { kind: "session", id: sessionId },
-      unitId: queue.unitId,
+      unitId: q.unitId,
       data: () => ({ event: "open" }),
     },
     async (tx) => {
       const day = await inSession(tx, sessionId, async (c) => {
         if (c.row.state !== "planned") throw new ApiError(409, "forbidden_transition");
+        // AD-085: a senha segue no dia pela fila de entrada; com outra sessão dela aberta, as duas dariam a mesma
+        // senha. A fila travada (depois da sessão, a ordem da inscrição) põe em série duas aberturas ao mesmo tempo.
+        await tx.execute(sql`select 1 from ${queue} where ${queue.id} = ${q.id} for update`);
+        const others = await tx
+          .select({ start: session.start })
+          .from(session)
+          .where(and(eq(session.queueId, q.id), eq(session.state, "open"), ne(session.id, sessionId)));
+        // Também a de outro dia esquecida aberta: ela segue numerando, e a de hoje recomeçaria do 1 (C-046 duas vezes).
+        if (others.length > 0) {
+          const tz = (await requireUnit(tx, q.unitId)).timeZone;
+          const today = others.some((o) => sameDay(o.start.getTime(), s.start.getTime(), tz));
+          throw new ApiError(
+            409,
+            "session_open",
+            undefined,
+            today
+              ? "A outra sessão desta fila ainda está aberta. Encerre-a antes."
+              : "Uma sessão de outro dia desta fila ainda está aberta. Encerre-a antes.",
+          );
+        }
         const r = openSession(
           c.day ?? (await buildDay(tx, sessionId)),
           c.session,
@@ -166,7 +187,7 @@ export async function openDaySession(ctx: ActionContext, sessionId: string): Pro
           result: r.state.day,
         };
       });
-      return forList(tx, sessionId, day, seesDocuments(ctx, queue.unitId));
+      return forList(tx, sessionId, day, seesDocuments(ctx, q.unitId));
     },
   );
 }
@@ -282,6 +303,9 @@ export async function fromUnitStaff(ctx: ActionContext, unitId: string) {
   }
   throw new ApiError(403, "no_permission");
 }
+
+/** O dia da unidade para a equipe: as sessões de hoje (com o nome da fila) e as salas. */
+type TodayInUnit = { sessions: (Session & { queue: string })[]; rooms: { id: string; name: string }[] };
 
 // F1: sessões de hoje (dia local da unidade) e estações, para quem tem ação da fila na unidade.
 export async function todayInUnit(ctx: ActionContext, unitId: string): Promise<TodayInUnit> {

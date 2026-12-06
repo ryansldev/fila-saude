@@ -1,5 +1,6 @@
-import { type Assignments, type Profile, rolesOf } from "@fila-saude/domain";
-import { asc, eq, inArray } from "drizzle-orm";
+import { type Assignments, conditions, type Profile, rolesOf } from "@fila-saude/domain";
+import { and, asc, eq, inArray, notInArray } from "drizzle-orm";
+import { room, roomOccupant } from "infra/database/municipal/schema/room";
 import { unitLink, userRole } from "infra/database/municipal/schema/staff";
 import type { TenantDatabase } from "infra/database/tenants";
 
@@ -71,6 +72,24 @@ export async function replaceAssignments(
   await db.delete(unitLink).where(eq(unitLink.userId, userId));
   await db.delete(userRole).where(eq(userRole.userId, userId));
   await grantAssignments(db, userId, a, grantedBy);
+  // AD-086: onde a pessoa deixa de chamar (saiu da unidade ou virou recepção), sai da sala que ocupava (em pausa,
+  // ninguém mais a assumiria).
+  const profiles = rolesOf(a);
+  const units = [...new Set(a.unitLinks.map((l) => l.unitId))].filter(
+    (u) =>
+      conditions(
+        profiles.filter((p) => p.unitId === null || p.unitId === u).map((p) => p.profile as Profile),
+        "operate_calls",
+      ) !== null,
+  );
+  const elsewhere = db.select({ id: room.id }).from(room).where(notInArray(room.unitId, units));
+  await db
+    .delete(roomOccupant)
+    .where(
+      units.length === 0
+        ? eq(roomOccupant.userId, userId)
+        : and(eq(roomOccupant.userId, userId), inArray(roomOccupant.roomId, elsewhere)),
+    );
 }
 
 export async function userProfiles(db: TenantDatabase, userId: string): Promise<ScopedProfile[]> {

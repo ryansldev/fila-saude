@@ -71,6 +71,13 @@
       "when": 1796401324272,
       "tag": "0009_drop_stage_and_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796410845495,
+      "tag": "0010_room_occupant",
+      "breakpoints": true
     }
   ]
 }

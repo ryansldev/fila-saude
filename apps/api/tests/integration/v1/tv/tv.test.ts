@@ -3,7 +3,7 @@ import { tv as tvTable } from "infra/database/municipal/schema/tv";
 import { tvScreen } from "infra/tv/tv";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, occupation } from "tests/panel";
-import { queueScenario, signUpPerson } from "tests/queue";
+import { queueScenario, seat, signUpPerson } from "tests/queue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let c: Awaited<ReturnType<typeof queueScenario>>;
@@ -105,7 +105,9 @@ describe("tela da TV (RN-TV-03, RN-TV-05, RN-TV-07)", () => {
       });
     }
     expect((await screen()).body.queues).toEqual([{ name: "Clínico", waiting: 2, onTheWay: 1 }]);
+    await seat(c.slug, c.e1, c.nurse);
     await c.request("POST", `/v1/panel/rooms/${c.e1}/call`, c.nurse, {});
+    await seat(c.slug, c.e2, c.nurse);
     await c.request("POST", `/v1/panel/rooms/${c.e2}/call`, c.nurse, {});
     const r = (await screen()).body;
     expect(r.calls.map((x: { ticket: string; destination: string }) => [x.ticket, x.destination])).toEqual([
@@ -118,6 +120,7 @@ describe("tela da TV (RN-TV-03, RN-TV-05, RN-TV-07)", () => {
   });
 
   it("RN-CHAM-02: rechamar repete o anúncio na TV", async () => {
+    await seat(c.slug, c.e1, c.nurse);
     await c.request("POST", `/v1/panel/rooms/${c.e1}/recall`, c.nurse, {});
     const r = (await screen()).body;
     expect(r.calls[0]).toMatchObject({ ticket: "C-001", destination: "Sala 1" });

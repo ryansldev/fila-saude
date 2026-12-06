@@ -6,7 +6,7 @@ import { tv } from "infra/database/municipal/schema/tv";
 import webserver from "infra/webserver";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, occupation, unitManagerRoles } from "tests/panel";
-import { CAPTCHA_OK, queueScenario, ROUTINE, signUpPerson } from "tests/queue";
+import { CAPTCHA_OK, queueInput, queueScenario, ROUTINE, signUpPerson } from "tests/queue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 // Revisão de 2026-11-13: cada caso aqui era um bug encontrado na revisão de todas as fatias.
@@ -28,15 +28,15 @@ async function app(method: string, path: string, cookie?: string, body?: unknown
   return { status: r.status, body: text ? JSON.parse(text) : undefined };
 }
 const m = () => `/v1/municipalities/${c.slug}`;
-const session = (start: number, end: number, rooms = [c.e1]) =>
+const session = (start: number, end: number, rooms = [c.e1], queueId = c.queueId) =>
   c.request("POST", `/v1/panel/units/${c.unitId}/sessions`, c.admin, {
-    queueId: c.queueId,
+    queueId,
     bands: [{ start: new Date(start).toISOString(), end: new Date(end).toISOString() }],
     slots: 10,
     visibility: "public",
     waivesPreRegistration: false,
     professional: null,
-    rooms: rooms.map((roomId) => ({ roomId, queueId: c.queueId })),
+    rooms: rooms.map((roomId) => ({ roomId, queueId })),
   });
 
 // Não há GET de uma sessão: a versão vem da lista da unidade.
@@ -132,9 +132,16 @@ describe("sessões e estações", () => {
 
   it("sessão aberta de outro dia continua na lista do painel até alguém encerrar", async () => {
     const now = Date.now();
-    const ontem = await session(now - 30 * 3600_000, now - 26 * 3600_000);
+    // Noutra fila: a da fixture já tem a sua sessão aberta, e a fila não abre duas (SL22).
+    const other = await c.request(
+      "POST",
+      `/v1/panel/units/${c.unitId}/queues`,
+      c.admin,
+      queueInput({ name: "Ontem", prefix: "W" }),
+    );
+    const ontem = await session(now - 30 * 3600_000, now - 26 * 3600_000, [c.e1], other.body.id);
     await c.request("POST", `/v1/panel/sessions/${ontem.body.id}/open`, c.admin);
-    const today = await c.request("GET", `/v1/panel/units/${c.unitId}/today`, reception);
+    const today = await c.request("GET", `/v1/panel/units/${c.unitId}/today-list`, reception);
     expect(today.body.sessions.map((s: { id: string }) => s.id)).toContain(ontem.body.id);
   });
 

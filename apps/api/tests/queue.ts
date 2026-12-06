@@ -1,4 +1,6 @@
 import type { Answers } from "@fila-saude/domain";
+import { eq, or } from "drizzle-orm";
+import { roomOccupant } from "infra/database/municipal/schema/room";
 import { signUp } from "infra/queue/sign-up";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, municipalityWithUnit, occupation, unitManagerRoles } from "tests/panel";
@@ -83,4 +85,23 @@ export async function signUpPerson(slug: string, sessionId: string, name: string
     answers,
     now: Date.now(),
   });
+}
+
+const seated = new Map<string, string>();
+
+/**
+ * AD-086: põe quem tem o `cookie` na sala, como a estação faz ao escolher a sala, sem as travas de entrar (a pessoa
+ * sai da sala de antes mesmo com alguém chamado nela). Para os testes que não são sobre quem ocupa a sala.
+ */
+export async function seat(slug: string, roomId: string, cookie: string): Promise<void> {
+  let userId = seated.get(cookie);
+  if (!userId) {
+    const me = await orchestrator.panelRequest(slug, "GET", "/v1/panel/me", { cookie });
+    userId = me.body.id as string;
+    seated.set(cookie, userId);
+  }
+  const db = orchestrator.municipalityDatabase(slug);
+  const at = new Date();
+  await db.delete(roomOccupant).where(or(eq(roomOccupant.roomId, roomId), eq(roomOccupant.userId, userId)));
+  await db.insert(roomOccupant).values({ roomId, userId, since: at, lastActionAt: at });
 }

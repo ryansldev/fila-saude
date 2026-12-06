@@ -4,7 +4,7 @@ import { entry } from "infra/database/municipal/schema/entry";
 import webserver from "infra/webserver";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, occupation } from "tests/panel";
-import { CAPTCHA_OK, queueInput, queueScenario, ROUTINE, signUpPerson } from "tests/queue";
+import { CAPTCHA_OK, queueInput, queueScenario, ROUTINE, seat, signUpPerson } from "tests/queue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let c: Awaited<ReturnType<typeof queueScenario>>;
@@ -51,8 +51,10 @@ async function fromApp(method: string, path: string, cookie: string, body?: unkn
   return r.json();
 }
 
-const post = (roomId: string, command: string, body: unknown = {}) =>
-  c.request("POST", `/v1/panel/rooms/${roomId}/${command}`, c.nurse, body);
+const post = async (roomId: string, command: string, body: unknown = {}) => {
+  await seat(c.slug, roomId, c.nurse);
+  return c.request("POST", `/v1/panel/rooms/${roomId}/${command}`, c.nurse, body);
+};
 // Na triagem, fechar o chamado pede a pessoa na sala ("Compareceu"), como a estação faz.
 const cmd = async (roomId: string, command: string, body: unknown = {}) => {
   if (roomId === t1 && (command === "call" || command === "finish")) await post(t1, "showed-up");
@@ -148,8 +150,9 @@ describe("quem chama na sala: a fila da sessão aceita a ocupação (PD-46, AD-0
   it("o médico chama na Consulta e não na Triagem (só enfermeiro, RN-PERF-05)", async () => {
     const doctor = (await loggedInUser(c.slug, c.manager, "medico_caminho", occupation(c.unitId, "physician"))).cookie;
     const op = (room: string) => c.request("GET", `/v1/panel/rooms/${room}/operation`, doctor);
-    expect((await op(t1)).status).toBe(403);
-    expect((await op(c.e1)).status).toBe(200);
+    // A sala de fila que não é dele abre sem a fila e sem chamar (AD-086: só não chama).
+    expect((await op(t1)).body).toMatchObject({ servesQueue: false, called: null, upcoming: [] });
+    expect((await op(c.e1)).body.servesQueue).toBe(true);
   });
 
   it("o técnico chama na fila que aceita técnico; na Triagem e na Consulta, não", async () => {
@@ -177,8 +180,8 @@ describe("quem chama na sala: a fila da sessão aceita a ocupação (PD-46, AD-0
     });
     await c.request("POST", `/v1/panel/sessions/${s.body.id}/open`, c.admin);
     const op = (r: string) => c.request("GET", `/v1/panel/rooms/${r}/operation`, tech);
-    expect((await op(room)).status).toBe(200);
-    expect((await op(t1)).status).toBe(403);
-    expect((await op(c.e1)).status).toBe(403);
+    expect((await op(room)).body.servesQueue).toBe(true);
+    expect((await op(t1)).body.servesQueue).toBe(false);
+    expect((await op(c.e1)).body.servesQueue).toBe(false);
   });
 });

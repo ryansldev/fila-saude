@@ -1,4 +1,4 @@
-import { type Action, can, conditions, instantToLocal, type Profile, type SessionState } from "@fila-saude/domain";
+import { type Action, can, instantToLocal, type SessionState } from "@fila-saude/domain";
 import type { Relationship } from "@fila-saude/schemas/queue";
 import type { UserProfile } from "@/lib/navigation";
 
@@ -44,19 +44,6 @@ const PENDING_CHECKS: Record<string, string> = {
 export function documentText(d: { birthDate: string; cpf: string | null }): [string, string] {
   const [a, m, day] = d.birthDate.split("-");
   return [`nasc. ${day}/${m}/${a}`, d.cpf ? `CPF ${d.cpf}` : "sem CPF"];
-}
-
-/**
- * PD-46 / AD-085: as salas da unidade para quem chama. Se a fila da sala aceita a ocupação depende da sessão daquela
- * hora: a API confere (403) e a tela da estação mostra.
- */
-export function roomsItOperates<E>(
-  rooms: E[],
-  profiles: { profile: Profile; unitId: string | null }[],
-  unitId: string,
-): E[] {
-  const valid = profiles.filter((p) => p.unitId === null || p.unitId === unitId).map((p) => p.profile);
-  return conditions(valid, "operate_calls") === null ? [] : rooms;
 }
 
 type ItemWithState = { ticket: string; state: string; pendingChecks: string[] };

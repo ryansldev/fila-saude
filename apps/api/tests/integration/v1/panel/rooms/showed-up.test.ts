@@ -1,6 +1,6 @@
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, occupation } from "tests/panel";
-import { queueScenario, signUpPerson } from "tests/queue";
+import { queueScenario, seat, signUpPerson } from "tests/queue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let c: Awaited<ReturnType<typeof queueScenario>>;
@@ -25,8 +25,10 @@ beforeAll(async () => {
 afterAll(() => orchestrator.dropMunicipalities());
 
 const op = (roomId: string) => c.request("GET", `/v1/panel/rooms/${roomId}/operation`, c.nurse);
-const cmd = (roomId: string, command: string, body: unknown = {}) =>
-  c.request("POST", `/v1/panel/rooms/${roomId}/${command}`, c.nurse, body);
+const cmd = async (roomId: string, command: string, body: unknown = {}) => {
+  await seat(c.slug, roomId, c.nurse);
+  return c.request("POST", `/v1/panel/rooms/${roomId}/${command}`, c.nurse, body);
+};
 
 describe("estação: compareceu e a fila à vista", () => {
   it("fila vazia: sem próximos, ninguém a caminho, sem mais antigo", async () => {

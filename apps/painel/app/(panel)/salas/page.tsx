@@ -1,6 +1,6 @@
 "use client";
 
-import { roomEditSchema, roomInputSchema } from "@fila-saude/schemas/room";
+import { type RoomListItem, roomEditSchema, roomInputSchema } from "@fila-saude/schemas/room";
 import { PlusIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
@@ -13,7 +13,7 @@ import { useCurrentUnit } from "@/lib/current-unit";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
 import { useList } from "@/lib/use-list";
 
-type Room = { id: string; name: string; open: boolean };
+type Room = Pick<RoomListItem, "id" | "name">;
 
 const WITHOUT_ERRORS: SendingErrors = { general: null, fields: {} };
 
@@ -87,11 +87,30 @@ export default function Rooms() {
   const api = useApi();
   const confirm = useConfirm();
   const { current } = useCurrentUnit(["configure_queues_sessions_rooms_tv"]);
-  const rooms = useList<Room>(current ? `/v1/panel/units/${current}/rooms` : null);
+  const rooms = useList<RoomListItem>(current ? `/v1/panel/units/${current}/rooms` : null);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Room | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
+
+  // AD-086: a sala largada (a pessoa foi embora, às vezes com alguém chamado) ninguém assume; a gestão libera.
+  async function release(room: RoomListItem) {
+    if (!room.occupant) return;
+    const ok = await confirm({
+      title: `Liberar a ${room.name}?`,
+      description: `${room.occupant.name} sai da sala. Quem entrar depois finaliza o atendimento que ficou aberto.`,
+      action: "Liberar a sala",
+    });
+    if (!ok) return;
+    try {
+      await api.post(`/v1/panel/rooms/${room.id}/release`, {});
+      setNotice(null);
+      setOk(`${room.name} liberada.`);
+      rooms.reload();
+    } catch (err) {
+      setNotice(errorMessage(err));
+    }
+  }
 
   async function archive(room: Room) {
     if (!(await confirm({ title: `Arquivar a sala ${room.name}?`, action: "Arquivar", danger: true }))) return;
@@ -122,10 +141,22 @@ export default function Rooms() {
       <Notice text={rooms.error ?? notice} />
       <Notice text={ok} kind="ok" />
       {current ? (
-        <DataTable header={["Nome", ""]}>
+        <DataTable header={["Nome", "Quem está nela", ""]}>
           {rooms.items.map((room) => (
             <TableRow key={room.id}>
               <TableCell className="font-semibold text-slate-900">{room.name}</TableCell>
+              <TableCell>
+                {room.occupant ? (
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="text-slate-700">{room.occupant.name}</span>
+                    <Button variant="text" size="compact" onClick={() => release(room)}>
+                      Liberar a sala
+                    </Button>
+                  </span>
+                ) : (
+                  <span className="text-slate-400">ninguém</span>
+                )}
+              </TableCell>
               <TableCell>
                 <RowActions
                   exclude={{ label: `Arquivar ${room.name}`, onClick: () => archive(room) }}
@@ -136,7 +167,7 @@ export default function Rooms() {
           ))}
           {rooms.items.length === 0 && !rooms.error ? (
             <TableRow>
-              <TableCell colSpan={2} className="py-8 text-center text-slate-500">
+              <TableCell colSpan={3} className="py-8 text-center text-slate-500">
                 Nenhuma sala nesta unidade. Use "Adicionar sala".
               </TableCell>
             </TableRow>

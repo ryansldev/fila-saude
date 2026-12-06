@@ -1,6 +1,6 @@
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, occupation, UNIT } from "tests/panel";
-import { queueInput, queueScenario, signUpPerson } from "tests/queue";
+import { queueInput, queueScenario, seat, signUpPerson } from "tests/queue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let c: Awaited<ReturnType<typeof queueScenario>>;
@@ -88,6 +88,7 @@ describe("fila de hoje da unidade inteira (Fila do dia, caminho C)", () => {
   });
 
   it("o chamado traz a hora da chamada e a sala", async () => {
+    await seat(c.slug, c.e1, c.nurse);
     await c.request("POST", `/v1/panel/rooms/${c.e1}/call`, c.nurse, {});
     const r = await todayList(reception);
     const ana = r.body.items.find((i: { name: string }) => i.name === "Ana Clínico");

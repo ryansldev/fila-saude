@@ -64,6 +64,10 @@ const API_CONFLICTS = [
   "session_path",
   "slots_below_taken",
   "room_in_use",
+  "room_not_entered",
+  "room_not_yours",
+  "room_occupied",
+  "take_over_limit",
   "unit_has_entries",
   "unit_has_sessions",
 ];

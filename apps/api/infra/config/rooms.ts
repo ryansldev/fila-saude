@@ -1,10 +1,12 @@
-import type { Room, RoomEdit, RoomInput } from "@fila-saude/schemas/room";
+import { firstName } from "@fila-saude/domain";
+import type { Room, RoomEdit, RoomInput, RoomListItem } from "@fila-saude/schemas/room";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
-import { room } from "infra/database/municipal/schema/room";
+import { room, roomOccupant } from "infra/database/municipal/schema/room";
 import { session, sessionRoom } from "infra/database/municipal/schema/session";
 import type { TenantDatabase } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
 import { type ActionContext, runAction } from "infra/panel/action";
+import { currentOccupant } from "infra/queue/occupancy";
 import { CONFIGURE, requireUnit } from "./common";
 
 type Row = typeof room.$inferSelect;
@@ -60,14 +62,26 @@ export async function archiveRoom(ctx: ActionContext, id: string): Promise<void>
       .update(room)
       .set({ archivedAt: new Date(ctx.now) })
       .where(eq(room.id, id));
+    // AD-086: quem estava nela sai (a sala some das listas e ninguém a liberaria).
+    await tx.delete(roomOccupant).where(eq(roomOccupant.roomId, id));
   });
 }
 
-export async function listRooms(ctx: ActionContext, unitId: string): Promise<Room[]> {
+export async function listRooms(ctx: ActionContext, unitId: string): Promise<RoomListItem[]> {
   const rows = await ctx.db
-    .select()
+    .select({ r: room, occupied: roomOccupant.roomId })
     .from(room)
+    .leftJoin(roomOccupant, eq(roomOccupant.roomId, room.id))
     .where(and(eq(room.unitId, unitId), isNull(room.archivedAt)))
     .orderBy(asc(room.createdAt));
-  return rows.map(forRoom);
+  // Quem está na sala pela mesma regra da estação (quem ficou de ontem, parado, não conta).
+  return Promise.all(
+    rows.map(async ({ r, occupied }) => {
+      const o = occupied ? await currentOccupant(ctx.db, r.id, ctx.now) : null;
+      return {
+        ...forRoom(r),
+        occupant: o ? { name: firstName(o.name), lastActionAt: new Date(o.lastActionAt).toISOString() } : null,
+      };
+    }),
+  );
 }

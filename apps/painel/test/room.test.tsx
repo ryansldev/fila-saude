@@ -66,6 +66,8 @@ function operation(partial: Partial<RoomOperation> = {}): RoomOperation {
     classifies: true,
     canCloseSession: true,
     timeZone: "America/Sao_Paulo",
+    occupant: { mine: true, name: "Bia", since: ago(60), tookOver: false },
+    servesQueue: true,
     ...partial,
   };
 }

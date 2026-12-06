@@ -14,5 +14,11 @@ export const roomSchema = z.object({
   open: z.boolean(),
 });
 
+/** Na lista da unidade, quem está na sala agora (AD-086) e a última ação dela: a gestão libera a sala largada. */
+export const roomListItemSchema = roomSchema.extend({
+  occupant: z.object({ name: z.string(), lastActionAt: z.iso.datetime() }).nullable(),
+});
+
 export type RoomEdit = z.infer<typeof roomEditSchema>;
 export type Room = z.infer<typeof roomSchema>;
+export type RoomListItem = z.infer<typeof roomListItemSchema>;

@@ -2,7 +2,7 @@ import { session } from "infra/database/municipal/schema/session";
 import webserver from "infra/webserver";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, occupation } from "tests/panel";
-import { CAPTCHA_OK, queueInput, queueScenario, ROUTINE } from "tests/queue";
+import { CAPTCHA_OK, queueInput, queueScenario, ROUTINE, seat } from "tests/queue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let c: Awaited<ReturnType<typeof queueScenario>>;
@@ -197,6 +197,7 @@ describe("app do paciente na API (T3.2, T3.3, T3.4)", () => {
       entryId: my.entryId,
       result: "matches",
     });
+    await seat(c.slug, c.e1, c.nurse);
     await c.request("POST", `/v1/panel/rooms/${c.e1}/call`, c.nurse, {});
     r = await app("GET", `${m()}/mine`, ana.cookie);
     expect(r.body.find((e: { person: string }) => e.person === "Ana Paciente")).toMatchObject({

@@ -8,7 +8,7 @@ import { sessionSignal } from "infra/queue/signal";
 import webserver from "infra/webserver";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, occupation } from "tests/panel";
-import { CAPTCHA_OK, queueScenario, ROUTINE } from "tests/queue";
+import { CAPTCHA_OK, queueScenario, ROUTINE, seat } from "tests/queue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let c: Awaited<ReturnType<typeof queueScenario>>;
@@ -91,6 +91,7 @@ describe("avisos por push (T3.8, T2.4)", () => {
         result: "matches",
       });
     }
+    await seat(c.slug, c.e1, c.nurse);
     await c.request("POST", `/v1/panel/rooms/${c.e1}/call`, c.nurse, {});
     const [a] = (await notices()).filter((x) => x.kind === "your_turn");
     expect(a).toMatchObject({ kind: "your_turn", patientId: accounts.Ana?.patientId, state: "pending" });
@@ -100,7 +101,9 @@ describe("avisos por push (T3.8, T2.4)", () => {
   });
 
   it("rechamar avisa de novo, um aviso por rechamada", async () => {
+    await seat(c.slug, c.e1, c.nurse);
     await c.request("POST", `/v1/panel/rooms/${c.e1}/recall`, c.nurse, {});
+    await seat(c.slug, c.e1, c.nurse);
     await c.request("POST", `/v1/panel/rooms/${c.e1}/recall`, c.nurse, {});
     const recalls = (await notices()).filter((x) => x.kind === "recalled");
     expect(recalls).toHaveLength(2);
@@ -111,6 +114,7 @@ describe("avisos por push (T3.8, T2.4)", () => {
   });
 
   it("a varredura gera o 'venha agora' uma vez só e envia; sem token fica no_device", async () => {
+    await seat(c.slug, c.e2, c.nurse);
     await c.request("POST", `/v1/panel/rooms/${c.e2}/call`, c.nurse, {});
     const e = sender();
     await sweepMunicipality(db(), Date.now(), e.send);
@@ -150,6 +154,7 @@ describe("avisos por push (T3.8, T2.4)", () => {
   });
 
   it("'você foi pulado' com nova tentativa quando o envio falha", async () => {
+    await seat(c.slug, c.e1, c.nurse);
     await c.request("POST", `/v1/panel/rooms/${c.e1}/no-show`, c.nurse, {});
     expect(await patientOf("Ana")).toEqual(["queue_opened", "your_turn", "recalled", "recalled", "skipped"]);
     const now = Date.now();
@@ -196,6 +201,7 @@ describe("avisos por push (T3.8, T2.4)", () => {
     expect(await state()).toMatchObject({ state: "pending", attempts: 1 });
 
     // Bruno entrou na sala ("Compareceu") antes da nova tentativa: o aviso perdeu a hora.
+    await seat(c.slug, c.e2, c.nurse);
     await c.request("POST", `/v1/panel/rooms/${c.e2}/showed-up`, c.nurse, {});
     const after = sender();
     await sweepMunicipality(db(), now + 10 * 60_000, after.send);
@@ -258,6 +264,7 @@ describe("avisos por push (T3.8, T2.4)", () => {
     await sweepUntil(start, later, e.send);
     expect(await patientOf("Carla")).toEqual(["queue_opened", "come_now"]);
     // A Ana é chamada: a vez da Carla chegou e ela não está, então perde a vez.
+    await seat(c.slug, c.e1, c.nurse);
     await c.request("POST", `/v1/panel/rooms/${c.e1}/call`, c.nurse, {});
     await sweepUntil(later + 60_000, later + 60_000, e.send);
     expect(await patientOf("Carla")).toEqual(["queue_opened", "come_now", "turn_lost"]);

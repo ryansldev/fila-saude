@@ -1,45 +1,65 @@
 "use client";
 
-import type { ApiRiskLevel, RoomCommand, RoomOperation, TodayInUnit } from "@fila-saude/schemas/queue";
-import { ClockIcon, CoffeeIcon, StethoscopeIcon } from "lucide-react";
+import { instantToLocal, OCCUPATIONS } from "@fila-saude/domain";
+import type {
+  ApiRiskLevel,
+  EnteredRoom,
+  RoomCommand,
+  RoomOperation,
+  StationRoom,
+  StationRooms,
+} from "@fila-saude/schemas/queue";
+import { ClockIcon, CoffeeIcon, DoorOpenIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
-import { Notice } from "@/components/form";
+import { Notice, SidePanel } from "@/components/form";
 import { PageHeader } from "@/components/page";
 import { PausePanel } from "@/components/room/pause-panel";
 import { RoomPanel } from "@/components/room/room-panel";
+import { RoomPicker } from "@/components/room/room-picker";
 import { Button } from "@/components/ui/button";
-import { RoomCard } from "@/components/ui/room-card";
+import { QueuePill, RoomTop } from "@/components/ui/room-card";
+import { ApiError } from "@/lib/api";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { errorMessage } from "@/lib/forms/errors";
-import { roomsItOperates } from "@/lib/queue";
 import { closeBlocked, closeConfirm, closingFromError, noticeText } from "@/lib/room";
-import { useMe } from "@/lib/session";
+import { needsConfirm, parseSaved, type SavedRoom, savedFor } from "@/lib/station-rooms";
 import { useQuery } from "@/lib/use-query";
 
 const KEY = "fila-painel:estacao";
 
-function readRoom(): string | null {
+function readSaved(): SavedRoom | null {
   try {
-    return localStorage.getItem(KEY);
+    return parseSaved(localStorage.getItem(KEY));
   } catch {
     return null;
   }
 }
 
+function writeSaved(v: SavedRoom | null) {
+  try {
+    if (v) localStorage.setItem(KEY, JSON.stringify(v));
+    else localStorage.removeItem(KEY);
+  } catch {
+    // vale só nesta página
+  }
+}
+
+const occupationLabel = (o: string) => OCCUPATIONS[o as keyof typeof OCCUPATIONS]?.label.toLowerCase() ?? o;
+
+const hourIn = (iso: string, timeZone: string) => instantToLocal(Date.parse(iso), timeZone).slice(11, 16);
+
 /** O corpo de "pausar": a volta num horário, em minutos ou sem hora. */
 type PauseBody = { at: string } | { inMin: number } | null;
 
 /** Estação de chamada (T3.7): um paciente por vez; a tolerância só avisa (AD-006). */
-const NO_PROFILES: never[] = [];
-
 export default function Room() {
   const api = useApi();
   const confirm = useConfirm();
   const { current } = useCurrentUnit(["operate_calls"]);
-  const me = useMe();
-  const today = useQuery<TodayInUnit>(current ? `/v1/panel/units/${current}/today` : null, 60_000);
+  // Sem o canal ao vivo (a lista não está nele): a cada 30 s e depois de entrar, sair ou assumir.
+  const list = useQuery<StationRooms>(current ? `/v1/panel/units/${current}/station-rooms` : null, 30_000);
   const [roomId, setRoomId] = useState<string | null>(null);
   const roomIdRef = useRef(roomId);
   roomIdRef.current = roomId;
@@ -61,37 +81,148 @@ export default function Room() {
     setColor(null);
   }, [calledKey]);
 
-  // PD-46: só as estações que o perfil opera nesta unidade.
-  const profiles = me.state === "authenticated" ? me.me.profiles : NO_PROFILES;
-  const rooms = useMemo(
-    () => (current ? roomsItOperates(today.detail?.rooms ?? [], profiles, current) : []),
-    [current, today.detail, profiles],
-  );
-  // Trocou de unidade: larga a estação (e o aviso) da anterior na hora, sem esperar a lista nova.
+  // AD-086 / estacao-sala.md: a sala é escolhida (entrar a ocupa). `pick`: a lista na página; `confirm`: "você está
+  // na Triagem 1?" no primeiro acesso do dia; `in`: na sala. O painel lateral "trocar de sala" abre a mesma lista.
+  const [mode, setMode] = useState<"loading" | "pick" | "confirm" | "in">("loading");
+  const [switching, setSwitching] = useState(false);
+  const [pickError, setPickError] = useState<string | null>(null);
+  const timeZone = list.detail?.timeZone ?? null;
+  const today = timeZone ? instantToLocal(now, timeZone).slice(0, 10) : null;
+  const rooms = list.detail?.rooms ?? [];
+  const here = rooms.find((r) => r.id === roomId) ?? null;
+  const saved = useMemo(() => (current ? readSaved() : null), [current]);
+  const savedRoom = saved ? (rooms.find((r) => r.id === saved.roomId) ?? null) : null;
+
+  // Trocou de unidade: larga a sala (e o aviso) da anterior na hora, sem esperar a lista nova.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `current` é o gatilho.
   useEffect(() => {
     setRoomId(null);
     setNotice(null);
+    setMode("loading");
   }, [current]);
+
+  async function enter(r: StationRoom, takeOver: boolean, auto = false): Promise<boolean> {
+    if (takeOver) {
+      const lock = r.occupancy.kind === "idle" ? r.occupancy : null;
+      const ok = await confirm({
+        title: `Assumir a ${r.name}?`,
+        description: lock
+          ? `A tela de ${lock.name} está parada há ${lock.idleMin} min. ${lock.name} sai da sala e vê quem assumiu, com “Não fui eu que saí” para avisar a coordenação.`
+          : undefined,
+        action: "Assumir a sala",
+      });
+      if (!ok) return false;
+    }
+    setSending(true);
+    setPickError(null);
+    try {
+      const res = await api.post<EnteredRoom>(`/v1/panel/rooms/${r.id}/enter`, { takeOver, auto });
+      if (today) writeSaved(savedFor(r.id, today));
+      setRoomId(r.id);
+      setMode("in");
+      setSwitching(false);
+      setNotice(
+        res.state === "took_over" && r.occupancy.kind === "idle"
+          ? {
+              kind: "ok",
+              text: `Você assumiu a ${r.name} (${res.takeOversLastHour} de 3 na última hora). Na tela de ${r.occupancy.name} aparece quem assumiu, com “Não fui eu que saí”.`,
+            }
+          : null,
+      );
+      list.reload();
+      return true;
+    } catch (e) {
+      // Entrando sozinha (a sala guardada) e recusada: a lista diz por quê, no cartão da sala.
+      setPickError(
+        auto && e instanceof ApiError && e.error === "room_occupied"
+          ? `A ${r.name} está com outra pessoa agora. Escolha outra sala.`
+          : errorMessage(e),
+      );
+      // Entrando sozinha ou pela pergunta do dia, a recusa leva à lista (lá estão "assumir" e as outras salas); já na
+      // sala ("entrar na Triagem 1"), o aviso vai para a página.
+      if (auto || mode === "confirm") setMode("pick");
+      else if (mode === "in") setNotice({ kind: "error", text: errorMessage(e) });
+      list.reload();
+      return false;
+    } finally {
+      setSending(false);
+    }
+  }
+
+  // A primeira leitura da lista decide: sem sala guardada (ou ela sumiu), a lista; guardada e confirmada hoje, entra;
+  // guardada de outro dia, pergunta.
+  const autoEntering = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: decide uma vez por unidade, quando a lista chega.
   useEffect(() => {
-    if (!today.detail) return;
-    if (rooms.some((e) => e.id === roomId)) return;
-    // Outra unidade (ou estação removida): nunca continuar chamando na estação anterior.
-    const stored = readRoom();
-    setRoomId(rooms.find((e) => e.id === stored)?.id ?? rooms[0]?.id ?? null);
-  }, [today.detail, rooms, roomId]);
+    if (mode !== "loading" || !list.detail || !today || autoEntering.current) return;
+    if (!saved || !savedRoom) return setMode("pick");
+    if (needsConfirm(saved, today)) return setMode("confirm");
+    // Uma vez só: a lista pode chegar de novo (a cada 30 s) enquanto o pedido de entrar não volta.
+    autoEntering.current = true;
+    void enter(savedRoom, false, true).finally(() => {
+      autoEntering.current = false;
+    });
+  }, [mode, list.detail, today]);
+
+  // A sala sumiu da lista (arquivada), na sala ou na pergunta do dia: volta à escolha, sem a sala guardada.
+  useEffect(() => {
+    if (mode === "confirm" && list.detail && !savedRoom) {
+      writeSaved(null);
+      setMode("pick");
+      return;
+    }
+    if (mode !== "in" || !list.detail || !roomId || list.detail.rooms.some((r) => r.id === roomId)) return;
+    writeSaved(null);
+    setRoomId(null);
+    setMode("pick");
+    setNotice({ kind: "error", text: "A sala em que você estava foi removida. Escolha outra." });
+  }, [mode, list.detail, roomId, savedRoom]);
+
+  // A sala mudou de fila no dia: segue sozinha e avisa (a sala continua a mesma).
+  const queueNow = here?.now ?? null;
+  const lastQueue = useRef<{ room: string; id: string | null; name: string | null } | null>(null);
+  useEffect(() => {
+    if (!here) return;
+    const before = lastQueue.current;
+    lastQueue.current = { room: here.id, id: queueNow?.queueId ?? null, name: queueNow?.queue ?? null };
+    if (!before || before.room !== here.id || !before.id || !queueNow || before.id === queueNow.queueId || !timeZone)
+      return;
+    setNotice({
+      kind: "ok",
+      text: `Desde ${hourIn(queueNow.from, timeZone)} a ${here.name} chama da ${queueNow.queue} (antes: ${before.name}). A sala continua a mesma.`,
+    });
+  }, [here, queueNow, timeZone]);
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
 
-  function chooseRoom(id: string) {
-    setRoomId(id);
+  /** "Computador novo": esquece a sala guardada e sai dela (se não houver ninguém chamado). */
+  async function forget() {
+    const left = roomId;
+    if (left) {
+      try {
+        await api.post(`/v1/panel/rooms/${left}/leave`, {});
+      } catch (e) {
+        setNotice({ text: errorMessage(e), kind: "error" });
+        return;
+      }
+    }
+    // Só depois de sair: com alguém chamado a API recusa, e a sala continua guardada aqui.
+    writeSaved(null);
+    setRoomId(null);
+    setMode("pick");
+    list.reload();
+  }
+
+  async function notMe() {
+    if (!roomId) return;
     try {
-      localStorage.setItem(KEY, id);
-    } catch {
-      // vale só nesta página
+      await api.post(`/v1/panel/rooms/${roomId}/not-me`, {});
+      setNotice({ kind: "ok", text: "Avisamos a coordenação. Escolha a sala em que você está." });
+    } catch (e) {
+      setNotice({ text: errorMessage(e), kind: "error" });
     }
   }
 
@@ -182,15 +313,15 @@ export default function Room() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <PageHeader title="Estação" />
-          {d?.session ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-100 bg-primary-50 px-2.5 py-0.5 text-xs font-bold text-primary">
-              <StethoscopeIcon className="size-3.5" aria-hidden />
-              {d.session.queue}
+          {mode === "in" && d?.session && queueNow && timeZone ? (
+            <span className="flex items-center gap-2">
+              <QueuePill>{queueNow.queue}</QueuePill>
+              <span className="text-sm font-bold text-slate-500">até {hourIn(queueNow.until, timeZone)}</span>
             </span>
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {d?.session && d.room.closedAt === null && d.room.pause === null ? (
+          {d?.session && d.servesQueue && d.occupant?.mine && d.room.closedAt === null && d.room.pause === null ? (
             <Button
               variant="secondary"
               size="compact"
@@ -205,7 +336,7 @@ export default function Room() {
               Pausar
             </Button>
           ) : null}
-          {d?.session && d.room.closedAt === null ? (
+          {d?.session && d.servesQueue && d.occupant?.mine && d.room.closedAt === null ? (
             <Button
               variant="dangerText"
               size="compact"
@@ -216,26 +347,120 @@ export default function Room() {
               Fechar a estação
             </Button>
           ) : null}
-          <RoomCard rooms={rooms} current={roomId} onChoose={chooseRoom} />
+          {mode === "in" && here ? (
+            <>
+              <RoomTop name={here.name} onOpen={() => setSwitching(true)} />
+              <Button variant="text" size="compact" onClick={forget}>
+                Computador novo
+              </Button>
+            </>
+          ) : null}
         </div>
       </div>
       <Notice
-        text={op.error ?? today.error ?? notice?.text ?? null}
-        kind={op.error || today.error ? "error" : (notice?.kind ?? "error")}
+        text={(mode === "in" ? op.error : null) ?? list.error ?? notice?.text ?? null}
+        kind={(mode === "in" && op.error) || list.error ? "error" : (notice?.kind ?? "error")}
       />
-      {today.detail && rooms.length === 0 ? (
-        <p className="text-gray-600">Nenhuma estação que você opere nesta unidade.</p>
+      {mode === "pick" ? (
+        <section className="flex flex-col gap-2 rounded-[18px] border border-[var(--ds-line)] bg-white p-5 sm:p-7">
+          <h2 className="text-xl font-black">Em qual sala você está?</h2>
+          <p className="mb-4 max-w-[640px] text-slate-600">
+            Escolha a sala onde está este computador. Aparecem primeiro as que chamam agora uma fila que você atende.
+            Ela fica guardada aqui.
+          </p>
+          <RoomPicker
+            list={list.detail}
+            error={pickError}
+            current={null}
+            sending={sending}
+            onChoose={(r, takeOver) => void enter(r, takeOver)}
+          />
+        </section>
       ) : null}
-      {d ? (
+      {mode === "confirm" && savedRoom ? (
+        <section className="flex flex-col items-start gap-3 rounded-[18px] border border-[var(--ds-line)] bg-white p-5 sm:p-7">
+          <h2 className="text-xl font-black">Você está na {savedRoom.name}?</h2>
+          <p className="max-w-[640px] text-slate-600">
+            É a sala guardada neste computador.
+            {savedRoom.occupancy.kind !== "free" && savedRoom.occupancy.kind !== "mine"
+              ? ` Agora ${savedRoom.occupancy.name} está nela.`
+              : ""}{" "}
+            Se você levou o computador para outra sala, toque em “Estou em outra sala”.
+          </p>
+          <Notice text={pickError} kind="error" />
+          <div className="flex flex-wrap gap-3">
+            <Button disabled={sending} onClick={() => void enter(savedRoom, false)}>
+              Sim, estou aqui
+            </Button>
+            <Button variant="secondary" disabled={sending} onClick={() => setMode("pick")}>
+              Estou em outra sala
+            </Button>
+          </div>
+        </section>
+      ) : null}
+      {mode === "in" && d?.occupant && !d.occupant.mine ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-[14px] border border-amber-200 bg-amber-50 px-4 py-3">
+          <p className="flex-1 font-bold text-amber-900">
+            {d.occupant.tookOver
+              ? `${d.occupant.name} assumiu esta sala.`
+              : `${d.occupant.name} está nesta sala agora.`}{" "}
+            Os comandos daqui não valem mais.
+          </p>
+          {d.occupant.tookOver ? (
+            <Button variant="secondary" size="compact" onClick={notMe}>
+              Não fui eu que saí
+            </Button>
+          ) : null}
+          <Button variant="secondary" size="compact" icon={DoorOpenIcon} onClick={() => setSwitching(true)}>
+            Trocar de sala
+          </Button>
+        </div>
+      ) : null}
+      {mode === "in" && d && d.occupant === null && here ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-[14px] border border-amber-200 bg-amber-50 px-4 py-3">
+          <p className="flex-1 font-bold text-amber-900">Você não está mais nesta sala.</p>
+          <Button size="compact" disabled={sending} onClick={() => void enter(here, false)}>
+            Entrar na {here.name}
+          </Button>
+        </div>
+      ) : null}
+      {mode === "in" && d?.session && !d.servesQueue ? (
+        <div className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-dashed border-slate-300 bg-white px-4 py-4">
+          <p className="flex-1 font-extrabold text-slate-900">
+            {queueNow
+              ? `A ${queueNow.queue} é atendida por ${queueNow.occupations.map(occupationLabel).join(" ou ")}.`
+              : "A fila desta sala agora é de outra ocupação."}{" "}
+            {here?.later.find((s) => s.serves) && timeZone
+              ? `Às ${hourIn((here.later.find((s) => s.serves) ?? here.later[0]).from, timeZone)} a sala chama uma fila sua; ela aparece aqui sozinha.`
+              : ""}
+          </p>
+          <Button variant="secondary" size="compact" icon={DoorOpenIcon} onClick={() => setSwitching(true)}>
+            Trocar de sala
+          </Button>
+        </div>
+      ) : null}
+      {mode === "in" && d && (d.session === null || d.servesQueue) ? (
         d.session === null ? (
           <div className="flex items-center gap-4 rounded-2xl border-2 border-dashed border-slate-300 bg-white px-4 py-4">
             <span className="flex size-10 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
               <ClockIcon className="size-5" aria-hidden />
             </span>
-            <div>
-              <p className="font-extrabold text-slate-900">Nenhuma sessão aberta nesta estação</p>
-              <p className="text-sm text-slate-600">Quando a recepção abrir a sessão, a fila aparece aqui.</p>
+            <div className="flex-1">
+              {here?.later[0] && timeZone ? (
+                <p className="font-extrabold text-slate-900">
+                  Às {hourIn(here.later[0].from, timeZone)} a {here.name} chama da {here.later[0].queue}; a fila aparece
+                  aqui sozinha.
+                </p>
+              ) : (
+                <>
+                  <p className="font-extrabold text-slate-900">Nada nesta sala agora</p>
+                  <p className="text-sm text-slate-600">Quando a recepção abrir uma sessão, a fila aparece aqui.</p>
+                </>
+              )}
             </div>
+            <Button variant="secondary" size="compact" icon={DoorOpenIcon} onClick={() => setSwitching(true)}>
+              Trocar de sala
+            </Button>
           </div>
         ) : (
           <RoomPanel
@@ -263,6 +488,17 @@ export default function Room() {
           onPause={(back) => command("pause", false, back)}
         />
       ) : null}
+      <SidePanel open={switching} onClose={() => setSwitching(false)} title="Trocar de sala">
+        <RoomPicker
+          list={list.detail}
+          error={pickError}
+          current={roomId}
+          sending={sending}
+          onChoose={(r, takeOver) =>
+            void (r.id === roomId && d?.occupant?.mine ? setSwitching(false) : enter(r, takeOver))
+          }
+        />
+      </SidePanel>
     </div>
   );
 }

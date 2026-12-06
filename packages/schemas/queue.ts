@@ -2,6 +2,7 @@ import z from "zod";
 import { birthDateSchema } from "./auth";
 import { cpfSchema } from "./cpf";
 import { sessionSchema } from "./session";
+import { occupationSchema } from "./user";
 
 // Fatia 1 da v0.1: fila do dia (painel), operação da estação e as telas do app.
 
@@ -168,8 +169,81 @@ export const roomOperationSchema = z.object({
   canCloseSession: z.boolean(),
   /** Fuso da unidade, para as horas da estação (ex.: "fechado às 15:10"); `null` sem sessão aberta. */
   timeZone: z.string().nullable(),
+  /**
+   * AD-086: quem está na sala; só essa pessoa opera. `mine` falso: outra pessoa entrou (ou assumiu) depois, e a
+   * tela mostra "Bia assumiu esta sala"; `null`: ninguém entrou.
+   */
+  occupant: z
+    .object({
+      mine: z.boolean(),
+      name: z.string(),
+      since: z.iso.datetime(),
+      /** Assumiu a sala de quem está vendo: só aí aparece o "não fui eu que saí". */
+      tookOver: z.boolean(),
+    })
+    .nullable(),
+  /** A pessoa atende a fila que a sala chama agora; sem isso, a tela vem sem ninguém da fila e não chama. */
+  servesQueue: z.boolean(),
 });
 export type RoomOperation = z.infer<typeof roomOperationSchema>;
+
+/** AD-086: entrar na sala; `takeOver` é a confirmação de "assumir mesmo assim" (sala livre e parada há 30 min). */
+export const enterRoomSchema = z.object({
+  takeOver: z.boolean().default(false),
+  /** A estação entrando sozinha na sala guardada (não é ação de gente). */
+  auto: z.boolean().default(false),
+});
+export const enteredRoomSchema = z.object({
+  state: z.enum(["entered", "stayed", "took_over"]),
+  /** Quantas salas a pessoa assumiu na última hora (no máximo 3). */
+  takeOversLastHour: z.number().int().min(0),
+});
+export type EnteredRoom = z.infer<typeof enteredRoomSchema>;
+
+/** O que a sala chama numa sessão de hoje: a fila, quem a atende e o horário. `serves`: a pessoa atende essa fila. */
+const roomSlotSchema = z.object({
+  queueId: z.uuid(),
+  queue: z.string(),
+  occupations: z.array(occupationSchema),
+  serves: z.boolean(),
+  from: z.iso.datetime(),
+  until: z.iso.datetime(),
+});
+
+/** AD-086: a sala para quem quer entrar: livre, sua, ou de outra pessoa e por quê (o cadeado da lista). */
+export const roomOccupancySchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("free") }),
+  z.object({ kind: z.literal("mine") }),
+  z.object({
+    kind: z.literal("serving"),
+    name: z.string(),
+    ticket: z.string(),
+    patient: z.string(),
+    sinceMin: z.number().int(),
+  }),
+  z.object({ kind: z.literal("paused"), name: z.string(), until: z.iso.datetime().nullable() }),
+  z.object({ kind: z.literal("in_use"), name: z.string(), idleMin: z.number().int() }),
+  z.object({ kind: z.literal("idle"), name: z.string(), idleMin: z.number().int(), canTakeOver: z.boolean() }),
+]);
+export type RoomOccupancy = z.infer<typeof roomOccupancySchema>;
+
+/** A lista "em qual sala você está?" (estacao-sala.md): cada sala com o que chama agora e mais tarde hoje. */
+export const stationRoomsSchema = z.object({
+  now: z.iso.datetime(),
+  timeZone: z.string(),
+  takeOversLastHour: z.number().int().min(0),
+  rooms: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      now: roomSlotSchema.nullable(),
+      later: z.array(roomSlotSchema),
+      occupancy: roomOccupancySchema,
+    }),
+  ),
+});
+export type StationRooms = z.infer<typeof stationRoomsSchema>;
+export type StationRoom = StationRooms["rooms"][number];
 
 export const roomCommandSchema = z.enum([
   "call",
@@ -367,13 +441,6 @@ export const attendanceInputSchema = z.object({
   result: z.enum(["matches", "does_not_match", "priority_does_not_match"]),
   reason: z.string().trim().min(1).optional(),
 });
-
-/** O dia da unidade para a equipe: sessões de hoje (com o nome do serviço) e as estações. */
-export const todayInUnitSchema = z.object({
-  sessions: z.array(sessionSchema.extend({ queue: z.string() })),
-  rooms: z.array(z.object({ id: z.uuid(), name: z.string() })),
-});
-export type TodayInUnit = z.infer<typeof todayInUnitSchema>;
 
 /** Fila do dia (caminho C): a unidade inteira numa resposta — as sessões de hoje e as pessoas de todas. */
 export const todayListSchema = z.object({

@@ -7,7 +7,7 @@ import { sweepMunicipality } from "infra/notices/sweep";
 import webserver from "infra/webserver";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, occupation } from "tests/panel";
-import { CAPTCHA_OK, queueScenario, ROUTINE, signUpPerson } from "tests/queue";
+import { CAPTCHA_OK, queueScenario, ROUTINE, seat, signUpPerson } from "tests/queue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let c: Awaited<ReturnType<typeof queueScenario>>;
@@ -22,8 +22,10 @@ beforeAll(async () => {
 afterAll(() => orchestrator.dropMunicipalities());
 
 const MIN = 60_000;
-const cmd = (roomId: string, command: string, body: unknown = {}) =>
-  c.request("POST", `/v1/panel/rooms/${roomId}/${command}`, c.nurse, body);
+const cmd = async (roomId: string, command: string, body: unknown = {}) => {
+  await seat(c.slug, roomId, c.nurse);
+  return c.request("POST", `/v1/panel/rooms/${roomId}/${command}`, c.nurse, body);
+};
 const operation = (roomId: string) => c.request("GET", `/v1/panel/rooms/${roomId}/operation`, c.nurse);
 const db = () => orchestrator.municipalityDatabase(c.slug);
 const readDay = async () =>
@@ -124,7 +126,10 @@ describe("a pausa no app (RN-EST-06, RN-ETA)", () => {
     expect(
       (await app("POST", `/sessions/${t.sessionId}/sign-ups`, { forWhom: { kind: "me" }, answers: ROUTINE })).status,
     ).toBe(201);
-    const pause = (id: string) => t.request("POST", `/v1/panel/rooms/${id}/pause`, t.nurse, { back: { inMin: 60 } });
+    const pause = async (id: string) => {
+      await seat(t.slug, id, t.nurse);
+      return t.request("POST", `/v1/panel/rooms/${id}/pause`, t.nurse, { back: { inMin: 60 } });
+    };
     expect((await pause(t.e1)).status).toBe(200);
     expect((await pause(t.e2)).status).toBe(200);
     const [mine] = (await app("GET", "/mine")).body;
@@ -142,7 +147,10 @@ describe("quem chegou no prazo antes da pausa (opção C)", () => {
   const day = async () =>
     (await tdb().select({ day: sessionDay.day }).from(sessionDay).where(eq(sessionDay.sessionId, t.sessionId)))[0]
       ?.day as SessionDay;
-  const tcmd = (command: string) => t.request("POST", `/v1/panel/rooms/${t.e1}/${command}`, t.nurse, {});
+  const tcmd = async (command: string) => {
+    await seat(t.slug, t.e1, t.nurse);
+    return t.request("POST", `/v1/panel/rooms/${t.e1}/${command}`, t.nurse, {});
+  };
   /** A Sala 2 em pausa e a Sala 1 perguntando, com a Bia (chegou no prazo) esperando. */
   const asking = async (sinceAgo = MIN) => {
     const d = await day();

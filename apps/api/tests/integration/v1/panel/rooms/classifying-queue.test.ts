@@ -1,6 +1,6 @@
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, occupation } from "tests/panel";
-import { queueScenario, signUpPerson } from "tests/queue";
+import { queueScenario, seat, signUpPerson } from "tests/queue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 // RN-PERF-05 (Cofen 661/2021): a fila que classifica é do enfermeiro. Sem o acolhimento (AD-085), o técnico não
@@ -21,8 +21,10 @@ beforeAll(async () => {
 });
 afterAll(() => orchestrator.dropMunicipalities());
 
-const as = (cookie: string, command: string, body: unknown = {}) =>
-  c.request("POST", `/v1/panel/rooms/${t1}/${command}`, cookie, body);
+const as = async (cookie: string, command: string, body: unknown = {}) => {
+  await seat(c.slug, t1, cookie);
+  return c.request("POST", `/v1/panel/rooms/${t1}/${command}`, cookie, body);
+};
 
 describe("a fila que classifica é do enfermeiro", () => {
   it("o técnico não chama na triagem", async () => {

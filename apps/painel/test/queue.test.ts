@@ -6,7 +6,6 @@ import {
   guardianText,
   minutesSince,
   queueActions,
-  roomsItOperates,
   rowContext,
   searchQueue,
   sessionPill,
@@ -40,19 +39,6 @@ describe("presença pela recepção (RN-PRES-03, RN-FILA-05), revisão 2026-11-1
       "CPF •••.982.247-••",
     ]);
     expect(documentText({ birthDate: "1990-05-05", cpf: null })).toEqual(["nasc. 05/05/1990", "sem CPF"]);
-  });
-});
-
-describe("estação: as salas de quem chama (PD-46, AD-085)", () => {
-  const rooms = [
-    { id: "t1", name: "Triagem" },
-    { id: "a1", name: "Sala 1" },
-  ];
-  it("quem chama vê as salas da unidade (a API confere a fila da sala); recepção e outra unidade, nenhuma", () => {
-    for (const profile of ["nurse", "nursing_technician", "care"] as const)
-      expect(roomsItOperates(rooms, [{ profile, unitId: "u1" }], "u1").map((e) => e.id)).toEqual(["t1", "a1"]);
-    expect(roomsItOperates(rooms, [{ profile: "reception", unitId: "u1" }], "u1")).toEqual([]);
-    expect(roomsItOperates(rooms, [{ profile: "nurse", unitId: "u2" }], "u1")).toEqual([]);
   });
 });
 

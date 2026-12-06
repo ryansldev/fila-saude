@@ -155,6 +155,8 @@ describe("sessões avulsas", () => {
         version: 1,
       }),
     ).toMatchObject({ status: 409, body: { error: "forbidden_transition" } });
+    // A fila não abre outra sessão com esta aberta (SL22): os testes seguintes abrem as suas.
+    await db.update(session).set({ state: "closed" }).where(eq(session.id, s.id));
   });
 
   it("RN-PUB-03: pública vira privada e perde a dispensa", async () => {

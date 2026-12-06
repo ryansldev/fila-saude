@@ -88,6 +88,8 @@ export {
 } from "./list.ts";
 export { BOOKKEEPING, type DayBookkeeping, splitDay, visibleChange } from "./live.ts";
 export { firstName, properName, sameName } from "./names.ts";
+export type { EnterRefusal, Occupancy, OccupancyInput, Occupant } from "./occupancy.ts";
+export { enterRoom, occupancyOf, TAKE_OVER_IDLE_MIN, TAKE_OVERS_PER_HOUR } from "./occupancy.ts";
 export type { OrderKey, Risk, SuggestionKey } from "./order.ts";
 export { inManualMode, TV_FRESH_MS, trackOutage, type UnitSignal } from "./outage.ts";
 export {

@@ -42,6 +42,17 @@ const MESSAGES: Record<string, string | ((e: ApiError) => string)> = {
   pause_back_before_start: "A volta precisa ser depois do início da pausa e de agora.",
   reason_required: "Escreva o motivo.",
   room_in_use: "A estação está em uma sessão planejada ou aberta. Tire-a dessas sessões antes.",
+  room_occupied: (e) => {
+    const name = String(e.data?.name ?? "Outra pessoa");
+    if (e.data?.reason === "serving") return `${name} está atendendo nesta sala. Não dá para assumir agora.`;
+    if (e.data?.reason === "paused") return `A sala de ${name} está em pausa. Não dá para assumir uma sala em pausa.`;
+    if (e.data?.reason === "idle")
+      return `A tela de ${name} está parada há ${String(e.data?.idleMin ?? 30)} min. Toque em “Assumir mesmo assim” para assumir a sala.`;
+    return `${name} está nesta sala. Libera para assumir com 30 min parada; antes, peça para ${name} sair.`;
+  },
+  room_not_entered: "Entre na sala antes de chamar (toque em “Trocar de sala”).",
+  room_not_yours: (e) => `${String(e.data?.name ?? "Outra pessoa")} está nesta sala agora. Troque de sala.`,
+  take_over_limit: "Você já assumiu 3 salas na última hora. Para outra, fale com a coordenação.",
   session_closed: "Nenhuma sessão aberta para isso agora.",
   none_eligible: "Ninguém aguardando na unidade.",
   invalid_code: "Código não encontrado ou vencido. Confira o código que aparece na TV.",

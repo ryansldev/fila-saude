@@ -6,13 +6,15 @@ import { tv } from "infra/database/municipal/schema/tv";
 import { unit } from "infra/database/municipal/schema/unit";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, occupation } from "tests/panel";
-import { queueInput, queueScenario, signUpPerson } from "tests/queue";
+import { queueInput, queueScenario, seat, signUpPerson } from "tests/queue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let c: Awaited<ReturnType<typeof queueScenario>>;
 let reception: string;
 let technician: string;
 let physician: string;
+// Uma pessoa, uma sala (AD-086): a Sala 2 tem outra enfermeira.
+let nurse2: string;
 const entries: Record<string, string> = {};
 
 beforeAll(async () => {
@@ -21,15 +23,18 @@ beforeAll(async () => {
   reception = (await loggedInUser(c.slug, c.manager, "reception", occupation(c.unitId, "reception"))).cookie;
   technician = (await loggedInUser(c.slug, c.manager, "tecnico", occupation(c.unitId, "nursing_technician"))).cookie;
   physician = (await loggedInUser(c.slug, c.manager, "medica", occupation(c.unitId, "physician"))).cookie;
+  nurse2 = (await loggedInUser(c.slug, c.manager, "enfermeira2", occupation(c.unitId, "nurse"))).cookie;
   for (const name of ["Ana", "Bruno", "Carla"]) entries[name] = (await signUpPerson(c.slug, c.sessionId, name)).id;
   await c.request("POST", `/v1/panel/sessions/${c.sessionId}/open`, c.admin);
 });
 afterAll(() => orchestrator.dropMunicipalities());
 
-const op = (roomId: string, cookie: string, command?: string) =>
-  command
-    ? c.request("POST", `/v1/panel/rooms/${roomId}/${command}`, cookie, {})
-    : c.request("GET", `/v1/panel/rooms/${roomId}/operation`, cookie);
+// A pessoa entra na sala antes do comando (AD-086), como a estação faz ao escolher a sala.
+const op = async (roomId: string, cookie: string, command?: string) => {
+  if (!command) return c.request("GET", `/v1/panel/rooms/${roomId}/operation`, cookie);
+  await seat(c.slug, roomId, cookie);
+  return c.request("POST", `/v1/panel/rooms/${roomId}/${command}`, cookie, {});
+};
 const attendance = (name: string, cookie = reception) =>
   c.request("POST", `/v1/panel/sessions/${c.sessionId}/attendance`, cookie, {
     entryId: entries[name],
@@ -55,7 +60,7 @@ describe("estação de chamada (T3.7)", () => {
   });
 
   it("INV-04 / L-003: duas estações chamando ao mesmo tempo recebem pacientes diferentes", async () => {
-    const [a, b] = await Promise.all([op(c.e1, c.nurse, "call"), op(c.e2, c.nurse, "call")]);
+    const [a, b] = await Promise.all([op(c.e1, c.nurse, "call"), op(c.e2, nurse2, "call")]);
     expect(a.status).toBe(200);
     expect(b.status).toBe(200);
     const names = [a.body.called.name, b.body.called.name].sort();
@@ -78,7 +83,7 @@ describe("estação de chamada (T3.7)", () => {
       .orderBy(desc(audit.at))
       .limit(1);
     expect(logged?.data).toMatchObject({ command: "no-show", before: ticketE1, after: null });
-    const end = await op(c.e2, c.nurse, "finish");
+    const end = await op(c.e2, nurse2, "finish");
     expect(end.body.called).toBeNull();
     const nameE2 = calledE1 === "Ana" ? "Bruno" : "Ana";
     const [row] = await orchestrator
