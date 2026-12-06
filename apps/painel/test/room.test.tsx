@@ -64,6 +64,7 @@ function operation(partial: Partial<RoomOperation> = {}): RoomOperation {
     callAgainAt: null,
     now: new Date(NOW).toISOString(),
     classifies: true,
+    destinations: [],
     canCloseSession: true,
     timeZone: "America/Sao_Paulo",
     occupant: { mine: true, name: "Bia", since: ago(60), tookOver: false },
@@ -72,7 +73,15 @@ function operation(partial: Partial<RoomOperation> = {}): RoomOperation {
   };
 }
 
-const props = { color: null, onChooseColor: () => {}, onCommand: () => {}, sending: false, now: NOW };
+const props = {
+  color: null,
+  onChooseColor: () => {},
+  destination: null,
+  onChooseDestination: () => {},
+  onCommand: () => {},
+  sending: false,
+  now: NOW,
+};
 
 describe("lib/estacao", () => {
   it("fase do chamado pelo Compareceu", () => {
@@ -328,6 +337,40 @@ describe("PainelDaEstacao", () => {
     );
     expect(screen.queryByText("Classifique o risco")).toBeNull();
     expect(finishing().disabled).toBe(false);
+  });
+
+  it("AD-085: na sala, para onde a pessoa vai, com a mais comum marcada e não encaminhar", () => {
+    const op = operation({
+      destinations: [
+        { queueId: "cli", name: "Consulta clínica", mostCommon: true },
+        { queueId: "cur", name: "Curativo", mostCommon: false },
+      ],
+    });
+    const called = op.called && { ...op.called, showedUpAt: ago(1) };
+    const chosen: string[] = [];
+    render(
+      <RoomPanel
+        op={{ ...op, called }}
+        {...props}
+        color="attention"
+        destination="cli"
+        onChooseDestination={(c) => chosen.push(c)}
+      />,
+    );
+    expect(screen.getByText(/^Para onde .+ vai\?$/)).toBeTruthy();
+    const radios = screen.getAllByRole("radio");
+    expect(radios.map((r) => r.getAttribute("aria-checked"))).toEqual(["true", "false", "false"]);
+    expect(radios[2]?.textContent).toContain("Não encaminhar");
+    radios[1]?.click();
+    expect(chosen).toEqual(["cur"]);
+    expect(screen.queryByRole("searchbox")).toBeNull();
+  });
+
+  it("AD-085: a fila que não encaminha não pergunta o destino", () => {
+    const op = operation();
+    const called = op.called && { ...op.called, showedUpAt: ago(1) };
+    render(<RoomPanel op={{ ...op, called }} {...props} color="attention" />);
+    expect(screen.queryByText(/^Para onde/)).toBeNull();
   });
 
   it("fila vazia: ninguém ainda e ninguém a caminho", () => {

@@ -81,6 +81,11 @@ export const commandBodySchema = z
   .object({
     confirmedRisk: riskLevelSchema.optional(),
     refer: z.boolean().optional(),
+    /**
+     * AD-085: para onde vai quem sai do chamado, uma fila do caminho desta sessão (`destinations` da estação);
+     * `null`, não encaminhar (termina aqui); sem ele, a mais comum.
+     */
+    destination: z.uuid().nullable().optional(),
     /** Fechar a última estação (RN-EST-07): confirma que encerra a sessão ou fecha a triagem (`room.closing`). */
     confirmed: z.boolean().optional(),
     /** "Pausar" (RN-EST-06): a volta num horário, em minutos contados do início da pausa, ou sem hora (`null`). */
@@ -162,6 +167,11 @@ export const roomOperationSchema = z.object({
   now: z.iso.datetime(),
   /** RN-PERF-05: quem opera classifica o risco (enfermeiro); só ele opera a fila que classifica. */
   classifies: z.boolean(),
+  /**
+   * AD-085: para onde quem sai desta fila pode ir nesta sessão (as do caminho, na ordem da fila), com a mais comum
+   * marcada; vazio, o atendimento termina aqui.
+   */
+  destinations: z.array(z.object({ queueId: z.uuid(), name: z.string(), mostCommon: z.boolean() })),
   /**
    * FE1: quem opera também encerra a sessão (gestão da unidade). Sem isso, a última estação do atendimento não fecha
    * (`room.closing` "closes_session"): a sessão encerra pela fila do dia.

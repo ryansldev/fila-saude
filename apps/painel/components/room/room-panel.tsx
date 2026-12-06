@@ -15,8 +15,10 @@ import {
   XIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { DestinationPicker } from "@/components/room/destination-picker";
 import { Button } from "@/components/ui/button";
 import { RiskCard } from "@/components/ui/risk-card";
+import type { Choice } from "@/lib/forward";
 import { stopwatch } from "@/lib/queue";
 import {
   askingNotice,
@@ -38,6 +40,9 @@ type Props = {
   op: RoomOperation;
   color: ApiRiskLevel | null;
   onChooseColor: (level: ApiRiskLevel) => void;
+  /** AD-085: o destino de quem sai do chamado (a fila ou "end", não encaminhar). */
+  destination: Choice | null;
+  onChooseDestination: (c: Choice) => void;
   onCommand: (c: RoomCommand, refer?: boolean) => void;
   sending: boolean;
   /** Hora do servidor (já com o desvio do relógio). */
@@ -303,7 +308,8 @@ function Serving({
 }
 
 /** A estação com a sessão aberta: a fila, quem está chamado (em duas fases) e as ações. */
-export function RoomPanel({ op, color, onChooseColor, onCommand, sending, now }: Props) {
+export function RoomPanel(props: Props) {
+  const { op, onCommand, sending, now } = props;
   const called = op.called;
   const triage = op.room.stage === "triage";
   // RN-EST-07: fechada, não chama nesta sessão; a fila continua à vista.
@@ -340,16 +346,7 @@ export function RoomPanel({ op, color, onChooseColor, onCommand, sending, now }:
       ) : !called && pause?.state === "paused" ? (
         <Paused op={op} from={pause.from} until={pause.until} onCommand={onCommand} sending={sending} now={now} />
       ) : called ? (
-        <Called
-          op={op}
-          called={called}
-          triage={triage}
-          color={color}
-          onChooseColor={onChooseColor}
-          onCommand={onCommand}
-          sending={sending}
-          now={now}
-        />
+        <Called {...props} called={called} triage={triage} />
       ) : op.waiting > 0 ? (
         <Tracejado
           icon={<MegaphoneIcon className="size-5" aria-hidden />}
@@ -387,6 +384,8 @@ function Called({
   triage,
   color,
   onChooseColor,
+  destination,
+  onChooseDestination,
   onCommand,
   sending,
   now,
@@ -516,6 +515,14 @@ function Called({
               Vermelho: ao finalizar, a pessoa vai para o 1º lugar do atendimento desta unidade. Se ela precisa ir para
               outro serviço, encaminhe.
             </p>
+          ) : null}
+          {op.destinations.length > 0 ? (
+            <DestinationPicker
+              destinations={op.destinations}
+              choice={destination}
+              onChoose={onChooseDestination}
+              name={called.name}
+            />
           ) : null}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>

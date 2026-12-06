@@ -137,9 +137,15 @@ describe("AD-085: o caminho da sessão", () => {
 
   it("abre a fila de entrada e as internas para onde ela manda; a de sessão própria fica de fora", () => {
     expect(sessionPath("tri", [dressing, clinic, triage])).toEqual([
-      { id: "tri", classifiesRisk: true, next: "cli", initialTimeMin: 5 },
-      { id: "cli", classifiesRisk: false, next: null, initialTimeMin: 12 },
+      { id: "tri", classifiesRisk: true, next: "cli", destinations: ["cli"], initialTimeMin: 5 },
+      { id: "cli", classifiesRisk: false, next: null, destinations: [], initialTimeMin: 12 },
     ]);
+  });
+
+  it("os destinos de cada fila nesta sessão são os do caminho, na ordem da fila", () => {
+    const toCur = setup("cur2", { channels: FORWARD_ONLY, prefix: null });
+    const t = { ...triage, destinations: ["cur", "cur2", "cli"] };
+    expect(sessionPath("tri", [t, clinic, dressing, toCur])[0]?.destinations).toEqual(["cur2", "cli"]);
   });
 
   it("a mais comum fora do caminho (sessão própria) não é a próxima nesta sessão", () => {

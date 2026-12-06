@@ -35,7 +35,7 @@ export const INTERNAL = { prefix: null, channels: [{ channel: "forward", release
  * `triage`, a fila de entrada (`queueId`) classifica e manda para a Consulta (`careId`, interna), e a sala
  * "Acolhimento" (`t1`) chama a de entrada.
  */
-export async function queueScenario(options: { slots?: number; triage?: boolean } = {}) {
+export async function queueScenario(options: { slots?: number; triage?: boolean; dressing?: boolean } = {}) {
   const { slug, manager, unitId } = await municipalityWithUnit();
   const admin = (await loggedInUser(slug, manager, "admin", unitManagerRoles(unitId))).cookie;
   const nurse = (await loggedInUser(slug, manager, "enfermeira", occupation(unitId, "nurse"))).cookie;
@@ -47,12 +47,14 @@ export async function queueScenario(options: { slots?: number; triage?: boolean 
     return r.body.id as string;
   };
   const careId = await newQueue(options.triage ? { name: "Consulta", ...INTERNAL } : {});
+  // Com `dressing`, a Triagem também manda para o Curativo, no mesmo caminho (AD-085).
+  const dressingId = options.triage && options.dressing ? await newQueue({ name: "Curativo", ...INTERNAL }) : null;
   const queueId = options.triage
     ? await newQueue({
         name: "Triagem",
         classifiesRisk: true,
         occupations: ["nurse"],
-        destinations: [careId],
+        destinations: dressingId ? [careId, dressingId] : [careId],
         mostCommon: careId,
         averageTimeMin: 5,
       })
@@ -62,6 +64,7 @@ export async function queueScenario(options: { slots?: number; triage?: boolean 
   const e1 = await room("Sala 1");
   const e2 = await room("Sala 2");
   const t1 = options.triage ? await room("Acolhimento") : null;
+  const c1 = dressingId ? await room("Sala de curativo") : null;
   const now = Date.now();
   const s = await request("POST", `/v1/panel/units/${unitId}/sessions`, admin, {
     queueId,
@@ -71,10 +74,30 @@ export async function queueScenario(options: { slots?: number; triage?: boolean 
     visibility: "public",
     waivesPreRegistration: false,
     professional: null,
-    rooms: [{ roomId: e1, queueId: careId }, { roomId: e2, queueId: careId }, ...(t1 ? [{ roomId: t1, queueId }] : [])],
+    rooms: [
+      { roomId: e1, queueId: careId },
+      { roomId: e2, queueId: careId },
+      ...(t1 ? [{ roomId: t1, queueId }] : []),
+      ...(c1 && dressingId ? [{ roomId: c1, queueId: dressingId }] : []),
+    ],
   });
   if (s.status !== 201) throw new Error(`sessão: ${s.status} ${JSON.stringify(s.body)}`);
-  return { slug, manager, unitId, admin, nurse, queueId, careId, e1, e2, t1, sessionId: s.body.id as string, request };
+  return {
+    slug,
+    manager,
+    unitId,
+    admin,
+    nurse,
+    queueId,
+    careId,
+    dressingId,
+    e1,
+    e2,
+    t1,
+    c1,
+    sessionId: s.body.id as string,
+    request,
+  };
 }
 
 // Inscrição de uma pessoa sem conta pela mesma função da rota do app.

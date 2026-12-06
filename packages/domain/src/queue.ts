@@ -26,6 +26,11 @@ export type PathQueue = {
   classifiesRisk: boolean;
   /** Para onde a pessoa vai ao terminar nesta fila (o destino mais comum); `null`: o atendimento termina aqui. */
   next: string | null;
+  /**
+   * Para onde quem atende pode mandar ao finalizar, nesta sessão (as do caminho, na ordem da fila). Sem ela (o dia
+   * aberto antes de haver a escolha), só a próxima.
+   */
+  destinations?: string[];
   /** Tempo médio inicial (RN-ETA-05), quando difere do padrão da unidade (ex.: triagem mais curta). */
   initialTimeMin?: number;
 };

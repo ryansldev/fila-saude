@@ -23,8 +23,10 @@ import { ApiError } from "@/lib/api";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { errorMessage } from "@/lib/forms/errors";
+import { type Choice, defaultDestination, forwardBody, outcomeText } from "@/lib/forward";
 import { closeBlocked, closeConfirm, closingFromError, noticeText } from "@/lib/room";
 import { needsConfirm, parseSaved, type SavedRoom, savedFor } from "@/lib/station-rooms";
+import { levelColor } from "@/lib/triage";
 import { useQuery } from "@/lib/use-query";
 
 const KEY = "fila-painel:estacao";
@@ -80,6 +82,14 @@ export default function Room() {
   useEffect(() => {
     setColor(null);
   }, [calledKey]);
+  // AD-085: para onde vai quem está na sala; volta à mais comum a cada novo chamado (e a cada mudança de fase).
+  const destinations = op.detail?.destinations ?? [];
+  const [destination, setDestination] = useState<Choice | null>(null);
+  const destinationsKey = destinations.map((x) => x.queueId).join(",");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `calledKey` e `destinationsKey` são os gatilhos.
+  useEffect(() => {
+    setDestination(defaultDestination(destinations));
+  }, [calledKey, destinationsKey]);
 
   // AD-086 / estacao-sala.md: a sala é escolhida (entrar a ocupa). `pick`: a lista na página; `confirm`: "você está
   // na Triagem 1?" no primeiro acesso do dia; `in`: na sala. O painel lateral "trocar de sala" abre a mesma lista.
@@ -260,21 +270,35 @@ export default function Room() {
     setSending(true);
     const asked = roomId;
     try {
+      // AD-085: quem sai do chamado vai ao destino escolhido (encaminhar à emergência tira da fila, sem destino).
+      const closesCall = Boolean(called) && (c === "call" || c === "finish");
+      const forward = closesCall && !refer ? forwardBody(destinations, destination) : {};
       const body =
         classifies && color
-          ? { confirmedRisk: color, ...(refer ? { refer: true } : {}) }
+          ? { confirmedRisk: color, ...(refer ? { refer: true } : {}), ...forward }
           : c === "close" && closing !== null
             ? { confirmed: true }
             : c === "pause"
               ? { back }
-              : {};
+              : forward;
+      const outcome =
+        closesCall && !refer && called
+          ? outcomeText({
+              ticket: called.ticket,
+              name: called.name,
+              destinations,
+              choice: destination,
+              color: classifies && color ? levelColor(color).label : null,
+            })
+          : null;
       const r = await api.post<RoomOperation>(`/v1/panel/rooms/${asked}/${c}`, body);
       // Trocou de estação durante o pedido: a resposta é da anterior e não vai para a tela.
       if (roomIdRef.current !== asked) return;
       op.setDetail(r);
       if (c === "pause") setPausing(false);
       // "Chamar o próximo" sem ninguém que esta estação possa chamar, ou a sessão que encerrou: diz o que houve.
-      setNotice(noticeText(r.notice));
+      const after = noticeText(r.notice);
+      setNotice(outcome ? { text: after ? `${outcome} ${after.text}` : outcome, kind: "ok" } : after);
     } catch (e) {
       // A recusa da pausa vai para dentro do painel lateral, que cobre o aviso da página.
       if (c === "pause") setPauseError(errorMessage(e));
@@ -467,6 +491,8 @@ export default function Room() {
             op={d}
             color={color}
             onChooseColor={setColor}
+            destination={destination}
+            onChooseDestination={setDestination}
             onCommand={command}
             sending={sending}
             now={now + deviation}

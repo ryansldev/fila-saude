@@ -9,6 +9,7 @@ import {
   closeQueue,
   closeRoom,
   closingConsequence,
+  destinationsOf,
   type Entry,
   type Event,
   eligible,
@@ -232,11 +233,22 @@ async function build(
     now: new Date(now).toISOString(),
     // RN-PERF-05: na fila que classifica, só o enfermeiro opera e manda a cor.
     classifies: here?.classifiesRisk === true && classifies,
+    destinations: day && here ? await destinationsHere(db, day, here.id) : [],
     canCloseSession: who.closesSession,
     timeZone: day?.config.timeZone ?? null,
     occupant: who.occupant,
     servesQueue: true,
   };
+}
+
+/** AD-085: para onde quem sai da fila pode ir nesta sessão, com o nome e a mais comum (a próxima do caminho). */
+async function destinationsHere(db: TenantDatabase, day: SessionDay, queueId: string) {
+  const ids = destinationsOf(day, queueId);
+  if (ids.length === 0) return [];
+  const rows = await db.select({ id: queue.id, name: queue.name }).from(queue).where(inArray(queue.id, ids));
+  const names = new Map(rows.map((r) => [r.id, r.name]));
+  const next = day.path.find((q) => q.id === queueId)?.next ?? null;
+  return ids.map((id) => ({ queueId: id, name: names.get(id) ?? "", mostCommon: id === next }));
 }
 
 /**
@@ -416,7 +428,7 @@ const COMMANDS: Record<
   RoomCommand,
   (
     d: SessionDay,
-    cmd: { roomId: string; confirmedRisk?: RiskLevel; refer?: boolean; back?: PauseBack },
+    cmd: { roomId: string; confirmedRisk?: RiskLevel; refer?: boolean; destination?: string | null; back?: PauseBack },
     now: number,
   ) => Result<SessionDay>
 > = {
@@ -442,11 +454,12 @@ export async function commandInRoom(
   body: {
     confirmedRisk?: RiskLevel | undefined;
     refer?: boolean | undefined;
+    destination?: string | null | undefined;
     confirmed?: boolean | undefined;
     back?: { at: string } | { inMin: number } | null | undefined;
   } = {},
 ): Promise<RoomOperation> {
-  const { confirmedRisk, refer, confirmed } = body;
+  const { confirmedRisk, refer, confirmed, destination } = body;
   const back: PauseBack | undefined =
     body.back === undefined || body.back === null
       ? body.back
@@ -460,6 +473,8 @@ export async function commandInRoom(
     throw new ApiError(403, "no_permission", undefined, "A classificação de risco é do enfermeiro.");
   // A auditoria diz sobre quem o comando caiu (`before`) e quem ficou chamado depois (`after`).
   let before: string | null = null;
+  // AD-085: o destino escolhido ao finalizar fica na auditoria (`null`, não encaminhou).
+  let sentTo: { destination: string | null } | null = null;
   // Fechar a última estação (RN-EST-07): o que aconteceu com a sessão fica na auditoria.
   let consequence: ReturnType<typeof closingConsequence> = null;
   return runAction(
@@ -469,7 +484,13 @@ export async function commandInRoom(
       target: { kind: "room", id: roomId },
       unitId: e.unitId,
       caveats: caveatsOf(ctx, e.unitId, await openSession(ctx.db, roomId)),
-      data: (r) => ({ command, before, after: r.called?.ticket ?? null, ...(consequence ? { consequence } : {}) }),
+      data: (r) => ({
+        command,
+        before,
+        after: r.called?.ticket ?? null,
+        ...(sentTo ?? {}),
+        ...(consequence ? { consequence } : {}),
+      }),
     },
     async (tx) => {
       await roomSignal(tx, roomId, ctx.now);
@@ -490,7 +511,14 @@ export async function commandInRoom(
           throw new ApiError(422, "classify_risk", undefined, "Escolha a cor da classificação de risco.");
         }
         const extra =
-          closes && called ? { ...(confirmedRisk ? { confirmedRisk } : {}), ...(refer ? { refer } : {}) } : {};
+          closes && called
+            ? {
+                ...(confirmedRisk ? { confirmedRisk } : {}),
+                ...(refer ? { refer } : {}),
+                ...(destination !== undefined ? { destination } : {}),
+              }
+            : {};
+        if (closes && called && destination !== undefined) sentTo = { destination };
         const close = command === "close" && confirmed ? { confirmed } : {};
         // FE1: fechar a última do atendimento encerra a sessão, e isso é da gestão da unidade. Sem confirmar, o
         // domínio responde `closes_session` (a tela mostra a quem pedir).

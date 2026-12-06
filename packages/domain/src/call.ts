@@ -19,9 +19,10 @@ type Cmd = { roomId: string };
 /**
  * Fechar o chamado da estação (Finalizar ou chamar o próximo). Na fila que classifica, o profissional pode
  * confirmar ou reclassificar o risco de quem sai dela (RN-TRI-03, RN-RISCO-01); `refer`, com vermelho,
- * encaminha à emergência e tira da fila desta unidade (AD-059).
+ * encaminha à emergência e tira da fila desta unidade (AD-059). `destination` (AD-085): a fila do caminho para onde
+ * quem sai vai; `null`, não encaminhar (termina aqui); sem ela, a mais comum.
  */
-type CmdClose = Cmd & { confirmedRisk?: RiskLevel; refer?: boolean };
+type CmdClose = Cmd & { confirmedRisk?: RiskLevel; refer?: boolean; destination?: string | null };
 
 const MIN = 60_000;
 const EVENT_CALL = "Estação chama o próximo";
@@ -159,6 +160,19 @@ function requireShowUp(
  * Risco confirmado na saída da fila que classifica (RN-TRI-03): só nela. Encaminhar à emergência só com
  * vermelho (AD-059). Quem pode classificar (o enfermeiro, RN-PERF-05) a API confere.
  */
+/** Os destinos de quem sai da fila nesta sessão (AD-085). */
+export function destinationsOf(day: SessionDay, queueId: string): string[] {
+  const q = pathQueue(day, queueId);
+  if (!q) return [];
+  return q.destinations ?? (q.next === null ? [] : [q.next]);
+}
+
+/** O destino escolhido precisa ser um dos desta fila no caminho (AD-085). */
+function invalidDestination(day: SessionDay, item: QueueItem | undefined, cmd: CmdClose): ErrorCode | null {
+  if (cmd.destination == null || item === undefined) return null;
+  return destinationsOf(day, item.queueId).includes(cmd.destination) ? null : "invalid_destination";
+}
+
 function invalidRisk(day: SessionDay, item: QueueItem | undefined, cmd: CmdClose): ErrorCode | null {
   if (cmd.refer && cmd.confirmedRisk !== "emergency") return "forbidden_transition";
   if (cmd.confirmedRisk === undefined) return null;
@@ -178,6 +192,7 @@ function closeCalled(
   now: number,
   confirmedRisk?: RiskLevel,
   refer = false,
+  destination?: string | null,
 ): { day: SessionDay; events: Event[] } {
   if (applyTransition(ITEM_TRANSITIONS, item.state, EVENT_CLOSE) !== "done_in_queue") {
     throw new Error(`contrato: ${item.state} não encerra`);
@@ -185,7 +200,8 @@ function closeCalled(
   const attendedIn = [...item.attendedIn, item.queueId];
   // AD-059: vermelho vai ao 1º lugar da próxima fila; só "encaminhar" tira da fila desta unidade.
   const emergency = refer && confirmedRisk === "emergency";
-  const nextQueueId = emergency ? null : (pathQueue(day, item.queueId)?.next ?? null);
+  const chosen = destination === undefined ? (pathQueue(day, item.queueId)?.next ?? null) : destination;
+  const nextQueueId = emergency ? null : chosen;
   const events: Event[] = [
     { kind: "attended", ...base(day, item, room.id), data: { queueId: item.queueId, nextQueueId, at: now } },
   ];
@@ -279,7 +295,7 @@ export function callNext(day: SessionDay, cmd: CmdClose, now: number): Result<Se
   const previous = room.calledItemId ? day.items.find((i) => i.id === room.calledItemId) : undefined;
   // Chamado de outra sessão em aberto nesta estação: não é derrubado.
   if (room.calledItemId !== null && previous === undefined) return failure("room_busy");
-  const invalid = invalidRisk(day, previous, cmd);
+  const invalid = invalidRisk(day, previous, cmd) ?? invalidDestination(day, previous, cmd);
   if (invalid) return failure(invalid);
 
   let current = day;
@@ -288,7 +304,7 @@ export function callNext(day: SessionDay, cmd: CmdClose, now: number): Result<Se
     const present = requireShowUp(current, room, previous, now);
     if (!present.ok) return failure("no_show_up");
     current = present.day;
-    const closed = closeCalled(current, room, previous, now, cmd.confirmedRisk, cmd.refer);
+    const closed = closeCalled(current, room, previous, now, cmd.confirmedRisk, cmd.refer, cmd.destination);
     current = closed.day;
     events.push(...closed.events);
   }
@@ -338,11 +354,11 @@ export function recall(day: SessionDay, cmd: Cmd, now: number): Result<SessionDa
 export function finish(day: SessionDay, cmd: CmdClose, now: number): Result<SessionDay> {
   const found = calledInRoom(day, cmd.roomId);
   if (!found.ok) return failure(found.error);
-  const invalid = invalidRisk(day, found.item, cmd);
+  const invalid = invalidRisk(day, found.item, cmd) ?? invalidDestination(day, found.item, cmd);
   if (invalid) return failure(invalid);
   const present = requireShowUp(day, found.room, found.item, now);
   if (!present.ok) return failure("no_show_up");
-  const closed = closeCalled(present.day, found.room, found.item, now, cmd.confirmedRisk, cmd.refer);
+  const closed = closeCalled(present.day, found.room, found.item, now, cmd.confirmedRisk, cmd.refer, cmd.destination);
   const clock = afterCall(closed.day, found.room.id, now, found.item.id);
   return clock.ok ? ok(clock.state, [...closed.events, ...clock.events]) : clock;
 }

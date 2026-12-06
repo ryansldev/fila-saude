@@ -29,6 +29,7 @@ const MESSAGES: Record<string, string | ((e: ApiError) => string)> = {
     `A unidade tem ${String(e.data?.activeEntries ?? "")} pacientes na lista de espera. Não dá para remover agora.`,
   remove_self: "Você não pode remover você mesmo da equipe.",
   room_has_call: "Há paciente chamado. Finalize o atendimento ou marque 'não compareceu' antes.",
+  invalid_destination: "Esse destino não vale mais para esta fila. Atualize a página e escolha de novo.",
   room_paused: 'A estação está em pausa. Toque em "Voltar agora" para chamar de novo.',
   pause_has_waiting: "Quem chegou no prazo ainda não foi chamado. Escolha atender antes de pausar ou pausar agora.",
   session_break: "A sessão está no intervalo entre as faixas de horário. A estação volta a chamar no fim dele.",

@@ -113,6 +113,7 @@ export function sessionPath(entryId: string, queues: QueueSetup[]): PathQueue[] 
     id: q.id,
     classifiesRisk: q.classifiesRisk,
     next: q.mostCommon !== null && inPath.has(q.mostCommon) ? q.mostCommon : null,
+    destinations: q.destinations.filter((d) => inPath.has(d)),
     initialTimeMin: q.averageTimeMin,
   }));
 }

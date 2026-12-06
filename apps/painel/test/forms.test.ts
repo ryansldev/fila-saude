@@ -337,6 +337,8 @@ describe("erros que sumiam (revisão 2026-11-13)", () => {
     expect(errorMessage(new ApiError(409, "room_has_call"))).toMatch(/paciente chamado/);
     // Vale para encerrar a sessão, fechar e pausar a estação: não fala de uma ação só.
     expect(errorMessage(new ApiError(409, "room_has_call"))).not.toMatch(/encerrar/);
+    // AD-085: o destino mudou na configuração da fila depois que a tela abriu.
+    expect(errorMessage(new ApiError(409, "invalid_destination"))).toMatch(/destino/);
     expect(errorMessage(new ApiError(400, "reason_required"))).toMatch(/motivo/);
     expect(errorMessage(new ApiError(409, "room_in_use"))).toMatch(/sessão/);
     expect(errorMessage(new ApiError(409, "session_closed"))).toMatch(/sessão/);

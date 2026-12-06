@@ -324,6 +324,63 @@ describe("RN-EST-05: estação", () => {
   });
 });
 
+describe("AD-085: finalizar encaminhando, no mesmo caminho", () => {
+  /** Triagem que manda para a Consulta (a mais comum) ou o Curativo; as duas no caminho. */
+  function dayWithDestinations(ids: string[]): SessionDay {
+    const path = [
+      { id: "triage", classifiesRisk: true, next: "care", destinations: ["care", "dressing"] },
+      { id: "care", classifiesRisk: false, next: null, destinations: [] },
+      { id: "dressing", classifiesRisk: false, next: null, destinations: [] },
+    ];
+    let d = dayWith(ids, {
+      path,
+      rooms: [roomOf("e1", "care"), roomOf("t1", "triage"), roomOf("c1", "dressing")],
+    });
+    for (const id of ids) d = withItem(d, id, { queueId: "triage" });
+    return enter(d, ids[0] as string);
+  }
+
+  it("o destino escolhido recebe a pessoa presente, com a mesma senha e a cor confirmada", () => {
+    let d = call(dayWithDestinations(["ana"]), "t1");
+    const r = finish(inRoom(d, "t1"), { roomId: "t1", confirmedRisk: "urgent", destination: "dressing" }, T + MIN);
+    d = apply(r);
+    expect(item(d, "ana")).toMatchObject({ queueId: "dressing", state: "present", ticket: "C001", risk: "urgent" });
+    expect(r.ok && r.events[0]).toMatchObject({ kind: "attended", data: { nextQueueId: "dressing" } });
+    expect(order(d, "c1")).toEqual(["ana"]);
+  });
+
+  it("chamar o próximo também leva ao destino escolhido", () => {
+    let d = dayWithDestinations(["ana", "joao"]);
+    d = enter(d, "joao");
+    d = call(d, "t1");
+    d = apply(
+      callNext(inRoom(d, "t1"), { roomId: "t1", confirmedRisk: "attention", destination: "dressing" }, T + MIN),
+    );
+    expect(item(d, "ana").queueId).toBe("dressing");
+    expect(calledAt(d, "t1")).toBe("joao");
+  });
+
+  it("não encaminhar (destino nulo) termina o atendimento aqui", () => {
+    const d = call(dayWithDestinations(["ana"]), "t1");
+    const r = finish(inRoom(d, "t1"), { roomId: "t1", confirmedRisk: "attention", destination: null }, T + MIN);
+    expect(item(apply(r), "ana")).toMatchObject({ queueId: "triage", state: "done_in_queue" });
+    expect(r.ok && r.events[0]).toMatchObject({ data: { nextQueueId: null } });
+  });
+
+  it("sem destino, vai à mais comum; um destino fora da lista desta fila é recusado", () => {
+    const d = call(dayWithDestinations(["ana"]), "t1");
+    expect(item(apply(finish(inRoom(d, "t1"), { roomId: "t1", confirmedRisk: "attention" }, T)), "ana").queueId).toBe(
+      "care",
+    );
+    for (const destination of ["triage", "x"]) {
+      expect(finish(inRoom(d, "t1"), { roomId: "t1", confirmedRisk: "attention", destination }, T)).toEqual({
+        ok: false,
+        error: "invalid_destination",
+      });
+    }
+  });
+});
+
 describe("RN-TRI: triagem", () => {
   it("RN-TRI-01/04 triage: two stages with the same ticket", () => {
     let d = dayWithTriage(["ana", "joao"]);

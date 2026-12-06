@@ -5,6 +5,7 @@ export {
   callNext,
   closeRoom,
   closingConsequence,
+  destinationsOf,
   finish,
   noShow,
   recall,
