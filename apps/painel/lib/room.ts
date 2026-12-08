@@ -73,12 +73,10 @@ export function closingFromError(e: unknown): Closing {
   return e.error === "closes_session" || e.error === "closes_queue" ? e.error : null;
 }
 
-/** O aviso que a resposta do comando traz, na faixa da estação. */
-export function noticeText(notice: RoomOperation["notice"]): { text: string; kind: "ok" } | null {
-  if (notice === "nobody_waiting") return { text: "Ninguém que esta estação possa chamar agora.", kind: "ok" };
-  if (notice === "session_closed") {
-    return { text: "A sessão foi encerrada: esta era a última estação aberta do atendimento.", kind: "ok" };
-  }
+/** O aviso que a resposta do comando traz (vai para o toast azul, AD-087). */
+export function noticeText(notice: RoomOperation["notice"]): string | null {
+  if (notice === "nobody_waiting") return "Ninguém que esta estação possa chamar agora.";
+  if (notice === "session_closed") return "A sessão foi encerrada: esta era a última estação aberta do atendimento.";
   return null;
 }
 

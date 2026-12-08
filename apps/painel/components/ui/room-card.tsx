@@ -28,14 +28,14 @@ export function RoomTop({ name, onOpen }: { name: string; onOpen: () => void }) 
       aria-label={`Sala: ${name}. Trocar de sala`}
       onClick={onOpen}
       className={cn(
-        "flex max-w-72 items-center gap-2 rounded-xl border-2 border-b-[3px] border-[var(--ds-line)] bg-white px-2 py-1.5 transition-colors hover:border-slate-300",
+        "flex items-center gap-2 rounded-xl border-2 border-b-[3px] border-[var(--ds-line)] bg-white px-2 py-1.5 transition-colors hover:border-slate-300",
         FOCUS,
       )}
     >
       <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary">
         <DoorOpenIcon className="size-4" aria-hidden />
       </span>
-      <span className="truncate text-sm font-extrabold text-slate-900">{name}</span>
+      <span className="text-left text-sm font-extrabold text-slate-900">{name}</span>
       <ChevronDownIcon className="size-4 shrink-0 text-slate-500" aria-hidden />
     </button>
   );

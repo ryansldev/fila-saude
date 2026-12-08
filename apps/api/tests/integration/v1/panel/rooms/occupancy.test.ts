@@ -419,6 +419,34 @@ describe("quem está na sala (AD-086)", () => {
     expect(logged.map((l) => l.data?.command)).toContain("release");
   });
 
+  it("com alguém chamado o logout é recusado; depois de finalizar, sai do painel e da sala, na auditoria", async () => {
+    const t = await queueScenario();
+    const recep = (await loggedInUser(t.slug, t.manager, "recep_logout", occupation(t.unitId, "reception"))).cookie;
+    const e = await signUpPerson(t.slug, t.sessionId, "Paulo");
+    await t.request("POST", `/v1/panel/sessions/${t.sessionId}/open`, t.admin);
+    await t.request("POST", `/v1/panel/sessions/${t.sessionId}/attendance`, recep, {
+      entryId: e.id,
+      result: "matches",
+    });
+    await t.request("POST", `/v1/panel/rooms/${t.e1}/enter`, t.nurse, { takeOver: false });
+    expect((await t.request("POST", `/v1/panel/rooms/${t.e1}/call`, t.nurse, {})).body.called).not.toBeNull();
+    expect(await t.request("POST", "/v1/panel/auth/sign-out", t.nurse, {})).toMatchObject({
+      status: 409,
+      body: { error: "room_has_call" },
+    });
+    const db = orchestrator.municipalityDatabase(t.slug);
+    expect(await db.select().from(roomOccupant)).toHaveLength(1);
+    expect((await t.request("GET", "/v1/panel/me", t.nurse)).status).toBe(200);
+    await t.request("POST", `/v1/panel/rooms/${t.e1}/finish`, t.nurse, {});
+    expect((await t.request("POST", "/v1/panel/auth/sign-out", t.nurse, {})).status).toBe(200);
+    expect(await db.select().from(roomOccupant)).toEqual([]);
+    const logged = await db
+      .select({ data: audit.data })
+      .from(audit)
+      .where(and(eq(audit.targetKind, "room"), eq(audit.targetId, t.e1)));
+    expect(logged.map((l) => l.data?.command)).toContain("sign_out");
+  });
+
   it("quem sai da equipe sai da sala", async () => {
     const t = await queueScenario();
     const carla = await loggedInUser(t.slug, t.manager, "carla", occupation(t.unitId, "nurse"));

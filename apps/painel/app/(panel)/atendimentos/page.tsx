@@ -49,10 +49,12 @@ export default function TodayListPage() {
   });
   const [filter, setFilter] = useState<string>("todas");
   const [term, setTerm] = useState("");
-  const [notice, setNotice] = useState<string | null>(null);
-  // O aviso é da unidade em que aconteceu: trocar de unidade o apaga.
+  // AD-087: o erro fica onde a pessoa agiu: na linha da pessoa (`id` do item) ou na faixa da sessão (`session`).
+  const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
+  const errorFor = (id: string) => (rowError?.id === id ? rowError.text : null);
+  // O erro é da unidade em que aconteceu: trocar de unidade o apaga.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `current` é o gatilho.
-  useEffect(() => setNotice(null), [current]);
+  useEffect(() => setRowError(null), [current]);
 
   const sessions = queue.detail?.sessions ?? [];
   // O filtro guardado só vale se a sessão ainda está entre as de hoje.
@@ -78,22 +80,26 @@ export default function TodayListPage() {
   const canAttendance = can("open").attendance;
   const now = queue.detail ? Date.parse(queue.detail.now) : Date.now();
 
-  async function act(path: string, body: unknown, question?: Parameters<typeof confirm>[0]) {
+  async function act(where: string, path: string, body: unknown, question?: Parameters<typeof confirm>[0]) {
     if (question && !(await confirm(question))) return;
     try {
       await api.post(path, body);
-      setNotice(null);
+      setRowError(null);
       queue.reload();
     } catch (e) {
-      setNotice(errorMessage(e));
+      setRowError({ id: where, text: errorMessage(e) });
     }
   }
 
   async function attendance(i: TodayItem, body: { result: "matches" | "does_not_match"; reason?: string }) {
     const request = { entryId: i.entryId, ...body };
     const invalid = validateClient(attendanceInputSchema, request);
-    if (invalid) return setNotice(invalid.general ?? Object.values(invalid.fields)[0] ?? "Confira os dados.");
-    await act(`/v1/panel/sessions/${i.sessionId}/attendance`, request);
+    if (invalid)
+      return setRowError({
+        id: i.id,
+        text: invalid.general ?? Object.values(invalid.fields)[0] ?? "Confira os dados.",
+      });
+    await act(i.id, `/v1/panel/sessions/${i.sessionId}/attendance`, request);
   }
 
   async function notMatches(i: TodayItem) {
@@ -125,7 +131,7 @@ export default function TodayListPage() {
           <Search label="Buscar na fila" placeholder="Buscar nome, senha ou CPF" value={term} onChange={setTerm} />
         }
       />
-      <Notice text={notice ?? queue.error} />
+      <Notice text={queue.error} />
 
       {queue.detail && sessions.length === 0 ? (
         <p className="text-slate-600">Nenhuma sessão hoje nesta unidade.</p>
@@ -148,7 +154,15 @@ export default function TodayListPage() {
             <Button
               size="compact"
               onClick={() =>
-                act(`/v1/panel/sessions/${session.id}/open`, {}, { title: "Abrir a sessão agora?", action: "Abrir" })
+                act(
+                  "session",
+                  `/v1/panel/sessions/${session.id}/open`,
+                  {},
+                  {
+                    title: "Abrir a sessão agora?",
+                    action: "Abrir",
+                  },
+                )
               }
             >
               Abrir sessão
@@ -160,6 +174,7 @@ export default function TodayListPage() {
               variant="outlineDanger"
               onClick={() =>
                 act(
+                  "session",
                   `/v1/panel/sessions/${session.id}/close`,
                   {},
                   {
@@ -173,6 +188,11 @@ export default function TodayListPage() {
             >
               Encerrar sessão
             </Button>
+          ) : null}
+          {errorFor("session") ? (
+            <div className="basis-full">
+              <Notice text={errorFor("session")} />
+            </div>
           ) : null}
         </div>
       ) : null}
@@ -194,6 +214,7 @@ export default function TodayListPage() {
               i={i}
               now={now}
               document={canAttendance}
+              error={errorFor(i.id)}
               actions={
                 canAttendance ? (
                   <>
@@ -226,6 +247,7 @@ export default function TodayListPage() {
               i={i}
               now={now}
               document={canAttendance}
+              error={errorFor(i.id)}
               actions={
                 canAttendance ? (
                   <Button size="compact" variant="secondary" onClick={() => attendance(i, { result: "matches" })}>

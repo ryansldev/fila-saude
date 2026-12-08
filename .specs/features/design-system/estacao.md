@@ -67,11 +67,11 @@ Senha grande azul, rótulo da fase, nome completo, pílulas com ícone (tempo e,
 
 ### Classificação (triagem, fase 2)
 
-"Classifique o risco" e 5 cartões claros (borda da cor, bolinha, nome, gravidade, ícone de relógio e o tempo-alvo); o marcado se pinta inteiro, com a bolinha branca. A sugestão do app é um selo "app sugeriu" no cartão e uma linha "o app sugeriu amarelo porque: problema novo forte". O alerta de apoio (CVV 188, SAMU 192) fica entre a faixa e a classificação, como hoje. Com vermelho, o aviso do 1º lugar e **Encaminhar à emergência** (`perigo`) à esquerda, longe do principal.
+"Classifique o risco" e 5 pílulas (bolinha e nome da cor); a marcada se pinta inteira, com a bolinha branca, e nada aparece embaixo dela. A sugestão do app é o ícone do celular dentro da pílula e uma linha "o app sugeriu amarelo porque: problema novo forte". **ver as cinco cores do Manchester** (fechado por padrão) abre a tabela com a cor, o nome e o tempo-alvo como o GBCR publica ("Vermelho: emergência, atendimento imediato", "Laranja: muito urgente, até 10 minutos"…), com a fonte (Nota Técnica 02/2026 do GBCR). Sem frase por cor: o GBCR não publica uma, e o critério é o fluxograma da queixa (teste A/B de 2026-12-07). O alerta de apoio (CVV 188, SAMU 192) fica entre a faixa e a classificação, como hoje. Com vermelho, o aviso do 1º lugar e **Encaminhar à emergência** (`perigo`) à esquerda, longe do principal.
 
 ### Ações (fase 2)
 
-**Finalizar e chamar o próximo** (`principal`) e **só finalizar** (`texto`) ao lado. Na triagem, os dois pedem a cor. Saem os botões soltos "Chamar próximo" e "Finalizar".
+**Finalizar e chamar o próximo** (`principal`, seta de "próximo") e **Só finalizar** (`secundário`, ícone de concluído, mesmo tamanho) ao lado. Na triagem, os dois pedem a cor. Saem os botões soltos "Chamar próximo" e "Finalizar".
 
 ### Outros estados
 

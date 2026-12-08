@@ -23,6 +23,7 @@ import { unitLink } from "infra/database/municipal/schema/staff";
 import { unit } from "infra/database/municipal/schema/unit";
 import type { TenantDatabase } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
+import { notifyUnit } from "infra/live/notify";
 import { type ActionContext, runAction } from "infra/panel/action";
 import { allowed } from "infra/panel/guard";
 import { readDay } from "./day";
@@ -387,6 +388,44 @@ export async function releaseRoom(ctx: ActionContext, roomId: string): Promise<v
       from = gone?.userId ?? null;
     },
   );
+}
+
+/**
+ * Logout consciente: a pessoa sai de todas as salas em que está. Com alguém chamado numa delas, recusa (o atendimento
+ * em andamento ficaria sem quem finalize). Sem permissão a conferir: sair do painel vale para qualquer pessoa logada.
+ */
+export async function leaveRoomsOnSignOut(db: TenantDatabase, userId: string, now: number): Promise<void> {
+  await db.transaction(async (tx) => {
+    // Mesma ordem de entrar: a pessoa (um "entrar" seu em outra aba espera) e as salas, por id.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`room_occupant:${userId}`}))`);
+    const rows = await tx
+      .select({ roomId: roomOccupant.roomId, unitId: room.unitId })
+      .from(roomOccupant)
+      .innerJoin(room, eq(room.id, roomOccupant.roomId))
+      .where(eq(roomOccupant.userId, userId))
+      .orderBy(asc(roomOccupant.roomId));
+    if (rows.length === 0) return;
+    await tx.execute(
+      sql`select 1 from ${room} where ${inArray(
+        room.id,
+        rows.map((r) => r.roomId),
+      )} order by ${room.id} for update`,
+    );
+    for (const r of rows) await requireNobodyCalled(tx, r.roomId, now);
+    await tx.delete(roomOccupant).where(eq(roomOccupant.userId, userId));
+    await tx.insert(audit).values(
+      rows.map((r) => ({
+        userId,
+        action: OPERATE,
+        targetKind: "room",
+        targetId: r.roomId,
+        unitId: r.unitId,
+        data: { command: "sign_out" },
+        at: new Date(now),
+      })),
+    );
+    for (const unitId of new Set(rows.map((r) => r.unitId))) await notifyUnit(tx, unitId);
+  });
 }
 
 /** A sala foi assumida de `userId`: a última entrada nela (não o "continuo aqui") tirou essa pessoa. */

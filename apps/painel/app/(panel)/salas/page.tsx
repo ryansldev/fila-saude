@@ -2,12 +2,13 @@
 
 import { type RoomListItem, roomEditSchema, roomInputSchema } from "@fila-saude/schemas/room";
 import { PlusIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
-import { DataTable, FormField, Notice, Section, SidePanel, Text } from "@/components/form";
+import { DataTable, ErrorRow, FormField, Notice, Section, SidePanel, Text } from "@/components/form";
 import { PageHeader, RowActions } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
+import { useToast } from "@/components/ui/toast";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
@@ -90,8 +91,9 @@ export default function Rooms() {
   const rooms = useList<RoomListItem>(current ? `/v1/panel/units/${current}/rooms` : null);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Room | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [ok, setOk] = useState<string | null>(null);
+  const toast = useToast();
+  // AD-087: o erro de liberar ou arquivar fica na linha da sala.
+  const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
 
   // AD-086: a sala largada (a pessoa foi embora, às vezes com alguém chamado) ninguém assume; a gestão libera.
   async function release(room: RoomListItem) {
@@ -104,11 +106,11 @@ export default function Rooms() {
     if (!ok) return;
     try {
       await api.post(`/v1/panel/rooms/${room.id}/release`, {});
-      setNotice(null);
-      setOk(`${room.name} liberada.`);
+      setRowError(null);
+      toast.ok(`${room.name} liberada.`);
       rooms.reload();
     } catch (err) {
-      setNotice(errorMessage(err));
+      setRowError({ id: room.id, text: errorMessage(err) });
     }
   }
 
@@ -116,11 +118,11 @@ export default function Rooms() {
     if (!(await confirm({ title: `Arquivar a sala ${room.name}?`, action: "Arquivar", danger: true }))) return;
     try {
       await api.del(`/v1/panel/rooms/${room.id}`);
-      setNotice(null);
-      setOk(`Sala ${room.name} arquivada.`);
+      setRowError(null);
+      toast.ok(`Sala ${room.name} arquivada.`);
       rooms.reload();
     } catch (err) {
-      setNotice(errorMessage(err));
+      setRowError({ id: room.id, text: errorMessage(err) });
     }
   }
 
@@ -138,32 +140,34 @@ export default function Rooms() {
           ) : null
         }
       />
-      <Notice text={rooms.error ?? notice} />
-      <Notice text={ok} kind="ok" />
+      <Notice text={rooms.error} />
       {current ? (
         <DataTable header={["Nome", "Quem está nela", ""]}>
           {rooms.items.map((room) => (
-            <TableRow key={room.id}>
-              <TableCell className="font-semibold text-slate-900">{room.name}</TableCell>
-              <TableCell>
-                {room.occupant ? (
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-slate-700">{room.occupant.name}</span>
-                    <Button variant="text" size="compact" onClick={() => release(room)}>
-                      Liberar a sala
-                    </Button>
-                  </span>
-                ) : (
-                  <span className="text-slate-400">ninguém</span>
-                )}
-              </TableCell>
-              <TableCell>
-                <RowActions
-                  exclude={{ label: `Arquivar ${room.name}`, onClick: () => archive(room) }}
-                  edit={{ label: `Renomear ${room.name}`, onClick: () => setEditing(room) }}
-                />
-              </TableCell>
-            </TableRow>
+            <Fragment key={room.id}>
+              <TableRow>
+                <TableCell className="font-semibold text-slate-900">{room.name}</TableCell>
+                <TableCell>
+                  {room.occupant ? (
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="text-slate-700">{room.occupant.name}</span>
+                      <Button variant="text" size="compact" onClick={() => release(room)}>
+                        Liberar a sala
+                      </Button>
+                    </span>
+                  ) : (
+                    <span className="text-slate-400">ninguém</span>
+                  )}
+                </TableCell>
+                <TableCell>
+                  <RowActions
+                    exclude={{ label: `Arquivar ${room.name}`, onClick: () => archive(room) }}
+                    edit={{ label: `Renomear ${room.name}`, onClick: () => setEditing(room) }}
+                  />
+                </TableCell>
+              </TableRow>
+              <ErrorRow colSpan={3} text={rowError?.id === room.id ? rowError.text : null} />
+            </Fragment>
           ))}
           {rooms.items.length === 0 && !rooms.error ? (
             <TableRow>
@@ -184,7 +188,7 @@ export default function Rooms() {
           const invalid = validateClient(roomInputSchema, { name });
           if (invalid) throw new LocalErrors(invalid);
           await api.post(`/v1/panel/units/${current}/rooms`, { name });
-          setOk(`Sala ${name.trim()} criada.`);
+          toast.ok(`Sala ${name.trim()} criada.`);
           rooms.reload();
         }}
       />
@@ -199,7 +203,7 @@ export default function Rooms() {
           const invalid = validateClient(roomEditSchema, { name });
           if (invalid) throw new LocalErrors(invalid);
           await api.patch(`/v1/panel/rooms/${editing.id}`, { name });
-          setOk(`Sala ${name.trim()} salva.`);
+          toast.ok(`Sala ${name.trim()} salva.`);
           rooms.reload();
         }}
       />

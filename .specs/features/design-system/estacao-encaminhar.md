@@ -8,30 +8,19 @@ Na fila que encaminha (a Triagem manda para a Consulta clínica, o Curativo ou a
 
 ## O desenho
 
-### Para onde a pessoa vai? (A: sempre à vista)
+### Para onde a pessoa vai? (C: select com busca)
 
-Na fase 2 ("na sua sala"), entre a classificação de risco (na fila que classifica) e os botões, o cartão **para onde a Ana vai?**, "já vem marcada a mais comum. troque se for outro destino.", com os destinos em cartões de escolha única. Cada cartão (rodadas de 2026-12-04):
+Escolhido no teste A/B de 2026-12-07 (A: cartões sempre à vista; B: opções em linha; **C: select com busca**). Na fase 2 ("na sua sala"), entre a classificação de risco (na fila que classifica) e os botões, o título **Para onde Ana vai?** e um campo só:
 
-- **Linha do título:** a bolinha da escolha à esquerda, o nome e, na mais comum, a pílula "a mais comum" **ao lado do nome, sem quebrar linha** (o nome corta com reticências se faltar espaço).
-- **Selo do estado, com ícone e cor**, embaixo do nome (rodada A; a B, ícone grande e cartão na cor do estado, ficou de fora):
-  - **aberta:** check, verde;
-  - **lotado: reserva:** pessoas, laranja;
-  - **abre às 13:00:** relógio, azul;
-  - **encerrado:** círculo cortado, cinza preenchido, com o cartão apagado e sem escolher;
-  - **termina aqui** (não encaminhar): casinha, "a pessoa vai para casa", em contorno neutro (fundo branco, borda cinza, tinta escura), para não se confundir com o encerrado.
-- **Embaixo, só a consequência**, sem repetir o selo: "mesmo caminho da Triagem", "sessão própria, 4 vagas livres", "entra na reserva do Curativo", "fica marcada e entra quando abrir", "a sessão de hoje já encerrou", "ex.: só orientação".
-- **O marcado** fica branco, com a borda azul (embaixo, o azul mais escuro) e um anel azul-claro em volta; o fundo não muda, para a cor do estado continuar legível.
-- **A ordem não muda ao marcar:** a mais comum e depois a ordem da fila. Só o destino marcado pela busca ou por "mais opções" ocupa o 3º lugar quando a lista volta a 4 cartões.
+- **O campo** mostra a escolhida: o ícone num quadrado azul-claro (porta; casinha cinza em "não encaminhar"), o nome com a pílula "a mais comum" ao lado e, embaixo, "mesma sessão, mesma senha" (ou "o atendimento termina aqui"). Já vem com a mais comum.
+- **Tocar abre a lista** com a busca no topo ("buscar destino", com a lupa): digitar filtra sem acento, sem maiúscula e sem espaço a mais; setas andam, Enter escolhe, Esc fecha. A escolhida tem o fundo azul-claro e o check.
+- **A ordem:** a mais comum, depois a ordem da fila e, separado por uma linha, **não encaminhar** no fim. A mesma altura com 3 ou 30 destinos; não há "mais opções".
+- **Sem resultado:** "Nenhum destino com esse nome. Confira o nome."
+- **Embaixo do campo, só da escolhida, o que acontece:** "Ana vai para a fila Consulta médica na mesma sessão, com a mesma senha." ou "Ana não vai para outra fila: o atendimento termina aqui."
 
-Embaixo, os botões de hoje: **Finalizar e chamar o próximo** (`principal`) e **só finalizar** (`texto`); na fila que classifica, desligados com "escolha a cor para finalizar" até a cor.
+Embaixo, os botões: **Finalizar e chamar o próximo** (`principal`) e **Só finalizar** (`secundário`); na fila que classifica, desligados com "escolha a cor para finalizar" até a cor.
 
-Descartado (B): o destino escrito no botão ("Encaminhar à Consulta clínica e chamar o próximo") com "outro destino" abrindo a lista: mais curto, mas escondia o lotado e o encerrado até abrir a lista.
-
-### Muitos destinos
-
-- **Só 4 cartões:** a mais comum, mais dois destinos e **não encaminhar** (sempre no 4º lugar). **mais opções (17)** (`secundario`, compacto) carrega o resto, 12 por vez.
-- **Com mais de 4 opções, a busca** "buscar destino", com a lupa, acima dos cartões: sem acento e sem maiúscula; Esc apaga; até 12 resultados, com "mais opções"; sem resultado, "nenhum destino com “xyz”. confira o nome ou apague a busca."
-- Quem busca e marca Cardiologia vê, ao apagar a busca, Consulta clínica, Curativo, Cardiologia (no 3º lugar) e não encaminhar.
+Descartados: A (cartões com o selo do estado, 4 à vista e "mais opções": ocupava muita altura e repetia a mesma frase); B (opções em linha); e, antes, o destino escrito no botão. Os estados do destino (lotado, abre às 13:00, encerrado) ainda não chegam ao painel: quando chegarem, viram a pílula ao lado do nome e a linha de baixo do item.
 
 ### Depois de finalizar
 

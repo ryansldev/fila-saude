@@ -1,6 +1,7 @@
 import type { TodayItem } from "@fila-saude/schemas/queue";
 import { ClockIcon, IdCardIcon, StethoscopeIcon, UsersRoundIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { Notice } from "@/components/form";
 import { documentText, guardianText, rowContext } from "@/lib/queue";
 import { cn } from "@/lib/utils";
 
@@ -15,12 +16,15 @@ export function QueueRow({
   now,
   document,
   actions,
+  error = null,
 }: {
   i: TodayItem;
   now: number;
   /** A recepção vê nascimento e CPF mascarado para comparar com o documento. */
   document: boolean;
   actions?: ReactNode;
+  /** AD-087: o erro da ação desta linha (marcar presença, não confere), embaixo dela. */
+  error?: string | null;
 }) {
   const c = rowContext(i, now);
   const guardian = guardianText(i.guardian);
@@ -76,6 +80,11 @@ export function QueueRow({
         </span>
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+      {error ? (
+        <div className="basis-full">
+          <Notice text={error} />
+        </div>
+      ) : null}
     </li>
   );
 }

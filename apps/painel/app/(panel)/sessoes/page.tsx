@@ -6,11 +6,12 @@ import type { Session } from "@fila-saude/schemas/session";
 
 import { sessionEditSchema, visibilityInputSchema } from "@fila-saude/schemas/session";
 import { PlusIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import {
   Choice,
   DataTable,
+  ErrorRow,
   FormField,
   Notice,
   NumberField,
@@ -24,6 +25,7 @@ import { Bands } from "@/components/session/bands";
 import { SessionWizard } from "@/components/session/session-wizard";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
+import { useToast } from "@/components/ui/toast";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
@@ -144,7 +146,8 @@ function PanelEditSession({
   onClose: () => void;
   title: string;
   queues: Queue[];
-  cancel: (s: Session) => Promise<boolean>;
+  /** `null`: cancelada (ou a pessoa desistiu, `false`); o texto: o erro, que o painel mostra. */
+  cancel: (s: Session) => Promise<string | false | null>;
   onSave: () => void;
 }) {
   const api = useApi();
@@ -252,7 +255,9 @@ function PanelEditSession({
             danger: {
               label: "Cancelar sessão",
               onClick: async () => {
-                if (await cancel(session)) onClose();
+                const r = await cancel(session);
+                if (r === null) onClose();
+                else if (r) setErrors({ general: r, fields: {} });
               },
             },
           }
@@ -340,21 +345,21 @@ export default function Sessions() {
   const recent = useList<Session>(current && creating ? `/v1/panel/units/${current}/sessions${recentPath}` : null);
   const wizardSessions = useList<Session>(current && creating ? sessionsOfDayPath(current, wizardDay, timeZone) : null);
   const [editing, setEditing] = useState<Session | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [ok, setOk] = useState<string | null>(null);
-  // Trocou de unidade: fecha os painéis e limpa os avisos da anterior.
+  const toast = useToast();
+  // AD-087: o erro de cancelar pela tabela fica na linha da sessão (pelo painel, no painel).
+  const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
+  // Trocou de unidade: fecha os painéis e limpa os erros da anterior.
   // biome-ignore lint/correctness/useExhaustiveDependencies: só ao trocar de unidade.
   useEffect(() => {
     setCreating(false);
     setEditing(null);
-    setNotice(null);
-    setOk(null);
+    setRowError(null);
   }, [current]);
 
   const name = (id: string, list: { id: string; name: string }[]) => list.find((x) => x.id === id)?.name ?? "?";
   const time = (s: Session) => bandsText(s, timeZone).join(" e ");
 
-  async function cancel(s: Session): Promise<boolean> {
+  async function cancel(s: Session): Promise<string | false | null> {
     const yes = await confirm({
       title: "Cancelar esta sessão?",
       description: `${name(s.queueId, queues)}, ${time(s)}.`,
@@ -364,13 +369,12 @@ export default function Sessions() {
     if (!yes) return false;
     try {
       await api.post(`/v1/panel/sessions/${s.id}/cancel`, {});
-      setNotice(null);
-      setOk(`Sessão das ${time(s)} cancelada.`);
+      setRowError(null);
+      toast.ok(`Sessão das ${time(s)} cancelada.`);
       sessions.reload();
-      return true;
+      return null;
     } catch (err) {
-      setNotice(errorMessage(err));
-      return false;
+      return errorMessage(err);
     }
   }
 
@@ -398,14 +402,13 @@ export default function Sessions() {
           // Criou noutro dia: a lista mostra o dia dela, com o aviso.
           if (created) {
             setDay(created);
-            setOk("Sessão criada.");
+            toast.ok("Sessão criada.");
             setCreated(null);
           }
           sessions.reload();
         }}
         save={async (body) => {
           await api.post(`/v1/panel/units/${current}/sessions`, body);
-          setNotice(null);
           setCreated(wizardDay);
           recent.reload();
           wizardSessions.reload();
@@ -440,40 +443,50 @@ export default function Sessions() {
           <Text type="date" value={day} onChange={(fresh) => validDay(fresh) && setDay(fresh)} />
         </FormField>
       </div>
-      <Notice text={sessions.error ?? notice} />
-      <Notice text={ok} kind="ok" />
+      <Notice text={sessions.error} />
       {current ? (
         <DataTable header={["Horário", "Serviço", "Vagas", "Visibilidade", "Profissional", "Estado", ""]}>
           {sessions.items.map((s) => (
-            <TableRow key={s.id}>
-              <TableCell className="font-semibold text-slate-900">
-                {bandsText(s, timeZone).map((b) => (
-                  <span key={b} className="block">
-                    {b}
-                  </span>
-                ))}
-              </TableCell>
-              <TableCell>{name(s.queueId, queues)}</TableCell>
-              <TableCell>{s.slots === null ? `${s.taken} / sem limite` : `${s.taken} / ${s.slots}`}</TableCell>
-              <TableCell>
-                {VISIBILITIES[s.visibility].label}
-                {s.waivesPreRegistration ? " · sem pré-cadastro" : ""}
-              </TableCell>
-              <TableCell>{s.professional ?? "—"}</TableCell>
-              <TableCell>
-                <SessionState state={s.state} />
-              </TableCell>
-              <TableCell>
-                <RowActions
-                  {...(s.state === "planned"
-                    ? { exclude: { label: "Cancelar sessão", onClick: () => void cancel(s) } }
-                    : {})}
-                  {...(s.state === "planned" || s.state === "open"
-                    ? { edit: { label: "Editar sessão", onClick: () => setEditing(s) } }
-                    : {})}
-                />
-              </TableCell>
-            </TableRow>
+            <Fragment key={s.id}>
+              <TableRow>
+                <TableCell className="font-semibold text-slate-900">
+                  {bandsText(s, timeZone).map((b) => (
+                    <span key={b} className="block">
+                      {b}
+                    </span>
+                  ))}
+                </TableCell>
+                <TableCell>{name(s.queueId, queues)}</TableCell>
+                <TableCell>{s.slots === null ? `${s.taken} / sem limite` : `${s.taken} / ${s.slots}`}</TableCell>
+                <TableCell>
+                  {VISIBILITIES[s.visibility].label}
+                  {s.waivesPreRegistration ? " · sem pré-cadastro" : ""}
+                </TableCell>
+                <TableCell>{s.professional ?? "—"}</TableCell>
+                <TableCell>
+                  <SessionState state={s.state} />
+                </TableCell>
+                <TableCell>
+                  <RowActions
+                    {...(s.state === "planned"
+                      ? {
+                          exclude: {
+                            label: "Cancelar sessão",
+                            onClick: async () => {
+                              const why = await cancel(s);
+                              if (why) setRowError({ id: s.id, text: why });
+                            },
+                          },
+                        }
+                      : {})}
+                    {...(s.state === "planned" || s.state === "open"
+                      ? { edit: { label: "Editar sessão", onClick: () => setEditing(s) } }
+                      : {})}
+                  />
+                </TableCell>
+              </TableRow>
+              <ErrorRow colSpan={7} text={rowError?.id === s.id ? rowError.text : null} />
+            </Fragment>
           ))}
           {sessions.items.length === 0 && !sessions.error ? (
             <TableRow>
@@ -492,8 +505,7 @@ export default function Sessions() {
         cancel={cancel}
         timeZone={timeZone}
         onSave={() => {
-          setNotice(null);
-          setOk("Sessão salva.");
+          toast.ok("Sessão salva.");
           sessions.reload();
         }}
       />

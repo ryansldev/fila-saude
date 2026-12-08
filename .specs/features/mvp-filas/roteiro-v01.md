@@ -11,7 +11,13 @@ npm run dev           # API em :3333, painel em http://exemplo.localhost:3000
 npm run dev:mobile    # app no celular (Expo Go); IP da API em apps/mobile/.env (copie de .env.example)
 ```
 
-Senha de todos: `exemplo123`. O seed cria a sessão pública **Curativos** começando na hora cheia de agora (4 h), na "Sala de procedimentos", com Ana e Bruno já inscritos, e a **Clínico geral (com triagem)** no mesmo horário, na "Triagem 1" e no "Consultório 1", com Ana (rotina), Bruno (urgente) e Carla (atenção) inscritos.
+Senha de todos: `exemplo123`. O seed monta a **UBS Centro** como uma UBS de verdade:
+
+- **Equipe** (duas equipes de Saúde da Família): `enfermeira` e `enfermeiro`, `medica` e `medico`, `tecnica`, `dentista`, `recepcao` (que também agenda) e `gerente`.
+- **Acolhimento** (demanda espontânea, Caderno de Atenção Básica 28): a enfermagem escuta, classifica o risco e encaminha para a **Consulta médica** (a mais comum), a **Consulta de enfermagem** ou a **Medicação**, filas internas que abrem junto; ou para o **Curativo**, que tem sessão própria (transferência, ainda não feita); ou só orienta.
+- **Salas:** Sala de acolhimento 1 e 2, Consultórios 1 a 3, Sala de procedimentos, Sala de curativo, Sala de vacina e Consultório odontológico.
+- **Sessões de agora** (na hora cheia, 4 h, mesmo fora do horário da UBS, para testar a qualquer hora): o **Curativo** na Sala de curativo, com Ana e Bruno inscritos; o **Acolhimento** nas duas salas de acolhimento, com os Consultórios 1 e 2 na Consulta médica, o 3 na de enfermagem e a Sala de procedimentos na Medicação, com seis inscritos: Ana e Elisa (rotina), Carla e Daniel (atenção), Bruno e Fábio (urgente).
+- **Amanhã:** Acolhimento das 7h às 12h e das 13h às 17h; Odontologia (lista de espera) às 13h, e outra daqui a 3 dias.
 
 ## Fatia 1 — Pública básica
 
@@ -67,13 +73,13 @@ Para o push chegar no celular é preciso um projeto EAS e um build de desenvolvi
 
 | # | Quem | Onde | O que fazer | O que se vê |
 | --- | --- | --- | --- | --- |
-| 1 | Gerente | Painel → Fila do dia | Abrir a sessão "Clínico geral" | Senhas C-001.. remotas |
+| 1 | Gerente | Painel → Fila do dia | Abrir a sessão "Acolhimento" | Senhas A-001.. remotas |
 | 2 | Recepção | Painel → Fila do dia | Conferir e marcar presença de Ana, Bruno e Carla | "Na unidade"; no app, "primeiro, a triagem" |
-| 3 | Enfermeira | Painel → Estação | Escolher "Triagem 1 · Triagem", "Chamar próximo" | Bruno (urgente sugerido) vem primeiro; abaixo, "Sugerido pelo app: Amarelo · Problema novo forte", a prioridade declarada e as cinco cores do Manchester com o tempo-alvo; "Finalizar" e "Chamar próximo" ficam bloqueados até escolher |
+| 3 | Enfermeira | Painel → Estação | Escolher "Sala de acolhimento 1", "Chamar próximo" | Bruno (urgente sugerido) vem primeiro; abaixo, "Sugerido pelo app: Amarelo · Problema novo forte", a prioridade declarada e as cinco cores do Manchester com o tempo-alvo; "Finalizar" e "Chamar próximo" ficam bloqueados até escolher |
 | 4 | Enfermeira | Estação de triagem | Tocar "Verde" e "Chamar próximo" | Bruno vai para a fila do atendimento com a mesma senha; no app dele, "triagem feita. agora, o atendimento" |
 | 5 | Enfermeira | Estação de triagem | Com Carla chamada, tocar "Vermelho" e "Finalizar" | Faixa explicando que vermelho vai ao 1º lugar do atendimento; Carla passa à frente de todos na fila do Consultório 1 |
 | 5b | Enfermeira | Estação de triagem | Com outra pessoa chamada, "Vermelho" e "Encaminhar à emergência" | Pede confirmação; a pessoa sai da fila; no app, selo "emergência" e "a enfermagem encaminhou você para a emergência" |
-| 6 | Médica | Painel → Estação | Entrar como `medica` (ou a enfermeira), "Consultório 1 · Atendimento", "Chamar próximo" | Só quem já passou pela triagem é chamado; sem cores nesta tela |
+| 6 | Médica | Painel → Estação | Entrar como `medica`, "Consultório 1", "Chamar próximo" | Só quem já passou pelo acolhimento é chamado; sem cores nesta tela |
 | 7 | Paciente | App → Minha fila | Presente, tocar "meus sintomas pioraram" | Faixa vermelha: avisar a recepção ou a enfermagem, e o botão "ligar 192" |
 
 **Ainda não executado** no navegador nem no celular. Conferido por teste de integração (`tests/integration/v1/panel/rooms/triage.test.ts`: passos 3–6 pelas mesmas rotas) e pelos testes do painel e do app.
@@ -140,9 +146,9 @@ O seed põe Ana, Bruno, Carla (urgente sugerida) e José (sem app) na lista da *
 
 | # | Quem | Onde | O que fazer | O que se vê |
 | --- | --- | --- | --- | --- |
-| 1 | Enfermeira | Painel → Estação | Abrir a tela | No topo, o serviço e o cartão "Triagem 1"; a fila com "aguardando na unidade" (senha, primeiro nome, há quanto tempo) e "a caminho"; "Estação livre" com **Chamar o próximo** |
+| 1 | Enfermeira | Painel → Estação | Abrir a tela | No topo, o serviço e o cartão "Sala de acolhimento 1"; a fila com "aguardando na unidade" (senha, primeiro nome, há quanto tempo) e "a caminho"; "Estação livre" com **Chamar o próximo** |
 | 2 | Enfermeira | Estação | Chamar o próximo | A faixa "chamado, esperando entrar" com Rechamar, Não compareceu e **Compareceu**; a classificação fica fechada |
-| 3 | Enfermeira | Estação | Compareceu | "na sua sala há 00:05", "desfazer" e a classificação; o selo "app sugeriu" na cor sugerida |
+| 3 | Enfermeira | Estação | Compareceu | "na sua sala há 00:05", "desfazer" e as 5 pílulas de cor; o ícone do celular na cor sugerida; "ver as cinco cores do Manchester" abre os nomes e os tempos-alvo |
 | 4 | Enfermeira | Estação | Marcar uma cor e "Finalizar e chamar o próximo" | A pessoa vai ao atendimento e a próxima é chamada |
 | 5 | Médico | Estação de atendimento | Chamar e "Finalizar e chamar o próximo" sem Compareceu | Fecha normalmente (o comparecimento é marcado sozinho) |
 
@@ -214,3 +220,25 @@ O seed põe Ana, Bruno, Carla (urgente sugerida) e José (sem app) na lista da *
 | 4 | Ana | App → hoje | Abrir | O bilhete dos curativos ("venha agora!") e o clínico geral em "1º, você é o próximo" |
 
 **Conferido** por teste (ordem, bilhete, linha, nomes) e por prints na prévia web. **Falta** no celular de verdade.
+
+## Salas e encaminhar (AD-085, AD-086)
+
+[Escolher a sala](../design-system/estacao-sala.md) e [finalizar encaminhando](../design-system/estacao-encaminhar.md). Antes: `npm run dev:seed`; como `gerente`, abrir a sessão do **Acolhimento** em "Atendimentos do dia"; como `recepcao`, marcar a presença de quatro pessoas. Para duas pessoas ao mesmo tempo, a segunda numa janela anônima.
+
+| # | Quem | Onde | O que fazer | O que se vê |
+| --- | --- | --- | --- | --- |
+| 1 | Enfermeira | Painel → Estação | Abrir a tela | "Em qual sala você está?" com as salas das filas que a enfermagem atende: as duas de acolhimento, o Consultório 3, a Sala de procedimentos e a de curativo; os consultórios médicos não aparecem |
+| 2 | Enfermeira | Lista de salas | Escolher "Sala de acolhimento 1" | Entra na sala; ao recarregar a página, volta direto para ela |
+| 3 | Enfermeiro | Painel → Estação (janela anônima) | Abrir a tela | A Sala de acolhimento 1 em uso pela "Enfermeira Exemplo", com o "Assumir" só depois de 30 min parada; escolher a "Sala de acolhimento 2" |
+| 4 | Médica | Painel → Estação | Abrir a tela e buscar "acolhimento" | Só os Consultórios 1 e 2; a busca não acha nada ("Nenhuma sala ou fila sua com “acolhimento”"), sem aviso das salas de acolhimento |
+| 5 | Enfermeira | Sala de acolhimento 1 | Chamar, tentar "trocar de sala" | Não troca: pede para finalizar antes |
+| 6 | Enfermeira | Sala de acolhimento 1 | "Compareceu", escolher uma cor e tocar no campo "Para onde [nome] vai?" | O campo já vem com **Consulta médica** ("a mais comum"); a lista tem a busca no topo, Consulta de enfermagem, Medicação e, separado, **Não encaminhar**; digitar "enferm" deixa só a Consulta de enfermagem; o Curativo não aparece (sessão própria: transferência) |
+| 7 | Enfermeira | Sala de acolhimento 1 | Finalizar com a Consulta médica | A faixa "[senha] [nome] vai para a fila Consulta médica, com a mesma senha e a cor [cor]." |
+| 8 | Médica | Estação → Consultório 1 | Olhar a fila | A pessoa encaminhada, presente, pronta para chamar |
+| 9 | Enfermeiro | Sala de acolhimento 2 | Chamar, cor, escolher **Medicação** e finalizar | A pessoa na fila da Sala de procedimentos (a `tecnica` vê ao escolher essa sala) |
+| 10 | Enfermeira | Sala de acolhimento 1 | Chamar, cor, **Não encaminhar** e finalizar | "[senha] [nome]: atendimento terminado aqui."; a pessoa não vai a nenhuma fila |
+| 11 | Gerente | Painel → Salas | Olhar e "Liberar a sala" do Enfermeiro | Quem está em cada sala; a estação do enfermeiro volta sozinha para "Em qual sala você está?", com "Você não está mais nesta sala." |
+| 12 | Enfermeira | Sala de acolhimento 1 | Chamar alguém e tocar "Sair" no menu | Não sai: "Finalize o atendimento de [senha] antes de sair da sala." embaixo do nome |
+| 13 | Enfermeira | Sala de acolhimento 1 | Finalizar, "Sair", entrar de novo e abrir a Estação | Volta ao login; ao entrar, "Em qual sala você está?" (a sala não ficou guardada) e, em Salas, a Sala de acolhimento 1 livre |
+
+**Conferido** por teste (domínio, API e telas). **Falta** o clique no navegador.

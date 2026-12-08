@@ -23,19 +23,9 @@ function matches(r: StationRoom, search: string): boolean {
   return terms.some((t) => hay.some((h) => h.includes(t)));
 }
 
-const occupations = (list: readonly string[]) =>
-  list.map((o) => OCCUPATIONS[o as keyof typeof OCCUPATIONS]?.label.toLowerCase() ?? o).join(" ou ");
-
-/** Por que a sala não aparece: a fila de agora (ou a próxima) é de outra ocupação, ou não há sessão hoje. */
-function whyHidden(r: StationRoom): string {
-  const s = r.now ?? r.later[0];
-  if (!s) return `${r.name}: nenhuma sessão hoje`;
-  return `${r.name}: ${r.now ? "agora chama" : "mais tarde chama"} da ${s.queue}, só ${occupations(s.occupations)}`;
-}
-
 /**
  * Os grupos da lista: "você pode chamar agora" e "mais tarde hoje". As salas de filas que a pessoa não atende não
- * aparecem; com a busca, quem ela acha entre essas vem em `hidden`, com o porquê. `empty`: a busca não achou nada.
+ * aparecem, nem na busca. `empty`: a busca não achou nenhuma sala que ela possa escolher.
  */
 export function groupRooms(rooms: StationRoom[], search: string, current: string | null = null) {
   const found = rooms.filter((r) => matches(r, search));
@@ -43,9 +33,11 @@ export function groupRooms(rooms: StationRoom[], search: string, current: string
   const shown = (r: StationRoom) => r.id === current || servesNow(r);
   const now = found.filter(shown);
   const later = found.filter((r) => !shown(r) && servesLater(r));
-  const hidden = search.trim() ? found.filter((r) => !shown(r) && !servesLater(r)).map(whyHidden) : [];
-  return { now, later, hidden, empty: found.length === 0 };
+  return { now, later, empty: search.trim() !== "" && now.length === 0 && later.length === 0 };
 }
+
+const occupations = (list: readonly string[]) =>
+  list.map((o) => OCCUPATIONS[o as keyof typeof OCCUPATIONS]?.label.toLowerCase() ?? o).join(" ou ");
 
 const hour = (iso: string, timeZone: string) => instantToLocal(Date.parse(iso), timeZone).slice(11, 16);
 

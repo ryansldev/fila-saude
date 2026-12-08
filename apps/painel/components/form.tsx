@@ -1,6 +1,6 @@
 "use client";
 
-import { EyeIcon, EyeOffIcon, PlusIcon } from "lucide-react";
+import { CircleAlertIcon, EyeIcon, EyeOffIcon, PlusIcon } from "lucide-react";
 import { createContext, type ReactNode, useContext, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -10,7 +10,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
-import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
 // Kit de formulário do painel sobre o shadcn (base-nova). As telas usam só estes componentes:
@@ -133,19 +133,29 @@ export function Box({
   );
 }
 
-export function Notice({ text, kind = "error" }: { text: string | null; kind?: "error" | "ok" }) {
+/**
+ * O erro no lugar onde a pessoa agiu (AD-087, regra B): embaixo do formulário, do botão ou da linha. Sucesso e
+ * informação não vêm aqui: vão para o toast (`useToast`).
+ */
+export function Notice({ text }: { text: string | null }) {
   if (!text) return null;
   return (
-    <p
-      role={kind === "error" ? "alert" : "status"}
-      className={
-        kind === "error"
-          ? "rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
-          : "rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800"
-      }
-    >
-      {text}
+    <p role="alert" className="flex items-start gap-1.5 text-sm font-extrabold text-[var(--ds-danger)]">
+      <CircleAlertIcon className="mt-0.5 size-4 shrink-0" strokeWidth={2.4} aria-hidden />
+      <span>{text}</span>
     </p>
+  );
+}
+
+/** O erro de uma ação da tabela (liberar, arquivar, remover…), na linha logo abaixo da que a pessoa tocou. */
+export function ErrorRow({ text, colSpan }: { text: string | null; colSpan: number }) {
+  if (!text) return null;
+  return (
+    <TableRow className="hover:bg-transparent">
+      <TableCell colSpan={colSpan} className="bg-[#fdf1ef] py-2">
+        <Notice text={text} />
+      </TableCell>
+    </TableRow>
   );
 }
 

@@ -13,6 +13,7 @@ import { Suggestion } from "@/components/scheduling/suggestion";
 import { Button } from "@/components/ui/button";
 import { ListItem } from "@/components/ui/list-item";
 import { Segmented } from "@/components/ui/segmented";
+import { useToast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
@@ -42,7 +43,9 @@ export default function Scheduling() {
     sessionId ? `/v1/panel/sessions/${sessionId}/allocation` : null,
     10_000,
   );
-  const [notice, setNotice] = useState<{ text: string; kind: "error" | "ok" } | null>(null);
+  const toast = useToast();
+  // AD-087: o erro de alocar ou de registrar a resposta fica na linha da pessoa.
+  const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [seeCallList, setSeeCallList] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -66,9 +69,10 @@ export default function Scheduling() {
     setSessionId(queue.sessions[0]?.id ?? null);
   }, [queue, sessionId]);
 
-  // O aviso é da última ação nesta unidade e nesta sessão: trocar uma delas o apaga.
+  // O erro é da última ação nesta unidade e nesta sessão: trocar uma delas o apaga.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `current`, `queueId` e `sessionId` são os gatilhos.
-  useEffect(() => setNotice(null), [current, queueId, sessionId]);
+  useEffect(() => setRowError(null), [current, queueId, sessionId]);
+  const errorFor = (entryId: string) => (rowError?.id === entryId ? rowError.text : null);
 
   function updateEverything() {
     allocation.reload();
@@ -84,7 +88,8 @@ export default function Scheduling() {
       const r = await api.post<SessionAllocation>(`/v1/panel/sessions/${asked}/allocate`, { entryId });
       // Trocou de sessão durante o pedido: a vista é da anterior e não vai para a tela (a nova recarrega).
       if (sessionIdRef.current === asked) allocation.setDetail(r);
-      setNotice({ text: `Vaga marcada para ${name}. O app pede a confirmação; se não responder, ligue.`, kind: "ok" });
+      setRowError(null);
+      toast.ok(`Vaga marcada para ${name}. O app pede a confirmação; se não responder, ligue.`);
       callList.reload();
       list.reload();
       announceCallListChange();
@@ -94,7 +99,7 @@ export default function Scheduling() {
       if (fresh && sessionIdRef.current === asked) allocation.setDetail(fresh);
       else allocation.reload();
       list.reload();
-      setNotice({ text: errorMessage(e), kind: "error" });
+      setRowError({ id: entryId, text: errorMessage(e) });
     } finally {
       setSending(false);
     }
@@ -120,12 +125,13 @@ export default function Scheduling() {
         refused: refusalNotice(r.state),
         no_contact: "Tentativa anotada. Tente de novo mais tarde.",
       };
-      setNotice({ text: texts[answer], kind: "ok" });
+      setRowError(null);
+      toast.ok(texts[answer]);
       updateEverything();
     } catch (e) {
       // A pessoa pode ter respondido pelo app enquanto isso: a tela volta ao estado de agora.
       updateEverything();
-      setNotice({ text: errorMessage(e), kind: "error" });
+      setRowError({ id: entryId, text: errorMessage(e) });
     } finally {
       setSending(false);
     }
@@ -156,11 +162,7 @@ export default function Scheduling() {
           ) : null
         }
       />
-      {/* O erro das consultas vem antes do aviso da última ação: a tela não mostra sucesso com dado velho. */}
-      <Notice
-        text={list.error ?? allocation.error ?? callList.error ?? notice?.text ?? null}
-        kind={list.error || allocation.error || callList.error ? "error" : (notice?.kind ?? "error")}
-      />
+      <Notice text={list.error ?? allocation.error ?? callList.error ?? null} />
 
       {pendingChecks ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-950">
@@ -208,8 +210,8 @@ export default function Scheduling() {
           <div className="flex flex-col gap-4">
             {d ? (
               <>
-                <SessionSlots d={d} timeZone={timeZone} sending={sending} answer={answer} />
-                <Suggestion d={d} sending={sending} allocate={allocate} />
+                <SessionSlots d={d} timeZone={timeZone} sending={sending} answer={answer} errorFor={errorFor} />
+                <Suggestion d={d} sending={sending} allocate={allocate} errorFor={errorFor} />
               </>
             ) : queue.sessions.length > 0 ? (
               <p className="text-slate-600">Carregando a sessão…</p>
@@ -224,7 +226,13 @@ export default function Scheduling() {
         title="Lista de ligação"
         description="Quem foi alocado e ainda não respondeu, pela sessão mais próxima. Ligue e registre a resposta."
       >
-        <CallList items={callList.detail ?? []} timeZone={timeZone} sending={sending} answer={answer} />
+        <CallList
+          items={callList.detail ?? []}
+          timeZone={timeZone}
+          sending={sending}
+          answer={answer}
+          errorFor={errorFor}
+        />
       </SidePanel>
     </div>
   );

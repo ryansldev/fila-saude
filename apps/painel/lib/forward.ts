@@ -8,18 +8,11 @@ export type Destination = RoomOperation["destinations"][number];
 /** A fila escolhida, ou "end" (não encaminhar). */
 export type Choice = string | "end";
 
-/** Sem busca, os 3 primeiros e "não encaminhar"; "mais opções" e a busca mostram 12 por vez. */
-export const FIRST = 3;
-export const STEP = 12;
-
 /** Já vem marcada a mais comum; sem ela, "não encaminhar"; sem destinos (a fila termina aqui), nada a escolher. */
 export function defaultDestination(destinations: Destination[]): Choice | null {
   if (destinations.length === 0) return null;
   return destinations.find((d) => d.mostCommon)?.queueId ?? "end";
 }
-
-/** Com mais de 4 opções (os destinos e "não encaminhar"), a busca. */
-export const hasSearch = (destinations: Destination[]) => destinations.length + 1 > 4;
 
 /** Sem acento, sem maiúscula e com os espaços juntos. */
 const plain = (t: string) =>
@@ -30,32 +23,24 @@ const plain = (t: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-/**
- * Os cartões à vista: a mais comum e depois a ordem da fila (a ordem não muda ao marcar). Sem busca, `limit` cartões
- * e "não encaminhar"; o marcado pela busca ou por "mais opções" (`pinned`) ocupa o 3º lugar quando a lista volta aos
- * 4. Com busca, até `max(limit, 12)`, sem "não encaminhar". `rest`: quantos ficam em "mais opções".
- */
-export function visibleDestinations(
-  destinations: Destination[],
-  { query, limit, pinned }: { query: string; limit: number; pinned: string | null },
-): { cards: Destination[]; showEnd: boolean; rest: number; empty: boolean } {
-  const q = plain(query);
-  let list = [...destinations.filter((d) => d.mostCommon), ...destinations.filter((d) => !d.mostCommon)];
-  if (q) list = list.filter((d) => plain(d.name).includes(q));
-  if (!q && limit === FIRST && pinned !== null) {
-    const at = list.findIndex((d) => d.queueId === pinned);
-    if (at >= FIRST) {
-      const [moved] = list.splice(at, 1);
-      if (moved) list.splice(FIRST - 1, 0, moved);
-    }
-  }
-  const shown = q ? Math.max(limit, STEP) : limit;
-  return {
-    cards: list.slice(0, shown),
-    showEnd: !q,
-    rest: Math.max(0, list.length - shown),
-    empty: list.length === 0,
-  };
+/** A lista do campo: a mais comum primeiro, depois a ordem da fila e "não encaminhar" no fim. */
+export const destinationOptions = (destinations: Destination[]): Choice[] => [
+  ...destinations.filter((d) => d.mostCommon).map((d) => d.queueId),
+  ...destinations.filter((d) => !d.mostCommon).map((d) => d.queueId),
+  "end",
+];
+
+export const destinationLabel = (destinations: Destination[], choice: Choice): string =>
+  choice === "end" ? "Não encaminhar" : (destinations.find((d) => d.queueId === choice)?.name ?? "");
+
+/** A busca do campo ignora acento, maiúscula e espaços a mais; vazia, mostra tudo. */
+export const matchesDestination = (label: string, query: string): boolean => plain(label).includes(plain(query));
+
+/** Embaixo do campo, só da escolhida: o que acontece com a pessoa. */
+export function whereText(destinations: Destination[], choice: Choice, name: string): string {
+  const who = firstName(name);
+  if (choice === "end") return `${who} não vai para outra fila: o atendimento termina aqui.`;
+  return `${who} vai para a fila ${destinationLabel(destinations, choice)} na mesma sessão, com a mesma senha.`;
 }
 
 /** O que o comando de finalizar leva: o destino (`null`, não encaminhar); sem destinos, nada. */

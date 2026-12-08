@@ -329,3 +329,19 @@
     @apply font-sans;
   }
 }
+
+/* Toast (components/ui/toast.tsx): entra de baixo; a barrinha mostra o tempo até sumir. */
+@keyframes toast-in {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+@keyframes toast-bar {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0;
+  }
+}

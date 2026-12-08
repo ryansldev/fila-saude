@@ -2,6 +2,7 @@ import type { ApiRiskLevel, RoomCommand, RoomOperation } from "@fila-saude/schem
 import {
   ArrowRightIcon,
   CheckIcon,
+  ChevronRightIcon,
   ClockIcon,
   CoffeeIcon,
   DoorClosedIcon,
@@ -15,9 +16,10 @@ import {
   XIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { Notice } from "@/components/form";
 import { DestinationPicker } from "@/components/room/destination-picker";
 import { Button } from "@/components/ui/button";
-import { RiskCard } from "@/components/ui/risk-card";
+import { RiskPill } from "@/components/ui/risk-pill";
 import type { Choice } from "@/lib/forward";
 import { stopwatch } from "@/lib/queue";
 import {
@@ -45,6 +47,8 @@ type Props = {
   onChooseDestination: (c: Choice) => void;
   onCommand: (c: RoomCommand, refer?: boolean) => void;
   sending: boolean;
+  /** AD-087: o erro do último comando, logo abaixo dos botões. */
+  error: string | null;
   /** Hora do servidor (já com o desvio do relógio). */
   now: number;
 };
@@ -327,6 +331,7 @@ export function RoomPanel(props: Props) {
             </Button>
           }
         />
+        <Notice text={props.error} />
       </div>
     );
   }
@@ -374,7 +379,45 @@ export function RoomPanel(props: Props) {
           }
         />
       )}
+      <Notice text={props.error} />
     </div>
+  );
+}
+
+/**
+ * As cinco cores com o nome e o tempo-alvo, como o GBCR publica (Nota Técnica 02/2026); fechado por padrão. Sem frase
+ * por cor: o critério é o fluxograma da queixa.
+ */
+function ManchesterColors() {
+  return (
+    <details className="group text-sm">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 font-extrabold text-[#185b9a] underline underline-offset-3 [&::-webkit-details-marker]:hidden">
+        <ChevronRightIcon className="size-3.5 transition-transform group-open:rotate-90" aria-hidden />
+        ver as cinco cores do Manchester
+      </summary>
+      <table className="mt-2.5 w-full border-collapse">
+        <thead>
+          <tr className="bg-slate-50 text-left">
+            <th className="px-3 py-2 font-black">Cor</th>
+            <th className="px-3 py-2 font-black">Tempo-alvo</th>
+          </tr>
+        </thead>
+        <tbody>
+          {TRIAGE_COLORS.map((c) => (
+            <tr key={c.level} className="border-b border-[var(--ds-line)]">
+              <td className="px-3 py-2 font-extrabold text-slate-900">
+                <span className={cn("mr-2 inline-block size-2.5 rounded-full", c.tone.dot)} aria-hidden />
+                {c.label}: {c.description.toLowerCase()}
+              </td>
+              <td className="px-3 py-2 text-slate-700">{c.targetTime}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-2 text-xs text-slate-500">
+        Fonte: GBCR, Nota Técnica 02/2026 (Sistema Manchester de Classificação de Risco, 2ª edição brasileira).
+      </p>
+    </details>
   );
 }
 
@@ -489,9 +532,9 @@ function Called({
           {triage && classifies ? (
             <fieldset className="flex flex-col gap-3">
               <legend className="mb-3 font-extrabold text-slate-900">Classifique o risco</legend>
-              <div className="grid grid-cols-2 gap-2.5 pt-1 sm:grid-cols-3 xl:grid-cols-5">
+              <div className="flex flex-wrap gap-2">
                 {TRIAGE_COLORS.map((c) => (
-                  <RiskCard
+                  <RiskPill
                     key={c.level}
                     color={c}
                     selected={color === c.level}
@@ -500,6 +543,7 @@ function Called({
                   />
                 ))}
               </div>
+              <ManchesterColors />
               {form ? (
                 <p className="flex items-center gap-1.5 text-sm text-slate-600">
                   <SmartphoneIcon className={ICON} aria-hidden />o app sugeriu{" "}
@@ -541,15 +585,15 @@ function Called({
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Button
-                variant="text"
-                icon={PauseIcon}
+                variant="secondary"
+                icon={CheckIcon}
                 disabled={sending || needsColor}
                 onClick={() => onCommand("finish")}
               >
-                só finalizar
+                Só finalizar
               </Button>
               <Button
-                icon={CheckIcon}
+                icon={ArrowRightIcon}
                 disabled={sending || needsColor || wait !== null}
                 onClick={() => onCommand("call")}
               >

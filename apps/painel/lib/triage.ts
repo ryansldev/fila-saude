@@ -9,13 +9,16 @@ export type TriageColor = {
   description: string;
   /** Tempo-alvo para o primeiro atendimento médico, no Manchester padrão. */
   targetTime: string;
-  /** Cartão claro: borda e bolinha da cor; marcado, pinta inteiro (laranja e amarelo com texto escuro). */
-  tone: { border: string; dot: string; full: string };
+  /** Pílula clara: bolinha da cor; marcada, pinta inteira (laranja e amarelo com texto escuro). */
+  tone: { dot: string; full: string };
 };
 
-/** O tempo-alvo do Manchester vem do domínio (o mesmo que a API usa na pílula "o mais antigo"). */
+/**
+ * O tempo-alvo do Manchester vem do domínio (o mesmo que a API usa na pílula "o mais antigo"), escrito como o GBCR
+ * publica ("Cinco cores, cinco tempos-alvo de segurança", gbcr.org.br).
+ */
 const targetTime = (level: ApiRiskLevel) =>
-  TARGET_TIME_MIN[level] === 0 ? "imediato" : `até ${TARGET_TIME_MIN[level]} min`;
+  TARGET_TIME_MIN[level] === 0 ? "atendimento imediato" : `até ${TARGET_TIME_MIN[level]} minutos`;
 
 /**
  * AD-058: as cinco cores do Sistema Manchester de Classificação de Risco, da mais grave para a
@@ -28,7 +31,7 @@ export const TRIAGE_COLORS: TriageColor[] = (
       color: "red",
       label: "Vermelho",
       description: "Emergência",
-      tone: { border: "border-red-300", dot: "bg-red-600", full: "border-red-700 bg-red-600 text-white" },
+      tone: { dot: "bg-red-600", full: "border-red-700 bg-red-600 text-white" },
     },
     {
       level: "very_urgent",
@@ -36,7 +39,6 @@ export const TRIAGE_COLORS: TriageColor[] = (
       label: "Laranja",
       description: "Muito urgente",
       tone: {
-        border: "border-orange-300",
         dot: "bg-orange-500",
         full: "border-orange-600 bg-orange-500 text-gray-950",
       },
@@ -46,21 +48,21 @@ export const TRIAGE_COLORS: TriageColor[] = (
       color: "yellow",
       label: "Amarelo",
       description: "Urgente",
-      tone: { border: "border-amber-300", dot: "bg-amber-400", full: "border-amber-500 bg-amber-400 text-gray-950" },
+      tone: { dot: "bg-amber-400", full: "border-amber-500 bg-amber-400 text-gray-950" },
     },
     {
       level: "attention",
       color: "green",
       label: "Verde",
       description: "Pouco urgente",
-      tone: { border: "border-green-300", dot: "bg-green-600", full: "border-green-700 bg-green-600 text-white" },
+      tone: { dot: "bg-green-600", full: "border-green-700 bg-green-600 text-white" },
     },
     {
       level: "routine",
       color: "blue",
       label: "Azul",
       description: "Não urgente",
-      tone: { border: "border-blue-300", dot: "bg-blue-600", full: "border-blue-700 bg-blue-600 text-white" },
+      tone: { dot: "bg-blue-600", full: "border-blue-700 bg-blue-600 text-white" },
     },
   ] satisfies Omit<TriageColor, "targetTime">[]
 ).map((c) => ({ ...c, targetTime: targetTime(c.level) }));

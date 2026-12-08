@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   type Destination,
   defaultDestination,
+  destinationLabel,
+  destinationOptions,
   forwardBody,
-  hasSearch,
+  matchesDestination,
   outcomeText,
-  visibleDestinations,
+  whereText,
 } from "@/lib/forward";
 
 const d = (queueId: string, name: string, mostCommon = false): Destination => ({ queueId, name, mostCommon });
@@ -33,8 +35,6 @@ const many = [
     "Odontologia",
   ].map((n) => d(n.toLowerCase(), n)),
 ];
-const ids = (r: ReturnType<typeof visibleDestinations>) => r.cards.map((c) => c.queueId);
-
 describe("finalizar encaminhando: os destinos (AD-085)", () => {
   it("já vem marcada a mais comum; sem nenhuma mais comum, não encaminhar; sem destinos, nada", () => {
     expect(defaultDestination(ubs)).toBe("cli");
@@ -42,50 +42,24 @@ describe("finalizar encaminhando: os destinos (AD-085)", () => {
     expect(defaultDestination([])).toBeNull();
   });
 
-  it("a mais comum primeiro e depois a ordem da fila; não encaminhar sempre aparece sem busca", () => {
-    expect(visibleDestinations(ubs, { query: "", limit: 3, pinned: null })).toEqual({
-      cards: [ubs[1], ubs[0], ubs[2]],
-      showEnd: true,
-      rest: 0,
-      empty: false,
-    });
+  it("a lista: a mais comum primeiro, depois a ordem da fila e não encaminhar no fim", () => {
+    expect(destinationOptions(ubs)).toEqual(["cli", "cur", "vac", "end"]);
+    expect(destinationOptions(many)).toHaveLength(20);
+    expect(destinationLabel(ubs, "cur")).toBe("Curativo");
+    expect(destinationLabel(ubs, "end")).toBe("Não encaminhar");
   });
 
-  it("só 4 cartões; o resto em mais opções, 12 por vez", () => {
-    const r = visibleDestinations(many, { query: "", limit: 3, pinned: null });
-    expect(ids(r)).toEqual(["cli", "curativo", "vacina"]);
-    expect(r.rest).toBe(16);
-    const more = visibleDestinations(many, { query: "", limit: 15, pinned: null });
-    expect(more.cards).toHaveLength(15);
-    expect(more.rest).toBe(4);
-    expect(hasSearch(ubs)).toBe(false);
-    expect(hasSearch([...ubs, d("x", "X")])).toBe(true);
+  it("a busca ignora acento, maiúscula e espaços; vazia, mostra tudo", () => {
+    expect(matchesDestination("Eletrocardiograma", "  CARDIO ")).toBe(true);
+    expect(matchesDestination("Nutrição", "nutricao")).toBe(true);
+    expect(matchesDestination("Não encaminhar", "nao enc")).toBe(true);
+    expect(matchesDestination("Curativo", "xyz")).toBe(false);
+    expect(matchesDestination("Curativo", "")).toBe(true);
   });
 
-  it("a busca ignora acento e maiúscula, mostra até 12 e esconde não encaminhar", () => {
-    const r = visibleDestinations(many, { query: "  CARDIO ", limit: 3, pinned: null });
-    expect(ids(r)).toEqual(["cardiologia", "eletrocardiograma"]);
-    expect(r.showEnd).toBe(false);
-    expect(ids(visibleDestinations(many, { query: "nutricao", limit: 3, pinned: null }))).toEqual(["nutrição"]);
-    expect(visibleDestinations(many, { query: "o", limit: 3, pinned: null }).cards).toHaveLength(12);
-    expect(visibleDestinations(many, { query: "xyz", limit: 3, pinned: null })).toMatchObject({
-      cards: [],
-      empty: true,
-    });
-  });
-
-  it("o marcado pela busca fica no 3º lugar quando a lista volta a 4 cartões", () => {
-    expect(ids(visibleDestinations(many, { query: "", limit: 3, pinned: "cardiologia" }))).toEqual([
-      "cli",
-      "curativo",
-      "cardiologia",
-    ]);
-    // Já entre os 3 primeiros, não muda a ordem.
-    expect(ids(visibleDestinations(many, { query: "", limit: 3, pinned: "curativo" }))).toEqual([
-      "cli",
-      "curativo",
-      "vacina",
-    ]);
+  it("embaixo do campo, o que acontece com a escolhida", () => {
+    expect(whereText(ubs, "cur", "ana souza")).toBe("Ana vai para a fila Curativo na mesma sessão, com a mesma senha.");
+    expect(whereText(ubs, "end", "ana souza")).toBe("Ana não vai para outra fila: o atendimento termina aqui.");
   });
 
   it("o corpo do comando leva o destino (null em não encaminhar); sem destinos, nada", () => {

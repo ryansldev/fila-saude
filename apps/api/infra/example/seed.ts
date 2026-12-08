@@ -52,6 +52,16 @@ const PATIENTS = [
     email: "carla.dias@exemplo.com.br",
     groups: ["pregnant"],
   },
+  // Só no Acolhimento de agora: com seis inscritos, duas salas de acolhimento chamam e encaminham ao mesmo tempo.
+  {
+    name: "Daniel Rocha",
+    cpf: "28374615982",
+    birthDate: "1984-03-11",
+    email: "daniel.rocha@exemplo.com.br",
+    groups: [],
+  },
+  { name: "Elisa Moura", cpf: "61405827335", birthDate: "2001-09-27", email: "elisa.moura@exemplo.com.br", groups: [] },
+  { name: "Fábio Nunes", cpf: "90735246874", birthDate: "1969-12-05", email: "fabio.nunes@exemplo.com.br", groups: [] },
 ] as const;
 
 export const EXAMPLE_CPFS = PATIENTS.map((p) => p.cpf);
@@ -229,9 +239,12 @@ export async function seedExample(deps: {
     const asUnitManager = await userContext(db, unitManagerId, now);
     const staff: [string, string, Occupation, Role[]][] = [
       ["recepcao", "Recepção Exemplo", "reception", ["scheduler"]],
+      // Duas equipes de Saúde da Família: dois de cada (dá para ver a sala do outro em uso).
       ["enfermeira", "Enfermeira Exemplo", "nurse", []],
+      ["enfermeiro", "Enfermeiro Exemplo", "nurse", []],
       ["tecnica", "Técnica de Enfermagem Exemplo", "nursing_technician", []],
       ["medica", "Médica Exemplo", "physician", []],
+      ["medico", "Médico Exemplo", "physician", []],
       ["dentista", "Dentista Exemplo", "dentist", []],
     ];
     for (const [login, name, o, roles] of staff) {
@@ -256,12 +269,28 @@ export async function seedExample(deps: {
         mostCommon: null,
         ...q,
       });
-    // A Consulta clínica é interna: só se chega encaminhado pela Triagem, que abre junto com ela.
-    const clinic = await queueOf({
-      name: "Consulta clínica",
-      channels: [{ channel: "forward", releaseBefore: "opening" }],
+    // O acolhimento com classificação de risco da UBS (Caderno de Atenção Básica 28): a enfermagem escuta, classifica e
+    // encaminha para a consulta médica (a mais comum), a de enfermagem ou a medicação, filas internas que abrem junto;
+    // ou para o Curativo, que tem sessão própria (transferência, fatia 7); ou só orienta (não encaminhar).
+    const forwardOnly = [{ channel: "forward" as const, releaseBefore: "opening" as const }];
+    const medical = await queueOf({
+      name: "Consulta médica",
+      channels: forwardOnly,
       occupations: ["physician"],
       averageTimeMin: 15,
+    });
+    const nursing = await queueOf({
+      name: "Consulta de enfermagem",
+      channels: forwardOnly,
+      occupations: ["nurse"],
+      averageTimeMin: 15,
+    });
+    const medication = await queueOf({
+      name: "Medicação",
+      description: "Injeção, nebulização e outros procedimentos prescritos.",
+      channels: forwardOnly,
+      occupations: ["nurse", "nursing_technician"],
+      averageTimeMin: 10,
     });
     const dressings = await queueOf({
       name: "Curativo",
@@ -270,67 +299,77 @@ export async function seedExample(deps: {
       averageTimeMin: 10,
     });
     const general = await queueOf({
-      name: "Triagem",
-      description: "Para quem precisa de consulta: a enfermeira classifica o risco e encaminha.",
-      prefix: "C",
+      name: "Acolhimento",
+      description: "Demanda espontânea: a enfermagem escuta, classifica o risco e encaminha.",
+      prefix: "A",
       classifiesRisk: true,
       occupations: ["nurse"],
-      destinations: [clinic.id, dressings.id],
-      mostCommon: clinic.id,
+      destinations: [medical.id, nursing.id, medication.id, dressings.id],
+      mostCommon: medical.id,
       averageTimeMin: 5,
     });
     await queueOf({ name: "Vacina", prefix: "VA", occupations: ["nurse", "nursing_technician"], averageTimeMin: 5 });
     const dental = await queueOf({ name: "Odontologia", prefix: "O", occupations: ["dentist"], averageTimeMin: 20 });
     const room = (name: string) => createRoom(asAdmin, ubs.id, { name });
-    const triage1 = await room("Triagem 1");
+    const reception1 = await room("Sala de acolhimento 1");
+    const reception2 = await room("Sala de acolhimento 2");
     const office1 = await room("Consultório 1");
     const office2 = await room("Consultório 2");
+    const office3 = await room("Consultório 3");
     const procedures = await room("Sala de procedimentos");
+    const dressingRoom = await room("Sala de curativo");
     await room("Sala de vacina");
+    const dentalOffice = await room("Consultório odontológico");
     const at = (r: { id: string }, q: { id: string }) => ({ roomId: r.id, queueId: q.id });
-    const morning = { ini: tomorrow(now, "08:00"), end: tomorrow(now, "12:00") };
-    // Fatia 1: sessão pública "de agora" (4 h) para abrir no painel e chamar na estação.
+    // Fatia 1: sessão pública "de agora" (4 h, fora do horário da UBS se for preciso: é para testar a qualquer hora).
     const fromNow = fullHour(now);
+    const fourHours = [
+      { start: new Date(fromNow.instant).toISOString(), end: new Date(fromNow.instant + 4 * 3600_000).toISOString() },
+    ];
     const currentSession = await createSession(asAdmin, ubs.id, {
       queueId: dressings.id,
-      bands: [
-        { start: new Date(fromNow.instant).toISOString(), end: new Date(fromNow.instant + 4 * 3600_000).toISOString() },
-      ],
+      bands: fourHours,
       slots: 10,
       visibility: "public",
       waivesPreRegistration: false,
       channelSlots: {},
-      professional: "Enf. Carla",
-      rooms: [at(procedures, dressings)],
+      professional: null,
+      rooms: [at(dressingRoom, dressings)],
     });
-    // Fatia 3: Triagem "de agora" (abre junto a Consulta clínica), para chamar na Triagem 1 e depois no Consultório 1.
+    // Fatia 3: Acolhimento "de agora", com o caminho inteiro. Duas salas de acolhimento (as duas enfermeiras) e dois
+    // consultórios médicos: dá para fechar um e ver a fila seguir no outro (RN-EST-07).
     const currentGeneralCare = await createSession(asAdmin, ubs.id, {
       queueId: general.id,
-      bands: [
-        { start: new Date(fromNow.instant).toISOString(), end: new Date(fromNow.instant + 4 * 3600_000).toISOString() },
-      ],
-      slots: 10,
+      bands: fourHours,
+      slots: 12,
       visibility: "public",
       waivesPreRegistration: false,
       channelSlots: {},
-      professional: "Dra. Helena",
-      // Dois consultórios: dá para fechar um e ver a fila seguir no outro (RN-EST-07).
-      rooms: [at(triage1, general), at(office1, clinic), at(office2, clinic)],
+      professional: null,
+      rooms: [
+        at(reception1, general),
+        at(reception2, general),
+        at(office1, medical),
+        at(office2, medical),
+        at(office3, nursing),
+        at(procedures, medication),
+      ],
     });
     const afternoon = { ini: tomorrow(now, "13:00"), end: tomorrow(now, "17:00") };
-    // RN-SES-06: Triagem de amanhã em duas faixas (08:00 às 12:00 e 13:00 às 17:00), com o almoço no meio.
+    // RN-SES-06: Acolhimento de amanhã no horário da UBS, em duas faixas (7h às 12h e 13h às 17h), com o almoço no meio.
+    const morning = { ini: tomorrow(now, "07:00"), end: tomorrow(now, "12:00") };
     await createSession(asAdmin, ubs.id, {
       queueId: general.id,
       bands: [
         { start: new Date(morning.ini.instant).toISOString(), end: new Date(morning.end.instant).toISOString() },
         { start: new Date(afternoon.ini.instant).toISOString(), end: new Date(afternoon.end.instant).toISOString() },
       ],
-      slots: 20,
+      slots: 30,
       visibility: "public",
       waivesPreRegistration: false,
       channelSlots: {},
-      professional: "Dra. Helena",
-      rooms: [at(triage1, general), at(office1, clinic)],
+      professional: null,
+      rooms: [at(reception1, general), at(office1, medical), at(office3, nursing), at(procedures, medication)],
     });
     await createSession(asAdmin, ubs.id, {
       queueId: dental.id,
@@ -342,7 +381,7 @@ export async function seedExample(deps: {
       waivesPreRegistration: false,
       channelSlots: {},
       professional: "Dr. Paulo",
-      rooms: [at(office2, dental)],
+      rooms: [at(dentalOffice, dental)],
     });
 
     // Fatia 4: outra sessão privada da Odontologia, em 3 dias, para a alocação pendente.
@@ -355,16 +394,16 @@ export async function seedExample(deps: {
       waivesPreRegistration: false,
       channelSlots: {},
       professional: "Dr. Paulo",
-      rooms: [at(office2, dental)],
+      rooms: [at(dentalOffice, dental)],
     });
 
     // Pacientes: cadastro na central e entrada na lista pelo caminho do app (sem auditoria).
     // Fatia 4: Carla com problema novo forte na Odontologia (urgente sugerido: o alerta do agendador).
     const accounts = new Map<string, string>();
     let brunoInDental = "";
-    for (const p of PATIENTS) {
-      const patientId = await registerPatient(central, p);
-      accounts.set(p.cpf, patientId);
+    for (const p of PATIENTS) accounts.set(p.cpf, await registerPatient(central, p));
+    for (const p of PATIENTS.slice(0, 3)) {
+      const patientId = accounts.get(p.cpf) as string;
       const person: InformedPerson = { name: p.name, birthDate: p.birthDate, cpf: p.cpf, patientId };
       const r = await joinWaitlist(db, {
         queueId: dental.id,
@@ -391,11 +430,14 @@ export async function seedExample(deps: {
       });
     }
 
-    // Fatia 3: os três no Clínico de agora, cada um com um risco sugerido (a triagem confirma).
+    // Fatia 3: os seis no Acolhimento de agora, cada um com um risco sugerido pelo app (a enfermagem confirma).
     const complaints: Record<string, Partial<Answers>> = {
-      [PATIENTS[0].cpf]: {},
-      [PATIENTS[1].cpf]: { reason: "new", severity: "severe" },
-      [PATIENTS[2].cpf]: { reason: "new", severity: "mild" },
+      [PATIENTS[0].cpf]: {}, // retorno: rotina
+      [PATIENTS[1].cpf]: { reason: "new", severity: "severe" }, // urgente
+      [PATIENTS[2].cpf]: { reason: "new", severity: "mild" }, // gestante: atenção
+      [PATIENTS[3].cpf]: { reason: "new", severity: "moderate" }, // atenção
+      [PATIENTS[4].cpf]: {}, // rotina
+      [PATIENTS[5].cpf]: { reason: "new", severity: "severe" }, // urgente
     };
     for (const p of PATIENTS) {
       const patientId = accounts.get(p.cpf) as string;
@@ -434,7 +476,7 @@ export async function seedExample(deps: {
       patients: PATIENTS.map((p) => ({ name: p.name, cpf: p.cpf, password: EXAMPLE_PASSWORD })),
       sessions: [
         { queue: dressings.name, visibility: "public", localStart: fromNow.local },
-        { queue: `${general.name} (com triagem)`, visibility: "public", localStart: fromNow.local },
+        { queue: `${general.name} (classifica e encaminha)`, visibility: "public", localStart: fromNow.local },
         { queue: general.name, visibility: "public", localStart: morning.ini.local },
         { queue: dental.name, visibility: "private", localStart: afternoon.ini.local },
         { queue: dental.name, visibility: "private", localStart: after.ini.local },

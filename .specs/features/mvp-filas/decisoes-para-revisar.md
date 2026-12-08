@@ -439,4 +439,23 @@ Pedido seu: editar uma hora leva junto o que vem depois, como o Google Agenda em
 | SL24 | Os textos do protótipo usam artigo: "para onde a Ana vai?", "encaminhada à Consulta clínica", "ao Curativo" | Sem artigo, porque o nome da fila é livre e não diz o gênero (nem o da pessoa): "Para onde Ana vai?" e "T-012 Ana vai para a fila Curativo, com a mesma senha e a cor amarelo." | Um campo "gênero do nome" na fila, ou adivinhar pela última letra | Baixo |
 | SL25 | A consequência embaixo de cada destino. Ex.: no protótipo, "mesmo caminho da Triagem" | "Na mesma sessão, com a mesma senha" (o mesmo motivo do SL24). Na fatia 6 todos os destinos são do mesmo caminho e saem "aberta"; lotado, "abre às" e encerrado chegam com a transferência (fatia 7) | O texto do protótipo, com o artigo da fila | Baixo |
 | SL26 | A mais comum de uma fila é outra sessão (ex.: a Triagem manda mais para a Vacina, que tem sessão própria) | Até a fatia 7, essa não aparece; vem marcada a "não encaminhar" | Marcar a primeira da lista | Baixo: some com a fatia 7 |
-| SL27 | "Depois de finalizar, uma faixa diz o que aconteceu" | A faixa verde de aviso da Estação, no topo (a mesma do "ninguém que esta estação possa chamar"), e não um aviso flutuante | Um toast embaixo, como no protótipo | Baixo |
+
+## O seed como uma UBS de verdade (plano das salas, 2026-12-06)
+
+Você, 2026-12-06: "o seed não me parece realista; revise a utilização da UBS se bate com o que foi feito".
+
+| # | Contexto | O que foi feito | Alternativa | Custa se errado |
+| --- | --- | --- | --- | --- |
+| SL28 | O nome da fila que classifica, no seed. Ex.: a enfermeira chama na "Triagem 1" | **Acolhimento**, na "Sala de acolhimento 1 e 2": é o nome da APS (acolhimento com classificação de risco, Caderno de Atenção Básica 28); "triagem" é da UPA e do hospital. O modelo de "nova fila" continua "Triagem" | Manter "Triagem" no seed; ou trocar o modelo também | Baixo (só dados de exemplo) |
+| SL29 | Para onde o acolhimento manda. Ex.: Ana chega com dor de garganta | Consulta médica (a mais comum), Consulta de enfermagem e Medicação (injeção, nebulização), internas e no caminho; o Curativo, com sessão própria, também é destino (a transferência da fatia 7) | Só a Consulta clínica, como antes | Baixo |
+| SL30 | A equipe do seed. Ex.: testar a sala em uso | Duas equipes de Saúde da Família: `enfermeira` e `enfermeiro`, `medica` e `medico`; seis pacientes no Acolhimento de agora (três novos: Daniel, Elisa, Fábio) | Uma de cada, como antes (não dá para ver a sala do outro em uso) | Baixo |
+| SL31 | O caminho é o mesmo em todas as sessões da fila de entrada: cada fila interna precisa de sala em cada sessão. Ex.: o dentista atende urgência só de manhã e a lista de espera à tarde | A urgência odontológica ficou fora do caminho do seed; o caso real se resolve pela transferência (fatia 7): a urgência vira uma fila com sessão própria | Deixar a sessão abrir sem sala para uma fila interna (ela some do encaminhamento naquele horário) | Médio: se a transferência não bastar, o caminho por sessão volta ao desenho |
+
+## Salas: ajustes do teste (2026-12-07)
+
+Você, 2026-12-07: nome da sala inteiro; liberado, sai da sala e volta à escolha; a busca não mostra (nem avisa) as salas que a pessoa não atende; logout limpa tudo e tira da sala, e é bloqueado com atendimento em andamento.
+
+| # | Contexto | O que foi feito | Alternativa | Custa se errado |
+| --- | --- | --- | --- | --- |
+| SL32 | O logout apaga o que o painel guardou no navegador. Ex.: a TV da sala de espera e o painel no mesmo navegador | Apaga tudo (sala, unidade, filtros, som, sessionStorage e Cache Storage), menos o pareamento da TV, que é do aparelho e não de quem logou | Apagar também a TV (a TV desse navegador volta ao código e precisa parear de novo) | Baixo |
+| SL34 | Saiu da sala sem ser por "assumir". Ex.: a gestão liberou, ou a pessoa saiu da sala em outra aba | A estação volta sozinha para "em qual sala você está?", sem a sala guardada. Quem **assumiu** a sala continua com a faixa "Bia assumiu esta sala" e "não fui eu que saí" (AD-086) | Expulsar também no "assumir" (perde o "não fui eu que saí") | Baixo |

@@ -11,11 +11,14 @@ export function SessionSlots({
   timeZone,
   sending,
   answer,
+  errorFor,
 }: {
   d: SessionAllocation;
   timeZone: string;
   sending: boolean;
   answer: (entryId: string, name: string, r: Answer) => void;
+  /** AD-087: o erro de registrar a resposta fica junto dos botões da pessoa. */
+  errorFor: (entryId: string) => string | null;
 }) {
   const confirmed = d.allocated.filter((a) => a.state !== "allocated").length;
   const pending = d.allocated.length - confirmed;
@@ -54,7 +57,11 @@ export function SessionSlots({
                 </div>
                 <Badge text={s.label} tone={s.tone} />
                 {a.state === "allocated" ? (
-                  <AnswerButtons sending={sending} onAnswer={(r) => answer(a.entryId, a.name, r)} />
+                  <AnswerButtons
+                    sending={sending}
+                    onAnswer={(r) => answer(a.entryId, a.name, r)}
+                    error={errorFor(a.entryId)}
+                  />
                 ) : null}
               </li>
             );

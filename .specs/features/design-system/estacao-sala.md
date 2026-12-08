@@ -24,9 +24,13 @@ O computador guarda a sala. No primeiro acesso do dia, a Estação pergunta **vo
 - **No máximo 12 cartões por grupo**: "mostrar mais 12" e "mostrando 12 de 22. busque pelo nome para achar mais rápido". Só os cartões que aparecem são montados.
 - A rodada B (um bloco por fila, o cartão só com o nome) ficou de fora: a A é mais bonita e simples.
 
-### As salas que você não atende (rodada 3: não aparecem)
+### As salas que você não atende (rodada 3: não aparecem; 2026-12-07: nem na busca)
 
-As salas de filas que a pessoa não atende hoje não aparecem. No fim da lista, a linha "as salas de filas que você não atende hoje não aparecem. busque pelo nome se procura uma delas." Quando a busca acha uma delas, um aviso diz por quê ("Consultório 1: agora chama da Consulta clínica, só médico(a)"), até 3 e "e mais N".
+As salas de filas que a pessoa não atende hoje não aparecem, nem na busca, e não há aviso sobre elas. A busca que só acharia uma delas mostra "nenhuma sala ou fila sua com “xyz”. confira o nome ou apague a busca."
+
+### O nome da sala
+
+Sempre inteiro, sem "…": no cartão, no topo da estação e no cartão do destino; o nome longo quebra a linha.
 
 ### A sala em uso (rodadas 2 e 4)
 
@@ -47,5 +51,7 @@ O cartão da sala que outra pessoa ocupa fica apagado, com o cadeado, a pílula 
 - A fila da sala é de outra ocupação: "a Consulta clínica é atendida por médico(a)", com **trocar de sala**.
 - Nenhuma sessão no resto do dia: "quando a recepção abrir uma, a fila aparece aqui.", com **trocar de sala**.
 - **computador novo** (`texto`) esquece a sala guardada.
+- **Liberaram a sala** (a gestão em Salas, ou a pessoa saiu dela em outra aba): a pessoa sai da sala e volta para "em qual sala você está?", sem a sala guardada, com o aviso "você não está mais nesta sala. escolha a sala em que você está."
+- **Sair do painel** tira a pessoa da sala e apaga o que o painel guardou no navegador (a sala, a unidade, os filtros, o som; o pareamento da TV fica). Com alguém chamado, não sai: "finalize o atendimento de C-014 antes de sair da sala." embaixo do nome, no menu.
 
 Finalizar encaminhando está em [estacao-encaminhar.md](estacao-encaminhar.md).

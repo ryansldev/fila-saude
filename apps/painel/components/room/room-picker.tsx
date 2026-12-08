@@ -10,7 +10,7 @@ import { cardText, groupRooms, lockText, ROOMS_PER_GROUP } from "@/lib/station-r
 
 /**
  * A lista "em qual sala você está?" (estacao-sala.md): a busca, as salas que chamam agora uma fila que a pessoa atende
- * e as de mais tarde hoje, no máximo 12 por grupo, e as que ela não atende só na busca, com o porquê.
+ * e as de mais tarde hoje, no máximo 12 por grupo; as que ela não atende não aparecem.
  */
 export function RoomPicker({
   list,
@@ -26,7 +26,7 @@ export function RoomPicker({
   onChoose: (room: StationRoom, takeOver: boolean) => void;
 }) {
   const [search, setSearch] = useState("");
-  if (!list) return <Notice text={error} kind="error" />;
+  if (!list) return <Notice text={error} />;
   const g = groupRooms(list.rooms, search, current);
   return (
     <div className="flex flex-col gap-6">
@@ -36,9 +36,11 @@ export function RoomPicker({
         label="Buscar sala ou fila"
         placeholder="buscar sala ou fila, ex.: consultório 12, cardiologia"
       />
-      <Notice text={error} kind="error" />
+      <Notice text={error} />
       {g.empty ? (
-        <p className="text-slate-600">Nenhuma sala ou fila com “{search.trim()}”. Confira o nome ou apague a busca.</p>
+        <p className="text-slate-600">
+          Nenhuma sala ou fila sua com “{search.trim()}”. Confira o nome ou apague a busca.
+        </p>
       ) : null}
       <Group
         key={`now:${search}`}
@@ -60,22 +62,9 @@ export function RoomPicker({
         sending={sending}
         onChoose={onChoose}
       />
-      {g.hidden.length > 0 ? (
-        <div className="rounded-[14px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900">
-          <ul className="flex flex-col gap-1">
-            {g.hidden.slice(0, 3).map((h) => (
-              <li key={h}>{h}</li>
-            ))}
-          </ul>
-          {g.hidden.length > 3 ? <p>e mais {g.hidden.length - 3}</p> : null}
-        </div>
-      ) : null}
-      {!g.empty && g.now.length === 0 && g.later.length === 0 && !search.trim() ? (
+      {g.now.length === 0 && g.later.length === 0 && !search.trim() ? (
         <p className="text-slate-600">Nenhuma sala chama hoje uma fila que você atende.</p>
       ) : null}
-      <p className="text-sm text-slate-500">
-        As salas de filas que você não atende hoje não aparecem. Busque pelo nome se procura uma delas.
-      </p>
     </div>
   );
 }

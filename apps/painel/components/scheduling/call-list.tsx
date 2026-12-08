@@ -11,11 +11,14 @@ export function CallList({
   timeZone,
   sending,
   answer,
+  errorFor,
 }: {
   items: CallListItem[];
   timeZone: string;
   sending: boolean;
   answer: (entryId: string, name: string, r: Answer) => void;
+  /** AD-087: o erro de registrar a resposta fica junto dos botões da pessoa. */
+  errorFor: (entryId: string) => string | null;
 }) {
   if (items.length === 0)
     return <p className="text-slate-600">Ninguém esperando resposta. Toda alocação pendente aparece aqui.</p>;
@@ -45,7 +48,7 @@ export function CallList({
               <span className="text-slate-600">última tentativa {whenInTimeZone(i.lastAttempt, timeZone)}</span>
             ) : null}
           </div>
-          <AnswerButtons sending={sending} onAnswer={(r) => answer(i.entryId, i.name, r)} />
+          <AnswerButtons sending={sending} onAnswer={(r) => answer(i.entryId, i.name, r)} error={errorFor(i.entryId)} />
         </li>
       ))}
     </ul>

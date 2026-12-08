@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { type Api, ApiError } from "@/lib/api";
 import { errorMessage } from "@/lib/forms/errors";
-import { leave } from "@/lib/session";
+import { clearBrowser, leave } from "@/lib/session";
 
 function apiWith(post: Api["post"]): Api {
   const nothing = async () => undefined as never;
@@ -9,23 +9,59 @@ function apiWith(post: Api["post"]): Api {
 }
 
 describe("sair", () => {
-  it("encerra a sessão no better-auth do painel e vai para o login", async () => {
+  it("encerra a sessão, limpa o que ficou neste navegador e vai para o login", async () => {
     const post = vi.fn(async () => ({ success: true })) as unknown as Api["post"];
     const navigate = vi.fn();
-    await leave(apiWith(post), navigate);
+    const clear = vi.fn(async () => {});
+    expect(await leave(apiWith(post), navigate, clear)).toBeNull();
     expect(post).toHaveBeenCalledWith("/v1/panel/auth/sign-out", {});
+    expect(clear).toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith("/login");
   });
 
-  it("mesmo se a API falhar, volta para o login", async () => {
+  it("mesmo se a API falhar, limpa e volta para o login", async () => {
     const navigate = vi.fn();
+    const clear = vi.fn(async () => {});
     await leave(
       apiWith((async () => {
         throw new ApiError(0, "no_connection");
       }) as Api["post"]),
       navigate,
+      clear,
     );
+    expect(clear).toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith("/login");
+  });
+
+  it("com alguém chamado na sala, não sai: devolve o motivo e não limpa nada", async () => {
+    const navigate = vi.fn();
+    const clear = vi.fn(async () => {});
+    const why = await leave(
+      apiWith((async () => {
+        throw new ApiError(409, "room_has_call", "Finalize o atendimento de A-001 antes de sair da sala.");
+      }) as Api["post"]),
+      navigate,
+      clear,
+    );
+    expect(why).toBe("Finalize o atendimento de A-001 antes de sair da sala.");
+    expect(clear).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe("limpar o navegador no logout", () => {
+  it("apaga o armazenamento do painel, mas não o pareamento da TV", async () => {
+    localStorage.setItem("fila-painel:estacao", "x");
+    localStorage.setItem("fila-painel:unidade-atual", "u");
+    localStorage.setItem("fila-saude:som", "off");
+    localStorage.setItem("fila-saude:tv", "token");
+    sessionStorage.setItem("algo", "1");
+    await clearBrowser();
+    expect(localStorage.getItem("fila-painel:estacao")).toBeNull();
+    expect(localStorage.getItem("fila-painel:unidade-atual")).toBeNull();
+    expect(localStorage.getItem("fila-saude:som")).toBeNull();
+    expect(sessionStorage.getItem("algo")).toBeNull();
+    expect(localStorage.getItem("fila-saude:tv")).toBe("token");
   });
 });
 

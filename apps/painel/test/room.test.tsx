@@ -1,5 +1,5 @@
 import type { RoomOperation } from "@fila-saude/schemas/queue";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { PausePanel } from "@/components/room/pause-panel";
 import { RoomPanel } from "@/components/room/room-panel";
@@ -81,6 +81,7 @@ const props = {
   onCommand: () => {},
   sending: false,
   now: NOW,
+  error: null,
 };
 
 describe("lib/estacao", () => {
@@ -134,8 +135,8 @@ describe("lib/estacao", () => {
   });
 
   it("aviso da resposta: ninguém para chamar; a sessão encerrou ao fechar a última estação", () => {
-    expect(noticeText("nobody_waiting")).toEqual({ text: "Ninguém que esta estação possa chamar agora.", kind: "ok" });
-    expect(noticeText("session_closed")?.text).toMatch(/sessão foi encerrada/);
+    expect(noticeText("nobody_waiting")).toBe("Ninguém que esta estação possa chamar agora.");
+    expect(noticeText("session_closed")).toMatch(/sessão foi encerrada/);
     expect(noticeText(null)).toBeNull();
   });
 
@@ -226,6 +227,14 @@ describe("lib/estacao", () => {
 });
 
 describe("PainelDaEstacao", () => {
+  it("AD-087: o erro do comando aparece embaixo dos botões da sala, como alerta", () => {
+    render(<RoomPanel op={operation({ called: null, waiting: 2 })} {...props} error="Outra estação chamou antes." />);
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toBe("Outra estação chamou antes.");
+    const call = screen.getByRole("button", { name: /^Chamar o próximo/ });
+    expect(call.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   describe("RN-TV-07 (AD-083): chama de novo só quando a última senha da unidade sai do destaque da TV", () => {
     const at = (ms: number) => new Date(NOW + ms).toISOString();
 
@@ -245,13 +254,13 @@ describe("PainelDaEstacao", () => {
       expect(button(/^Compareceu/).disabled).toBe(false);
     });
 
-    it("na sala: Finalizar e chamar espera; só finalizar não", () => {
+    it("na sala: Finalizar e chamar espera; Só finalizar não", () => {
       const op = operation({ callAgainAt: at(7_000) });
       const called = op.called && { ...op.called, showedUpAt: ago(1) };
       render(<RoomPanel op={{ ...op, called }} {...props} color="attention" />);
       expect(button(/Finalizar e chamar o próximo/).disabled).toBe(true);
       expect(button(/Finalizar e chamar o próximo/).textContent).toContain("(7 s)");
-      expect(button(/^só finalizar$/).disabled).toBe(false);
+      expect(button(/^Só finalizar$/).disabled).toBe(false);
     });
 
     it("estação livre: Chamar o próximo espera; passada a hora, volta", () => {
@@ -280,7 +289,7 @@ describe("PainelDaEstacao", () => {
     expect(screen.getAllByText(/na sua sala/).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "desfazer" })).toBeDefined();
     expect(screen.getByText("Classifique o risco")).toBeDefined();
-    expect(screen.getByText("app sugeriu")).toBeDefined();
+    expect(screen.getByRole("img", { name: "sugerida pelo app" })).toBeDefined();
     expect(screen.getByRole("button", { name: /Finalizar e chamar o próximo/ })).toBeDefined();
     expect(screen.queryByRole("button", { name: "Rechamar" })).toBeNull();
   });
@@ -304,8 +313,22 @@ describe("PainelDaEstacao", () => {
   it("sem a ficha da triagem as cores aparecem do mesmo jeito (a API exige a cor)", () => {
     render(<RoomPanel op={inRoom(operation(), null)} {...props} />);
     expect(screen.getByText("Classifique o risco")).toBeDefined();
-    expect(screen.queryByText("app sugeriu")).toBeNull();
+    expect(screen.queryByRole("img", { name: "sugerida pelo app" })).toBeNull();
     expect(finishing().disabled).toBe(true);
+  });
+
+  it("cores em pílulas; nome e tempo-alvo do GBCR só em ver as cinco cores, sem cartão da escolhida", () => {
+    render(<RoomPanel op={inRoom(operation())} {...props} color="urgent" />);
+    const pills = ["Vermelho", "Laranja", "Amarelo", "Verde", "Azul"].map((n) =>
+      screen.getByRole("button", { name: new RegExp(`^${n}`) }),
+    );
+    expect(pills.map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "false", "true", "false", "false"]);
+    expect(screen.getByText("ver as cinco cores do Manchester")).toBeDefined();
+    expect(screen.getByRole("cell", { name: /Vermelho: emergência/ })).toBeDefined();
+    expect(screen.getByRole("cell", { name: "atendimento imediato" })).toBeDefined();
+    expect(screen.getByText(/GBCR/)).toBeDefined();
+    // Sem descrição nos botões: só o nome da cor.
+    expect(pills[2]?.textContent).toBe("Amarelo");
   });
 
   it("AD-059: encaminhar e o aviso do 1º lugar só com vermelho", () => {
@@ -339,7 +362,7 @@ describe("PainelDaEstacao", () => {
     expect(finishing().disabled).toBe(false);
   });
 
-  it("AD-085: na sala, para onde a pessoa vai, com a mais comum marcada e não encaminhar", () => {
+  it("AD-085: na sala, para onde a pessoa vai, num campo com busca, com a mais comum marcada e não encaminhar", () => {
     const op = operation({
       destinations: [
         { queueId: "cli", name: "Consulta clínica", mostCommon: true },
@@ -358,12 +381,18 @@ describe("PainelDaEstacao", () => {
       />,
     );
     expect(screen.getByText(/^Para onde .+ vai\?$/)).toBeTruthy();
-    const radios = screen.getAllByRole("radio");
-    expect(radios.map((r) => r.getAttribute("aria-checked"))).toEqual(["true", "false", "false"]);
-    expect(radios[2]?.textContent).toContain("Não encaminhar");
-    radios[1]?.click();
+    const field = screen.getByRole("combobox", { name: /Para onde/ });
+    expect(field.textContent).toContain("Consulta clínica");
+    expect(screen.getByText(/vai para a fila Consulta clínica na mesma sessão/)).toBeDefined();
+    fireEvent.click(field);
+    const options = screen.getAllByRole("option");
+    expect(options.map((o) => o.textContent)).toEqual([
+      expect.stringContaining("Consulta clínica"),
+      expect.stringContaining("Curativo"),
+      expect.stringContaining("Não encaminhar"),
+    ]);
+    fireEvent.click(options[1] as HTMLElement);
     expect(chosen).toEqual(["cur"]);
-    expect(screen.queryByRole("searchbox")).toBeNull();
   });
 
   it("AD-085: a fila que não encaminha não pergunta o destino", () => {

@@ -44,7 +44,6 @@ describe("em qual sala você está? (estacao-sala.md)", () => {
     const g = groupRooms([consultorio, curativo, triagem, vazia], "");
     expect(g.now.map((r) => r.name)).toEqual(["Triagem 1"]);
     expect(g.later.map((r) => r.name)).toEqual(["Sala de curativo"]);
-    expect(g.hidden).toEqual([]);
   });
 
   it("a busca acha pelo nome da sala ou da fila, sem acento nem maiúscula; vírgula separa termos", () => {
@@ -54,12 +53,10 @@ describe("em qual sala você está? (estacao-sala.md)", () => {
     expect(groupRooms([triagem, curativo], "xyz")).toMatchObject({ now: [], later: [], empty: true });
   });
 
-  it("as que você não atende só aparecem na busca, com o porquê", () => {
+  it("as que você não atende não aparecem nem na busca, e não há aviso delas", () => {
     const g = groupRooms([consultorio, vazia, triagem], "consult");
-    expect(g.now).toEqual([]);
-    expect(g.empty).toBe(false);
-    expect(g.hidden).toEqual(["Consultório 1: agora chama da Consulta clínica, só médico(a)"]);
-    expect(groupRooms([vazia], "sala 9").hidden).toEqual(["Sala 9: nenhuma sessão hoje"]);
+    expect(g).toEqual({ now: [], later: [], empty: true });
+    expect(groupRooms([vazia], "sala 9")).toEqual({ now: [], later: [], empty: true });
   });
 
   it("a sala em que a pessoa está sempre aparece (mesmo chamando uma fila que ela não atende)", () => {
