@@ -98,6 +98,7 @@ Os nomes no código (você, 2026-12-04), a entrar na [tabela](../../specs/nomes-
    - O destino é do mesmo caminho, ou "não encaminhar".
    - A cor herdada e a confirmação na fila que classifica, com auditoria.
    - No app, a previsão da fila atual e, encaminhada, a do destino; a pessoa entra presente, com o "vou sair".
+   - **Verificada (2026-12-08):** fatias 1 a 6, com os ajustes do teste (SL28 a SL34, AD-087), em duas rodadas de verificador novo (AD-089): 7 achados na 1ª e 4 na 2ª, todos fechados em commits próprios; os riscos baixos (erro do agendamento que some com a linha, erro de Atendimentos ao trocar de sessão, corrida rara no logout) ficaram de fora. Roteiro "Salas e encaminhar" clicado por você, tudo certo; as telas contra o protótipo, no mesmo clique.
 7. **Transferência para outra sessão.**
    - O destino é outra sessão aberta da unidade, com a mesma senha.
    - Ocupa uma vaga de lá; lotada, a pessoa vai para a reserva de lá.

@@ -241,4 +241,4 @@ O seed põe Ana, Bruno, Carla (urgente sugerida) e José (sem app) na lista da *
 | 12 | Enfermeira | Sala de acolhimento 1 | Chamar alguém e tocar "Sair" no menu | Não sai: "Finalize o atendimento de [senha] antes de sair da sala." embaixo do nome |
 | 13 | Enfermeira | Sala de acolhimento 1 | Finalizar, "Sair", entrar de novo e abrir a Estação | Volta ao login; ao entrar, "Em qual sala você está?" (a sala não ficou guardada) e, em Salas, a Sala de acolhimento 1 livre |
 
-**Conferido** por teste (domínio, API e telas). **Falta** o clique no navegador.
+**Conferido** por teste (domínio, API e telas) e **clicado** por você em 2026-12-08, tudo certo.
