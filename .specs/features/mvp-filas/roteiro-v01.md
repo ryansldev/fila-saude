@@ -233,10 +233,10 @@ O seed põe Ana, Bruno, Carla (urgente sugerida) e José (sem app) na lista da *
 | 4 | Médica | Painel → Estação | Abrir a tela e buscar "acolhimento" | Só os Consultórios 1 e 2; a busca não acha nada ("Nenhuma sala ou fila sua com “acolhimento”"), sem aviso das salas de acolhimento |
 | 5 | Enfermeira | Sala de acolhimento 1 | Chamar, tentar "trocar de sala" | Não troca: pede para finalizar antes |
 | 6 | Enfermeira | Sala de acolhimento 1 | "Compareceu", escolher uma cor e tocar no campo "Para onde [nome] vai?" | O campo já vem com **Consulta médica** ("a mais comum"); a lista tem a busca no topo, Consulta de enfermagem, Medicação e, separado, **Não encaminhar**; digitar "enferm" deixa só a Consulta de enfermagem; o Curativo não aparece (sessão própria: transferência) |
-| 7 | Enfermeira | Sala de acolhimento 1 | Finalizar com a Consulta médica | A faixa "[senha] [nome] vai para a fila Consulta médica, com a mesma senha e a cor [cor]." |
+| 7 | Enfermeira | Sala de acolhimento 1 | Finalizar com a Consulta médica | O aviso no canto (toast) "[senha] [nome] vai para a fila Consulta médica, com a mesma senha e a cor [cor]." |
 | 8 | Médica | Estação → Consultório 1 | Olhar a fila | A pessoa encaminhada, presente, pronta para chamar |
 | 9 | Enfermeiro | Sala de acolhimento 2 | Chamar, cor, escolher **Medicação** e finalizar | A pessoa na fila da Sala de procedimentos (a `tecnica` vê ao escolher essa sala) |
-| 10 | Enfermeira | Sala de acolhimento 1 | Chamar, cor, **Não encaminhar** e finalizar | "[senha] [nome]: atendimento terminado aqui."; a pessoa não vai a nenhuma fila |
+| 10 | Enfermeira | Sala de acolhimento 1 | Chamar, cor, **Não encaminhar** e finalizar | O aviso no canto (toast) "[senha] [nome]: atendimento terminado aqui."; a pessoa não vai a nenhuma fila |
 | 11 | Gerente | Painel → Salas | Olhar e "Liberar a sala" do Enfermeiro | Quem está em cada sala; a estação do enfermeiro volta sozinha para "Em qual sala você está?", com "Você não está mais nesta sala." |
 | 12 | Enfermeira | Sala de acolhimento 1 | Chamar alguém e tocar "Sair" no menu | Não sai: "Finalize o atendimento de [senha] antes de sair da sala." embaixo do nome |
 | 13 | Enfermeira | Sala de acolhimento 1 | Finalizar, "Sair", entrar de novo e abrir a Estação | Volta ao login; ao entrar, "Em qual sala você está?" (a sala não ficou guardada) e, em Salas, a Sala de acolhimento 1 livre |

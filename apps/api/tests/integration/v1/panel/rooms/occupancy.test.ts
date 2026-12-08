@@ -40,7 +40,7 @@ const idle = (room: string, min: number) =>
     .where(eq(roomOccupant.roomId, room));
 
 describe("quem está na sala (AD-086)", () => {
-  it("sem entrar, a estação não chama; ao entrar, só quem entrou opera", async () => {
+  it("RN-EST-01: sem entrar, a estação não chama; ao entrar, só quem entrou opera", async () => {
     expect(await command(c.e1, c.nurse, "call")).toMatchObject({ status: 409, body: { error: "room_not_entered" } });
     expect(await enter(c.e1, c.nurse)).toMatchObject({ status: 200, body: { state: "entered" } });
     expect((await enter(c.e1, c.nurse)).body.state).toBe("stayed");
@@ -419,7 +419,7 @@ describe("quem está na sala (AD-086)", () => {
     expect(logged.map((l) => l.data?.command)).toContain("release");
   });
 
-  it("com alguém chamado o logout é recusado; depois de finalizar, sai do painel e da sala, na auditoria", async () => {
+  it("RN-EST-01: com alguém chamado o logout é recusado; depois de finalizar, sai do painel e da sala, na auditoria", async () => {
     const t = await queueScenario();
     const recep = (await loggedInUser(t.slug, t.manager, "recep_logout", occupation(t.unitId, "reception"))).cookie;
     const e = await signUpPerson(t.slug, t.sessionId, "Paulo");
