@@ -447,6 +447,30 @@ describe("quem está na sala (AD-086)", () => {
     expect(logged.map((l) => l.data?.command)).toContain("sign_out");
   });
 
+  it("RN-EST-01: sem ninguém chamado, o logout sai do painel e da sala, na auditoria", async () => {
+    const t = await queueScenario();
+    await t.request("POST", `/v1/panel/rooms/${t.e1}/enter`, t.nurse, { takeOver: false });
+    const db = orchestrator.municipalityDatabase(t.slug);
+    expect(await db.select().from(roomOccupant)).toHaveLength(1);
+    expect((await t.request("POST", "/v1/panel/auth/sign-out", t.nurse, {})).status).toBe(200);
+    expect(await db.select().from(roomOccupant)).toEqual([]);
+    expect((await t.request("GET", "/v1/panel/me", t.nurse)).status).toBe(401);
+    const logged = await db
+      .select({ data: audit.data })
+      .from(audit)
+      .where(and(eq(audit.targetKind, "room"), eq(audit.targetId, t.e1)));
+    expect(logged.map((l) => l.data?.command)).toContain("sign_out");
+  });
+
+  it("RN-EST-01: fora de qualquer sala, o logout sai do painel sem nada de sala na auditoria", async () => {
+    const t = await queueScenario();
+    expect((await t.request("POST", "/v1/panel/auth/sign-out", t.nurse, {})).status).toBe(200);
+    expect((await t.request("GET", "/v1/panel/me", t.nurse)).status).toBe(401);
+    const db = orchestrator.municipalityDatabase(t.slug);
+    const logged = await db.select({ data: audit.data }).from(audit).where(eq(audit.targetKind, "room"));
+    expect(logged.map((l) => l.data?.command)).not.toContain("sign_out");
+  });
+
   it("quem sai da equipe sai da sala", async () => {
     const t = await queueScenario();
     const carla = await loggedInUser(t.slug, t.manager, "carla", occupation(t.unitId, "nurse"));
