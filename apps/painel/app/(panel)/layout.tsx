@@ -3,7 +3,7 @@
 import { CircleIcon, LogOutIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { DialogsProvider } from "@/components/dialogs";
 import { Logo } from "@/components/logo";
 import { ProtectedContent } from "@/components/protected-content";
@@ -15,6 +15,7 @@ import { UnitInMenu } from "@/components/ui/unit-in-menu";
 import { useApi } from "@/lib/api-context";
 import { UnitProvider, usePanelUnit } from "@/lib/current-unit";
 import { MENU_ICONS, type MenuGroup, panelMenu, profilesInUnit, unitForPath } from "@/lib/navigation";
+import { useUntilNextAction } from "@/lib/next-action";
 import { leave, MeProvider, useMe } from "@/lib/session";
 
 const GROUPS: { id: MenuGroup; title: string }[] = [
@@ -37,6 +38,11 @@ function Frame({ children }: { children: ReactNode }) {
   const router = useRouter();
   const api = useApi();
   const [leaveError, setLeaveError] = useState<string | null>(null);
+  // "Finalize o atendimento antes de sair" some na próxima ação (AD-087), não fica em todas as telas.
+  useUntilNextAction(
+    leaveError !== null,
+    useCallback(() => setLeaveError(null), []),
+  );
   const path = usePathname();
   const me = useMe();
   const { current: unitId, all: units, choose } = usePanelUnit();
