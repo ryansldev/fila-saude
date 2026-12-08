@@ -47,21 +47,22 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="pointer-events-none fixed right-5 bottom-5 z-50 flex w-[min(380px,calc(100vw-40px))] flex-col gap-2.5">
         {items.map((i) => (
-          <ToastCard key={i.id} item={i} onClose={() => close(i.id)} />
+          <ToastCard key={i.id} item={i} onClose={close} />
         ))}
       </div>
     </Context.Provider>
   );
 }
 
-function ToastCard({ item, onClose }: { item: Item; onClose: () => void }) {
+// `onClose` é estável (o `close` do provider): o tempo de um aviso não recomeça quando outro chega ou sai.
+function ToastCard({ item, onClose }: { item: Item; onClose: (id: number) => void }) {
   const s = STYLE[item.kind];
   const Icon = s.icon;
   const life = LIFE[item.kind];
   useEffect(() => {
-    const t = setTimeout(onClose, life);
+    const t = setTimeout(() => onClose(item.id), life);
     return () => clearTimeout(t);
-  }, [onClose, life]);
+  }, [onClose, item.id, life]);
   return (
     <div
       role="status"
@@ -81,7 +82,7 @@ function ToastCard({ item, onClose }: { item: Item; onClose: () => void }) {
           aria-hidden
         />
       </div>
-      <Button variant="text" size="icon" icon={XIcon} aria-label="Fechar aviso" onClick={onClose} />
+      <Button variant="text" size="icon" icon={XIcon} aria-label="Fechar aviso" onClick={() => onClose(item.id)} />
     </div>
   );
 }

@@ -31,6 +31,18 @@ describe("avisos em toast (regra B: resultado em toast, erro no lugar)", () => {
     expect(screen.queryByText("Sala criada.")).toBeNull();
   });
 
+  it("AD-087: o tempo de cada aviso não recomeça quando outro chega ou sai", () => {
+    mount();
+    act(() => toast?.ok("Sala criada."));
+    act(() => vi.advanceTimersByTime(3_000));
+    act(() => toast?.ok("Ana encaminhada."));
+    act(() => vi.advanceTimersByTime(3_100));
+    expect(screen.queryByText("Sala criada.")).toBeNull();
+    expect(screen.queryByText("Ana encaminhada.")).not.toBeNull();
+    act(() => vi.advanceTimersByTime(2_900));
+    expect(screen.queryByText("Ana encaminhada.")).toBeNull();
+  });
+
   it("a informação fica 8 s", () => {
     mount();
     act(() => toast?.info("A sala mudou de fila."));
