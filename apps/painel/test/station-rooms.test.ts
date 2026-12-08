@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/api";
 import { errorMessage } from "@/lib/forms/errors";
 import {
   cardText,
+  expelledFromRoom,
   groupRooms,
   lockText,
   needsConfirm,
@@ -133,5 +134,37 @@ describe("as recusas de entrar na sala (AD-086)", () => {
       "A tela de Marta está parada há 45 min. Toque em “Assumir mesmo assim” para assumir a sala.",
     );
     expect(errorMessage(new ApiError(409, "take_over_limit"))).toMatch(/3 salas na última hora/);
+  });
+});
+
+describe("SL34 / AD-086: tiraram a pessoa da sala", () => {
+  const base = { mode: "in" as const, roomId: "r1", opRoomId: "r1", moving: false };
+  const mine = { mine: true, tookOver: false };
+
+  it("SL34: a sala ficou livre (a gestão liberou, ou saiu em outra aba): volta à escolha", () => {
+    expect(expelledFromRoom({ ...base, occupant: null })).toBe(true);
+  });
+
+  it("SL34: outra pessoa entrou depois de liberarem: volta à escolha, sem a faixa", () => {
+    expect(expelledFromRoom({ ...base, occupant: { mine: false, tookOver: false } })).toBe(true);
+  });
+
+  it('AD-086: quem assumiu fica com a faixa e o "não fui eu que saí"; a pessoa não é tirada', () => {
+    expect(expelledFromRoom({ ...base, occupant: { mine: false, tookOver: true } })).toBe(false);
+  });
+
+  it("na sala, ainda dela, nada muda", () => {
+    expect(expelledFromRoom({ ...base, occupant: mine })).toBe(false);
+  });
+
+  it("trocando de sala ou em computador novo, a sala antiga liberada não é aviso falso", () => {
+    expect(expelledFromRoom({ ...base, moving: true, occupant: null })).toBe(false);
+  });
+
+  it("o dado ainda de outra sala, sem dado, ou fora da sala: não decide", () => {
+    expect(expelledFromRoom({ ...base, opRoomId: "r0", occupant: null })).toBe(false);
+    expect(expelledFromRoom({ ...base, occupant: undefined })).toBe(false);
+    expect(expelledFromRoom({ ...base, mode: "pick", occupant: null })).toBe(false);
+    expect(expelledFromRoom({ ...base, roomId: null, occupant: null })).toBe(false);
   });
 });

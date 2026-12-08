@@ -111,3 +111,22 @@ export function parseSaved(raw: string | null): SavedRoom | null {
 
 /** No primeiro acesso do dia, a estação pergunta se a pessoa está na sala guardada (o computador pode ter mudado). */
 export const needsConfirm = (saved: SavedRoom, today: string) => saved.confirmedOn !== today;
+
+type Occupant = { mine: boolean; tookOver: boolean } | null;
+
+/**
+ * Tiraram a pessoa da sala (SL34): a sala ficou livre ou outra pessoa entrou depois de liberarem. Volta à escolha, sem
+ * a sala guardada. Quem foi substituído por "assumir" fica, com a faixa e o "não fui eu que saí" (AD-086). Enquanto a
+ * própria pessoa troca de sala ou sai (`moving`), a sala antiga liberada não conta: a resposta do servidor decide.
+ */
+export function expelledFromRoom(s: {
+  mode: string;
+  roomId: string | null;
+  opRoomId: string | null;
+  occupant: Occupant | undefined;
+  moving: boolean;
+}): boolean {
+  if (s.mode !== "in" || s.moving || s.roomId === null || s.opRoomId !== s.roomId || s.occupant === undefined)
+    return false;
+  return s.occupant === null || (!s.occupant.mine && !s.occupant.tookOver);
+}

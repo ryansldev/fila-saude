@@ -26,7 +26,7 @@ import { useCurrentUnit } from "@/lib/current-unit";
 import { errorMessage } from "@/lib/forms/errors";
 import { type Choice, defaultDestination, forwardBody, outcomeText } from "@/lib/forward";
 import { closeBlocked, closeConfirm, closingFromError, noticeText } from "@/lib/room";
-import { needsConfirm, parseSaved, type SavedRoom, savedFor } from "@/lib/station-rooms";
+import { expelledFromRoom, needsConfirm, parseSaved, type SavedRoom, savedFor } from "@/lib/station-rooms";
 import { levelColor } from "@/lib/triage";
 import { useQuery } from "@/lib/use-query";
 
@@ -100,6 +100,8 @@ export default function Room() {
   // na Triagem 1?" no primeiro acesso do dia; `in`: na sala. O painel lateral "trocar de sala" abre a mesma lista.
   const [mode, setMode] = useState<"loading" | "pick" | "confirm" | "in">("loading");
   const [switching, setSwitching] = useState(false);
+  // Trocando de sala ou saindo ("computador novo"): a sala antiga liberada não é "tiraram você da sala".
+  const [moving, setMoving] = useState(false);
   const [pickError, setPickError] = useState<string | null>(null);
   const timeZone = list.detail?.timeZone ?? null;
   const today = timeZone ? instantToLocal(now, timeZone).slice(0, 10) : null;
@@ -129,6 +131,7 @@ export default function Room() {
       if (!ok) return false;
     }
     setSending(true);
+    setMoving(true);
     setPickError(null);
     try {
       const res = await api.post<EnteredRoom>(`/v1/panel/rooms/${r.id}/enter`, { takeOver, auto });
@@ -157,6 +160,7 @@ export default function Room() {
       return false;
     } finally {
       setSending(false);
+      setMoving(false);
     }
   }
 
@@ -191,7 +195,7 @@ export default function Room() {
 
   // Liberaram a sala (a gestão, ou a pessoa saiu em outra aba): a pessoa sai dela e volta à escolha, sem a sala guardada.
   const opRoom = op.detail?.room.id ?? null;
-  const expelled = mode === "in" && roomId !== null && opRoom === roomId && op.detail?.occupant === null;
+  const expelled = expelledFromRoom({ mode, roomId, opRoomId: opRoom, occupant: op.detail?.occupant, moving });
   useEffect(() => {
     if (!expelled) return;
     writeSaved(null);
@@ -226,11 +230,14 @@ export default function Room() {
   async function forget() {
     const left = roomId;
     if (left) {
+      setMoving(true);
       try {
         await api.post(`/v1/panel/rooms/${left}/leave`, {});
       } catch (e) {
         setActionError({ where: "header", text: errorMessage(e) });
         return;
+      } finally {
+        setMoving(false);
       }
     }
     // Só depois de sair: com alguém chamado a API recusa, e a sala continua guardada aqui.
@@ -437,19 +444,14 @@ export default function Room() {
           </div>
         </section>
       ) : null}
-      {mode === "in" && d?.occupant && !d.occupant.mine ? (
+      {mode === "in" && d?.occupant && !d.occupant.mine && d.occupant.tookOver ? (
         <div className="flex flex-wrap items-center gap-3 rounded-[14px] border border-amber-200 bg-amber-50 px-4 py-3">
           <p className="flex-1 font-bold text-amber-900">
-            {d.occupant.tookOver
-              ? `${d.occupant.name} assumiu esta sala.`
-              : `${d.occupant.name} está nesta sala agora.`}{" "}
-            Os comandos daqui não valem mais.
+            {d.occupant.name} assumiu esta sala. Os comandos daqui não valem mais.
           </p>
-          {d.occupant.tookOver ? (
-            <Button variant="secondary" size="compact" onClick={notMe}>
-              Não fui eu que saí
-            </Button>
-          ) : null}
+          <Button variant="secondary" size="compact" onClick={notMe}>
+            Não fui eu que saí
+          </Button>
           <Button variant="secondary" size="compact" icon={DoorOpenIcon} onClick={() => setSwitching(true)}>
             Trocar de sala
           </Button>
