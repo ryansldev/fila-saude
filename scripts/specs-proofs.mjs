@@ -30,14 +30,17 @@ export function citedRules(text) {
 /** Mapa regra -> testes cujo título a cita. files: [{ path, text }]. */
 export function proofsFor(files) {
   const proofs = new Map();
-  const title = /\b(?:describe|it|test)(?:\.\w+)*\(\s*(["'`])((?:\\.|(?!\1).)*)\1/g;
+  // `it.skip`, `it.todo`, `test.fails` não provam nada; `/re/.test("RN-…")` (depois de um ponto) não é teste.
+  const title = /(?<![.\w$])(?:describe|it|test)((?:\.\w+)*)\(\s*(["'`])((?:\\.|(?!\2).)*)\2/g;
+  const notProof = /\.(?:skip|todo|fails|skipIf)\b/;
   for (const { path, text } of files) {
     // No texto inteiro: o formatador pode pôr o título na linha seguinte ao "it(".
     for (const m of text.matchAll(title)) {
+      if (notProof.test(m[1])) continue;
       const line = text.slice(0, m.index).split("\n").length;
-      for (const id of citedRules(m[2])) {
+      for (const id of citedRules(m[3])) {
         if (!proofs.has(id)) proofs.set(id, []);
-        proofs.get(id).push({ path, line, title: m[2] });
+        proofs.get(id).push({ path, line, title: m[3] });
       }
     }
   }

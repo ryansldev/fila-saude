@@ -35,6 +35,20 @@ describe("specs:proofs: qual teste prova cada regra", () => {
     expect(proofs.has("RN-ID-02")).toBe(false);
   });
 
+  it("teste pulado ou pendente não é prova, nem um .test() de regex", () => {
+    const text = [
+      'it.skip("RN-AA-01: pulado", () => {});',
+      'it.todo("RN-AA-02: pendente");',
+      'describe.skip("RN-AA-03: grupo pulado", () => {});',
+      'test.fails("RN-AA-04: falha esperada", () => {});',
+      'expect(/x/.test("RN-AA-05")).toBe(true);',
+      'it.only("RN-AA-06: só este", () => {});',
+      'describe.each([1])("RN-AA-07: cada", () => {});',
+    ].join("\n");
+    const proofs = proofsFor([{ path: "a.test.ts", text }]);
+    expect([...proofs.keys()]).toEqual(["RN-AA-06"]);
+  });
+
   it("acha o título que o formatador quebrou na linha seguinte", () => {
     const text = ['describe("x", () => {', "  it(", '    "RN-EST-07: título longo",', "    () => {},", "  );"].join(
       "\n",
