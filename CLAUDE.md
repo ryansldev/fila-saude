@@ -15,16 +15,19 @@ Central de filas para o atendimento público (UBS, policlínicas): o paciente es
 
 - `npm run dev` (API :3333 e painel em `http://exemplo.localhost:3000`, senha `exemplo123`); `npm run dev:seed` recria os dados de exemplo; `npm run dev:mobile` (Metro para o build de desenvolvimento, `eas build --profile development --platform android`; `dev:mobile:go` para o Expo Go, que no Android não recebe push remoto). O `apps/mobile/google-services.json` fica fora do git: cada um usa o do seu Firebase; sem ele o app roda sem push.
 - Testes: `npm test` (API; **pede o Docker Desktop**: `systemctl --user start docker-desktop`), `npm run test:domain`, `test:painel`, `test:mobile`, `test:design`, `test:web`, e `npm -w @fila-saude/schemas run test`.
-- `npm run lint`; `npm run specs:check` (IDs, decisões, tabelas geradas); `npm run specs:gen` (tabelas das specs a partir de `packages/domain`); `npm run design:gen` (o `tokens.css` do painel); `npm run docs:openapi` (um `apps/api/openapi/v{n}.json` por versão da API, a referência; rode ao mudar uma rota).
+- `npm run lint`; `npm run specs:check` (IDs, decisões, tabelas geradas); `npm run specs:gen` (tabelas das specs a partir de `packages/domain`); `npm run specs:proofs -- <RN, grupo, capacidade ou plano>` (qual teste prova cada regra); `npm run design:gen` (o `tokens.css` do painel); `npm run docs:openapi` (um `apps/api/openapi/v{n}.json` por versão da API, a referência; rode ao mudar uma rota).
 
 ## Regras
 
-- **TDD sempre**: o teste falha antes do código. No app, só funções puras têm teste (`src/lib`).
-- **Code review antes de cada commit** (v0.1 em diante): rode `/code-review` no diff, corrija os bugs confirmados (com teste, pelo TDD) e conte no fim o que ficou de fora e por quê.
+- **TDD sempre**: o teste falha antes do código. No app, só funções puras têm teste (`src/lib`). Por isso, **regra visível** (filtrar, ordenar, contar, decidir estado) fica onde os testes alcançam (`packages/domain`, API, `lib/`), nunca só num componente.
+- **Antes de pedir a aprovação de um desenho ou plano**: a skill `fechar-desenho` (requisitos implícitos, cada frase do pedido com destino, estados e botões de cada tela, protótipo aprovado como contrato, tasks com "pronto quando", testes e portão). Plano com mais de ~8 tasks: ofereça a skill `executar-em-lotes` (um subagente novo por lote de ~7 tasks, em sequência); só com o seu sim.
+- **Sem code review por task**: cada task fecha com a skill `fechar-task` (portão de testes e lint verde e a revisão própria pela lista) e vira **um commit só dela** (o código e os testes da task, mais a marca de feita no plano; nunca duas tasks num commit, nada fora da task). Nenhum teste é enfraquecido ou pulado; teste que parece errado, pare e pergunte.
+- **Verificar contra a spec ao fim de cada fatia ou feature**: a skill `verificar-spec` (um verificador novo, que não escreveu o código, confere item por item o que o plano, as RN e o design pediram e se os testes provam isso; uma rodada de correção só, o resto vai para o usuário). O teste que prova uma regra leva o ID no título (`it("RN-EST-01: …")`).
+- **Ao retomar, a evidência manda**: o `STATE.md` e o plano são o que se esperava; confira com `git status` e `git log` antes de seguir. Mudança local que nenhum dos dois explica: pare e pergunte, nunca descarte.
 - **Design system**: todo botão vem do kit. Painel: `components/ui/` (nenhum `<button>` fora dele, sem `variant=`/`size=`). App: `src/components/ui.tsx` (nenhum `<Pressable` fora dele). Os testes `design-system.test.ts` travam isso. Protótipos também usam as classes reais (`.ds-btn-*`).
 - **Evite "Info · Info · Info"**: em geral, várias informações viram pílulas, ícones ou cartões. Há exceções, quando o "·" é o melhor (ex.: Agendamento, "Odontologia · 3", "Ana Souza · 68 anos"); o que o design aprovado da tela decidiu vale, e o review não aponta isso como erro.
 - O painel é estilo iFood (relevo leve); o app, estilo Duolingo (minúsculas, relevo). O **Dr. Lino** fica sobre fundo branco ou o cinza-claro da aba "hoje" (o jaleco é transparente), sem caixa branca visível em volta; nunca em fundo colorido ou escuro. **Nomes de pessoas** sempre com a primeira letra maiúscula (`properName`/`firstName` em `packages/domain/src/names.ts`, usados no app, no painel e na API), mesmo no app em minúsculas.
-- Textos para o usuário em português do Brasil; código (nomes, campos da API e do banco) em inglês pela tabela de [nomes no código](.specs/specs/nomes-no-codigo.md); commits em inglês (Conventional Commits, título até 100 caracteres, minúsculas) e **sempre com um corpo detalhado**: o que mudou, por quê e o que fica de fora, em itens curtos.
+- Textos para o usuário em português do Brasil; código (nomes, campos da API e do banco) em inglês pela tabela de [nomes no código](.specs/specs/nomes-no-codigo.md); commits em inglês (Conventional Commits, título até 100 caracteres, minúsculas) e **sempre com um corpo detalhado**: o que mudou, por quê e o que fica de fora, em itens curtos. O hook `commit-msg` (commitlint) recusa o que foge disso; nunca `--no-verify`.
 - Decisões que a IA toma sozinha vão para `.specs/features/mvp-filas/decisoes-para-revisar.md` (contexto, o que fez, alternativa, custo se errado).
 
 ## Onde fica cada coisa nas specs
@@ -44,4 +47,4 @@ Faz parte de terminar qualquer tarefa, no mesmo commit:
 4. **Temporários nunca no repositório**: prints, scripts de teste e rascunhos ficam no scratchpad da sessão.
 5. **`.superpowers/`** (fora do git): ao terminar um plano, apague `.superpowers/sdd/<plano>/`; protótipos de `brainstorm/` de telas já construídas são apagados.
 6. **Decisão provisória aprovada** pelo usuário sai de `decisoes-para-revisar.md` e entra em `decisions.md`.
-7. Antes de dizer que terminou: code review feito e `git status` sem arquivo solto.
+7. Antes de dizer que terminou: cada task fechada pelo `fechar-task`, a fatia verificada contra a spec e `git status` sem arquivo solto.

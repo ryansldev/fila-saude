@@ -13,7 +13,7 @@ import { run as runSpecsGen } from "./specs-gen.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const SPECS = join(ROOT, ".specs");
-const SKIP = new Set(["LESSONS.md", "source.md"]);
+const SKIP = new Set(["source.md"]);
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {

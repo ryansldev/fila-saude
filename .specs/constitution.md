@@ -25,3 +25,4 @@ Princípios que valem para todo o projeto, acima de qualquer feature. Toda spec,
 6. **Fluxo de uma decisão:** editar a regra na spec da capacidade, registrar a decisão em `decisions.md` (com as regras que muda) e rodar `npm run specs:check`. A task só muda se o escopo mudar.
 7. **Mudança grande** (uma feature nova) nasce em `changes/<data-nome>/` (proposta, delta, tasks) e é incorporada às specs quando concluída.
 8. **Explicar antes de perguntar.** Decisões técnicas são apresentadas com um caso concreto do sistema e as consequências de cada opção.
+9. **Quem escreve não verifica.** A task fecha com o portão verde e a revisão própria; ao fim de uma fatia, um verificador que não escreveu o código confere cada item pedido (RN, decisão, design) e aponta a prova: o teste que cita o ID da regra no título, ou o passo do roteiro. Item sem prova não está entregue (AD-089).

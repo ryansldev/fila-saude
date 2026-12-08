@@ -31,6 +31,7 @@
     "tenant:create": "npm -w @fila-saude/api run tenant:create --",
     "specs:check": "node scripts/specs-check.mjs",
     "specs:gen": "node scripts/specs-gen.mjs",
+    "specs:proofs": "node scripts/specs-proofs.mjs",
     "prepare": "husky",
     "commit": "cz",
     "test:domain": "npm -w @fila-saude/domain run test",
