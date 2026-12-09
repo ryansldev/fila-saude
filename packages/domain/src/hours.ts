@@ -143,3 +143,149 @@ export function visibleSpecialDates(dates: SpecialDate[], now: number, timeZone:
     .sort((a, b) => a.next - b.next)
     .map((x) => x.d);
 }
+
+/** A grade da semana: chaves "0" (domingo) a "6" (sábado), horas locais `HH:mm`. */
+export type WeekTime = Partial<Record<"0" | "1" | "2" | "3" | "4" | "5" | "6", { opens: string; closes: string }[]>>;
+
+/** O horário da unidade: a grade, a 24 h e as datas especiais, no fuso dela. */
+export type UnitHours = { time: WeekTime; alwaysOpen: boolean; specialDates: SpecialDate[]; timeZone: string };
+
+/** Uma ocorrência de data especial, com a data de onde veio. */
+type Occurrence = Period & { date: SpecialDate };
+/** Um trecho do tempo com o mesmo estado: aberto ou não, e a ocorrência que decide (nula: vale a grade). */
+type Segment = Period & { open: boolean; source: Occurrence | null };
+
+/** Os próximos 7 dias contam de hoje (21). */
+const DAYS_AHEAD = 7;
+
+const midnightOf = (day: string, timeZone: string) => localToInstant(`${day}T00:00`, timeZone);
+const nextDay = (day: string) => plusClock(`${day}T00:00`, 24 * 60).slice(0, 10);
+const dayOf = (instant: number, timeZone: string) => instantToLocal(instant, timeZone).slice(0, 10);
+
+/** Os períodos da grade (ou o dia inteiro, na 24 h) nos dias locais que tocam `[from, until)`. */
+function gridPeriods(unit: UnitHours, from: number, until: number): Period[] {
+  const periods: Period[] = [];
+  for (let day = dayOf(from, unit.timeZone); midnightOf(day, unit.timeZone) < until; day = nextDay(day)) {
+    if (unit.alwaysOpen) {
+      periods.push({ start: midnightOf(day, unit.timeZone), end: midnightOf(nextDay(day), unit.timeZone) });
+      continue;
+    }
+    const weekday = String(new Date(`${day}T00:00Z`).getUTCDay()) as keyof WeekTime;
+    for (const i of unit.time[weekday] ?? [])
+      periods.push({
+        start: localToInstant(`${day}T${i.opens}`, unit.timeZone),
+        end: localToInstant(`${day}T${i.closes}`, unit.timeZone),
+      });
+  }
+  return periods;
+}
+
+/**
+ * Aberta soma, fechada tira: o tempo de `[from, until)` em trechos. Onde uma data especial cobre o instante, vale a
+ * que vence (D4-a), aberta ou fechada; fora delas, a grade.
+ */
+function segments(unit: UnitHours, from: number, until: number): Segment[] {
+  const occurrences: Occurrence[] = unit.specialDates.flatMap((date) =>
+    expandSpecialDate(date, { de: from, until }, unit.timeZone).map((p) => ({ ...p, date })),
+  );
+  const grid = gridPeriods(unit, from, until);
+  const cuts = [...new Set([from, until, ...[...occurrences, ...grid].flatMap((p) => [p.start, p.end])])]
+    .filter((t) => t >= from && t <= until)
+    .sort((a, b) => a - b);
+  const result: Segment[] = [];
+  for (let k = 1; k < cuts.length; k++) {
+    const start = cuts[k - 1] as number;
+    const end = cuts[k] as number;
+    const source = occurrences
+      .filter((o) => o.start <= start && start < o.end)
+      .reduce<Occurrence | null>((best, o) => (best === null || rank(o.date) < rank(best.date) ? o : best), null);
+    const open = source ? source.date.open : grid.some((g) => g.start <= start && start < g.end);
+    result.push({ start, end, open, source });
+  }
+  return result;
+}
+
+/** Junta os períodos que se encostam (3c). */
+function merge(periods: Period[]): Period[] {
+  const merged: Period[] = [];
+  for (const p of periods) {
+    const last = merged.at(-1);
+    if (last && last.end === p.start) last.end = p.end;
+    else merged.push({ start: p.start, end: p.end });
+  }
+  return merged;
+}
+
+/** Hoje às 00:00 e o fim do 7º dia, no fuso da unidade. */
+function sevenDays(unit: UnitHours, now: number): { today: string; from: number; until: number } {
+  const today = dayOf(now, unit.timeZone);
+  let last = today;
+  for (let k = 0; k < DAYS_AHEAD; k++) last = nextDay(last);
+  return { today, from: midnightOf(today, unit.timeZone), until: midnightOf(last, unit.timeZone) };
+}
+
+/**
+ * 21 e 3c: se está aberta agora; aberta, quando a porta fecha de fato (juntando os períodos que se encostam; nulo se
+ * passa de 31 dias depois dos 7); fechada, quando abre nos próximos 7 dias (nulo: não abre, texto 4).
+ */
+export function hoursNow(
+  unit: UnitHours,
+  now: number,
+): { openNow: boolean; closesAt: number | null; opensAt: number | null } {
+  const { until } = sevenDays(unit, now);
+  const horizon = until + LONGEST_MS;
+  const open = merge(segments(unit, now, horizon).filter((s) => s.open));
+  const current = open.find((p) => p.start <= now && now < p.end);
+  if (current) return { openNow: true, closesAt: current.end >= horizon ? null : current.end, opensAt: null };
+  const next = open.find((p) => p.start > now && p.start < until);
+  return { openNow: false, closesAt: null, opensAt: next?.start ?? null };
+}
+
+/**
+ * Uma linha da lista dos 7 dias: um dia (o que fica aberto nele, o que fecha e os nomes das datas que o mudam) ou um
+ * período aberto que vira a noite, inteiro numa linha só (decisão 3; `started`, 3b: já começou, só o fim).
+ */
+export type HoursLine =
+  | { kind: "day"; day: string; open: Period[]; closed: Period[]; allDay: boolean; names: string[] }
+  | { kind: "period"; start: number; end: number; started: boolean; name: string };
+
+/**
+ * 21, decisão 3 e 3b: os 7 dias a partir de hoje, em ordem. O período aberto que vira a noite vira uma linha só, e o
+ * dia que ele cobre inteiro não ganha linha; o resto do dia segue a grade, e o que já acabou some da lista. Na 24 h o período não ganha linha (texto 8:
+ * o dia diz "aberta o dia todo" ou o que fecha).
+ */
+export function nextSevenDays(unit: UnitHours, now: number): HoursLine[] {
+  const { today, from, until } = sevenDays(unit, now);
+  const all = segments(unit, from - LONGEST_MS, until + LONGEST_MS);
+  const overnight = new Set<Occurrence>();
+  for (const s of all) {
+    const o = s.source;
+    if (unit.alwaysOpen || !o || !o.date.open || o.end <= from || o.start >= until) continue;
+    if (dayOf(o.start, unit.timeZone) !== dayOf(o.end - 1, unit.timeZone)) overnight.add(o);
+  }
+  // O que já acabou não ganha linha, mas continua fora da linha do dia (a segunda às 10:00 mostra só 07:00 às 17:00).
+  const lines: (HoursLine & { at: number })[] = [...overnight]
+    .filter((o) => o.end > now)
+    .map((o) => ({
+      kind: "period",
+      start: o.start,
+      end: o.end,
+      started: o.start <= now,
+      name: o.date.name,
+      at: o.start,
+    }));
+  for (let day = today; midnightOf(day, unit.timeZone) < until; day = nextDay(day)) {
+    const start = midnightOf(day, unit.timeZone);
+    const end = midnightOf(nextDay(day), unit.timeZone);
+    const inDay = all
+      .filter((s) => s.start < end && start < s.end)
+      .map((s) => ({ ...s, start: Math.max(s.start, start), end: Math.min(s.end, end) }));
+    const mine = inDay.filter((s) => !(s.source && overnight.has(s.source)));
+    if (mine.length === 0) continue;
+    const open = merge(mine.filter((s) => s.open));
+    const closed = merge(inDay.filter((s) => !s.open));
+    const names = [...new Set(mine.flatMap((s) => (s.source ? [s.source.date.name] : [])))];
+    lines.push({ kind: "day", day, open, closed, allDay: closed.length === 0, names, at: start });
+  }
+  return lines.sort((a, b) => a.at - b.at).map(({ at: _at, ...line }) => line as HoursLine);
+}

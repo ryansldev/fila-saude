@@ -88,7 +88,7 @@ Nas suas palavras, quando foram ditas, e com a data.
   - Pronto quando: expande cada data no fuso da unidade; sobreposição segue D4-a; a data some da lista à meia-noite seguinte ao fim (com ou sem repetição); a conta das 50 ignora as que sumiram; a ordem é pela próxima ocorrência; diz qual data a nova substitui (aviso D4-b).
   - Testes: unitário
   - Portão: rápido
-- [ ] **T3 · Aberta agora e os próximos 7 dias**
+- [x] **T3 · Aberta agora e os próximos 7 dias**
   - Onde: `packages/domain/src/hours.ts`
   - Depende de: T2
   - Regras: 21, decisão 3, 3b, 3c, textos 4 e 8

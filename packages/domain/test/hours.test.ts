@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   expandSpecialDate,
+  type HoursLine,
+  hoursNow,
+  nextSevenDays,
   replacedSpecialDates,
   SPECIAL_DATES_LIMIT,
   type SpecialDate,
   specialDateAt,
   specialDateGoneAt,
+  type UnitHours,
   visibleSpecialDates,
 } from "../src/hours.ts";
 import { instantToLocal, localToInstant } from "../src/time.ts";
@@ -165,4 +169,166 @@ describe("P3-a: a lista é ordenada pela próxima ocorrência", () => {
       "Véspera de Natal",
     ]);
   });
+});
+
+// T3: aberta agora e os próximos 7 dias (21, decisão 3, 3b, 3c, textos 4 e 8; aberta soma, fechada tira).
+const weekdays = (intervals: { opens: string; closes: string }[]) =>
+  Object.fromEntries(["1", "2", "3", "4", "5"].map((d) => [d, intervals]));
+const ubsCentro: UnitHours = {
+  timeZone: SP,
+  alwaysOpen: false,
+  time: weekdays([
+    { opens: "07:00", closes: "12:00" },
+    { opens: "13:00", closes: "17:00" },
+  ]),
+  specialDates: [
+    date({ name: "Véspera de Natal", start: "2026-12-24T12:00", end: "2026-12-24T17:00", open: false, repeat: "none" }),
+    christmas,
+  ],
+};
+const vilaNova: UnitHours = {
+  timeZone: SP,
+  alwaysOpen: false,
+  time: weekdays([{ opens: "07:00", closes: "17:00" }]),
+  specialDates: [date({ start: "2027-01-01T19:00", end: "2027-01-04T07:00" })],
+};
+const upaNorte: UnitHours = {
+  timeZone: SP,
+  alwaysOpen: true,
+  time: {},
+  specialDates: [
+    date({ name: "Dedetização", start: "2027-01-15T08:00", end: "2027-01-15T12:00", open: false, repeat: "none" }),
+  ],
+};
+const ubsRural: UnitHours = {
+  ...ubsCentro,
+  specialDates: [
+    date({ name: "Recesso", start: "2026-12-20T00:00", end: "2027-01-11T00:00", open: false, repeat: "none" }),
+  ],
+};
+const clock = (periods: { start: number; end: number }[]) =>
+  periods.map((p) => `${local(p.start).slice(11)}-${local(p.end).slice(11)}`);
+const describeLine = (l: HoursLine) =>
+  l.kind === "day"
+    ? `${l.day} ${l.allDay ? "o dia todo" : clock(l.open).join(" ") || "fechada"}${l.names.length ? ` [${l.names.join(", ")}]` : ""}`
+    : `${l.started ? "até" : `de ${local(l.start)}`} ${local(l.end)} [${l.name}]`;
+const week = (unit: UnitHours, now: string) => nextSevenDays(unit, at(now)).map(describeLine);
+
+describe("T3: aberta agora, quando fecha e quando abre", () => {
+  it("21: aberta agora, fecha às 12:00 na véspera de Natal (a fechada tira a tarde)", () => {
+    expect(hoursNow(ubsCentro, at("2026-12-24T10:00"))).toEqual({
+      openNow: true,
+      closesAt: at("2026-12-24T12:00"),
+      opensAt: null,
+    });
+  });
+  it("os dois lados do fechamento: 11:59 aberta, 12:00 fechada", () => {
+    expect(hoursNow(ubsCentro, at("2026-12-24T11:59")).openNow).toBe(true);
+    expect(hoursNow(ubsCentro, at("2026-12-24T12:00")).openNow).toBe(false);
+  });
+  it("fechada às 20:00 da véspera: abre seg, 28, às 07:00 (Natal e fim de semana fechados)", () => {
+    expect(hoursNow(ubsCentro, at("2026-12-24T20:00"))).toEqual({
+      openNow: false,
+      closesAt: null,
+      opensAt: at("2026-12-28T07:00"),
+    });
+  });
+  it("3c: no plantão, fecha quando a porta fecha de fato, juntando o plantão e a segunda", () => {
+    expect(hoursNow(vilaNova, at("2027-01-09T15:00"))).toEqual({
+      openNow: true,
+      closesAt: at("2027-01-11T17:00"),
+      opensAt: null,
+    });
+  });
+  it("aberta soma: a data aberta abre a unidade num sábado fechado", () => {
+    const campaign = date({ name: "Vacina", start: "2027-01-09T08:00", end: "2027-01-09T12:00", repeat: "none" });
+    const unit = { ...ubsCentro, specialDates: [campaign] };
+    expect(hoursNow(unit, at("2027-01-09T07:59")).opensAt).toBe(at("2027-01-09T08:00"));
+    expect(hoursNow(unit, at("2027-01-09T08:00"))).toEqual({
+      openNow: true,
+      closesAt: at("2027-01-09T12:00"),
+      opensAt: null,
+    });
+  });
+  it("D4-a: entre duas datas, a que não repete vence também no horário", () => {
+    const campaign = date({ name: "Vacina", start: "2026-12-25T08:00", end: "2026-12-25T12:00", repeat: "none" });
+    expect(hoursNow({ ...ubsCentro, specialDates: [christmas, campaign] }, at("2026-12-25T09:00")).openNow).toBe(true);
+    expect(hoursNow({ ...ubsCentro, specialDates: [christmas, campaign] }, at("2026-12-25T12:00")).openNow).toBe(false);
+  });
+  it("texto 4: sem abertura nos próximos 7 dias, não diz quando abre", () => {
+    expect(hoursNow(ubsRural, at("2026-12-24T10:00"))).toEqual({ openNow: false, closesAt: null, opensAt: null });
+  });
+  it("abre no 7º dia ainda conta; no 8º, não", () => {
+    const recess = (end: string) => ({
+      ...ubsCentro,
+      specialDates: [date({ name: "Recesso", start: "2026-12-20T00:00", end, open: false, repeat: "none" })],
+    });
+    // Hoje é qui, 24: o 7º dia é qua, 30.
+    expect(hoursNow(recess("2026-12-30T00:00"), at("2026-12-24T10:00")).opensAt).toBe(at("2026-12-30T07:00"));
+    expect(hoursNow(recess("2026-12-31T00:00"), at("2026-12-24T10:00")).opensAt).toBeNull();
+  });
+  it("na 24 h, a hora de fechar é a da data fechada", () =>
+    expect(hoursNow(upaNorte, at("2027-01-14T10:00")).closesAt).toBe(at("2027-01-15T08:00")));
+});
+
+describe("T3: os próximos 7 dias", () => {
+  it("21: dia a dia a partir de hoje, com o nome da data no dia diferente", () => {
+    expect(week(ubsCentro, "2026-12-24T10:00")).toEqual([
+      "2026-12-24 07:00-12:00 [Véspera de Natal]",
+      "2026-12-25 fechada [Natal]",
+      "2026-12-26 fechada",
+      "2026-12-27 fechada",
+      "2026-12-28 07:00-12:00 13:00-17:00",
+      "2026-12-29 07:00-12:00 13:00-17:00",
+      "2026-12-30 07:00-12:00 13:00-17:00",
+    ]);
+  });
+  it("decisão 3: o plantão numa linha só, e o fim de semana coberto não ganha linha", () => {
+    expect(week(vilaNova, "2027-01-07T10:00")).toEqual([
+      "2027-01-07 07:00-17:00",
+      "2027-01-08 07:00-17:00",
+      "de 2027-01-08T19:00 2027-01-11T07:00 [Plantão]",
+      "2027-01-11 07:00-17:00",
+      "2027-01-12 07:00-17:00",
+      "2027-01-13 07:00-17:00",
+    ]);
+  });
+  it("3b: o plantão que já começou mostra só o fim", () => {
+    expect(week(vilaNova, "2027-01-09T15:00")).toEqual([
+      "até 2027-01-11T07:00 [Plantão]",
+      "2027-01-11 07:00-17:00",
+      "2027-01-12 07:00-17:00",
+      "2027-01-13 07:00-17:00",
+      "2027-01-14 07:00-17:00",
+      "2027-01-15 07:00-17:00",
+      "de 2027-01-15T19:00 2027-01-18T07:00 [Plantão]",
+    ]);
+  });
+  it("o plantão que já acabou hoje não aparece", () =>
+    expect(week(vilaNova, "2027-01-11T10:00")[0]).toBe("2027-01-11 07:00-17:00"));
+  it("o plantão que encosta no horário do dia fica separado dele", () => {
+    const mixed = { ...vilaNova, time: weekdays([{ opens: "07:00", closes: "19:00" }]) };
+    expect(week(mixed, "2027-01-07T10:00").slice(1, 3)).toEqual([
+      "2027-01-08 07:00-19:00",
+      "de 2027-01-08T19:00 2027-01-11T07:00 [Plantão]",
+    ]);
+  });
+  it("texto 8: a 24 h fica aberta o dia todo, e o dia de exceção diz o que fecha", () => {
+    const lines = nextSevenDays(upaNorte, at("2027-01-14T10:00"));
+    expect(lines.map(describeLine)).toEqual([
+      "2027-01-14 o dia todo",
+      "2027-01-15 00:00-08:00 12:00-00:00 [Dedetização]",
+      "2027-01-16 o dia todo",
+      "2027-01-17 o dia todo",
+      "2027-01-18 o dia todo",
+      "2027-01-19 o dia todo",
+      "2027-01-20 o dia todo",
+    ]);
+    const day = lines[1];
+    expect(day?.kind === "day" && clock(day.closed)).toEqual(["08:00-12:00"]);
+  });
+  it("texto 4: o recesso mostra todos os dias fechados, com o nome", () =>
+    expect(week(ubsRural, "2026-12-24T10:00")).toEqual(
+      ["24", "25", "26", "27", "28", "29", "30"].map((d) => `2026-12-${d} fechada [Recesso]`),
+    ));
 });
