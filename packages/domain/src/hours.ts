@@ -16,7 +16,7 @@ export type SpecialDate = {
   open: boolean;
   repeat: Repeat;
   /** D2-a: o último dia em que a repetição começa (inclusive); ausente ou nulo, repete sempre. */
-  until?: string | null;
+  until?: string | null | undefined;
 };
 
 /** Um período real (epoch ms), `[start, end)`. */

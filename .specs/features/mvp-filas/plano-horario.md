@@ -102,7 +102,7 @@ Nas suas palavras, quando foram ditas, e com a data.
   - Pronto quando: diz se a sessão está toda dentro, toda fora ou com parte fora (e a hora em que a unidade fecha), contando as datas especiais e a 24 h.
   - Testes: unitário
   - Portão: rápido
-- [ ] **T5 · Banco: tipo misto, 24 h e datas especiais**
+- [x] **T5 · Banco: tipo misto, 24 h e datas especiais**
   - Onde: `apps/api/infra/database/municipal/schema/unit.ts` e a migration `0011`
   - Depende de: T1
   - Regras: B1, `mixed`

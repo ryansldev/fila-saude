@@ -29,9 +29,8 @@ export function forUnit(u: Row): Unit {
     lng: u.lng,
     timeZone: u.timeZone,
     time: u.time,
-    // O banco ainda não guarda o 24 h nem as datas especiais (T5 e T6 do plano do horário).
-    alwaysOpen: false,
-    specialDates: [],
+    alwaysOpen: u.alwaysOpen,
+    specialDates: u.specialDates,
     config: u.config as Unit["config"],
   };
 }
