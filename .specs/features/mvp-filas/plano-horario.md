@@ -73,7 +73,7 @@ Nas suas palavras, quando foram ditas, e com a data.
 
 ## Fatia 1: regras e dados
 
-- [ ] **T1 · Esquemas do horário**
+- [x] **T1 · Esquemas do horário**
   - Onde: `packages/schemas/unit.ts`
   - Depende de: nada
   - Regras: B1, D1-b, D2-a, D3-a, B3-a, B6-a, E1-b, texto 6
