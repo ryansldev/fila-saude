@@ -7,6 +7,7 @@ import {
   replacedSpecialDates,
   SPECIAL_DATES_LIMIT,
   type SpecialDate,
+  sessionFit,
   specialDateAt,
   specialDateGoneAt,
   type UnitHours,
@@ -331,4 +332,59 @@ describe("T3: os próximos 7 dias", () => {
     expect(week(ubsRural, "2026-12-24T10:00")).toEqual(
       ["24", "25", "26", "27", "28", "29", "30"].map((d) => `2026-12-${d} fechada [Recesso]`),
     ));
+});
+
+// T4: a sessão está fora do horário? (decisão 1, textos 1 e 2)
+const band = (start: string, end: string) => ({ start: at(start), end: at(end) });
+
+describe("T4: a sessão e o horário da unidade", () => {
+  it("decisão 1: a vacina de sábado na UBS que não abre aos sábados fica toda fora", () =>
+    expect(sessionFit(ubsCentro, [band("2027-01-09T08:00", "2027-01-09T12:00")])).toEqual({ fit: "outside" }));
+  it("dentro do horário, nada muda; encostar no fechamento ainda é dentro", () => {
+    expect(sessionFit(ubsCentro, [band("2027-01-11T08:00", "2027-01-11T12:00")])).toEqual({ fit: "inside" });
+    expect(sessionFit(ubsCentro, [band("2027-01-11T16:00", "2027-01-11T17:00")])).toEqual({ fit: "inside" });
+  });
+  it("texto 2: com parte fora, diz a hora em que a unidade fecha; um minuto além já é parte fora", () => {
+    expect(sessionFit(ubsCentro, [band("2027-01-11T16:00", "2027-01-11T18:00")])).toEqual({
+      fit: "partial",
+      closesAt: at("2027-01-11T17:00"),
+    });
+    expect(sessionFit(ubsCentro, [band("2027-01-11T16:00", "2027-01-11T17:01")])).toEqual({
+      fit: "partial",
+      closesAt: at("2027-01-11T17:00"),
+    });
+  });
+  it("as faixas da sessão contam: o intervalo do almoço da sessão no almoço da unidade é dentro", () => {
+    const bands = [band("2027-01-11T08:00", "2027-01-11T12:00"), band("2027-01-11T13:00", "2027-01-11T17:00")];
+    expect(sessionFit(ubsCentro, bands)).toEqual({ fit: "inside" });
+    expect(sessionFit(ubsCentro, [band("2027-01-11T08:00", "2027-01-11T17:00")])).toEqual({
+      fit: "partial",
+      closesAt: at("2027-01-11T12:00"),
+    });
+  });
+  it("a sessão que começa antes de a unidade abrir e não a vê fechar: parte fora, sem hora de fechar", () =>
+    expect(sessionFit(ubsCentro, [band("2027-01-11T06:00", "2027-01-11T08:00")])).toEqual({
+      fit: "partial",
+      closesAt: null,
+    }));
+  it("as datas especiais contam: a aberta soma e a fechada tira", () => {
+    const campaign = date({ name: "Vacina", start: "2027-01-09T08:00", end: "2027-01-09T12:00", repeat: "none" });
+    expect(
+      sessionFit({ ...ubsCentro, specialDates: [campaign] }, [band("2027-01-09T08:00", "2027-01-09T12:00")]),
+    ).toEqual({
+      fit: "inside",
+    });
+    expect(sessionFit(ubsCentro, [band("2026-12-25T08:00", "2026-12-25T12:00")])).toEqual({ fit: "outside" });
+    expect(sessionFit(ubsCentro, [band("2026-12-24T10:00", "2026-12-24T14:00")])).toEqual({
+      fit: "partial",
+      closesAt: at("2026-12-24T12:00"),
+    });
+  });
+  it("a 24 h: dentro, salvo a data fechada", () => {
+    expect(sessionFit(upaNorte, [band("2027-01-14T22:00", "2027-01-15T02:00")])).toEqual({ fit: "inside" });
+    expect(sessionFit(upaNorte, [band("2027-01-15T07:00", "2027-01-15T09:00")])).toEqual({
+      fit: "partial",
+      closesAt: at("2027-01-15T08:00"),
+    });
+  });
 });

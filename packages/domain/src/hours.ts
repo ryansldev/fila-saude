@@ -289,3 +289,25 @@ export function nextSevenDays(unit: UnitHours, now: number): HoursLine[] {
   }
   return lines.sort((a, b) => a.at - b.at).map(({ at: _at, ...line }) => line as HoursLine);
 }
+
+/** Como a sessão cabe no horário da unidade: toda dentro, toda fora ou com parte fora. */
+export type SessionFit = { fit: "inside" } | { fit: "outside" } | { fit: "partial"; closesAt: number | null };
+
+/**
+ * Decisão 1 (textos 1 e 2): as faixas da sessão contra o horário da unidade (grade, 24 h e datas especiais). Com parte
+ * fora, `closesAt` é a primeira hora em que a unidade fecha durante uma faixa; nula se a sessão só começa antes de ela
+ * abrir. Só informa: nada bloqueia nem é cadastrado.
+ */
+export function sessionFit(unit: UnitHours, bands: Period[]): SessionFit {
+  const pieces = bands.map((b) => segments(unit, b.start, b.end));
+  const all = pieces.flat();
+  if (all.every((s) => s.open)) return { fit: "inside" };
+  if (all.every((s) => !s.open)) return { fit: "outside" };
+  const closings = pieces.flatMap((list) =>
+    list
+      .slice(1)
+      .filter((s, k) => !s.open && list[k]?.open)
+      .map((s) => s.start),
+  );
+  return { fit: "partial", closesAt: closings.length > 0 ? Math.min(...closings) : null };
+}

@@ -95,7 +95,7 @@ Nas suas palavras, quando foram ditas, e com a data.
   - Pronto quando: diz se está aberta agora, quando fecha (juntando períodos que se encostam) e quando abre; monta os 7 dias a partir de hoje, com o período que vira a noite numa linha só, "até…" quando já começou, "aberta o dia todo" na 24 h e "fechada das…" no dia de exceção; mostra "não abre" quando não há abertura nos 7 dias.
   - Testes: unitário
   - Portão: rápido
-- [ ] **T4 · A sessão está fora do horário?**
+- [x] **T4 · A sessão está fora do horário?**
   - Onde: `packages/domain/src/hours.ts`
   - Depende de: T3
   - Regras: decisão 1, textos 1 e 2
