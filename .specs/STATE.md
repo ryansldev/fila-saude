@@ -22,7 +22,7 @@ Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha c
 
 Ordem aprovada (você, 2026-12-09, pela matriz de Eisenhower; o critério de urgência é a demo do teste de acesso às prefeituras até 31/01/2027):
 
-1. **Horário da unidade** e o tipo "unidade mista", em `feat/unit-hours`: decisões fechadas em 2026-12-08/09; falta o plano.
+1. **Horário da unidade** e o tipo "unidade mista", em `feat/unit-hours`: [plano](features/mvp-filas/plano-horario.md) aprovado em 2026-12-09, em execução por lotes.
 2. **Encaminhar para fora da unidade** (AD-088).
 3. **Revisão de UI do app**, só nas telas da demo.
 4. **Duas chamadas** (substitui a PA5): todos recebem 2 "venha agora"; decisões fechadas em 2026-12-09, [protótipo dos textos](https://claude.ai/artifact/T7VwoouCGRycqSEFQzk1yw); falta o plano.
