@@ -23,6 +23,9 @@ const unit = (name: string, lat: number | null, lng: number | null, extra: Parti
     lng,
     appointments: 0,
     timeZone: "America/Sao_Paulo",
+    time: {},
+    alwaysOpen: false,
+    specialDates: [],
     ...extra,
   }) satisfies PublicUnit;
 

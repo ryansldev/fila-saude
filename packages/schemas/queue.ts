@@ -2,6 +2,7 @@ import z from "zod";
 import { birthDateSchema } from "./auth";
 import { cpfSchema } from "./cpf";
 import { sessionSchema } from "./session";
+import { specialDateSchema, timeSchema } from "./unit";
 import { occupationSchema } from "./user";
 
 // Fatia 1 da v0.1: fila do dia (painel), operação da estação e as telas do app.
@@ -285,6 +286,11 @@ export const publicUnitSchema = z.object({
   appointments: z.number().int().min(0),
   /** Fuso da unidade: o app mostra datas e horas nele. */
   timeZone: z.string(),
+  /** 21: o horário, que o app calcula com `packages/domain` (aberta agora e os próximos 7 dias). */
+  time: timeSchema,
+  alwaysOpen: z.boolean(),
+  /** Só as datas especiais que ainda aparecem (P1-a, decisão 2). */
+  specialDates: z.array(specialDateSchema),
 });
 export type PublicUnit = z.infer<typeof publicUnitSchema>;
 

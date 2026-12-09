@@ -116,7 +116,7 @@ Nas suas palavras, quando foram ditas, e com a data.
   - Pronto quando: a unidade nova nasce com o padrão do tipo e sem datas especiais; a API recusa a 51ª data ativa e os períodos inválidos (não confia no painel); o último Salvar vale; a auditoria grava o antes e o depois.
   - Testes: integração
   - Portão: completo
-- [ ] **T7 · API pública: a unidade leva o horário**
+- [x] **T7 · API pública: a unidade leva o horário**
   - Onde: `packages/schemas/queue.ts`, `apps/api/infra/config/units.ts` (`municipalityUnits`)
   - Depende de: T6
   - Regras: 21

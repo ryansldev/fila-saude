@@ -1,5 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import { audit } from "infra/database/municipal/schema/audit";
+import webserver from "infra/webserver";
 import orchestrator from "tests/orchestrator";
 import { municipalityWithUnit, UNIT } from "tests/panel";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -154,6 +155,25 @@ describe("horário da unidade: API", () => {
     expect(last?.data).toEqual({
       before: { alwaysOpen: false, specialDates: [] },
       after: { alwaysOpen: true, specialDates: [once("Natal", "2099-12-25")] },
+    });
+  });
+});
+
+describe("horário da unidade: app", () => {
+  it("21: a unidade pública leva a grade, a 24 h e só as datas especiais que ainda não sumiram", async () => {
+    const coming = once("Natal", "2099-12-25");
+    const gone = once("Antiga", "2020-01-02");
+    const created = await request("POST", "/v1/panel/units", {
+      ...UNIT,
+      name: "UBS do App",
+      specialDates: [gone, coming],
+    });
+    const r = await fetch(`${webserver.origin}/v1/municipalities/${slug}/units`);
+    const units = (await r.json()) as { id: string }[];
+    expect(units.find((u) => u.id === created.body.id)).toMatchObject({
+      time: UNIT.time,
+      alwaysOpen: false,
+      specialDates: [coming],
     });
   });
 });

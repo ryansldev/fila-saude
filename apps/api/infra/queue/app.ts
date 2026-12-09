@@ -11,6 +11,7 @@ import {
   refusalEnds,
   sessionMode,
   turnLost,
+  visibleSpecialDates,
 } from "@fila-saude/domain";
 import { normalizeCpf } from "@fila-saude/schemas/cpf";
 import type { MyEntry, PublicUnit, ScheduleSession, SignUpInput } from "@fila-saude/schemas/queue";
@@ -134,6 +135,9 @@ export async function municipalityUnits(db: TenantDb, now: number): Promise<Publ
     lng: u.lng,
     appointments: byUnit.get(u.id) ?? 0,
     timeZone: u.timeZone,
+    time: u.time,
+    alwaysOpen: u.alwaysOpen,
+    specialDates: visibleSpecialDates(u.specialDates, now, u.timeZone),
   }));
 }
 
