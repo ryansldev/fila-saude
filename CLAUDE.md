@@ -28,13 +28,13 @@ Central de filas para o atendimento público (UBS, policlínicas): o paciente es
 - **Evite "Info · Info · Info"**: em geral, várias informações viram pílulas, ícones ou cartões. Há exceções, quando o "·" é o melhor (ex.: Agendamento, "Odontologia · 3", "Ana Souza · 68 anos"); o que o design aprovado da tela decidiu vale, e o review não aponta isso como erro.
 - O painel é estilo iFood (relevo leve); o app, estilo Duolingo (minúsculas, relevo). O **Dr. Lino** fica sobre fundo branco ou o cinza-claro da aba "hoje" (o jaleco é transparente), sem caixa branca visível em volta; nunca em fundo colorido ou escuro. **Nomes de pessoas** sempre com a primeira letra maiúscula (`properName`/`firstName` em `packages/domain/src/names.ts`, usados no app, no painel e na API), mesmo no app em minúsculas.
 - Textos para o usuário em português do Brasil; código (nomes, campos da API e do banco) em inglês pela tabela de [nomes no código](.specs/specs/nomes-no-codigo.md); commits em inglês (Conventional Commits, título até 100 caracteres, minúsculas) e **sempre com um corpo detalhado**: o que mudou, por quê e o que fica de fora, em itens curtos. O hook `commit-msg` (commitlint) recusa o que foge disso; nunca `--no-verify`.
-- Decisões que a IA toma sozinha vão para `.specs/features/mvp-filas/decisoes-para-revisar.md` (contexto, o que fez, alternativa, custo se errado).
+- **A IA não decide sozinha** (como a fase de discussão da tlc-spec-driven): antes de executar, toda decisão em aberto (regra, texto, limite, comportamento, escopo) vai ao usuário: junte todas e pergunte **uma por vez**, cada uma com uma cena de cada caminho, o desenho das opções e uma recomendação. Só depois das respostas o plano é aprovado e executado. As respostas entram no plano em "O que você decidiu", com as palavras dele; "você decide" só vale dito por ele, e fica escrito assim. Decisão nova que aparece na execução: pare e pergunte.
 
 ## Onde fica cada coisa nas specs
 
 - `.specs/specs/<capacidade>/spec.md` — as regras de hoje (RN-…), uma fonte por fato.
 - `.specs/decisions.md` — decisões aprovadas (AD-…) e o porquê.
-- `.specs/features/<feature>/` — o que está vivo: spec, design de cada tela, `roteiro-v01.md` (o que clicar), `decisoes-para-revisar.md`.
+- `.specs/features/<feature>/` — o que está vivo: spec, design de cada tela, `roteiro-v01.md` (o que clicar), o plano em curso (com "O que você decidiu"). O `decisoes-para-revisar.md` da mvp-filas está congelado: só histórico.
 - `.specs/arquivo/` — planos já executados. Só para consulta; não é guia.
 
 ## Limpeza: sempre deixar o repositório sem lixo
@@ -46,5 +46,5 @@ Faz parte de terminar qualquer tarefa, no mesmo commit:
 3. **Código sem uso sai**: componente, função, import ou arquivo que ficou órfão é apagado junto com a mudança.
 4. **Temporários nunca no repositório**: prints, scripts de teste e rascunhos ficam no scratchpad da sessão.
 5. **`.superpowers/`** (fora do git): ao terminar um plano, apague `.superpowers/sdd/<plano>/`; protótipos de `brainstorm/` de telas já construídas são apagados.
-6. **Decisão provisória aprovada** pelo usuário sai de `decisoes-para-revisar.md` e entra em `decisions.md`.
+6. **Decisão do usuário que vale além do plano** (muda uma regra ou um padrão) entra em `decisions.md` como AD.
 7. Antes de dizer que terminou: cada task fechada pelo `fechar-task`, a fatia verificada contra a spec e `git status` sem arquivo solto.

@@ -1,5 +1,7 @@
 # Decisões para revisar
 
+> **Congelado em 2026-12-08** (AD-090): histórico, sem itens novos. A IA não decide mais sozinha: toda decisão em aberto vai ao usuário antes de executar (`CLAUDE.md`). Cada item daqui é revisto com o usuário quando uma feature tocar nele.
+
 Decisões tomadas durante a implementação autônoma das fases 1 e 2 (a partir de 2026-11-11). Cada uma ficou **provisória e reversível**: o código segue o que está aqui até você confirmar ou mudar. As já decididas saíram daqui e estão nas specs. Quando confirmar, a regra vai para a spec da capacidade e a decisão vai para `decisions.md` (constituição, processo 6).
 
 Formato: **contexto** · **o que foi feito** · **alternativa** · **custa se errado**.

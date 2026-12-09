@@ -7,7 +7,7 @@ description: Checagem antes de pedir a aprovação de um desenho ou plano de fea
 
 O desenho segue o método de sempre (uma pergunta por vez, com cena concreta de cada caminho e protótipo publicado). Esta lista roda **antes de pedir a aprovação**. Fatos se procuram no código; decisões se perguntam ao usuário, nunca se supõem.
 
-O tamanho manda no quanto: **mudança pequena** (até 3 arquivos, uma frase) pula esta skill; **média** (menos de 10 tasks) faz os passos 1 a 3 só no que aparece; **grande** faz tudo, com resposta para cada item.
+O tamanho manda no quanto: **mudança pequena** (até 3 arquivos, uma frase) pula esta skill, mas o que houver para decidir ainda é perguntado antes; **média** (menos de 10 tasks) faz os passos 1 a 3 só no que aparece, e o 6 e o 7 sempre; **grande** faz tudo, com resposta para cada item.
 
 ## 1. Requisitos implícitos
 
@@ -25,7 +25,7 @@ Para a feature (não para o sistema inteiro), cada ponto vira uma regra, uma per
 
 ## 2. Cada frase do pedido tem destino
 
-Releia o que o usuário pediu (as mensagens dele e os comentários nos protótipos), frase por frase. Cada frase cai em: uma regra (RN ou item do plano), uma linha de **Fora deste plano**, ou uma pergunta. O que ele preferiu não decidir vira **suposição escrita** com "você não decidiu" ou "você deixou comigo"; nunca some. Nenhum requisito é inventado aqui.
+Releia o que o usuário pediu (as mensagens dele e os comentários nos protótipos), frase por frase. Cada frase cai em: uma regra (RN ou item do plano), uma linha de **Fora deste plano**, ou uma pergunta. Nada vira suposição: o que ninguém decidiu entra na lista de decisões (passo 6). Nenhum requisito é inventado aqui.
 
 ## 3. Telas
 
@@ -64,6 +64,15 @@ Confira antes de apresentar:
 
 Mais de ~8 tasks: ofereça a execução em lotes (skill `executar-em-lotes`) ao apresentar o plano.
 
-## 6. Apresentar e parar
+## 6. Tudo o que decidir, numa lista só
 
-Apresente o plano e pare. "Aprovado" só se escreve com as palavras do usuário e a data.
+Antes do plano, junte **toda** decisão em aberto que os passos 1 a 5 acharam: regra, texto, limite, comportamento de botão, escopo, ordem, branch. Nenhuma é tomada pela IA, nem as "pequenas" e nem as que parecem óbvias (como a fase de discussão da tlc-spec-driven).
+
+- Junte a lista inteira primeiro (diga quantas são), mas pergunte **uma por vez**: cada pergunta com a cena concreta de cada caminho, o desenho de cada opção num protótipo publicado que mostra só ela, e a recomendação (a primeira opção). Respondida, troque o quadro pela próxima.
+- Fato que o código responde não é pergunta: procure e escreva.
+- Resposta que abre outra dúvida entra na fila, até não sobrar nenhuma.
+- As respostas entram no plano em **O que você decidiu**, com as palavras do usuário e a data. "Você decide" só vale se ele disse, e fica escrito assim.
+
+## 7. Apresentar e parar
+
+Com tudo decidido, apresente o plano e pare. "Aprovado" só se escreve com as palavras do usuário e a data. Nada se executa antes. Decisão nova que aparece na execução: pare e pergunte, nunca escolha.

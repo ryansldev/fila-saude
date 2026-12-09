@@ -36,7 +36,7 @@ Testes:
 Código:
 
 - [ ] **Regra visível roda onde os testes alcançam.** Filtrar, ordenar, contar e decidir estado são regras: ficam em `packages/domain` ou na API (ou em `lib/` no painel, `src/lib` no app), nunca só dentro de um componente.
-- [ ] **Sem desvio da spec**, ou com `// SPEC_DEVIATION: … // Reason: …` no código e a decisão em `decisoes-para-revisar.md`.
+- [ ] **Sem desvio da spec nem decisão nova.** Se a task pede algo que o plano e a spec não decidiram, pare e pergunte ao usuário antes do commit; a resposta entra no plano ("O que você decidiu") ou na spec.
 - [ ] **Só os arquivos da task.** Nada de "já que estou aqui": bug achado vai para o usuário ou vira task; melhoria vai para o plano como ideia adiada; código morto que não é seu é citado, não apagado.
 - [ ] **Simples:** um sênior acharia complicado demais? Sem abstração de uso único nem opção que ninguém pediu. Se sim, simplifique e rode o portão de novo.
 - [ ] **Segue os padrões** do código vizinho e as regras do `CLAUDE.md` (design system, nomes, textos).
