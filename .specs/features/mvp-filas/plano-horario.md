@@ -25,6 +25,7 @@ Nas suas palavras, quando foram ditas, e com a data.
 - **B6-a:** até 4 intervalos por dia, 50 datas especiais cadastradas e nome com até 40 letras. A conta é do cadastro, e as datas que já passaram saem dela.
 - **P1-a:** a data que não repete some da lista à meia-noite do dia seguinte, no fuso da unidade. **P2-a:** ela some só da tela e continua guardada. **P3-a:** a lista é ordenada pela próxima ocorrência.
 - **Decisão 2 (2026-12-09):** a data que repete some quando o "Até" passa, à meia-noite seguinte à última ocorrência. Ela continua guardada e sai da conta das 50, como a que não repete ("A").
+- **Aberta soma, fechada tira (2026-12-09, na execução da T3):** a data aberta sempre soma ao horário normal, e a fechada tira só as horas dela. O plantão mostra o horário normal e, separado, o plantão. Para reduzir o horário de um dia, cadastra-se uma data fechada ("o ideal é criar um que exclua o restante do horário por ser vespera de natal e nao um que adicione horário"). Por isso a véspera de Natal das telas virou "fechada das 12:00 às 17:00".
 - **E1-b:** fim antes do começo mostra "O fim precisa ser depois do começo.", e a pessoa acerta a data. Nada muda sozinho.
 
 **Tipos e padrão (2026-12-08 e 09)**
