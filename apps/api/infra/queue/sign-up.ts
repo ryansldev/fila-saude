@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { type Answers, type Entry, INACTIVE_ENTRY_STATES, signUpPublic } from "@fila-saude/domain";
 import { eq } from "drizzle-orm";
-import { service } from "infra/database/municipal/schema/service";
+import { queue } from "infra/database/municipal/schema/queue";
 import { ApiError } from "infra/errors";
 import { inSession, unitConfig } from "./day";
-import { attendedPerson, type InformedPerson, insertEntry, personByCpf, serviceActiveEntries } from "./entries";
+import { attendedPerson, type InformedPerson, insertEntry, personByCpf, queueActiveEntries } from "./entries";
 
 export type CmdSignUp = {
   person: InformedPerson;
@@ -22,10 +22,10 @@ export async function signUp(db: Parameters<typeof inSession>[0], sessionId: str
     // Passou do fim: ninguém mais seria atendido nela, mesmo que ninguém tenha encerrado.
     if (c.row.end.getTime() <= cmd.now)
       throw new ApiError(409, "session_closed", undefined, "Este atendimento já terminou.");
-    if (!c.rowService.active) throw new ApiError(404, "not_found");
+    if (!c.rowQueue.active) throw new ApiError(404, "not_found");
     // INV-01 / L-003: a trava do serviço (depois da da sessão) põe em fila as inscrições do mesmo serviço
     // em sessões diferentes e na lista de espera; sem ela a mesma pessoa entraria duas vezes.
-    await c.tx.select({ id: service.id }).from(service).where(eq(service.id, c.service.id)).for("update");
+    await c.tx.select({ id: queue.id }).from(queue).where(eq(queue.id, c.queue.id)).for("update");
     const { limitPerAccount: limit, guardianPatientId: guardian } = cmd;
     if (limit !== undefined && guardian !== null) {
       // Contado sob a trava da sessão: dois pedidos ao mesmo tempo não passam juntos do limite.
@@ -43,11 +43,11 @@ export async function signUp(db: Parameters<typeof inSession>[0], sessionId: str
       c.session,
       c.day,
       {
-        service: c.service,
+        queue: c.queue,
         person: { name: cmd.person.name, birthDate: cmd.person.birthDate, cpf: cmd.person.cpf },
         answers: cmd.answers,
         id: randomUUID(),
-        activeEntries: await serviceActiveEntries(c.tx, c.service.id),
+        activeEntries: await queueActiveEntries(c.tx, c.queue.id),
         guardianId: cmd.guardianPatientId,
         acceptedPhoto: false,
       },

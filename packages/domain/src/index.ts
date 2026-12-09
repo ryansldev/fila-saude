@@ -3,8 +3,9 @@ export {
   awaitedItems,
   callAgainAt,
   callNext,
-  closeStation,
+  closeRoom,
   closingConsequence,
+  destinationsOf,
   finish,
   noShow,
   recall,
@@ -19,7 +20,7 @@ export {
   cancelEntry,
   chooseDate,
   close,
-  closeStage,
+  closeQueue,
   entryOutcome,
   giveUp,
   holdsSlot,
@@ -62,7 +63,7 @@ export type {
   UnitConfig,
 } from "./kinds.ts";
 export { isUrgent, TARGET_TIME_MIN } from "./kinds.ts";
-export type { CallListItem, Entry, Exit, Origin, Person, Service, SessionSlots, Suggestion } from "./list.ts";
+export type { CallListItem, Entry, Exit, Origin, Person, Queue, SessionSlots, Suggestion } from "./list.ts";
 export {
   activeEntryOf,
   allocate,
@@ -88,30 +89,31 @@ export {
 } from "./list.ts";
 export { BOOKKEEPING, type DayBookkeeping, splitDay, visibleChange } from "./live.ts";
 export { firstName, properName, sameName } from "./names.ts";
+export type { EnterRefusal, Occupancy, OccupancyInput, Occupant } from "./occupancy.ts";
+export { enterRoom, occupancyOf, TAKE_OVER_IDLE_MIN, TAKE_OVERS_PER_HOUR } from "./occupancy.ts";
 export type { OrderKey, Risk, SuggestionKey } from "./order.ts";
 export { inManualMode, TV_FRESH_MS, trackOutage, type UnitSignal } from "./outage.ts";
 export {
   advancePauses,
   callingAt,
   heldNow,
-  operateStation,
   PAUSE_ANSWER_MS,
   type Pause,
   type PauseBack,
   pauseAnswerTimeouts,
   pausedAt,
   pauseNow,
+  pauseRoom,
   pauseState,
-  pauseStation,
-  reopenStation,
-  resumeStation,
+  queuePause,
+  reopenRoom,
+  resumeRoom,
   scheduledUntil,
   serveBeforePause,
-  stagePause,
   waitingBeforePause,
 } from "./pause.ts";
 export type { Action, Cell, MatrixRow, Profile } from "./permissions.ts";
-export { can, cellText, conditions, MATRIX, OPERATE_CAVEAT_STAGE, PROFILES } from "./permissions.ts";
+export { can, cellText, conditions, MATRIX, OPERATE_CAVEAT, PROFILES } from "./permissions.ts";
 export type { GivePriorityContext, Group, LegalPriority } from "./priority.ts";
 export {
   canGivePriority,
@@ -127,11 +129,12 @@ export {
 } from "./priority.ts";
 export { tokenQr, validateQr } from "./qr.ts";
 export { alarmOutcome, classify, toggleOption } from "./questionnaire.ts";
-export type { Call, ExitReason, PendingCheck, QueueItem, SessionDay, Stage, Station } from "./queue.ts";
+export type { Call, ExitReason, PathQueue, PendingCheck, QueueItem, Room, SessionDay } from "./queue.ts";
 export {
   checkIn,
   DEFAULT_CONFIG,
   eligible,
+  entryQueue,
   givePriority,
   leaving,
   markAttendanceWithoutApp,
@@ -139,15 +142,18 @@ export {
   turnLost,
   verifyAndMark,
 } from "./queue.ts";
+export type { Channel, QueueSetup, ReleaseBefore } from "./queue-setup.ts";
+export { appMode, isInternal, modeOf, queueProblems, sessionMode, sessionPath } from "./queue-setup.ts";
+export type { QueueMode } from "./queues.ts";
+export { changeQueueMode, countActive } from "./queues.ts";
 export type { Occurrence, Series, Window } from "./recurrence.ts";
 export { expand, MATERIALIZATION_WINDOW_DAYS, materializationWindow, seriesBreaksError } from "./recurrence.ts";
 export type { ErrorCode, Event, EventKind, Result } from "./result.ts";
 export { ERROR_CODES, failure, ok } from "./result.ts";
-export type { ServiceMode } from "./service.ts";
-export { canChangeRequiresTriage, changeServiceMode, countActive } from "./service.ts";
 export type { CmdReserve } from "./session.ts";
 export {
   acceptReferral,
+  entryClosed,
   fillFromReserve,
   includeAtDesk,
   itemIdFor,
@@ -160,12 +166,11 @@ export {
   signUpPublic,
   switchReserve,
   ticketOf,
-  triageClosed,
 } from "./session.ts";
 export {
   type OpenSession,
+  ROOM_ALERT_MS,
   type SignalAlert,
-  STATION_ALERT_MS,
   signalAlerts,
   TV_ALERT_MS,
 } from "./signal-alerts.ts";

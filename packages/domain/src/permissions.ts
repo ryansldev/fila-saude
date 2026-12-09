@@ -34,12 +34,18 @@ export const PROFILES: readonly Profile[] = [
   "care",
 ];
 
+/**
+ * PD-46 / AD-085: a ressalva de `operate_calls`: chama quem tem, na unidade, uma ocupação que a fila da sala aceita
+ * naquela hora (a fila que classifica aceita só o enfermeiro, RN-PERF-05). A API confere pela fila da sessão aberta.
+ */
+export const OPERATE_CAVEAT = "a fila da sala aceita a ocupação";
+
 export type Action =
   | "create_units_and_rules"
   | "register_staff"
   | "view_adjustments_report"
   | "export_metrics_csv"
-  | "configure_services_sessions_stations_tv"
+  | "configure_queues_sessions_rooms_tv"
   | "open_cancel_close_session"
   | "print_day_list"
   | "create_entry"
@@ -92,7 +98,7 @@ const ROWS: MatrixRow[] = [
     profiles: { sms_management: true },
   },
   {
-    action: "configure_services_sessions_stations_tv",
+    action: "configure_queues_sessions_rooms_tv",
     text: "Configurar serviços, sessões, estações; parear e revogar TV",
     profiles: { unit_manager: true },
   },
@@ -216,9 +222,9 @@ const ROWS: MatrixRow[] = [
     action: "operate_calls",
     text: "Chamar, rechamar, pular, finalizar",
     profiles: {
-      nurse: true,
-      nursing_technician: { caveat: "acolhimento na triagem" },
-      care: { caveat: "atendimento" },
+      nurse: { caveat: OPERATE_CAVEAT },
+      nursing_technician: { caveat: OPERATE_CAVEAT },
+      care: { caveat: OPERATE_CAVEAT },
     },
   },
 ];
@@ -239,14 +245,6 @@ export function can(profiles: Profile[], action: Action): boolean {
  * "livre" se algum perfil tem ✓ simples; senão as ressalvas/textos dos perfis que têm a ação
  * (a checar por quem chama); `null` se nenhum perfil tem a ação.
  */
-/**
- * PD-46: as ressalvas de `operate_calls` (texto da matriz) dizem em que etapa a pessoa opera a estação.
- * A API confere a etapa da estação por elas; o painel mostra só as estações que a pessoa pode operar.
- */
-export const OPERATE_CAVEAT_STAGE: Readonly<Record<string, "triage" | "care">> = {
-  "acolhimento na triagem": "triage",
-  atendimento: "care",
-};
 
 export function conditions(profiles: Profile[], action: Action): "free" | string[] | null {
   const row = MATRIX.find((l) => l.action === action);

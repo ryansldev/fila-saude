@@ -65,7 +65,7 @@ describe("agendamento no painel (fatia 4)", () => {
       entryId: "00000000-0000-4000-8000-000000000001",
       name,
       phone: null,
-      service: "Odontologia",
+      queue: "Odontologia",
       session: { id: "00000000-0000-4000-8000-000000000002", start: "2026-11-19T16:00:00.000Z" },
       allocatedAt: new Date(now - hours * 3600_000).toISOString(),
       deadline: new Date(now - hours * 3600_000 + 24 * 3600_000).toISOString(),

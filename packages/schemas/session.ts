@@ -1,4 +1,5 @@
 import z from "zod";
+import { channelSchema } from "./queues.ts";
 
 /** Campos de configuração compartilhados por sessão e série. */
 export const sessionConfigFields = {
@@ -6,8 +7,14 @@ export const sessionConfigFields = {
   visibility: z.enum(["public", "private"]),
   waivesPreRegistration: z.boolean(),
   professional: z.string().trim().min(1).nullable(),
-  stations: z.array(z.uuid()),
+  /** AD-085: as salas da sessão, cada uma com a fila do caminho que chama. */
+  rooms: z.array(z.object({ roomId: z.uuid(), queueId: z.uuid() })),
+  /** AD-085: as vagas de cada canal; somam `slots` quando dadas. */
+  channelSlots: z.partialRecord(channelSchema, z.number().int().min(0)).default({}),
 };
+
+/** Na edição, sem o padrão: o que não vem fica como está. */
+const channelSlotsEdit = z.partialRecord(channelSchema, z.number().int().min(0));
 
 /**
  * RN-SES-06: um intervalo do horário, o vão entre duas faixas (ex.: 09:00 às 12:00 e 13:00 às 18:00 têm o intervalo
@@ -23,7 +30,7 @@ export const sessionBandSchema = z
 const bandsSchema = z.array(sessionBandSchema).min(1, { message: "inclua um horário" });
 
 export const sessionInputSchema = z.object({
-  serviceId: z.uuid(),
+  queueId: z.uuid(),
   /** As faixas do horário, em qualquer ordem; uma só é o caso comum. */
   bands: bandsSchema,
   ...sessionConfigFields,
@@ -39,7 +46,8 @@ export const sessionEditSchema = z
     bands: bandsSchema,
     slots: sessionConfigFields.slots,
     professional: sessionConfigFields.professional,
-    stations: sessionConfigFields.stations,
+    rooms: sessionConfigFields.rooms,
+    channelSlots: channelSlotsEdit,
   })
   .partial()
   .extend({ version: z.number().int().min(0) });
@@ -53,7 +61,7 @@ export const visibilityInputSchema = z.object({
 
 export const sessionSchema = z.object({
   id: z.uuid(),
-  serviceId: z.uuid(),
+  queueId: z.uuid(),
   start: z.iso.datetime(),
   end: z.iso.datetime(),
   breaks: z.array(sessionBreakSchema),

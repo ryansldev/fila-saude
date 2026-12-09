@@ -13,12 +13,13 @@ const MESSAGES: Record<string, string | ((e: ApiError) => string)> = {
   last_manager: "Este é o último gestor do município: ele não pode perder o perfil.",
   login_in_use: "Este login já está em uso.",
   prefix_in_use: "Este prefixo já está em uso nesta unidade.",
-  session_open: "Há sessão aberta deste serviço. Espere ela encerrar.",
-  service_in_triage_station: "Há estação de triagem ligada a este serviço. Tire o serviço dela antes.",
-  service_has_entries: (e) =>
+  session_open: "Há sessão aberta desta fila. Espere ela encerrar.",
+  session_channel_slots: "Há sessão planejada ou aberta com vagas deste caminho de chegada. Tire as vagas dele antes.",
+  session_path: "Há sessão planejada ou aberta com este caminho. Ajuste as salas dela antes.",
+  queue_has_entries: (e) =>
     `Este serviço tem ${String(e.data?.activeEntries ?? "algumas")} entradas ativas. O modo só muda sem entradas.`,
-  regulated_service: "Serviço regulado não tem sessão pública.",
-  station_busy: "A estação está aberta. Feche-a antes de arquivar.",
+  regulated_queue: "Fila regulada não tem sessão pública.",
+  room_busy: "A estação está aberta. Feche-a antes de arquivar.",
   outdated_version: "A sessão mudou desde que você abriu. Recarregue a página.",
   slots_below_taken: (e) => `As vagas não podem ficar abaixo das ${String(e.data?.taken ?? "")} já ocupadas.`,
   forbidden_transition: "Não dá para fazer isso no estado atual da sessão.",
@@ -27,20 +28,32 @@ const MESSAGES: Record<string, string | ((e: ApiError) => string)> = {
   unit_has_entries: (e) =>
     `A unidade tem ${String(e.data?.activeEntries ?? "")} pacientes na lista de espera. Não dá para remover agora.`,
   remove_self: "Você não pode remover você mesmo da equipe.",
-  station_has_call: "Há paciente chamado. Finalize o atendimento ou marque 'não compareceu' antes.",
-  station_paused: 'A estação está em pausa. Toque em "Voltar agora" para chamar de novo.',
+  room_has_call: "Há paciente chamado. Finalize o atendimento ou marque 'não compareceu' antes.",
+  invalid_destination: "Esse destino não vale mais para esta fila. Atualize a página e escolha de novo.",
+  room_paused: 'A estação está em pausa. Toque em "Voltar agora" para chamar de novo.',
   pause_has_waiting: "Quem chegou no prazo ainda não foi chamado. Escolha atender antes de pausar ou pausar agora.",
   session_break: "A sessão está no intervalo entre as faixas de horário. A estação volta a chamar no fim dele.",
   pause_during_outage: "A unidade está sem sinal (modo manual). Pause depois que o sinal voltar, ou feche a estação.",
   closes_session:
     'Outra estação acabou de fechar: esta agora é a última aberta do atendimento, e fechá-la encerra a sessão. Toque em "Fechar a estação" de novo para confirmar.',
-  closes_stage:
+  closes_queue:
     'Outra estação acabou de fechar: esta agora é a última aberta da triagem, e fechá-la fecha a triagem de hoje. Toque em "Fechar a estação" de novo para confirmar.',
-  triage_closed: "A triagem desta sessão está fechada: não entra gente nova até ela reabrir.",
-  station_already_paused: "A estação já tem uma pausa. Volte (ou desmarque a pausa) antes de pausar de novo.",
+  entry_closed: "A triagem desta sessão está fechada: não entra gente nova até ela reabrir.",
+  room_already_paused: "A estação já tem uma pausa. Volte (ou desmarque a pausa) antes de pausar de novo.",
   pause_back_before_start: "A volta precisa ser depois do início da pausa e de agora.",
   reason_required: "Escreva o motivo.",
-  station_in_use: "A estação está em uma sessão planejada ou aberta. Tire-a dessas sessões antes.",
+  room_in_use: "A estação está em uma sessão planejada ou aberta. Tire-a dessas sessões antes.",
+  room_occupied: (e) => {
+    const name = String(e.data?.name ?? "Outra pessoa");
+    if (e.data?.reason === "serving") return `${name} está atendendo nesta sala. Não dá para assumir agora.`;
+    if (e.data?.reason === "paused") return `A sala de ${name} está em pausa. Não dá para assumir uma sala em pausa.`;
+    if (e.data?.reason === "idle")
+      return `A tela de ${name} está parada há ${String(e.data?.idleMin ?? 30)} min. Toque em “Assumir mesmo assim” para assumir a sala.`;
+    return `${name} está nesta sala. Libera para assumir com 30 min parada; antes, peça para ${name} sair.`;
+  },
+  room_not_entered: "Entre na sala antes de chamar (toque em “Trocar de sala”).",
+  room_not_yours: (e) => `${String(e.data?.name ?? "Outra pessoa")} está nesta sala agora. Troque de sala.`,
+  take_over_limit: "Você já assumiu 3 salas na última hora. Para outra, fale com a coordenação.",
   session_closed: "Nenhuma sessão aberta para isso agora.",
   none_eligible: "Ninguém aguardando na unidade.",
   invalid_code: "Código não encontrado ou vencido. Confira o código que aparece na TV.",

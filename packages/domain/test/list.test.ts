@@ -13,10 +13,10 @@ import {
   type Entry,
   entryPriority,
   pendingAtOpening,
+  type Queue,
   reactivate,
   refusalEnds,
   refuse,
-  type Service,
   type SessionSlots,
   suggest,
 } from "../src/list.ts";
@@ -30,9 +30,9 @@ const DAY = 24 * H;
 /** 12/11/2026 07:00 em Brasília (UTC-3, sem horário de verão). */
 const T = Date.UTC(2026, 10, 12, 10, 0);
 
-const FREE: Service = freeze({ id: "cli", mode: "direct", requiresTriage: false });
-const REFERRAL: Service = freeze({ id: "car", mode: "referral", requiresTriage: false });
-const REGULATED: Service = freeze({ id: "reg", mode: "regulated", requiresTriage: false });
+const FREE: Queue = freeze({ id: "cli", mode: "direct" });
+const REFERRAL: Queue = freeze({ id: "car", mode: "referral" });
+const REGULATED: Queue = freeze({ id: "reg", mode: "regulated" });
 
 const person = (name: string, partial: Partial<Entry["person"]> = {}): Entry["person"] => ({
   name,
@@ -55,7 +55,7 @@ const create = (active: Entry[], cmd: Partial<Parameters<typeof createEntry>[1]>
   createEntry(
     freeze(active),
     {
-      service: FREE,
+      queue: FREE,
       person: person("Ana"),
       guardianId: "ana",
       answers: answers(),
@@ -68,7 +68,7 @@ const create = (active: Entry[], cmd: Partial<Parameters<typeof createEntry>[1]>
 const allocated = (e: Entry, s: SessionSlots, now = T) => apply(allocate(e, s, {}, now));
 
 describe("entrada na lista", () => {
-  it("waitlist: one active entry per service (RN-LE-02)", () => {
+  it("waitlist: one active entry per queue (RN-LE-02)", () => {
     const first = apply(create([], { id: "e1" }));
     expect(first.state).toBe("waiting");
 
@@ -76,8 +76,8 @@ describe("entrada na lista", () => {
     expect(again).toEqual({ ok: false, error: "duplicate" });
     expect(activeEntryOf([first], person("Ana"), "cli")?.id).toBe("e1");
 
-    const otherService = apply(create([first], { id: "e3", service: REFERRAL }));
-    expect(otherService.serviceId).toBe("car");
+    const otherQueue = apply(create([first], { id: "e3", queue: REFERRAL }));
+    expect(otherQueue.queueId).toBe("car");
 
     // Finais e arquivadas não contam como ativas.
     for (const state of ["cancelled", "completed", "closed_without_care", "archived"] as const) {
@@ -111,11 +111,11 @@ describe("entrada na lista", () => {
   });
 
   it("RN-LE-01: serviço regulado recusa entrada pelo app", () => {
-    expect(create([], { service: REGULATED })).toEqual({ ok: false, error: "regulated_service" });
+    expect(create([], { queue: REGULATED })).toEqual({ ok: false, error: "regulated_queue" });
   });
 
   it("RN-LE-01: serviço com requisição entra aguardando encaminhamento", () => {
-    expect(apply(create([], { service: REFERRAL })).state).toBe("awaiting_referral");
+    expect(apply(create([], { queue: REFERRAL })).state).toBe("awaiting_referral");
   });
 
   it("emergência não cria entrada (mostra 192)", () => {
@@ -135,7 +135,7 @@ describe("entrada na lista", () => {
     const e = apply(r);
     expect(e).toMatchObject({
       id: "e1",
-      serviceId: "cli",
+      queueId: "cli",
       guardianId: "filha",
       state: "waiting",
       originalEntryDate: T,
@@ -203,7 +203,7 @@ describe("sugestão de alocação", () => {
   it("só sugere entradas aguardando ou remanejadas do serviço da sessão", () => {
     const all = freeze([
       entry("ok"),
-      entry("outro", { serviceId: "car" }),
+      entry("outro", { queueId: "car" }),
       entry("enc", { state: "awaiting_referral" }),
       entry("aloc", { state: "allocated", sessionId: "s2" }),
       entry("arq", { state: "archived" }),
@@ -243,7 +243,7 @@ describe("alocação", () => {
     for (const state of ["allocated", "confirmed", "awaiting_referral", "archived", "cancelled"] as const) {
       expect(allocate(entry("x", { state }), s, {}, T)).toEqual({ ok: false, error: "forbidden_transition" });
     }
-    expect(allocate(entry("x", { serviceId: "car" }), s, {}, T)).toEqual({ ok: false, error: "forbidden_transition" });
+    expect(allocate(entry("x", { queueId: "car" }), s, {}, T)).toEqual({ ok: false, error: "forbidden_transition" });
     expect(allocate(entry("x"), sessionSlots({ visibility: "public" }), {}, T)).toEqual({
       ok: false,
       error: "forbidden_transition",
@@ -443,7 +443,7 @@ describe("lista parada", () => {
     // Serviço virou regulado (RN-ENC-07).
     expect(reactivate([], archived, { ...FREE, mode: "regulated" }, archivedAt + DAY)).toEqual({
       ok: false,
-      error: "regulated_service",
+      error: "regulated_queue",
     });
     // Nova entrada ativa da mesma pessoa no serviço enquanto estava arquivada (INV-01).
     expect(reactivate([entry("nova")], { ...archived, person: entry("nova").person }, FREE, archivedAt)).toEqual({
@@ -461,7 +461,7 @@ describe("I1: idade na lista de espera (AD-027)", () => {
       createEntry(
         [],
         {
-          service: FREE,
+          queue: FREE,
           person: person("Zé", { birthDate: "1966-11-20" }),
           guardianId: "ze",
           answers: answers(),

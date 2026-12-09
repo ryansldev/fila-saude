@@ -5,15 +5,15 @@ import { MENU_ITEMS, panelMenu, unitForPath } from "@/lib/navigation";
 const labels = (profiles: Parameters<typeof panelMenu>[0]) => panelMenu(profiles).map((i) => i.label);
 
 describe("panelMenu", () => {
-  it("menu da SMS tem unidades e equipe; do gerente da UBS, equipe, serviços, estações e sessões", () => {
+  it("menu da SMS tem unidades e equipe; do gerente da UBS, equipe, filas, salas e sessões", () => {
     expect(labels([{ profile: "sms_management", unitId: null }])).toEqual(["Unidades", "Equipe"]);
     expect(labels([{ profile: "unit_manager", unitId: "u1" }])).toEqual([
       "Equipe",
-      "Serviços",
-      "Estações",
+      "Filas",
+      "Salas",
       "Sessões",
       "TVs",
-      "Fila do dia",
+      "Atendimentos do dia",
       "QR de entrada",
     ]);
   });
@@ -29,11 +29,11 @@ describe("panelMenu", () => {
     expect(menu.map((i) => i.label)).toEqual([
       "Unidades",
       "Equipe",
-      "Serviços",
-      "Estações",
+      "Filas",
+      "Salas",
       "Sessões",
       "TVs",
-      "Fila do dia",
+      "Atendimentos do dia",
       "QR de entrada",
       "Estação",
     ]);
@@ -41,8 +41,8 @@ describe("panelMenu", () => {
   });
 
   it("fatia 1: recepção vê a fila; quem atende vê a fila e a estação; sem item, 'Em breve'; sem perfis, vazio", () => {
-    expect(labels([{ profile: "reception", unitId: "u1" }])).toEqual(["Fila do dia", "QR de entrada"]);
-    expect(labels([{ profile: "care", unitId: "u1" }])).toEqual(["Fila do dia", "Estação"]);
+    expect(labels([{ profile: "reception", unitId: "u1" }])).toEqual(["Atendimentos do dia", "QR de entrada"]);
+    expect(labels([{ profile: "care", unitId: "u1" }])).toEqual(["Atendimentos do dia", "Estação"]);
     expect(labels([{ profile: "scheduler", unitId: "u1" }])).toEqual(["Agendamento"]);
     expect(labels([{ profile: "sms_regulation", unitId: null }])).toEqual(["Em breve"]);
     expect(labels([])).toEqual([]);
@@ -71,7 +71,7 @@ describe("página que só vale em outra unidade da pessoa", () => {
     expect(unitForPath("/equipe", profiles, ["u2", "u1"], "u2")).toBe("u1");
   });
   it("não troca quando a página já vale aqui ou não vale em nenhuma", () => {
-    expect(unitForPath("/fila", profiles, ["u1", "u2"], "u2")).toBeNull();
+    expect(unitForPath("/atendimentos", profiles, ["u1", "u2"], "u2")).toBeNull();
     expect(unitForPath("/agendamento", profiles, ["u1", "u2"], "u2")).toBeNull();
   });
 });

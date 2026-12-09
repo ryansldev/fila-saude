@@ -5,40 +5,44 @@ import {
   type Entry,
   type Event,
   effectiveConfig,
-  type Service,
+  instantToLocal,
+  localToInstant,
+  modeOf,
+  type Queue,
   type SessionDay,
   type SessionSlots,
   splitDay,
   type UnitConfig,
   visibleChange,
 } from "@fila-saude/domain";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, gte, lt, ne, sql } from "drizzle-orm";
 import { PgTransaction } from "drizzle-orm/pg-core";
-import { service } from "infra/database/municipal/schema/service";
-import { session, sessionStation } from "infra/database/municipal/schema/session";
+import { queue } from "infra/database/municipal/schema/queue";
+import { room } from "infra/database/municipal/schema/room";
+import { session, sessionRoom } from "infra/database/municipal/schema/session";
 import { sessionDay } from "infra/database/municipal/schema/session-day";
-import { station, stationService } from "infra/database/municipal/schema/station";
 import { unit } from "infra/database/municipal/schema/unit";
 import type { TenantDatabase, TenantDb, TenantTx } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
 import { notifyUnit } from "infra/live/notify";
 import { saveNotices } from "infra/notices/outbox";
 import { sessionEntries, updateEntry } from "./entries";
+import { pathOf } from "./path";
 
 type SessionRow = typeof session.$inferSelect;
-type ServiceRow = typeof service.$inferSelect;
+type QueueRow = typeof queue.$inferSelect;
 type UnitRow = typeof unit.$inferSelect;
 
 export const toSessionSlots = (s: SessionRow): SessionSlots => ({
   id: s.id,
-  serviceId: s.serviceId,
+  queueId: s.queueId,
   visibility: s.visibility,
   slots: s.slots,
   start: s.start.getTime(),
   taken: s.taken,
 });
 
-export const forService = (s: ServiceRow): Service => ({ id: s.id, mode: s.mode, requiresTriage: s.requiresTriage });
+export const forList = (s: QueueRow): Queue => ({ id: s.id, mode: modeOf(s.channels) });
 
 export const unitConfig = (u: UnitRow): UnitConfig => ({
   ...DEFAULT_CONFIG,
@@ -48,10 +52,10 @@ export const unitConfig = (u: UnitRow): UnitConfig => ({
 
 async function rows(db: TenantDatabase, sessionId: string, lock: boolean) {
   const q = db
-    .select({ s: session, srv: service, u: unit })
+    .select({ s: session, srv: queue, u: unit })
     .from(session)
-    .innerJoin(service, eq(session.serviceId, service.id))
-    .innerJoin(unit, eq(service.unitId, unit.id))
+    .innerJoin(queue, eq(session.queueId, queue.id))
+    .innerJoin(unit, eq(queue.unitId, unit.id))
     .where(eq(session.id, sessionId));
   const [row] = lock ? await q.for("update", { of: session }) : await q;
   if (!row) throw new ApiError(404, "not_found");
@@ -71,48 +75,31 @@ export async function readDay(db: TenantDatabase, sessionId: string): Promise<Se
   return row?.day ?? null;
 }
 
-// PD-44: o dia de uma sessão planejada é montado na hora: serviço, estações da sessão e config da unidade.
-// Na v0.1 as estações da sessão começam abertas (a tela da estação não tem "abrir/fechar" ainda).
+// PD-44: o dia de uma sessão planejada é montado na hora: o caminho da fila de entrada, as salas da sessão e a config
+// da unidade. Na v0.1 as salas da sessão começam abertas (a tela da estação não tem "abrir/fechar" ainda).
 export async function buildDay(db: TenantDatabase, sessionId: string): Promise<SessionDay> {
   const { s, srv, u } = await rows(db, sessionId, false);
   const ests = await db
-    .select({ e: station })
-    .from(sessionStation)
-    .innerJoin(station, eq(sessionStation.stationId, station.id))
-    .where(eq(sessionStation.sessionId, sessionId));
-  const servicesOf = async (stationId: string) =>
-    (
-      await db
-        .select({ id: stationService.serviceId })
-        .from(stationService)
-        .where(eq(stationService.stationId, stationId))
-    ).map((x) => x.id);
-  const stations = await Promise.all(
-    ests
-      .filter(({ e }) => e.archivedAt === null)
-      .map(async ({ e }) => ({
-        id: e.id,
-        stage: e.stage,
-        services: await servicesOf(e.id),
-        open: true,
-        calledItemId: null,
-      })),
-  );
-  const initialTimeMin: SessionDay["initialTimeMin"] = { care: srv.averageCareTimeMin };
-  if (srv.averageTriageTimeMin !== null) initialTimeMin.triage = srv.averageTriageTimeMin;
+    .select({ e: room, queueId: sessionRoom.queueId })
+    .from(sessionRoom)
+    .innerJoin(room, eq(sessionRoom.roomId, room.id))
+    .where(eq(sessionRoom.sessionId, sessionId));
+  // AD-085: cada sala chama a fila do caminho que a sessão deu a ela.
+  const rooms = ests
+    .filter(({ e }) => e.archivedAt === null)
+    .map(({ e, queueId }) => ({ id: e.id, queueId, open: true, calledItemId: null }));
   return {
     sessionId: s.id,
-    serviceId: srv.id,
+    sessionQueueId: srv.id,
     state: "planned",
     items: [],
     calls: [],
-    initialTimeMin,
-    stations,
+    path: (await pathOf(db, srv)).path,
+    rooms,
     config: unitConfig(u),
     contingencies: [],
-    nextNumber: 1,
-    ticketPrefix: srv.prefix,
-    requiresTriage: srv.requiresTriage,
+    nextNumber: await nextNumberOfDay(db, srv.id, s.id, s.start, u.timeZone),
+    ticketPrefix: srv.prefix ?? "",
     // RN-SES-06: o vão entre as faixas é a pausa planejada de todas as estações.
     ...(s.breaks.length > 0
       ? { breaks: s.breaks.map((b) => ({ start: Date.parse(b.start), end: Date.parse(b.end) })) }
@@ -120,13 +107,43 @@ export async function buildDay(db: TenantDatabase, sessionId: string): Promise<S
   };
 }
 
+/**
+ * AD-085: a senha segue no dia pela fila de entrada (a sessão da tarde continua a da manhã: C-041), então não há duas
+ * senhas iguais no dia. As sessões da mesma fila não se sobrepõem, então a anterior já terminou de numerar.
+ */
+async function nextNumberOfDay(
+  db: TenantDatabase,
+  queueId: string,
+  sessionId: string,
+  start: Date,
+  timeZone: string,
+): Promise<number> {
+  const date = instantToLocal(start.getTime(), timeZone).slice(0, 10);
+  const from = localToInstant(`${date}T00:00`, timeZone);
+  const next = new Date(Date.parse(`${date}T12:00:00.000Z`) + 864e5).toISOString().slice(0, 10);
+  const until = localToInstant(`${next}T00:00`, timeZone);
+  const [row] = await db
+    .select({ n: sql<number | null>`max((${sessionDay.day}->>'nextNumber')::int)` })
+    .from(sessionDay)
+    .innerJoin(session, eq(session.id, sessionDay.sessionId))
+    .where(
+      and(
+        eq(session.queueId, queueId),
+        ne(session.id, sessionId),
+        gte(session.start, new Date(from)),
+        lt(session.start, new Date(until)),
+      ),
+    );
+  return row?.n ?? 1;
+}
+
 export type SessionContext = {
   tx: TenantTx;
   row: SessionRow;
-  rowService: ServiceRow;
+  rowQueue: QueueRow;
   rowUnit: UnitRow;
   session: SessionSlots;
-  service: Service;
+  queue: Queue;
   /** `null` enquanto planejada (PD-44). */
   day: SessionDay | null;
   /** Entradas que apontam para esta sessão. */
@@ -155,10 +172,10 @@ export async function inSession<T>(
     const m = await fn({
       tx,
       row: s,
-      rowService: srv,
+      rowQueue: srv,
       rowUnit: u,
       session: toSessionSlots(s),
-      service: forService(srv),
+      queue: forList(srv),
       day,
       entries,
     });

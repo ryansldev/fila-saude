@@ -1,6 +1,6 @@
 "use client";
 
-import type { CallListItem, ServiceWaitlist, SessionAllocation } from "@fila-saude/schemas/queue";
+import type { CallListItem, QueueWaitlist, SessionAllocation } from "@fila-saude/schemas/queue";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import { Notice, Selection, SidePanel } from "@/components/form";
@@ -13,6 +13,7 @@ import { Suggestion } from "@/components/scheduling/suggestion";
 import { Button } from "@/components/ui/button";
 import { ListItem } from "@/components/ui/list-item";
 import { Segmented } from "@/components/ui/segmented";
+import { useToast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
@@ -32,9 +33,9 @@ export default function Scheduling() {
   const confirm = useConfirm();
   const { current, unit } = useCurrentUnit(["allocate_confirm_refuse_for_patient"]);
   const timeZone = unit?.timeZone ?? "America/Sao_Paulo";
-  const list = useQuery<ServiceWaitlist[]>(current ? `/v1/panel/units/${current}/waitlist` : null, 30_000);
+  const list = useQuery<QueueWaitlist[]>(current ? `/v1/panel/units/${current}/waitlist` : null, 30_000);
   const callList = useQuery<CallListItem[]>(current ? `/v1/panel/units/${current}/call-list` : null, 30_000);
-  const [serviceId, setServiceId] = useState<string | null>(null);
+  const [queueId, setQueueId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const sessionIdRef = useRef(sessionId);
   sessionIdRef.current = sessionId;
@@ -42,7 +43,9 @@ export default function Scheduling() {
     sessionId ? `/v1/panel/sessions/${sessionId}/allocation` : null,
     10_000,
   );
-  const [notice, setNotice] = useState<{ text: string; kind: "error" | "ok" } | null>(null);
+  const toast = useToast();
+  // AD-087: o erro de alocar ou de registrar a resposta fica na linha da pessoa.
+  const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [seeCallList, setSeeCallList] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -52,23 +55,24 @@ export default function Scheduling() {
     return () => clearInterval(id);
   }, []);
 
-  const services = useMemo(() => (list.detail ?? []).filter((s) => s.service.mode !== "regulated"), [list.detail]);
-  const service = services.find((s) => s.service.id === serviceId) ?? null;
+  const queues = useMemo(() => (list.detail ?? []).filter((s) => s.queue.mode !== "regulated"), [list.detail]);
+  const queue = queues.find((s) => s.queue.id === queueId) ?? null;
 
   // Primeiro o serviço com mais alertas; depois a primeira sessão. Trocar de unidade recomeça.
   useEffect(() => {
-    if (!list.detail || services.some((s) => s.service.id === serviceId)) return;
-    setServiceId([...services].sort((a, b) => b.alerts - a.alerts)[0]?.service.id ?? null);
-  }, [list.detail, services, serviceId]);
+    if (!list.detail || queues.some((s) => s.queue.id === queueId)) return;
+    setQueueId([...queues].sort((a, b) => b.alerts - a.alerts)[0]?.queue.id ?? null);
+  }, [list.detail, queues, queueId]);
   useEffect(() => {
-    if (!service) return setSessionId(null);
-    if (service.sessions.some((s) => s.id === sessionId)) return;
-    setSessionId(service.sessions[0]?.id ?? null);
-  }, [service, sessionId]);
+    if (!queue) return setSessionId(null);
+    if (queue.sessions.some((s) => s.id === sessionId)) return;
+    setSessionId(queue.sessions[0]?.id ?? null);
+  }, [queue, sessionId]);
 
-  // O aviso é da última ação nesta unidade e nesta sessão: trocar uma delas o apaga.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `current`, `serviceId` e `sessionId` são os gatilhos.
-  useEffect(() => setNotice(null), [current, serviceId, sessionId]);
+  // O erro é da última ação nesta unidade e nesta sessão: trocar uma delas o apaga.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `current`, `queueId` e `sessionId` são os gatilhos.
+  useEffect(() => setRowError(null), [current, queueId, sessionId]);
+  const errorFor = (entryId: string) => (rowError?.id === entryId ? rowError.text : null);
 
   function updateEverything() {
     allocation.reload();
@@ -84,7 +88,8 @@ export default function Scheduling() {
       const r = await api.post<SessionAllocation>(`/v1/panel/sessions/${asked}/allocate`, { entryId });
       // Trocou de sessão durante o pedido: a vista é da anterior e não vai para a tela (a nova recarrega).
       if (sessionIdRef.current === asked) allocation.setDetail(r);
-      setNotice({ text: `Vaga marcada para ${name}. O app pede a confirmação; se não responder, ligue.`, kind: "ok" });
+      setRowError(null);
+      toast.ok(`Vaga marcada para ${name}. O app pede a confirmação; se não responder, ligue.`);
       callList.reload();
       list.reload();
       announceCallListChange();
@@ -94,7 +99,7 @@ export default function Scheduling() {
       if (fresh && sessionIdRef.current === asked) allocation.setDetail(fresh);
       else allocation.reload();
       list.reload();
-      setNotice({ text: errorMessage(e), kind: "error" });
+      setRowError({ id: entryId, text: errorMessage(e) });
     } finally {
       setSending(false);
     }
@@ -120,12 +125,13 @@ export default function Scheduling() {
         refused: refusalNotice(r.state),
         no_contact: "Tentativa anotada. Tente de novo mais tarde.",
       };
-      setNotice({ text: texts[answer], kind: "ok" });
+      setRowError(null);
+      toast.ok(texts[answer]);
       updateEverything();
     } catch (e) {
       // A pessoa pode ter respondido pelo app enquanto isso: a tela volta ao estado de agora.
       updateEverything();
-      setNotice({ text: errorMessage(e), kind: "error" });
+      setRowError({ id: entryId, text: errorMessage(e) });
     } finally {
       setSending(false);
     }
@@ -133,34 +139,30 @@ export default function Scheduling() {
 
   const pendingChecks = pendingChecksSummary(callList.detail ?? [], now);
   const d = allocation.detail;
-  const serviceOptions = services.map((s) => ({
-    id: s.service.id,
-    label: `${s.service.name} · ${s.waiting}${s.alerts > 0 ? ` · ${s.alerts} alerta${s.alerts > 1 ? "s" : ""}` : ""}`,
+  const queueOptions = queues.map((s) => ({
+    id: s.queue.id,
+    label: `${s.queue.name} · ${s.waiting}${s.alerts > 0 ? ` · ${s.alerts} alerta${s.alerts > 1 ? "s" : ""}` : ""}`,
   }));
 
   return (
     <div className="flex w-full flex-col gap-5">
       <PageHeader
         title="Agendamento"
-        description={[unit?.name, service?.service.name].filter(Boolean).join(" · ") || "Lista de espera"}
+        description={[unit?.name, queue?.queue.name].filter(Boolean).join(" · ") || "Lista de espera"}
         actions={
-          services.length > MAX_IN_SEGMENTED ? (
+          queues.length > MAX_IN_SEGMENTED ? (
             <Selection
               className="w-72"
-              value={serviceId ?? ""}
-              onChange={(id) => id && setServiceId(id)}
-              options={serviceOptions.map((o) => ({ value: o.id, label: o.label }))}
+              value={queueId ?? ""}
+              onChange={(id) => id && setQueueId(id)}
+              options={queueOptions.map((o) => ({ value: o.id, label: o.label }))}
             />
-          ) : services.length > 1 ? (
-            <Segmented label="Serviço" options={serviceOptions} current={serviceId ?? ""} change={setServiceId} />
+          ) : queues.length > 1 ? (
+            <Segmented label="Serviço" options={queueOptions} current={queueId ?? ""} change={setQueueId} />
           ) : null
         }
       />
-      {/* O erro das consultas vem antes do aviso da última ação: a tela não mostra sucesso com dado velho. */}
-      <Notice
-        text={list.error ?? allocation.error ?? callList.error ?? notice?.text ?? null}
-        kind={list.error || allocation.error || callList.error ? "error" : (notice?.kind ?? "error")}
-      />
+      <Notice text={list.error ?? allocation.error ?? callList.error ?? null} />
 
       {pendingChecks ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-950">
@@ -173,22 +175,22 @@ export default function Scheduling() {
         </div>
       ) : null}
 
-      {list.detail && services.length === 0 ? (
+      {list.detail && queues.length === 0 ? (
         <p className="text-slate-600">Nenhum serviço com lista de espera nesta unidade.</p>
       ) : null}
 
-      {service ? (
+      {queue ? (
         <div className="grid items-start gap-4 lg:grid-cols-[280px_1fr]">
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
             <h2 className="px-4 pt-4 pb-2 text-xs font-bold tracking-wide text-slate-500 uppercase">
               Sessões privadas
             </h2>
-            {service.sessions.length === 0 ? (
+            {queue.sessions.length === 0 ? (
               <p className="px-4 pb-4 text-sm text-slate-600">
                 Nenhuma sessão privada planejada. Crie uma em Sessões para alocar a lista.
               </p>
             ) : (
-              service.sessions.map((s) => {
+              queue.sessions.map((s) => {
                 const free = s.slots === null ? null : Math.max(0, s.slots - s.taken);
                 return (
                   <ListItem key={s.id} selected={s.id === sessionId} onClick={() => setSessionId(s.id)}>
@@ -208,10 +210,10 @@ export default function Scheduling() {
           <div className="flex flex-col gap-4">
             {d ? (
               <>
-                <SessionSlots d={d} timeZone={timeZone} sending={sending} answer={answer} />
-                <Suggestion d={d} sending={sending} allocate={allocate} />
+                <SessionSlots d={d} timeZone={timeZone} sending={sending} answer={answer} errorFor={errorFor} />
+                <Suggestion d={d} sending={sending} allocate={allocate} errorFor={errorFor} />
               </>
-            ) : service.sessions.length > 0 ? (
+            ) : queue.sessions.length > 0 ? (
               <p className="text-slate-600">Carregando a sessão…</p>
             ) : null}
           </div>
@@ -224,7 +226,13 @@ export default function Scheduling() {
         title="Lista de ligação"
         description="Quem foi alocado e ainda não respondeu, pela sessão mais próxima. Ligue e registre a resposta."
       >
-        <CallList items={callList.detail ?? []} timeZone={timeZone} sending={sending} answer={answer} />
+        <CallList
+          items={callList.detail ?? []}
+          timeZone={timeZone}
+          sending={sending}
+          answer={answer}
+          errorFor={errorFor}
+        />
       </SidePanel>
     </div>
   );

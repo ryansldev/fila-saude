@@ -3,17 +3,19 @@
 import { CircleIcon, LogOutIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { DialogsProvider } from "@/components/dialogs";
 import { Logo } from "@/components/logo";
 import { ProtectedContent } from "@/components/protected-content";
 import { MenuCounter } from "@/components/scheduling/menu-counter";
 import { SignalBand } from "@/components/signal-band";
 import { Button } from "@/components/ui/button";
+import { ToastProvider } from "@/components/ui/toast";
 import { UnitInMenu } from "@/components/ui/unit-in-menu";
 import { useApi } from "@/lib/api-context";
 import { UnitProvider, usePanelUnit } from "@/lib/current-unit";
 import { MENU_ICONS, type MenuGroup, panelMenu, profilesInUnit, unitForPath } from "@/lib/navigation";
+import { useUntilNextAction } from "@/lib/next-action";
 import { leave, MeProvider, useMe } from "@/lib/session";
 
 const GROUPS: { id: MenuGroup; title: string }[] = [
@@ -35,6 +37,12 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
 function Frame({ children }: { children: ReactNode }) {
   const router = useRouter();
   const api = useApi();
+  const [leaveError, setLeaveError] = useState<string | null>(null);
+  // "Finalize o atendimento antes de sair" some na próxima ação (AD-087), não fica em todas as telas.
+  useUntilNextAction(
+    leaveError !== null,
+    useCallback(() => setLeaveError(null), []),
+  );
   const path = usePathname();
   const me = useMe();
   const { current: unitId, all: units, choose } = usePanelUnit();
@@ -122,19 +130,26 @@ function Frame({ children }: { children: ReactNode }) {
             size="icon"
             aria-label="Sair"
             title="Sair"
-            onClick={() => void leave(api, (href) => router.replace(href))}
+            onClick={async () => setLeaveError(await leave(api, (href) => window.location.replace(href)))}
           >
             <LogOutIcon />
           </Button>
         </div>
+        {leaveError ? (
+          <p role="alert" className="mx-3 mb-3 text-sm font-bold text-red-700">
+            {leaveError}
+          </p>
+        ) : null}
       </nav>
       <main className="min-w-0 flex-1 px-10 py-8">
         <SignalBand unitId={unitId} profiles={profiles.map((p) => p.profile)} />
-        <DialogsProvider>
-          <ProtectedContent path={path} profiles={profiles}>
-            {children}
-          </ProtectedContent>
-        </DialogsProvider>
+        <ToastProvider>
+          <DialogsProvider>
+            <ProtectedContent path={path} profiles={profiles}>
+              {children}
+            </ProtectedContent>
+          </DialogsProvider>
+        </ToastProvider>
       </main>
     </div>
   );

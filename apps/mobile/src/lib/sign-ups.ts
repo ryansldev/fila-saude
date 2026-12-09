@@ -15,9 +15,9 @@ export const activeEntry = (e: Pick<MyEntry, "state">) => !FINAL_STATES.has(e.st
 /** RN-ID-07 (enxuto, mesmo número da API): uma conta inscreve até 5 pessoas por atendimento. */
 
 /** AD-032: o dono da conta já tem uma entrada ativa neste serviço (então "para mim" não pode de novo). */
-export function forMeInService(mine: MyEntry[] | null, serviceId: string | undefined): boolean {
-  if (!mine || !serviceId) return false;
-  return mine.some((e) => e.forMe && e.serviceId === serviceId && activeEntry(e));
+export function forMeInQueue(mine: MyEntry[] | null, queueId: string | undefined): boolean {
+  if (!mine || !queueId) return false;
+  return mine.some((e) => e.forMe && e.queueId === queueId && activeEntry(e));
 }
 
 export type SignUpInSchedule = { kind: "free" } | { kind: "signed_up"; badge: string; canOther: boolean };
@@ -37,11 +37,11 @@ function ownerBadge(e: MyEntry, sessionId: string): string {
  * Sem "minhas" (carregando ou falhou), fica livre: a API ainda recusa a duplicada.
  */
 export function signUpInSchedule(
-  session: { id: string; service: { id: string } },
+  session: { id: string; queue: { id: string } },
   mine: MyEntry[] | null,
 ): SignUpInSchedule {
   const active = (mine ?? []).filter(activeEntry);
-  const my = active.find((e) => e.forMe && e.serviceId === session.service.id);
+  const my = active.find((e) => e.forMe && e.queueId === session.queue.id);
   if (!my) return { kind: "free" };
   const inThisSession = active.filter((e) => e.session?.id === session.id).length;
   return { kind: "signed_up", badge: ownerBadge(my, session.id), canOther: inThisSession < MAX_PER_ACCOUNT };
@@ -54,12 +54,12 @@ type Person = { name: string; birthDate: string; cpf?: string | null | undefined
  * `pessoa.nascimento` é AAAA-MM-DD (vazio enquanto a data está incompleta: aí não acusa nada).
  * A lista "minhas" não traz o CPF de quem foi inscrito: a comparação fica em nome + nascimento.
  */
-export function otherPersonAlreadySignedUp(mine: MyEntry[] | null, serviceId: string | undefined, person: Person) {
-  if (!mine || !serviceId || !person.birthDate) return false;
+export function otherPersonAlreadySignedUp(mine: MyEntry[] | null, queueId: string | undefined, person: Person) {
+  if (!mine || !queueId || !person.birthDate) return false;
   return mine.some(
     (e) =>
       !e.forMe &&
-      e.serviceId === serviceId &&
+      e.queueId === queueId &&
       activeEntry(e) &&
       samePerson({ name: e.person, birthDate: e.birthDate }, person),
   );
@@ -73,7 +73,7 @@ export type CheckError =
 const BY_EXIT: Record<string, { title: string; text?: string; exit: "schedule" | "queue" }> = {
   session_closed: { title: "este atendimento não está aberto", exit: "schedule" },
   private_session: { title: "este atendimento não está aberto", exit: "schedule" },
-  triage_closed: { title: "a triagem está fechada agora", exit: "schedule" },
+  entry_closed: { title: "a triagem está fechada agora", exit: "schedule" },
   limit_per_account: { title: "limite de pessoas da conta", exit: "queue" },
   referral_pending: { title: "falta o pedido médico", exit: "queue" },
   duplicate: { title: "já inscrito neste serviço", exit: "queue" },
@@ -113,10 +113,10 @@ export const signUpMode = (sessionId: string | undefined): SignUpMode =>
 export function signUpRequest(
   mode: SignUpMode,
   municipality: string,
-  ids: { sessionId?: string | undefined; serviceId?: string | undefined; entryId?: string | undefined },
+  ids: { sessionId?: string | undefined; queueId?: string | undefined; entryId?: string | undefined },
 ): { send: string; check: string | null } {
   const m = `/v1/municipalities/${municipality}`;
-  if (mode === "list") return { send: `${m}/services/${ids.serviceId}/entries`, check: null };
+  if (mode === "list") return { send: `${m}/queues/${ids.queueId}/entries`, check: null };
   if (mode === "redo") return { send: `${m}/entries/${ids.entryId}/questionnaire`, check: null };
   return {
     send: `${m}/sessions/${ids.sessionId}/sign-ups`,
@@ -124,7 +124,7 @@ export function signUpRequest(
   };
 }
 
-export type ServiceWithList = {
+export type QueueWithList = {
   id: string;
   name: string;
   /** entrar: abre "para quem"; na_lista: o dono já está; requisicao (I2) e regulado (RN-ENC-05): só explicam. */
@@ -132,11 +132,11 @@ export type ServiceWithList = {
 };
 
 /** I1: os serviços da unidade na página dela, com o que dá para fazer em cada um. */
-export function servicesWithList(
-  services: { id: string; name: string; mode: "direct" | "referral" | "regulated" }[],
+export function queuesWithList(
+  queues: { id: string; name: string; mode: "direct" | "referral" | "regulated" }[],
   mine: MyEntry[] | null,
-): ServiceWithList[] {
-  return services.map((s) => ({
+): QueueWithList[] {
+  return queues.map((s) => ({
     id: s.id,
     name: s.name,
     kind:
@@ -144,7 +144,7 @@ export function servicesWithList(
         ? "regulated"
         : s.mode === "referral"
           ? "referral"
-          : forMeInService(mine, s.id)
+          : forMeInQueue(mine, s.id)
             ? "in_list"
             : "sign_in",
   }));

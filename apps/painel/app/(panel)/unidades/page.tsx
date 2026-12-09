@@ -3,11 +3,12 @@
 import { maskPostalCode, onlyDigits } from "@fila-saude/schemas/masks";
 import { type UnitKind, unitEditSchema, unitInputSchema } from "@fila-saude/schemas/unit";
 import { PlusIcon } from "lucide-react";
-import { type ComponentProps, useEffect, useMemo, useState } from "react";
+import { type ComponentProps, Fragment, useEffect, useMemo, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import {
   Choice,
   DataTable,
+  ErrorRow,
   FormField,
   Notice,
   NumberField,
@@ -20,6 +21,7 @@ import { PageHeader, RowActions } from "@/components/page";
 import { TimeEditor } from "@/components/time-editor";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
+import { useToast } from "@/components/ui/toast";
 import { useApi } from "@/lib/api-context";
 import { usePanelUnit } from "@/lib/current-unit";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
@@ -315,8 +317,9 @@ export default function Units() {
   const [open, setOpen] = useState<string | null>(null);
   const selected = items.find((u) => u.id === open) ?? null;
   const [creating, setCreating] = useState(false);
-  const [ok, setOk] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const toast = useToast();
+  // AD-087: o erro de remover fica na linha da unidade.
+  const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
   const confirm = useConfirm();
 
   async function remove(u: Unit) {
@@ -329,11 +332,12 @@ export default function Units() {
     if (!ok) return;
     try {
       await api.del(`/v1/panel/units/${u.id}`);
-      setNotice(null);
+      setRowError(null);
       if (open === u.id) setOpen(null);
+      toast.ok(`Unidade ${u.name} removida.`);
       reload();
     } catch (err) {
-      setNotice(errorMessage(err));
+      setRowError({ id: u.id, text: errorMessage(err) });
     }
   }
 
@@ -349,23 +353,25 @@ export default function Units() {
           </Button>
         }
       />
-      <Notice text={error ?? notice} />
-      <Notice text={ok} kind="ok" />
+      <Notice text={error} />
       <DataTable header={["Nome", "Tipo", "CNES", "Endereço", "Horário", ""]}>
         {items.map((u) => (
-          <TableRow key={u.id}>
-            <TableCell className="font-semibold text-slate-900">{u.name}</TableCell>
-            <TableCell>{KIND_LABEL[u.kind] ?? u.kind}</TableCell>
-            <TableCell>{u.cnes ?? "—"}</TableCell>
-            <TableCell className="whitespace-normal">{textAddress(u.address)}</TableCell>
-            <TableCell className="whitespace-normal">{timeSummary(u.time)}</TableCell>
-            <TableCell>
-              <RowActions
-                exclude={{ label: `Remover ${u.name}`, onClick: () => remove(u) }}
-                edit={{ label: `Configurar ${u.name}`, onClick: () => setOpen(u.id) }}
-              />
-            </TableCell>
-          </TableRow>
+          <Fragment key={u.id}>
+            <TableRow>
+              <TableCell className="font-semibold text-slate-900">{u.name}</TableCell>
+              <TableCell>{KIND_LABEL[u.kind] ?? u.kind}</TableCell>
+              <TableCell>{u.cnes ?? "—"}</TableCell>
+              <TableCell className="whitespace-normal">{textAddress(u.address)}</TableCell>
+              <TableCell className="whitespace-normal">{timeSummary(u.time)}</TableCell>
+              <TableCell>
+                <RowActions
+                  exclude={{ label: `Remover ${u.name}`, onClick: () => remove(u) }}
+                  edit={{ label: `Configurar ${u.name}`, onClick: () => setOpen(u.id) }}
+                />
+              </TableCell>
+            </TableRow>
+            <ErrorRow colSpan={6} text={rowError?.id === u.id ? rowError.text : null} />
+          </Fragment>
         ))}
         {items.length === 0 && !error ? (
           <TableRow>
@@ -382,7 +388,7 @@ export default function Units() {
           onClose={() => setOpen(null)}
           onSave={(name) => {
             setOpen(null);
-            setOk(`Unidade ${name} salva.`);
+            toast.ok(`Unidade ${name} salva.`);
             reload();
           }}
         />
@@ -392,7 +398,7 @@ export default function Units() {
         onClose={() => setCreating(false)}
         onCreate={(name) => {
           setCreating(false);
-          setOk(`Unidade ${name} criada.`);
+          toast.ok(`Unidade ${name} criada.`);
           reload();
         }}
       />

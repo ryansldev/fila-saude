@@ -1,7 +1,8 @@
+import { session } from "infra/database/municipal/schema/session";
 import webserver from "infra/webserver";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, occupation } from "tests/panel";
-import { CAPTCHA_OK, queueScenario, ROUTINE } from "tests/queue";
+import { CAPTCHA_OK, queueInput, queueScenario, ROUTINE, seat } from "tests/queue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let c: Awaited<ReturnType<typeof queueScenario>>;
@@ -19,13 +20,13 @@ beforeAll(async () => {
   const now = Date.now();
   privateId = (
     await c.request("POST", `/v1/panel/units/${c.unitId}/sessions`, c.admin, {
-      serviceId: c.serviceId,
+      queueId: c.queueId,
       bands: [{ start: new Date(now + 86400_000).toISOString(), end: new Date(now + 90000_000).toISOString() }],
       slots: 5,
       visibility: "private",
       waivesPreRegistration: false,
       professional: null,
-      stations: [c.e1],
+      rooms: [{ roomId: c.e1, queueId: c.queueId }],
     })
   ).body.id;
 });
@@ -78,7 +79,7 @@ describe("app do paciente na API (T3.2, T3.3, T3.4)", () => {
     expect(ids).toContain(c.sessionId);
     expect(ids).not.toContain(privateId);
     expect(r.body[0]).toMatchObject({
-      service: { name: "Clínico" },
+      queue: { name: "Clínico" },
       unit: { name: "UBS Centro", timeZone: "America/Sao_Paulo" },
       remainingSlots: 20,
     });
@@ -88,6 +89,29 @@ describe("app do paciente na API (T3.2, T3.3, T3.4)", () => {
     const ofOther = await app("GET", `${m()}/schedule?unitId=00000000-0000-4000-8000-000000000000`);
     expect(ofOther).toMatchObject({ status: 200, body: [] });
     expect((await app("GET", `${m()}/schedule?unitId=x`)).status).toBe(400);
+  });
+
+  it("AD-085: sessão pública de fila sem o app (só balcão) não entra na agenda nem aceita inscrição pelo app", async () => {
+    const deskOnly = (
+      await c.request(
+        "POST",
+        `/v1/panel/units/${c.unitId}/queues`,
+        c.admin,
+        queueInput({ name: "Balcão", prefix: "BB", channels: [{ channel: "desk", releaseBefore: "opening" }] }),
+      )
+    ).body.id;
+    const now = Date.now();
+    const [s] = await orchestrator
+      .municipalityDatabase(c.slug)
+      .insert(session)
+      .values({ queueId: deskOnly, visibility: "public", start: new Date(now + 864e5), end: new Date(now + 9e7) })
+      .returning();
+    const ids = (await app("GET", `${m()}/schedule`)).body.map((x: { id: string }) => x.id);
+    expect(ids).not.toContain(s?.id);
+    expect(await signUp(s?.id as string, other.cookie, me)).toMatchObject({
+      status: 409,
+      body: { error: "private_session" },
+    });
   });
 
   it("T3.3: inscrição exige conta; para mim e para outra pessoa; recusas com o código certo", async () => {
@@ -153,8 +177,8 @@ describe("app do paciente na API (T3.2, T3.3, T3.4)", () => {
     // O app precisa saber o serviço e se a inscrição é da própria conta, para não oferecer de novo (AD-032).
     const fromAna = r.body.find((e: { person: string }) => e.person === "Ana Paciente");
     const fromBia = r.body.find((e: { person: string }) => e.person === "Bia Paciente");
-    expect(fromAna).toMatchObject({ serviceId: c.serviceId, forMe: true, timeZone: "America/Sao_Paulo" });
-    expect(fromBia).toMatchObject({ serviceId: c.serviceId, forMe: false });
+    expect(fromAna).toMatchObject({ queueId: c.queueId, forMe: true, timeZone: "America/Sao_Paulo" });
+    expect(fromBia).toMatchObject({ queueId: c.queueId, forMe: false });
 
     await c.request("POST", `/v1/panel/sessions/${c.sessionId}/open`, c.admin);
     r = await app("GET", `${m()}/mine`, ana.cookie);
@@ -163,8 +187,8 @@ describe("app do paciente na API (T3.2, T3.3, T3.4)", () => {
 
     const reception = (await loggedInUser(c.slug, c.manager, "reception", occupation(c.unitId, "reception"))).cookie;
     // A recepção vê quem inscreveu a Bia e a relação; a Ana se inscreveu sozinha.
-    const queue = (await c.request("GET", `/v1/panel/sessions/${c.sessionId}/queue`, reception)).body;
-    const byName = (name: string) => queue.items.find((i: { name: string }) => i.name === name);
+    const dayList = (await c.request("GET", `/v1/panel/sessions/${c.sessionId}/list`, reception)).body;
+    const byName = (name: string) => dayList.items.find((i: { name: string }) => i.name === name);
     expect(byName("Bia Paciente").guardian).toEqual({ name: "Ana", relationship: "legal_guardian" });
     expect(byName("Ana Paciente").guardian).toBeNull();
     // O nome de quem inscreveu sai com a primeira letra maiúscula, mesmo digitado em minúsculas.
@@ -173,12 +197,13 @@ describe("app do paciente na API (T3.2, T3.3, T3.4)", () => {
       entryId: my.entryId,
       result: "matches",
     });
-    await c.request("POST", `/v1/panel/stations/${c.e1}/call`, c.nurse, {});
+    await seat(c.slug, c.e1, c.nurse);
+    await c.request("POST", `/v1/panel/rooms/${c.e1}/call`, c.nurse, {});
     r = await app("GET", `${m()}/mine`, ana.cookie);
     expect(r.body.find((e: { person: string }) => e.person === "Ana Paciente")).toMatchObject({
       itemState: "called",
       estimate: { kind: "called" },
-      call: { station: "Sala 1" },
+      call: { room: "Sala 1" },
     });
   });
 });

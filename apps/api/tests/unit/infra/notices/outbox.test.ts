@@ -8,12 +8,12 @@ describe("o item da fila na chave do aviso", () => {
     expect(noticeTarget("rechamada:item-2:1700000000000")).toEqual({ kind: "call", item: "item-2" });
   });
 
-  it("'venha agora' e 'perdeu a vez': o item e a etapa em que ele espera", () => {
-    expect(noticeTarget("perdeu_a_vez:item-1:care:5")).toEqual({ kind: "waiting", item: "item-1", stage: "care" });
+  it("'venha agora' e 'perdeu a vez': o item e a fila em que ele espera", () => {
+    expect(noticeTarget("perdeu_a_vez:item-1:care:5")).toEqual({ kind: "waiting", item: "item-1", queueId: "care" });
     expect(noticeTarget("venha_agora:item-1:triage:1700000000000")).toEqual({
       kind: "waiting",
       item: "item-1",
-      stage: "triage",
+      queueId: "triage",
     });
   });
 
@@ -23,12 +23,12 @@ describe("o item da fila na chave do aviso", () => {
     // O "saia de casa" saiu com o aviso único (AD-080).
     expect(noticeTarget("saia_de_casa:item-1:care")).toBeNull();
     expect(noticeTarget("fila_aberta:item-1")).toBeNull();
-    expect(noticeTarget("pausa_antes:item-1:care:e1:7")).toEqual({ kind: "present", item: "item-1", stage: "care" });
+    expect(noticeTarget("pausa_antes:item-1:care:e1:7")).toEqual({ kind: "present", item: "item-1", queueId: "care" });
   });
 });
 
 describe("textos dos avisos da fila (AD-076)", () => {
-  const ctx = { unit: "UBS Centro", ticket: "A12", station: () => "Consultório 1", time: () => "13h32" };
+  const ctx = { unit: "UBS Centro", ticket: "A12", room: () => "Consultório 1", time: () => "13h32" };
   // O "venha agora" diz a hora de chegar: a hora do aviso mais o prazo (1 + 30 min) vira "10h30".
   const at = (ms: number) => (ms === 1 + 30 * 60_000 ? "10h30" : "?");
   const come = { ...ctx, time: at };
@@ -36,25 +36,26 @@ describe("textos dos avisos da fila (AD-076)", () => {
     ({ kind, itemId: "item-1", entryId: "ent-1", data }) as Event;
 
   it("'venha agora' diz o prazo para chegar e que, sem chegar, perde a vez", () => {
-    expect(noticeText(ev("come_now", { stage: "care", at: 1, deadlineMin: 30 }), come)?.body).toBe(
+    expect(noticeText(ev("come_now", { queueId: "care", at: 1, deadlineMin: 30 }), come)?.body).toBe(
       "você é o próximo na UBS Centro. chegue até 10h30 e leia o QR da TV, senão perde a vez.",
     );
   });
 
   it("AD-080: o 'venha agora' antes de ser o próximo diz quanto falta para a vez", () => {
-    expect(noticeText(ev("come_now", { stage: "care", at: 1, deadlineMin: 30, minutes: 20 }), come)?.body).toBe(
+    expect(noticeText(ev("come_now", { queueId: "care", at: 1, deadlineMin: 30, minutes: 20 }), come)?.body).toBe(
       "faltam cerca de 20 min para a sua vez na UBS Centro. chegue até 10h30 e leia o QR da TV, senão perde a vez.",
     );
     expect(
-      noticeText(ev("come_now", { stage: "care", at: 1, deadlineMin: 30, minutes: 20, losesTurn: false }), come)?.body,
+      noticeText(ev("come_now", { queueId: "care", at: 1, deadlineMin: 30, minutes: 20, losesTurn: false }), come)
+        ?.body,
     ).toBe("faltam cerca de 20 min para a sua vez na UBS Centro. chegue até 10h30 e leia o QR da TV.");
-    expect(noticeText(ev("come_now", { stage: "care", at: 1, deadlineMin: 30, minutes: 0 }), come)?.body).toBe(
+    expect(noticeText(ev("come_now", { queueId: "care", at: 1, deadlineMin: 30, minutes: 0 }), come)?.body).toBe(
       "você é o próximo na UBS Centro. chegue até 10h30 e leia o QR da TV, senão perde a vez.",
     );
   });
 
   it("'venha agora' para urgência confirmada não diz que perde a vez", () => {
-    expect(noticeText(ev("come_now", { stage: "care", at: 1, deadlineMin: 30, losesTurn: false }), come)?.body).toBe(
+    expect(noticeText(ev("come_now", { queueId: "care", at: 1, deadlineMin: 30, losesTurn: false }), come)?.body).toBe(
       "você é o próximo na UBS Centro. chegue até 10h30 e leia o QR da TV.",
     );
   });
@@ -69,7 +70,7 @@ describe("textos dos avisos da fila (AD-076)", () => {
   });
 
   it("'perdeu a vez': o prazo acabou e, se vier, vai para o fim da fila", () => {
-    const t = noticeText(ev("turn_lost", { stage: "care", at: 9, comeNowAt: 5 }), ctx);
+    const t = noticeText(ev("turn_lost", { queueId: "care", at: 9, comeNowAt: 5 }), ctx);
     expect(t).toEqual({
       kind: "turn_lost",
       key: "perdeu_a_vez:item-1:care:5",
@@ -80,12 +81,12 @@ describe("textos dos avisos da fila (AD-076)", () => {
 });
 
 describe("justificativa da pausa antes da vez (opção C)", () => {
-  const ctx = { unit: "UBS Centro", ticket: "A12", station: () => "Consultório 2", time: () => "13h32" };
+  const ctx = { unit: "UBS Centro", ticket: "A12", room: () => "Consultório 2", time: () => "13h32" };
   const ev = (data: Record<string, unknown>): Event =>
-    ({ kind: "turn_after_pause", itemId: "item-1", entryId: "ent-1", stationId: "e1", data }) as Event;
+    ({ kind: "turn_after_pause", itemId: "item-1", entryId: "ent-1", roomId: "e1", data }) as Event;
 
   it("com volta: a sua vez vem logo na volta, com a hora e as prioridades da lei (OC8)", () => {
-    const t = noticeText(ev({ until: 1, at: 7, stage: "care", first: true }), ctx);
+    const t = noticeText(ev({ until: 1, at: 7, queueId: "care", first: true }), ctx);
     expect(t).toEqual({
       kind: "turn_after_pause",
       key: "pausa_antes:item-1:care:e1:7",
@@ -95,13 +96,13 @@ describe("justificativa da pausa antes da vez (opção C)", () => {
   });
 
   it("com mais gente na mesma situação, não promete que é a primeira", () => {
-    expect(noticeText(ev({ until: 1, at: 7, stage: "care", first: false }), ctx)?.body).toBe(
+    expect(noticeText(ev({ until: 1, at: 7, queueId: "care", first: false }), ctx)?.body).toBe(
       "a equipe precisou pausar antes de chamar você. você não perdeu o lugar: quem chegou no prazo é atendido primeiro na volta, às 13h32. se precisar sair, esteja de volta até esse horário. obrigado pela paciência.",
     );
   });
 
   it("sem volta: avisamos quando for a hora", () => {
-    expect(noticeText(ev({ until: null, at: 7, stage: "care", first: true }), ctx)?.body).toBe(
+    expect(noticeText(ev({ until: null, at: 7, queueId: "care", first: true }), ctx)?.body).toBe(
       "a equipe precisou pausar antes de chamar você. a sua vez vem logo quando o atendimento voltar, respeitando as prioridades da lei. avisamos por aqui quando for a hora. obrigado pela paciência.",
     );
   });

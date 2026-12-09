@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { staffMeSchema } from "../auth.ts";
-import { serviceEditSchema, serviceSchema } from "../service.ts";
+import { queueEditSchema, queueSchema } from "../queues.ts";
+import { roomEditSchema, roomSchema } from "../room.ts";
 import { sessionEditSchema, sessionSchema, visibilityInputSchema } from "../session.ts";
-import { stationEditSchema, stationSchema } from "../station.ts";
 import { effectiveConfigSchema, unitEditSchema, unitSchema } from "../unit.ts";
 import { assignmentsSchema, staffUserSchema } from "../user.ts";
 
@@ -31,6 +31,8 @@ describe("contratos da configuração da v0.1", () => {
   it("edição de sessão sem versao é recusada", () => {
     expect(ok(sessionEditSchema, { slots: 3 })).toBe(false);
     expect(ok(sessionEditSchema, { slots: 3, version: 0 })).toBe(true);
+    // Editar sem as vagas por canal não as apaga (sem o padrão {} na edição).
+    expect(sessionEditSchema.parse({ professional: "X", version: 1 })).not.toHaveProperty("channelSlots");
     expect(ok(sessionEditSchema, { slots: 0, version: 0 })).toBe(false);
   });
   it("visibilidade exige versao", () => {
@@ -42,13 +44,13 @@ describe("contratos da configuração da v0.1", () => {
     expect(ok(unitEditSchema, { name: "UBS 2" })).toBe(true);
     expect(ok(unitEditSchema, { config: { windowK: 0 } })).toBe(false);
   });
-  it("estacaoEdicaoSchema não aceita etapa", () => {
-    expect(ok(stationEditSchema, { name: "C1" })).toBe(true);
-    expect(ok(stationEditSchema, { name: "C1", stage: "triage" })).toBe(false);
+  it("a sala só muda o nome", () => {
+    expect(ok(roomEditSchema, { name: "C1" })).toBe(true);
+    expect(ok(roomEditSchema, { name: "C1", stage: "triage" })).toBe(false);
   });
-  it("servicoEdicaoSchema parcial", () => {
-    expect(ok(serviceEditSchema, { mode: "regulated" })).toBe(true);
-    expect(ok(serviceEditSchema, { prefix: "ABCD" })).toBe(false);
+  it("a edição da fila é parcial", () => {
+    expect(ok(queueEditSchema, { averageTimeMin: 10 })).toBe(true);
+    expect(ok(queueEditSchema, { prefix: "ABCD" })).toBe(false);
   });
   it("atribuições: ocupação na unidade e função com escopo; ocupação desconhecida recusada", () => {
     expect(ok(assignmentsSchema, { unitLinks: [{ unitId: id, occupation: "nurse" }], roles: [] })).toBe(true);
@@ -79,22 +81,26 @@ describe("contratos da configuração da v0.1", () => {
     ).toBe(true);
     expect(ok(effectiveConfigSchema, { values: { windowK: 3 }, origin: { windowK: "unit" } })).toBe(true);
     expect(
-      ok(serviceSchema, {
+      ok(queueSchema, {
         id,
         unitId: id,
         name: "Clínico",
+        description: null,
         prefix: "C",
-        requiresTriage: true,
-        mode: "direct",
-        averageTimeMin: { triage: 5, care: 15 },
+        channels: [{ channel: "desk", releaseBefore: "24h" }],
+        classifiesRisk: false,
+        occupations: ["physician"],
+        destinations: [],
+        mostCommon: null,
+        averageTimeMin: 15,
         active: true,
       }),
     ).toBe(true);
-    expect(ok(stationSchema, { id, unitId: id, name: "T1", stage: "triage", services: [id], open: false })).toBe(true);
+    expect(ok(roomSchema, { id, unitId: id, name: "T1", open: false })).toBe(true);
     expect(
       ok(sessionSchema, {
         id,
-        serviceId: id,
+        queueId: id,
         start: "2026-11-12T11:00:00.000Z",
         end: "2026-11-12T15:00:00.000Z",
         breaks: [{ start: "2026-11-12T13:00:00.000Z", end: "2026-11-12T14:00:00.000Z" }],
@@ -107,7 +113,7 @@ describe("contratos da configuração da v0.1", () => {
         visibility: "private",
         waivesPreRegistration: false,
         professional: null,
-        stations: [],
+        rooms: [],
         state: "planned",
         version: 0,
       }),

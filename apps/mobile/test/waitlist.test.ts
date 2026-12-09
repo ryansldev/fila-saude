@@ -1,6 +1,6 @@
-import type { MyEntry, UnitService } from "@fila-saude/schemas/queue";
+import type { MyEntry, UnitQueue } from "@fila-saude/schemas/queue";
 import { describe, expect, it } from "vitest";
-import { canRedo, servicesWithList, signUpMode, signUpRequest } from "@/lib/sign-ups";
+import { canRedo, queuesWithList, signUpMode, signUpRequest } from "@/lib/sign-ups";
 import { entrySituation, nextStep } from "@/lib/texts";
 
 const SRV = "00000000-0000-4000-8000-0000000000aa";
@@ -8,7 +8,7 @@ const my = (x: Partial<MyEntry>): MyEntry => ({
   entryId: "00000000-0000-4000-8000-000000000001",
   person: "Ana",
   state: "waiting",
-  service: "Clínico",
+  queue: "Clínico",
   unit: "UBS Centro",
   session: null,
   ticket: null,
@@ -19,7 +19,7 @@ const my = (x: Partial<MyEntry>): MyEntry => ({
   arrivalDeadline: null,
   turnLost: false,
   confirmationDeadline: null,
-  serviceId: SRV,
+  queueId: SRV,
   forMe: true,
   birthDate: "1990-01-01",
   refusalEnds: false,
@@ -39,13 +39,13 @@ describe("lista de espera no app (fatia 4)", () => {
   });
 
   it("cada modo envia para a sua rota; só a sessão confere antes ('/verificar')", () => {
-    const ids = { sessionId: "s1", serviceId: "v1", entryId: "e1" };
+    const ids = { sessionId: "s1", queueId: "v1", entryId: "e1" };
     expect(signUpRequest("session", "exemplo", ids)).toEqual({
       send: "/v1/municipalities/exemplo/sessions/s1/sign-ups",
       check: "/v1/municipalities/exemplo/sessions/s1/sign-ups/check",
     });
     expect(signUpRequest("list", "exemplo", ids)).toEqual({
-      send: "/v1/municipalities/exemplo/services/v1/entries",
+      send: "/v1/municipalities/exemplo/queues/v1/entries",
       check: null,
     });
     expect(signUpRequest("redo", "exemplo", ids)).toEqual({
@@ -55,20 +55,20 @@ describe("lista de espera no app (fatia 4)", () => {
   });
 
   it("I1/I2: serviços da unidade; regulado e requisição explicam, quem já está na lista vê isso", () => {
-    const services: UnitService[] = [
+    const queues: UnitQueue[] = [
       { id: SRV, name: "Clínico", mode: "direct" },
       { id: "00000000-0000-4000-8000-0000000000bb", name: "Dentista", mode: "direct" },
       { id: "00000000-0000-4000-8000-0000000000cc", name: "Raio-X", mode: "referral" },
       { id: "00000000-0000-4000-8000-0000000000dd", name: "Cardiologia", mode: "regulated" },
     ];
-    expect(servicesWithList(services, [my({})]).map((s) => [s.name, s.kind])).toEqual([
+    expect(queuesWithList(queues, [my({})]).map((s) => [s.name, s.kind])).toEqual([
       ["Clínico", "in_list"],
       ["Dentista", "sign_in"],
       ["Raio-X", "referral"],
       ["Cardiologia", "regulated"],
     ]);
     // Quem foi para outra pessoa não impede "para mim".
-    expect(servicesWithList(services, [my({ forMe: false })])[0]?.kind).toBe("sign_in");
+    expect(queuesWithList(queues, [my({ forMe: false })])[0]?.kind).toBe("sign_in");
   });
 
   it("RN-CONF-01: alocada diz até quando confirmar", () => {

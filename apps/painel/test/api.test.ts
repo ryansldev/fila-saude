@@ -21,7 +21,7 @@ describe("createApi", () => {
     const { fetcher, calls } = fakeFetcher(() => json(409, { error: "session_open", message: "feche a sessão antes" }));
     const api = createApi("http://pref-a.localhost:3333", fetcher);
 
-    const error = await api.post("/v1/services", { name: "Clínico" }).catch((e: unknown) => e);
+    const error = await api.post("/v1/queues", { name: "Clínico" }).catch((e: unknown) => e);
 
     expect(calls[0]?.init.credentials).toBe("include");
     expect(error).toBeInstanceOf(ApiError);

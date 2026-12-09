@@ -84,7 +84,7 @@ const withoutNow = (body: unknown) => {
 
 describe("tempo real: o canal /v1/live", () => {
   it("a estação recebe a tela igual à da consulta e, quando a fila muda, a nova sem pedir", async () => {
-    const path = `/v1/panel/stations/${c.e1}/operation`;
+    const path = `/v1/panel/rooms/${c.e1}/operation`;
     const s = live(c.slug, panel(c.nurse));
     await s.watch(path);
     const first = await s.next();
@@ -105,8 +105,8 @@ describe("tempo real: o canal /v1/live", () => {
   it("WS2: cada tela diz de que é (x-live-topics), para o aviso de outra unidade não remontá-la", async () => {
     const units = async (r: Promise<{ headers?: Headers }>) => (await r).headers?.get("x-live-topics");
     const unit = `u:${c.unitId}`;
-    expect(await units(c.request("GET", `/v1/panel/stations/${c.e1}/operation`, c.nurse))).toBe(unit);
-    expect(await units(c.request("GET", `/v1/panel/units/${c.unitId}/today-queue`, c.admin))).toBe(unit);
+    expect(await units(c.request("GET", `/v1/panel/rooms/${c.e1}/operation`, c.nurse))).toBe(unit);
+    expect(await units(c.request("GET", `/v1/panel/units/${c.unitId}/today-list`, c.admin))).toBe(unit);
     expect(await units(c.request("GET", `/v1/panel/units/${c.unitId}/signal-alerts`, c.admin))).toBe(unit);
     // O "meus" do app: a conta e as unidades das inscrições dela (nenhuma, antes de se inscrever).
     const ana = await orchestrator.loginPatient();
@@ -123,19 +123,19 @@ describe("tempo real: o canal /v1/live", () => {
   });
 
   it("uma mudança fora da fila (renomear a estação) também chega na hora, sem esperar o ping", async () => {
-    const path = `/v1/panel/stations/${c.e2}/operation`;
+    const path = `/v1/panel/rooms/${c.e2}/operation`;
     const s = live(c.slug, panel(c.nurse));
     await s.watch(path);
     await s.next((m) => m.type === "view");
-    expect((await c.request("PATCH", `/v1/panel/stations/${c.e2}`, c.admin, { name: "Sala 2B" })).status).toBe(200);
+    expect((await c.request("PATCH", `/v1/panel/rooms/${c.e2}`, c.admin, { name: "Sala 2B" })).status).toBe(200);
     const renamed = await s.next((m) => m.type === "view", 3_000);
-    expect(renamed.body).toMatchObject({ station: { name: "Sala 2B" } });
+    expect(renamed.body).toMatchObject({ room: { name: "Sala 2B" } });
     s.ws.close();
   });
 
   it("o cookie do painel vindo de um site de fora não vale: 401 e fecha com 4401", async () => {
     const s = live(c.slug, { cookie: c.nurse, origin: "https://site-de-fora.com" });
-    await s.watch(`/v1/panel/stations/${c.e1}/operation`);
+    await s.watch(`/v1/panel/rooms/${c.e1}/operation`);
     expect(await s.next()).toMatchObject({ type: "error", status: 401 });
     expect(await s.closing).toMatchObject({ code: 4401 });
   });

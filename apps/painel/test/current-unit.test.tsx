@@ -104,7 +104,7 @@ describe("unidades para a ação da página (revisão 2026-11-13)", () => {
       { profile: "unit_manager" as const, unitId: U1.id },
       { profile: "reception" as const, unitId: U2.id },
     ];
-    expect(unitsForAction([U1, U2], profiles, ["configure_services_sessions_stations_tv"]).map((u) => u.id)).toEqual([
+    expect(unitsForAction([U1, U2], profiles, ["configure_queues_sessions_rooms_tv"]).map((u) => u.id)).toEqual([
       U1.id,
     ]);
     expect(

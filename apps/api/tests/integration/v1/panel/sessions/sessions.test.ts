@@ -3,15 +3,16 @@ import { session } from "infra/database/municipal/schema/session";
 import { sessionDay } from "infra/database/municipal/schema/session-day";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, municipalityWithUnit, unitManagerRoles } from "tests/panel";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { queueInput } from "tests/queue";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 let slug: string;
 let unitId: string;
 let admin: string;
-let serviceId: string;
+let queueId: string;
 let regulatedId: string;
-let stationId: string;
-let otherStation: string;
+let roomId: string;
+let otherRoom: string;
 
 const answers = { alarms: [], reason: "follow_up", severity: null, conditions: [], groups: [] } as const;
 
@@ -20,32 +21,34 @@ beforeAll(async () => {
   let manager: string;
   ({ slug, manager, unitId } = await municipalityWithUnit());
   admin = (await loggedInUser(slug, manager, "admin", unitManagerRoles(unitId))).cookie;
-  const s = (body: object) =>
-    request("POST", `/v1/panel/units/${unitId}/services`, admin, {
-      requiresTriage: false,
-      mode: "direct",
-      averageTimeMin: {},
-      ...body,
-    });
-  serviceId = (await s({ name: "Odonto", prefix: "O" })).body.id;
-  regulatedId = (await s({ name: "Cardio", prefix: "K", mode: "regulated" })).body.id;
-  const e = (name: string, services: string[]) =>
-    request("POST", `/v1/panel/units/${unitId}/stations`, admin, { name, stage: "care", services });
-  stationId = (await e("C1", [serviceId])).body.id;
-  otherStation = (await e("C2", [regulatedId])).body.id;
+  const s = (body: Record<string, unknown>) =>
+    request("POST", `/v1/panel/units/${unitId}/queues`, admin, queueInput(body));
+  queueId = (await s({ name: "Odonto", prefix: "O" })).body.id;
+  regulatedId = (
+    await s({ name: "Cardio", prefix: "K", channels: [{ channel: "regulation", releaseBefore: "opening" }] })
+  ).body.id;
+  const e = (name: string) => request("POST", `/v1/panel/units/${unitId}/rooms`, admin, { name });
+  roomId = (await e("C1")).body.id;
+  otherRoom = (await e("C2")).body.id;
 });
+// AD-085: a fila tem uma sessão por horário; cada teste usa o seu dia de dezembro.
+let day = 0;
+beforeEach(() => {
+  day++;
+});
+const D = () => `2026-12-${String(day).padStart(2, "0")}`;
 afterAll(() => orchestrator.dropMunicipalities());
 
 const request = (m: string, c: string, cookie: string, body?: unknown) =>
   orchestrator.panelRequest(slug, m, c, { cookie, ...(body !== undefined ? { body } : {}) });
 const base = (extra: object = {}) => ({
-  serviceId,
-  bands: [{ start: "2026-12-01T11:00:00.000Z", end: "2026-12-01T15:00:00.000Z" }],
+  queueId,
+  bands: [{ start: `${D()}T11:00:00.000Z`, end: `${D()}T15:00:00.000Z` }],
   slots: 20,
   visibility: "public",
   waivesPreRegistration: false,
   professional: "Dra. Helena",
-  stations: [stationId],
+  rooms: [{ roomId, queueId }],
   ...extra,
 });
 const create = (body: unknown) => request("POST", `/v1/panel/units/${unitId}/sessions`, admin, body);
@@ -55,7 +58,7 @@ describe("sessões avulsas", () => {
     const r = await create(base());
     expect(r).toMatchObject({
       status: 201,
-      body: { state: "planned", slots: 20, taken: 0, version: 0, stations: [stationId] },
+      body: { state: "planned", slots: 20, taken: 0, version: 0, rooms: [{ roomId, queueId }] },
     });
     const list = await request(
       "GET",
@@ -71,18 +74,64 @@ describe("sessões avulsas", () => {
     expect(empty.body).toEqual([]);
   });
 
-  it("vagas 0 → 400; 1 aceito; AD-016 dispensa em privada → 400; estação que não atende → 400", async () => {
+  it("vagas 0 → 400; 1 aceito; AD-016 dispensa em privada → 400; sala de fila fora do caminho → 400", async () => {
     expect((await create(base({ slots: 0 }))).status).toBe(400);
     expect((await create(base({ slots: 1 }))).status).toBe(201);
     expect((await create(base({ visibility: "private", waivesPreRegistration: true }))).status).toBe(400);
-    expect((await create(base({ stations: [otherStation] }))).status).toBe(400);
+    expect((await create(base({ slots: 1 }))).body).toMatchObject({
+      fields: { bands: ["a fila já tem uma sessão nesse horário"] },
+    });
+    expect((await create(base({ rooms: [{ roomId: otherRoom, queueId: regulatedId }] }))).status).toBe(400);
+  });
+
+  it("AD-085: a sala que já chama noutra sessão no mesmo horário → 400; cada fila do caminho precisa de sala", async () => {
+    expect((await create(base())).status).toBe(201);
+    const other = base({ queueId: regulatedId, visibility: "private", rooms: [{ roomId, queueId: regulatedId }] });
+    expect((await create(other)).body).toMatchObject({
+      fields: { rooms: ["a sala já chama noutra sessão nesse horário"] },
+    });
+    expect((await create({ ...other, rooms: [] })).body).toMatchObject({
+      fields: { rooms: ["inclua uma sala de Cardio"] },
+    });
   });
 
   it("pública em serviço regulado → 409 servico_regulado", async () => {
-    expect(await create(base({ serviceId: regulatedId, stations: [otherStation] }))).toMatchObject({
+    expect(
+      await create(base({ queueId: regulatedId, rooms: [{ roomId: otherRoom, queueId: regulatedId }] })),
+    ).toMatchObject({
       status: 409,
-      body: { error: "regulated_service" },
+      body: { error: "regulated_queue" },
     });
+  });
+
+  it("AD-085: pública sem o app entre os caminhos (só balcão, ou regulação e balcão) → 409 regulated_queue", async () => {
+    const q = (
+      await request(
+        "POST",
+        `/v1/panel/units/${unitId}/queues`,
+        admin,
+        queueInput({
+          name: "Só balcão",
+          prefix: "SB",
+          channels: [
+            { channel: "regulation", releaseBefore: "opening" },
+            { channel: "desk", releaseBefore: "opening" },
+          ],
+        }),
+      )
+    ).body.id;
+    expect(await create(base({ queueId: q, rooms: [{ roomId: otherRoom, queueId: q }] }))).toMatchObject({
+      status: 409,
+      body: { error: "regulated_queue" },
+    });
+    expect(
+      (await create(base({ queueId: q, visibility: "private", rooms: [{ roomId: otherRoom, queueId: q }] }))).status,
+    ).toBe(201);
+  });
+
+  it("duas sessões criadas ao mesmo tempo na mesma sala e horário: só uma passa", async () => {
+    const results = await Promise.all(Array.from({ length: 4 }, () => create(base({ visibility: "private" }))));
+    expect(results.map((r) => r.status).sort()).toEqual([201, 400, 400, 400]);
   });
 
   it("vagas = ocupadas aceito; ocupadas − 1 → 409; versao velha → 409; aberta não muda horário", async () => {
@@ -102,10 +151,12 @@ describe("sessões avulsas", () => {
     await db.update(session).set({ state: "open" }).where(eq(session.id, s.id));
     expect(
       await request("PATCH", `/v1/panel/sessions/${s.id}`, admin, {
-        bands: [{ start: "2026-12-01T12:00:00.000Z", end: "2026-12-01T15:00:00.000Z" }],
+        bands: [{ start: `${D()}T12:00:00.000Z`, end: `${D()}T15:00:00.000Z` }],
         version: 1,
       }),
     ).toMatchObject({ status: 409, body: { error: "forbidden_transition" } });
+    // A fila não abre outra sessão com esta aberta (SL22): os testes seguintes abrem as suas.
+    await db.update(session).set({ state: "closed" }).where(eq(session.id, s.id));
   });
 
   it("RN-PUB-03: pública vira privada e perde a dispensa", async () => {
@@ -133,7 +184,7 @@ describe("sessões avulsas", () => {
     const { joinWaitlist } = await import("infra/queue/entries");
     const { entry } = await import("infra/database/municipal/schema/entry");
     const r = await joinWaitlist(orchestrator.municipalityDatabase(slug), {
-      serviceId,
+      queueId,
       person: { name: "Bia", birthDate: "1990-01-01", cpf: null, patientId: null },
       guardianPatientId: null,
       answers: { ...answers, alarms: [], conditions: [], groups: [] },
@@ -153,9 +204,9 @@ describe("sessões avulsas", () => {
 });
 
 describe("horário em faixas (RN-SES-06, HF1)", () => {
-  const H = (h: string) => `2026-12-01T${h}:00.000Z`;
-  const lunch = [{ start: H("12:00"), end: H("13:00") }];
-  const twoBands = [
+  const H = (h: string) => `${D()}T${h}:00.000Z`;
+  const lunch = () => [{ start: H("12:00"), end: H("13:00") }];
+  const twoBands = () => [
     { start: H("11:00"), end: H("12:00") },
     { start: H("13:00"), end: H("15:00") },
   ];
@@ -167,11 +218,11 @@ describe("horário em faixas (RN-SES-06, HF1)", () => {
 
   it("cria e edita com duas faixas; ao abrir, o vão é a pausa de todas as estações", async () => {
     // Em qualquer ordem: a API ordena.
-    const r = await create(base({ bands: [...twoBands].reverse() }));
+    const r = await create(base({ bands: [...twoBands()].reverse() }));
     // RV-HF1: a resposta traz também as faixas, como foram enviadas (em ordem).
     expect(r).toMatchObject({
       status: 201,
-      body: { start: H("11:00"), end: H("15:00"), breaks: lunch, bands: twoBands },
+      body: { start: H("11:00"), end: H("15:00"), breaks: lunch(), bands: twoBands() },
     });
     const half = { start: H("12:30"), end: H("13:30") };
     const later = [
@@ -213,13 +264,13 @@ describe("horário em faixas (RN-SES-06, HF1)", () => {
 
   it("HF3: mudar o horário avisa quem tem conta na sessão, uma vez por edição; mudar só as vagas, não", async () => {
     const db = orchestrator.municipalityDatabase(slug);
-    const s = (await create(base({ bands: twoBands }))).body;
+    const s = (await create(base({ bands: twoBands() }))).body;
     const { joinWaitlist } = await import("infra/queue/entries");
     const { entry } = await import("infra/database/municipal/schema/entry");
     const { notice } = await import("infra/database/municipal/schema/notice");
     const join = async (name: string, guardianPatientId: string | null) => {
       const r = await joinWaitlist(db, {
-        serviceId,
+        queueId,
         person: { name, birthDate: "1990-01-01", cpf: null, patientId: null },
         guardianPatientId,
         answers: { ...answers, alarms: [], conditions: [], groups: [] },

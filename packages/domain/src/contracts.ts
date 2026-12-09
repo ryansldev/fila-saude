@@ -24,7 +24,7 @@ export const INACTIVE_ENTRY_STATES: readonly EntryState[] = [
 ];
 
 // Pendência fica na entrada: com ela o check-in é recusado.
-export type ItemState = "remote" | "present" | "called" | "done_in_stage" | "left_queue" | "reassigned";
+export type ItemState = "remote" | "present" | "called" | "done_in_queue" | "left_queue" | "reassigned";
 
 export type SessionState = "planned" | "open" | "cancelled" | "closed";
 
@@ -941,19 +941,10 @@ export const ITEM_TRANSITIONS: Transition<ItemState>[] = [
   {
     de: "called",
     event: "Estação chama o próximo ou toca Finalizar",
-    for: "done_in_stage",
+    for: "done_in_queue",
     condition: "—",
     effects: "Há outra etapa: Presente nela, mesmo número. Senão: entrada Concluída",
     rule: "",
-    spec: "chamada",
-  },
-  {
-    de: "called",
-    event: "Técnico finaliza o acolhimento na triagem",
-    for: "present",
-    condition: "—",
-    effects: "Volta à triagem como acolhida; quem classifica a chama antes dos outros (RN-PERF-05)",
-    rule: "RN-PERF-05",
     spec: "chamada",
   },
   {
@@ -1055,9 +1046,9 @@ export const ITEM_TRANSITIONS: Transition<ItemState>[] = [
     de: "remote",
     textOf: "Remoto, Presente ou Chamado (fila do dia)",
     event: "Recepção registra atendido na reconciliação",
-    for: "done_in_stage",
+    for: "done_in_queue",
     condition: "Período de contingência registrado",
-    effects: 'Auditoria; mesmo efeito de "Atendido na etapa"',
+    effects: 'Auditoria; mesmo efeito de "Atendido na fila"',
     rule: "",
     spec: "contingencia",
   },
@@ -1065,9 +1056,9 @@ export const ITEM_TRANSITIONS: Transition<ItemState>[] = [
     de: "present",
     textOf: "Remoto, Presente ou Chamado (fila do dia)",
     event: "Recepção registra atendido na reconciliação",
-    for: "done_in_stage",
+    for: "done_in_queue",
     condition: "Período de contingência registrado",
-    effects: 'Auditoria; mesmo efeito de "Atendido na etapa"',
+    effects: 'Auditoria; mesmo efeito de "Atendido na fila"',
     rule: "",
     spec: "contingencia",
   },
@@ -1075,9 +1066,9 @@ export const ITEM_TRANSITIONS: Transition<ItemState>[] = [
     de: "called",
     textOf: "Remoto, Presente ou Chamado (fila do dia)",
     event: "Recepção registra atendido na reconciliação",
-    for: "done_in_stage",
+    for: "done_in_queue",
     condition: "Período de contingência registrado",
-    effects: 'Auditoria; mesmo efeito de "Atendido na etapa"',
+    effects: 'Auditoria; mesmo efeito de "Atendido na fila"',
     rule: "",
     spec: "contingencia",
   },
@@ -1241,7 +1232,7 @@ export const PAUSE_TRANSITIONS: Transition<PauseState>[] = [
     de: "asking",
     event: "Ninguém dos que esperam pode ser chamado aqui",
     for: "paused",
-    condition: "Atender antes de pausar, mas a estação não chama nenhum deles (ex.: técnico e acolhido)",
+    condition: "Atender antes de pausar, mas nenhum deles espera nesta fila",
     effects: "Justificativa para quem espera",
     rule: "",
     spec: "chamada",

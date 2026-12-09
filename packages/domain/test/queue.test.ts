@@ -14,7 +14,7 @@ import {
   verifyAndMark,
 } from "../src/queue.ts";
 import type { Result } from "../src/result.ts";
-import { alreadyNotified, call, dayWith, freeze, withItem } from "./fixtures.ts";
+import { alreadyNotified, call, dayWith, freeze, triagePath, withItem } from "./fixtures.ts";
 
 const MIN = 60_000;
 const T = Date.UTC(2026, 10, 12, 10, 0);
@@ -131,7 +131,7 @@ describe("janela protegida e atraso (portados do protótipo)", () => {
     d = enter(d, "joao");
     d = enter(d, "ana");
     d = call(d, "joao", T + MIN); // João (nº 1) chamado com Ana na sala
-    d = withItem(d, "joao", { state: "done_in_stage", attendedInStages: ["care"] });
+    d = withItem(d, "joao", { state: "done_in_queue", attendedIn: ["care"] });
     d = withItem(d, "ana", { risk: "attention" }); // agora Ana viria antes dele
     d = leave(d, "ana", T + 6 * MIN);
     d = enter(d, "ana", T + 26 * MIN);
@@ -346,15 +346,16 @@ describe("pureza", () => {
     expect(d).toEqual(before);
   });
 
-  it("elegiveis: só presentes da etapa e dos serviços da estação; estação desconhecida → vazio", () => {
+  it("elegiveis: só presentes da fila da estação, do caminho da sessão; estação desconhecida → vazio", () => {
     let d = dayWith(["ana", "joao"], {
-      stations: [
-        { id: "e1", stage: "care", services: ["cli"], open: true, calledItemId: null },
-        { id: "t1", stage: "triage", services: ["cli"], open: true, calledItemId: null },
-        { id: "o1", stage: "care", services: ["odonto"], open: true, calledItemId: null },
+      path: triagePath(),
+      rooms: [
+        { id: "e1", queueId: "care", open: true, calledItemId: null },
+        { id: "t1", queueId: "triage", open: true, calledItemId: null },
+        { id: "o1", queueId: "odonto", open: true, calledItemId: null },
       ],
     });
-    d = withItem(d, "joao", { stage: "triage" });
+    d = withItem(d, "joao", { queueId: "triage" });
     d = enter(d, "ana");
     d = enter(d, "joao");
     expect(order(d)).toEqual(["ana"]);
@@ -457,25 +458,25 @@ describe("RV7: 80+ antes dos demais idosos na fila de verdade (Lei 10.741, art. 
   it("chamada a Ana (85), a Bia (70) fica no lugar que era da Ana: a ordem não muda depois da chamada", () => {
     let d = day();
     d = withItem(d, "ana", { state: "called" });
-    d = freeze({ ...d, calls: [{ itemId: "ana", stage: "care", stationId: "e1", at: T + MIN }] });
+    d = freeze({ ...d, calls: [{ itemId: "ana", queueId: "care", roomId: "e1", at: T + MIN }] });
     expect(order(d)).toEqual(["gil", "bia", "caio"]);
   });
 
   it("a Ana (85) chamada e depois triada (risco e número novos) continua com a vaga em que foi chamada", () => {
-    let d = apply(callNext(day(), { stationId: "e1" }, T + MIN));
+    let d = apply(callNext(day(), { roomId: "e1" }, T + MIN));
     expect(item(d, "ana").state).toBe("called");
     d = withItem(d, "ana", { confirmedUrgency: true, risk: "attention", number: 10 });
     expect(order(d)).toEqual(["gil", "bia", "caio"]);
   });
 
   it("a Ana (85) chamada que voltou para casa não guarda vaga: ela a ocupa de novo só quando voltar", () => {
-    let d = apply(callNext(day(), { stationId: "e1" }, T + MIN));
+    let d = apply(callNext(day(), { roomId: "e1" }, T + MIN));
     d = withItem(d, "ana", { state: "remote", presentSince: null, leftAt: T + 2 * MIN });
     expect(order(d)).toEqual(["bia", "gil", "caio"]);
   });
 
   it("a Ana (85) chamada que voltou a esperar e depois saiu da fila não volta a guardar a vaga", () => {
-    let d = apply(callNext(day(), { stationId: "e1" }, T + MIN));
+    let d = apply(callNext(day(), { roomId: "e1" }, T + MIN));
     d = withItem(d, "ana", { state: "left_queue", presentSince: T + 3 * MIN });
     expect(order(d)).toEqual(["bia", "gil", "caio"]);
   });
@@ -485,7 +486,7 @@ describe("RV7: 80+ antes dos demais idosos na fila de verdade (Lei 10.741, art. 
     d = withItem(d, "bia", { priority: groups(["elderly"]), state: "present", presentSince: T });
     d = withItem(d, "gil", { priority: groups(["pregnant"]), state: "present", presentSince: T });
     d = withItem(d, "ana", { priority: groups(["elderly80"]), state: "present", presentSince: T });
-    d = apply(callNext(d, { stationId: "e1" }, T + MIN));
+    d = apply(callNext(d, { roomId: "e1" }, T + MIN));
     d = freeze(stayEligible(d, "ana", T + 2 * MIN, { applyDelay: false }).state);
     expect(item(d, "ana").lockedBehind).toEqual(["bia"]);
   });

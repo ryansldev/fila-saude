@@ -11,11 +11,11 @@ import * as auth from "./municipal/schema/auth";
 import * as entry from "./municipal/schema/entry";
 import * as localPerson from "./municipal/schema/local-person";
 import * as notice from "./municipal/schema/notice";
-import * as service from "./municipal/schema/service";
+import * as queue from "./municipal/schema/queue";
+import * as room from "./municipal/schema/room";
 import * as session from "./municipal/schema/session";
 import * as sessionDay from "./municipal/schema/session-day";
 import * as staff from "./municipal/schema/staff";
-import * as station from "./municipal/schema/station";
 import * as tv from "./municipal/schema/tv";
 import * as unit from "./municipal/schema/unit";
 
@@ -24,8 +24,8 @@ export { databaseUrl } from "./database-url";
 export const schemaMunicipal = {
   ...localPerson,
   ...unit,
-  ...service,
-  ...station,
+  ...queue,
+  ...room,
   ...session,
   ...entry,
   ...sessionDay,

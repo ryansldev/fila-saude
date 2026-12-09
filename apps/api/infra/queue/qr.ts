@@ -5,7 +5,7 @@ import type { AuthenticatedPatient } from "infra/auth/patient-session";
 import { requireUnit } from "infra/config/common";
 import { entry } from "infra/database/municipal/schema/entry";
 import { localPerson } from "infra/database/municipal/schema/local-person";
-import { service } from "infra/database/municipal/schema/service";
+import { queue } from "infra/database/municipal/schema/queue";
 import { session } from "infra/database/municipal/schema/session";
 import { sessionDay } from "infra/database/municipal/schema/session-day";
 import type { TenantDatabase, TenantDb } from "infra/database/tenants";
@@ -20,11 +20,11 @@ const QR_ACTIONS: Action[] = ["verify_and_mark_attendance", "open_cancel_close_s
 /** As sessões abertas da unidade com o dia e o segredo do QR (a TV e a tela do QR leem daqui). */
 export async function unitOpen(db: TenantDatabase, unitId: string) {
   return db
-    .select({ id: session.id, service: service.name, secret: sessionDay.qrSecret, day: storedDay })
+    .select({ id: session.id, queue: queue.name, secret: sessionDay.qrSecret, day: storedDay })
     .from(session)
-    .innerJoin(service, eq(session.serviceId, service.id))
+    .innerJoin(queue, eq(session.queueId, queue.id))
     .innerJoin(sessionDay, eq(sessionDay.sessionId, session.id))
-    .where(and(eq(service.unitId, unitId), eq(session.state, "open")));
+    .where(and(eq(queue.unitId, unitId), eq(session.state, "open")));
 }
 
 const intervalOf = (open: Awaited<ReturnType<typeof unitOpen>>) => (open[0]?.day.config.qrSeconds ?? 30) * 1000;
@@ -62,7 +62,7 @@ export async function qrFromOpen(
     intervalSeconds: interval / 1000,
     expiresAt: new Date((Math.floor(now / interval) + 1) * interval).toISOString(),
     now: new Date(now).toISOString(),
-    sessions: open.map((s) => ({ id: s.id, service: s.service })),
+    sessions: open.map((s) => ({ id: s.id, queue: s.queue })),
   };
 }
 

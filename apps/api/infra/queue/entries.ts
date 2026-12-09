@@ -5,6 +5,7 @@ import {
   type Entry,
   effectiveConfig,
   INACTIVE_ENTRY_STATES,
+  modeOf,
   properName,
   type Result,
 } from "@fila-saude/domain";
@@ -13,7 +14,7 @@ import { and, eq, inArray, notInArray } from "drizzle-orm";
 import { PgTransaction } from "drizzle-orm/pg-core";
 import { entry } from "infra/database/municipal/schema/entry";
 import { localPerson } from "infra/database/municipal/schema/local-person";
-import { service } from "infra/database/municipal/schema/service";
+import { queue } from "infra/database/municipal/schema/queue";
 import { unit } from "infra/database/municipal/schema/unit";
 import type { TenantDatabase, TenantDb, TenantTx } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
@@ -102,7 +103,7 @@ export async function insertEntry(
 ): Promise<void> {
   await db.insert(entry).values({
     id: e.id,
-    serviceId: e.serviceId,
+    queueId: e.queueId,
     localPersonId,
     guardianPatientId: e.guardianId,
     guardianRelationship: relationship,
@@ -129,7 +130,7 @@ type Row = { e: typeof entry.$inferSelect; p: typeof localPerson.$inferSelect };
 function forEntry({ e, p }: Row): Entry {
   return {
     id: e.id,
-    serviceId: e.serviceId,
+    queueId: e.queueId,
     guardianId: e.guardianPatientId,
     person: { name: p.name, birthDate: p.birthDate, cpf: p.cpf },
     state: e.state,
@@ -162,15 +163,13 @@ export async function readEntries(db: TenantDatabase, ids: string[]): Promise<En
   return (await withPerson(db).where(inArray(entry.id, ids))).map(forEntry);
 }
 
-export async function serviceActiveEntries(db: TenantDatabase, serviceId: string): Promise<Entry[]> {
-  const rows = await withPerson(db).where(
-    and(eq(entry.serviceId, serviceId), notInArray(entry.state, [...FINAL_STATES])),
-  );
+export async function queueActiveEntries(db: TenantDatabase, queueId: string): Promise<Entry[]> {
+  const rows = await withPerson(db).where(and(eq(entry.queueId, queueId), notInArray(entry.state, [...FINAL_STATES])));
   return rows.map(forEntry);
 }
 
 export type CmdJoinWaitlist = {
-  serviceId: string;
+  queueId: string;
   person: InformedPerson;
   guardianPatientId: string | null;
   answers: Answers;
@@ -179,17 +178,17 @@ export type CmdJoinWaitlist = {
 
 async function enter(tx: TenantDatabase, cmd: CmdJoinWaitlist): Promise<Result<Entry>> {
   const [row] = await tx
-    .select({ s: service, u: unit })
-    .from(service)
-    .innerJoin(unit, eq(service.unitId, unit.id))
-    .where(eq(service.id, cmd.serviceId));
+    .select({ s: queue, u: unit })
+    .from(queue)
+    .innerJoin(unit, eq(queue.unitId, unit.id))
+    .where(eq(queue.id, cmd.queueId));
   if (!row) throw new ApiError(404, "not_found");
   const config = { ...effectiveConfig({ municipality: {}, unit: row.u.config }), timeZone: row.u.timeZone };
-  const active = await serviceActiveEntries(tx, cmd.serviceId);
+  const active = await queueActiveEntries(tx, cmd.queueId);
   const r = createEntry(
     active,
     {
-      service: { id: row.s.id, mode: row.s.mode, requiresTriage: row.s.requiresTriage },
+      queue: { id: row.s.id, mode: modeOf(row.s.channels) },
       person: { name: cmd.person.name, birthDate: cmd.person.birthDate, cpf: cmd.person.cpf },
       guardianId: cmd.guardianPatientId,
       answers: cmd.answers,

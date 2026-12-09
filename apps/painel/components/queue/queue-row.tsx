@@ -1,13 +1,14 @@
 import type { TodayItem } from "@fila-saude/schemas/queue";
 import { ClockIcon, IdCardIcon, StethoscopeIcon, UsersRoundIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { Notice } from "@/components/form";
 import { documentText, guardianText, rowContext } from "@/lib/queue";
 import { cn } from "@/lib/utils";
 
 const TONE_COLOR = { neutral: "text-slate-600", alert: "text-amber-800", called: "text-emerald-700" } as const;
 
 /**
- * Uma pessoa na Fila do dia: senha, nome e selos em cima; embaixo, cada informação no seu lugar
+ * Uma pessoa em Atendimentos do dia: senha, nome e selos em cima; embaixo, cada informação no seu lugar
  * (serviço, situação, tempo, documento), sem "Info · Info · Info". Ações à direita.
  */
 export function QueueRow({
@@ -15,12 +16,15 @@ export function QueueRow({
   now,
   document,
   actions,
+  error = null,
 }: {
   i: TodayItem;
   now: number;
   /** A recepção vê nascimento e CPF mascarado para comparar com o documento. */
   document: boolean;
   actions?: ReactNode;
+  /** AD-087: o erro da ação desta linha (marcar presença, não confere), embaixo dela. */
+  error?: string | null;
 }) {
   const c = rowContext(i, now);
   const guardian = guardianText(i.guardian);
@@ -56,7 +60,7 @@ export function QueueRow({
         <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">
             <StethoscopeIcon className="size-3.5" aria-hidden />
-            {i.service}
+            {i.queue}
           </span>
           <span className={cn("font-semibold", TONE_COLOR[c.tone])}>{c.text}</span>
           {c.time ? (
@@ -76,6 +80,11 @@ export function QueueRow({
         </span>
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+      {error ? (
+        <div className="basis-full">
+          <Notice text={error} />
+        </div>
+      ) : null}
     </li>
   );
 }

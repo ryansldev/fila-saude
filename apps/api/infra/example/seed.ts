@@ -9,12 +9,13 @@ import {
   ROLES,
   type Role,
 } from "@fila-saude/domain";
+import type { QueueInput } from "@fila-saude/schemas/queues";
 import { eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { authCentral } from "infra/auth/central";
-import { createService } from "infra/config/services";
+import { createQueue } from "infra/config/queues";
+import { createRoom } from "infra/config/rooms";
 import { createSession } from "infra/config/sessions";
-import { createStation } from "infra/config/stations";
 import { createUnit } from "infra/config/units";
 import { createUser } from "infra/config/users";
 import type { Db } from "infra/database";
@@ -38,7 +39,7 @@ export type ExampleSummary = {
   panel: string;
   users: { id: string; role: string; login: string; password: string }[];
   patients: { name: string; cpf: string; password: string }[];
-  sessions: { service: string; visibility: "public" | "private"; localStart: string }[];
+  sessions: { queue: string; visibility: "public" | "private"; localStart: string }[];
 };
 
 const PATIENTS = [
@@ -51,6 +52,16 @@ const PATIENTS = [
     email: "carla.dias@exemplo.com.br",
     groups: ["pregnant"],
   },
+  // Só no Acolhimento de agora: com seis inscritos, duas salas de acolhimento chamam e encaminham ao mesmo tempo.
+  {
+    name: "Daniel Rocha",
+    cpf: "28374615982",
+    birthDate: "1984-03-11",
+    email: "daniel.rocha@exemplo.com.br",
+    groups: [],
+  },
+  { name: "Elisa Moura", cpf: "61405827335", birthDate: "2001-09-27", email: "elisa.moura@exemplo.com.br", groups: [] },
+  { name: "Fábio Nunes", cpf: "90735246874", birthDate: "1969-12-05", email: "fabio.nunes@exemplo.com.br", groups: [] },
 ] as const;
 
 export const EXAMPLE_CPFS = PATIENTS.map((p) => p.cpf);
@@ -228,9 +239,12 @@ export async function seedExample(deps: {
     const asUnitManager = await userContext(db, unitManagerId, now);
     const staff: [string, string, Occupation, Role[]][] = [
       ["recepcao", "Recepção Exemplo", "reception", ["scheduler"]],
+      // Duas equipes de Saúde da Família: dois de cada (dá para ver a sala do outro em uso).
       ["enfermeira", "Enfermeira Exemplo", "nurse", []],
+      ["enfermeiro", "Enfermeiro Exemplo", "nurse", []],
       ["tecnica", "Técnica de Enfermagem Exemplo", "nursing_technician", []],
       ["medica", "Médica Exemplo", "physician", []],
+      ["medico", "Médico Exemplo", "physician", []],
       ["dentista", "Dentista Exemplo", "dentist", []],
     ];
     for (const [login, name, o, roles] of staff) {
@@ -239,124 +253,160 @@ export async function seedExample(deps: {
     }
     const idOf = (login: string) => users.find((u) => u.login === login)?.id as string;
 
-    // Como gerente: serviços, estações e sessões.
+    // Como gerente: filas, salas e sessões (AD-085).
     const asAdmin = asUnitManager;
-    const general = await createService(asAdmin, ubs.id, {
-      name: "Clínico geral",
-      prefix: "C",
-      requiresTriage: true,
-      mode: "direct",
-      averageTimeMin: { triage: 5, care: 15 },
+    const appAndDesk = [
+      { channel: "app" as const, releaseBefore: "opening" as const },
+      { channel: "desk" as const, releaseBefore: "opening" as const },
+    ];
+    const queueOf = (q: Partial<QueueInput> & Pick<QueueInput, "name" | "occupations" | "averageTimeMin">) =>
+      createQueue(asAdmin, ubs.id, {
+        description: null,
+        prefix: null,
+        channels: appAndDesk,
+        classifiesRisk: false,
+        destinations: [],
+        mostCommon: null,
+        ...q,
+      });
+    // O acolhimento com classificação de risco da UBS (Caderno de Atenção Básica 28): a enfermagem escuta, classifica e
+    // encaminha para a consulta médica (a mais comum), a de enfermagem ou a medicação, filas internas que abrem junto;
+    // ou para o Curativo, que tem sessão própria (transferência, fatia 7); ou só orienta (não encaminhar).
+    const forwardOnly = [{ channel: "forward" as const, releaseBefore: "opening" as const }];
+    const medical = await queueOf({
+      name: "Consulta médica",
+      channels: forwardOnly,
+      occupations: ["physician"],
+      averageTimeMin: 15,
     });
-    const dental = await createService(asAdmin, ubs.id, {
-      name: "Odontologia",
-      prefix: "O",
-      requiresTriage: false,
-      mode: "direct",
-      averageTimeMin: { care: 20 },
+    const nursing = await queueOf({
+      name: "Consulta de enfermagem",
+      channels: forwardOnly,
+      occupations: ["nurse"],
+      averageTimeMin: 15,
     });
-    const dressings = await createService(asAdmin, ubs.id, {
-      name: "Curativos",
-      prefix: "V",
-      requiresTriage: false,
-      mode: "direct",
-      averageTimeMin: { care: 10 },
+    const medication = await queueOf({
+      name: "Medicação",
+      description: "Injeção, nebulização e outros procedimentos prescritos.",
+      channels: forwardOnly,
+      occupations: ["nurse", "nursing_technician"],
+      averageTimeMin: 10,
     });
-    const triage1 = await createStation(asAdmin, ubs.id, {
-      name: "Triagem 1",
-      stage: "triage",
-      services: [general.id],
+    const dressings = await queueOf({
+      name: "Curativo",
+      prefix: "CU",
+      occupations: ["nurse", "nursing_technician"],
+      averageTimeMin: 10,
     });
-    const office1 = await createStation(asAdmin, ubs.id, {
-      name: "Consultório 1",
-      stage: "care",
-      services: [general.id],
+    const general = await queueOf({
+      name: "Acolhimento",
+      description: "Demanda espontânea: a enfermagem escuta, classifica o risco e encaminha.",
+      prefix: "A",
+      classifiesRisk: true,
+      occupations: ["nurse"],
+      destinations: [medical.id, nursing.id, medication.id, dressings.id],
+      mostCommon: medical.id,
+      averageTimeMin: 5,
     });
-    const office2 = await createStation(asAdmin, ubs.id, {
-      name: "Consultório 2",
-      stage: "care",
-      services: [dental.id, general.id],
-    });
-    const procedures = await createStation(asAdmin, ubs.id, {
-      name: "Sala de procedimentos",
-      stage: "care",
-      services: [dressings.id],
-    });
-    const morning = { ini: tomorrow(now, "08:00"), end: tomorrow(now, "12:00") };
-    // Fatia 1: sessão pública "de agora" (4 h) para abrir no painel e chamar na estação.
+    await queueOf({ name: "Vacina", prefix: "VA", occupations: ["nurse", "nursing_technician"], averageTimeMin: 5 });
+    const dental = await queueOf({ name: "Odontologia", prefix: "O", occupations: ["dentist"], averageTimeMin: 20 });
+    const room = (name: string) => createRoom(asAdmin, ubs.id, { name });
+    const reception1 = await room("Sala de acolhimento 1");
+    const reception2 = await room("Sala de acolhimento 2");
+    const office1 = await room("Consultório 1");
+    const office2 = await room("Consultório 2");
+    const office3 = await room("Consultório 3");
+    const procedures = await room("Sala de procedimentos");
+    const dressingRoom = await room("Sala de curativo");
+    await room("Sala de vacina");
+    const dentalOffice = await room("Consultório odontológico");
+    const at = (r: { id: string }, q: { id: string }) => ({ roomId: r.id, queueId: q.id });
+    // Fatia 1: sessão pública "de agora" (4 h, fora do horário da UBS se for preciso: é para testar a qualquer hora).
     const fromNow = fullHour(now);
+    const fourHours = [
+      { start: new Date(fromNow.instant).toISOString(), end: new Date(fromNow.instant + 4 * 3600_000).toISOString() },
+    ];
     const currentSession = await createSession(asAdmin, ubs.id, {
-      serviceId: dressings.id,
-      bands: [
-        { start: new Date(fromNow.instant).toISOString(), end: new Date(fromNow.instant + 4 * 3600_000).toISOString() },
-      ],
+      queueId: dressings.id,
+      bands: fourHours,
       slots: 10,
       visibility: "public",
       waivesPreRegistration: false,
-      professional: "Enf. Carla",
-      stations: [procedures.id],
+      channelSlots: {},
+      professional: null,
+      rooms: [at(dressingRoom, dressings)],
     });
-    // Fatia 3: Clínico geral "de agora" com triagem, para chamar na Triagem 1 e depois no Consultório 1.
+    // Fatia 3: Acolhimento "de agora", com o caminho inteiro. Duas salas de acolhimento (as duas enfermeiras) e dois
+    // consultórios médicos: dá para fechar um e ver a fila seguir no outro (RN-EST-07).
     const currentGeneralCare = await createSession(asAdmin, ubs.id, {
-      serviceId: general.id,
-      bands: [
-        { start: new Date(fromNow.instant).toISOString(), end: new Date(fromNow.instant + 4 * 3600_000).toISOString() },
-      ],
-      slots: 10,
+      queueId: general.id,
+      bands: fourHours,
+      slots: 12,
       visibility: "public",
       waivesPreRegistration: false,
-      professional: "Dra. Helena",
-      // Dois consultórios: dá para fechar um e ver a fila seguir no outro (RN-EST-07).
-      stations: [triage1.id, office1.id, office2.id],
+      channelSlots: {},
+      professional: null,
+      rooms: [
+        at(reception1, general),
+        at(reception2, general),
+        at(office1, medical),
+        at(office2, medical),
+        at(office3, nursing),
+        at(procedures, medication),
+      ],
     });
     const afternoon = { ini: tomorrow(now, "13:00"), end: tomorrow(now, "17:00") };
-    // RN-SES-06: Clínico geral de amanhã em duas faixas (08:00 às 12:00 e 13:00 às 17:00), com o almoço no meio.
+    // RN-SES-06: Acolhimento de amanhã no horário da UBS, em duas faixas (7h às 12h e 13h às 17h), com o almoço no meio.
+    const morning = { ini: tomorrow(now, "07:00"), end: tomorrow(now, "12:00") };
     await createSession(asAdmin, ubs.id, {
-      serviceId: general.id,
+      queueId: general.id,
       bands: [
         { start: new Date(morning.ini.instant).toISOString(), end: new Date(morning.end.instant).toISOString() },
         { start: new Date(afternoon.ini.instant).toISOString(), end: new Date(afternoon.end.instant).toISOString() },
       ],
-      slots: 20,
+      slots: 30,
       visibility: "public",
       waivesPreRegistration: false,
-      professional: "Dra. Helena",
-      stations: [triage1.id, office1.id],
+      channelSlots: {},
+      professional: null,
+      rooms: [at(reception1, general), at(office1, medical), at(office3, nursing), at(procedures, medication)],
     });
     await createSession(asAdmin, ubs.id, {
-      serviceId: dental.id,
+      queueId: dental.id,
       bands: [
         { start: new Date(afternoon.ini.instant).toISOString(), end: new Date(afternoon.end.instant).toISOString() },
       ],
       slots: 4,
       visibility: "private",
       waivesPreRegistration: false,
+      channelSlots: {},
       professional: "Dr. Paulo",
-      stations: [office2.id],
+      rooms: [at(dentalOffice, dental)],
     });
 
     // Fatia 4: outra sessão privada da Odontologia, em 3 dias, para a alocação pendente.
     const after = { ini: tomorrow(now, "13:00", 3), end: tomorrow(now, "17:00", 3) };
     const laterDental = await createSession(asAdmin, ubs.id, {
-      serviceId: dental.id,
+      queueId: dental.id,
       bands: [{ start: new Date(after.ini.instant).toISOString(), end: new Date(after.end.instant).toISOString() }],
       slots: 4,
       visibility: "private",
       waivesPreRegistration: false,
+      channelSlots: {},
       professional: "Dr. Paulo",
-      stations: [office2.id],
+      rooms: [at(dentalOffice, dental)],
     });
 
     // Pacientes: cadastro na central e entrada na lista pelo caminho do app (sem auditoria).
     // Fatia 4: Carla com problema novo forte na Odontologia (urgente sugerido: o alerta do agendador).
     const accounts = new Map<string, string>();
     let brunoInDental = "";
-    for (const p of PATIENTS) {
-      const patientId = await registerPatient(central, p);
-      accounts.set(p.cpf, patientId);
+    for (const p of PATIENTS) accounts.set(p.cpf, await registerPatient(central, p));
+    for (const p of PATIENTS.slice(0, 3)) {
+      const patientId = accounts.get(p.cpf) as string;
       const person: InformedPerson = { name: p.name, birthDate: p.birthDate, cpf: p.cpf, patientId };
       const r = await joinWaitlist(db, {
-        serviceId: dental.id,
+        queueId: dental.id,
         person,
         guardianPatientId: patientId,
         answers: {
@@ -380,11 +430,14 @@ export async function seedExample(deps: {
       });
     }
 
-    // Fatia 3: os três no Clínico de agora, cada um com um risco sugerido (a triagem confirma).
+    // Fatia 3: os seis no Acolhimento de agora, cada um com um risco sugerido pelo app (a enfermagem confirma).
     const complaints: Record<string, Partial<Answers>> = {
-      [PATIENTS[0].cpf]: {},
-      [PATIENTS[1].cpf]: { reason: "new", severity: "severe" },
-      [PATIENTS[2].cpf]: { reason: "new", severity: "mild" },
+      [PATIENTS[0].cpf]: {}, // retorno: rotina
+      [PATIENTS[1].cpf]: { reason: "new", severity: "severe" }, // urgente
+      [PATIENTS[2].cpf]: { reason: "new", severity: "mild" }, // gestante: atenção
+      [PATIENTS[3].cpf]: { reason: "new", severity: "moderate" }, // atenção
+      [PATIENTS[4].cpf]: {}, // rotina
+      [PATIENTS[5].cpf]: { reason: "new", severity: "severe" }, // urgente
     };
     for (const p of PATIENTS) {
       const patientId = accounts.get(p.cpf) as string;
@@ -403,7 +456,7 @@ export async function seedExample(deps: {
       { action: "create_entry", target: { kind: "entry", id: (e) => e.id }, unitId: ubs.id },
       async (tx) => {
         const r = await joinWaitlist(tx, {
-          serviceId: dental.id,
+          queueId: dental.id,
           person: { name: "José Pereira", birthDate: "1975-06-30", cpf: null, patientId: null },
           guardianPatientId: null,
           answers: answers([]),
@@ -422,11 +475,11 @@ export async function seedExample(deps: {
       users,
       patients: PATIENTS.map((p) => ({ name: p.name, cpf: p.cpf, password: EXAMPLE_PASSWORD })),
       sessions: [
-        { service: dressings.name, visibility: "public", localStart: fromNow.local },
-        { service: `${general.name} (com triagem)`, visibility: "public", localStart: fromNow.local },
-        { service: general.name, visibility: "public", localStart: morning.ini.local },
-        { service: dental.name, visibility: "private", localStart: afternoon.ini.local },
-        { service: dental.name, visibility: "private", localStart: after.ini.local },
+        { queue: dressings.name, visibility: "public", localStart: fromNow.local },
+        { queue: `${general.name} (classifica e encaminha)`, visibility: "public", localStart: fromNow.local },
+        { queue: general.name, visibility: "public", localStart: morning.ini.local },
+        { queue: dental.name, visibility: "private", localStart: afternoon.ini.local },
+        { queue: dental.name, visibility: "private", localStart: after.ini.local },
       ],
     };
   } finally {

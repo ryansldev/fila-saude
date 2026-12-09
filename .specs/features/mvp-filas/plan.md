@@ -212,7 +212,7 @@ Varredura a cada 5 s (AD-082), por tenant, com lock consultivo (`pg_try_advisory
 | Painel / app | Testes de componente onde houver lógica | — |
 | Ponta a ponta | Depois do MVP (Playwright no painel, Maestro no app) | Fluxo principal do protótipo |
 
-Lições candidatas a aplicar ([LESSONS.md](../../LESSONS.md)): L-001 (limpar referências ao sair de um estado), L-002 (precedência pela ordem real), L-003, L-004 (os dois lados de cada limite numérico) e L-005.
+As lições do protótipo (limpar as referências ao sair de um estado, precedência pela ordem real, corrida com as duas escritas reais, os dois lados de cada limite, a contagem em todo caminho que entra e sai de um estado) viraram itens das skills `fechar-task` e `verificar-spec` (AD-089).
 
 ## 12. Ordem de construção
 

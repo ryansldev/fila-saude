@@ -7,7 +7,7 @@ const base: MyEntry = {
   entryId: "00000000-0000-4000-8000-000000000001",
   person: "Bruno",
   state: "in_queue",
-  service: "Curativos",
+  queue: "Curativos",
   unit: "UBS Centro",
   session: {
     id: "00000000-0000-4000-8000-000000000002",
@@ -24,7 +24,7 @@ const base: MyEntry = {
   arrivalDeadline: null,
   turnLost: false,
   confirmationDeadline: null,
-  serviceId: "00000000-0000-4000-8000-0000000000aa",
+  queueId: "00000000-0000-4000-8000-0000000000aa",
   forMe: true,
   birthDate: "1992-08-15",
   refusalEnds: false,
@@ -60,7 +60,7 @@ describe("tela da fila: linha do tempo", () => {
     const turn = {
       ...base,
       itemState: "called" as const,
-      call: { station: "Sala 1", at: base.session?.start ?? "" },
+      call: { room: "Sala 1", at: base.session?.start ?? "" },
     };
     expect(steps(turn)).toEqual(["sign_up:done", "home:done", "unit:done", "care:current"]);
   });
@@ -71,7 +71,7 @@ describe("tela da fila: linha do tempo", () => {
     const calledInTriage = {
       ...inTriage,
       itemState: "called" as const,
-      call: { station: "Triagem 1", at: "" },
+      call: { room: "Triagem 1", at: "" },
     };
     expect(steps(calledInTriage)[3]).toBe("triage:current");
     const homeTriaged = { ...base, triaged: true };
@@ -88,13 +88,13 @@ describe("tela da fila: linha do tempo", () => {
       session: SESSION_PLANNED,
     };
     expect(steps(signedUp)).toEqual(["sign_up:done", "home:pending", "unit:future", "care:future"]);
-    const attended = { ...base, state: "completed", itemState: "done_in_stage" as const };
+    const attended = { ...base, state: "completed", itemState: "done_in_queue" as const };
     expect(steps(attended).every((p) => p.endsWith(":done"))).toBe(true);
   });
 
   it("encerrado sem atendimento (cancelado, saiu, encaminhado) não tem linha do tempo", () => {
     expect(steps({ ...base, state: "cancelled", itemState: null })).toEqual([]);
-    expect(steps({ ...base, state: "completed", itemState: "done_in_stage", referred: true })).toEqual([]);
+    expect(steps({ ...base, state: "completed", itemState: "done_in_queue", referred: true })).toEqual([]);
   });
 });
 
@@ -104,7 +104,7 @@ describe("tela da fila: o destaque (senha grande)", () => {
   });
 
   it("é a sua vez: verde, com a sala", () => {
-    const turn = { ...base, itemState: "called" as const, call: { station: "Sala 1", at: "" } };
+    const turn = { ...base, itemState: "called" as const, call: { room: "Sala 1", at: "" } };
     expect(queueHighlight(base, { kind: "come", overdue: true })).toMatchObject({ label: "venha o quanto antes" });
     // Perdeu a vez: a senha continua (vale para o check-in, no fim da fila).
     expect(queueHighlight(base, { kind: "lost" })).toEqual({

@@ -62,7 +62,7 @@ o título. Apague as seções que não se aplicam.
 
 ## Decisões em aberto
 
-<!-- Decisões tomadas sem o dono do produto, registradas em `decisoes-para-revisar.md`. -->
+<!-- O que ainda falta o dono do produto decidir (nada é decidido sem ele). Vazio é o normal. -->
 
 ## Checklist
 
@@ -72,8 +72,8 @@ o título. Apague as seções que não se aplicam.
 - [ ] Textos para o usuário em português do Brasil; código em inglês pela tabela de nomes
 - [ ] CI verde: lint, `specs:check`, commitlint e todas as suítes de teste (API, domínio, painel, app, design e
       schemas)
-- [ ] Limpeza: plano executado em `.specs/arquivo/planos/<feature>/`; código sem uso apagado; decisão aprovada
-      movida de `decisoes-para-revisar.md` para `decisions.md`; `.specs/STATE.md` atualizado; nada solto no
+- [ ] Limpeza: plano executado em `.specs/arquivo/planos/<feature>/`; código sem uso apagado; decisão que vale
+      além do plano registrada em `decisions.md`; `.specs/STATE.md` atualizado; nada solto no
       repositório
 
 ## Próximos passos

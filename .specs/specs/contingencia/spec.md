@@ -41,7 +41,7 @@ A TV dá sinal a cada ~25 s pelo canal ao vivo (ou a cada consulta de 2 s); a es
 <!-- gerado: contratos:contingencia:item,entrada -->
 | De | Evento | Condição | Para | Efeitos |
 | --- | --- | --- | --- | --- |
-| Remoto, Presente ou Chamado (fila do dia) | Recepção registra atendido na reconciliação | Período de contingência registrado | Atendido na etapa | Auditoria; mesmo efeito de "Atendido na etapa" |
+| Remoto, Presente ou Chamado (fila do dia) | Recepção registra atendido na reconciliação | Período de contingência registrado | Atendido na fila | Auditoria; mesmo efeito de "Atendido na fila" |
 | Remoto (fila do dia) | Sessão encerrada | Perdeu o prazo de chegada durante uma queda, registrada ou percebida pelo sistema | Remanejado | Push |
 | Encerrada sem atendimento por falta (entrada) | Período de contingência registrado depois do encerramento, no mesmo dia, cobrindo a vez dele | Única reversão de estado final | Remanejada | Falta apagada; auditoria |
 <!-- /gerado -->

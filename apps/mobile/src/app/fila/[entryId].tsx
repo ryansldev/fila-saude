@@ -40,7 +40,7 @@ export default function QueueScreen() {
   }, [entryId, inUnit]);
 
   if (f.turn && f.turn.entryId === entryId) {
-    return <YourTurn ticket={f.turn.ticket} station={f.turn.station} close={f.turn.dismiss} />;
+    return <YourTurn ticket={f.turn.ticket} room={f.turn.room} close={f.turn.dismiss} />;
   }
   if (f.entries === null) {
     return (
@@ -97,7 +97,7 @@ export default function QueueScreen() {
   return (
     <Screen actions={primary}>
       <View style={{ gap: 6 }}>
-        <Title>{en.service.toLowerCase()}</Title>
+        <Title>{en.queue.toLowerCase()}</Title>
         {/* Horário, unidade e para quem viram pílulas (nada de "Info · Info · Info"). */}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {en.session ? <Pill text={sessionHours(en.session, en.timeZone)} Icon={Clock} tone="blue" /> : null}

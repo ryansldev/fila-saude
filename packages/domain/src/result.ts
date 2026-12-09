@@ -4,19 +4,19 @@ export const ERROR_CODES = [
   "no_slot",
   "duplicate",
   "emergency",
-  "regulated_service",
+  "regulated_queue",
   "session_closed",
   "none_eligible",
-  "station_busy",
-  "station_has_call",
-  "station_paused",
+  "room_busy",
+  "room_has_call",
+  "room_paused",
   "pause_has_waiting",
   "pause_back_before_start",
   "pause_during_outage",
-  "station_already_paused",
+  "room_already_paused",
   "closes_session",
-  "closes_stage",
-  "triage_closed",
+  "closes_queue",
+  "entry_closed",
   "session_break",
   "no_show_up",
   "invalid_qr",
@@ -24,6 +24,7 @@ export const ERROR_CODES = [
   "no_permission",
   "past_deadline",
   "pending_check",
+  "invalid_destination",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -47,7 +48,6 @@ export type EventKind =
   | "priority_removed"
   | "priority_given"
   | "risk_confirmed"
-  | "welcomed"
   | "referred_to_emergency"
   | "risk_suggested"
   | "left"
@@ -68,17 +68,17 @@ export type EventKind =
   | "still_needs"
   | "reactivated"
   | "cancelled"
-  | "station_paused"
+  | "room_paused"
   | "turn_after_pause"
-  | "station_resumed"
-  | "station_closed"
-  | "station_reopened";
+  | "room_resumed"
+  | "room_closed"
+  | "room_reopened";
 
 export type Event = {
   kind: EventKind;
   entryId?: string;
   itemId?: string;
-  stationId?: string;
+  roomId?: string;
   sessionId?: string;
   reason?: string;
   data?: Record<string, unknown>;

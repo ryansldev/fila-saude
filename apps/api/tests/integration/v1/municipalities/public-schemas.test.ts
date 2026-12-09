@@ -31,14 +31,14 @@ describe("rotas públicas com schema (DOC2)", () => {
   });
 
   it("id de unidade inválido no caminho: 404 not_found", async () => {
-    const r = await get(`/v1/municipalities/${c.slug}/units/abc/services`);
+    const r = await get(`/v1/municipalities/${c.slug}/units/abc/queues`);
     expect(r.status).toBe(404);
     expect(r.body.error).toBe("not_found");
   });
 
   it("id no formato que o pathId aceitava (sem versão de uuid) continua aceito", async () => {
     const r = await fetch(
-      `${webserver.origin}/v1/municipalities/${c.slug}/units/11111111-1111-1111-1111-111111111111/services`,
+      `${webserver.origin}/v1/municipalities/${c.slug}/units/11111111-1111-1111-1111-111111111111/queues`,
     );
     expect(r.status).toBe(200);
   });

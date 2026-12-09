@@ -1,3 +1,4 @@
+import type { Channel } from "@fila-saude/domain";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -11,8 +12,8 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
-import { service } from "./service";
-import { station } from "./station";
+import { queue } from "./queue";
+import { room } from "./room";
 
 export const sessionVisibility = pgEnum("session_visibility", ["public", "private"]);
 export const sessionState = pgEnum("session_state", ["planned", "open", "cancelled", "closed"]);
@@ -22,14 +23,16 @@ export const session = pgTable(
   "session",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    serviceId: uuid("service_id")
+    queueId: uuid("queue_id")
       .notNull()
-      .references(() => service.id),
+      .references(() => queue.id),
     start: timestamp("start", { withTimezone: true }).notNull(),
     end: timestamp("end", { withTimezone: true }).notNull(),
     // RN-SES-06: os vãos entre as faixas do horário (ISO); vazio, uma faixa só.
     breaks: jsonb("breaks").$type<{ start: string; end: string }[]>().notNull().default([]),
     slots: integer("slots"),
+    // AD-085: as vagas de cada canal (somam `slots`); a sobra de um canal passa aos outros na fatia 8.
+    channelSlots: jsonb("channel_slots").$type<Partial<Record<Channel, number>>>().notNull().default({}),
     taken: integer("taken").notNull().default(0),
     visibility: sessionVisibility("visibility").notNull().default("private"),
     waivesPreRegistration: boolean("waives_pre_registration").notNull().default(false),
@@ -46,15 +49,19 @@ export const session = pgTable(
   ],
 );
 
-export const sessionStation = pgTable(
-  "session_station",
+export const sessionRoom = pgTable(
+  "session_room",
   {
     sessionId: uuid("session_id")
       .notNull()
       .references(() => session.id, { onDelete: "cascade" }),
-    stationId: uuid("station_id")
+    roomId: uuid("room_id")
       .notNull()
-      .references(() => station.id),
+      .references(() => room.id),
+    // AD-085: a fila do caminho que a sala chama nesta sessão.
+    queueId: uuid("queue_id")
+      .notNull()
+      .references(() => queue.id),
   },
-  (t) => [primaryKey({ columns: [t.sessionId, t.stationId] })],
+  (t) => [primaryKey({ columns: [t.sessionId, t.roomId] })],
 );

@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { session } from "./session";
 
-// PD-43 / PD-44: a fila do dia é o `SessionDay` do domínio inteiro; nasce na abertura da sessão.
+// PD-43 / PD-44: o dia da sessão é o `SessionDay` do domínio inteiro; nasce na abertura da sessão.
 export const sessionDay = pgTable(
   "session_day",
   {

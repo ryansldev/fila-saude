@@ -1,6 +1,6 @@
 import { asc, eq, sql } from "drizzle-orm";
 import { notice } from "infra/database/municipal/schema/notice";
-import { station } from "infra/database/municipal/schema/station";
+import { room } from "infra/database/municipal/schema/room";
 import { tv } from "infra/database/municipal/schema/tv";
 import { type Sending, sweepMunicipality } from "infra/notices/sweep";
 import { readDay } from "infra/queue/day";
@@ -8,7 +8,7 @@ import { sessionSignal } from "infra/queue/signal";
 import webserver from "infra/webserver";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, occupation } from "tests/panel";
-import { CAPTCHA_OK, queueScenario, ROUTINE } from "tests/queue";
+import { CAPTCHA_OK, queueScenario, ROUTINE, seat } from "tests/queue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let c: Awaited<ReturnType<typeof queueScenario>>;
@@ -91,7 +91,8 @@ describe("avisos por push (T3.8, T2.4)", () => {
         result: "matches",
       });
     }
-    await c.request("POST", `/v1/panel/stations/${c.e1}/call`, c.nurse, {});
+    await seat(c.slug, c.e1, c.nurse);
+    await c.request("POST", `/v1/panel/rooms/${c.e1}/call`, c.nurse, {});
     const [a] = (await notices()).filter((x) => x.kind === "your_turn");
     expect(a).toMatchObject({ kind: "your_turn", patientId: accounts.Ana?.patientId, state: "pending" });
     expect(a?.title).toMatch(/sua vez/);
@@ -100,8 +101,10 @@ describe("avisos por push (T3.8, T2.4)", () => {
   });
 
   it("rechamar avisa de novo, um aviso por rechamada", async () => {
-    await c.request("POST", `/v1/panel/stations/${c.e1}/recall`, c.nurse, {});
-    await c.request("POST", `/v1/panel/stations/${c.e1}/recall`, c.nurse, {});
+    await seat(c.slug, c.e1, c.nurse);
+    await c.request("POST", `/v1/panel/rooms/${c.e1}/recall`, c.nurse, {});
+    await seat(c.slug, c.e1, c.nurse);
+    await c.request("POST", `/v1/panel/rooms/${c.e1}/recall`, c.nurse, {});
     const recalls = (await notices()).filter((x) => x.kind === "recalled");
     expect(recalls).toHaveLength(2);
     expect(recalls[0]).toMatchObject({ patientId: accounts.Ana?.patientId, state: "pending" });
@@ -111,7 +114,8 @@ describe("avisos por push (T3.8, T2.4)", () => {
   });
 
   it("a varredura gera o 'venha agora' uma vez só e envia; sem token fica no_device", async () => {
-    await c.request("POST", `/v1/panel/stations/${c.e2}/call`, c.nurse, {});
+    await seat(c.slug, c.e2, c.nurse);
+    await c.request("POST", `/v1/panel/rooms/${c.e2}/call`, c.nurse, {});
     const e = sender();
     await sweepMunicipality(db(), Date.now(), e.send);
     expect(await patientOf("Carla")).toEqual(["queue_opened", "come_now"]);
@@ -144,13 +148,14 @@ describe("avisos por push (T3.8, T2.4)", () => {
     const day = await readDay(db(), c.sessionId);
     const id = (n: string) => day?.items.find((i) => i.entryId === entries[n])?.id;
     expect(day?.comeNow).toEqual([
-      { itemId: id("Carla"), stage: "care", at: expect.any(Number) },
-      { itemId: id("Davi"), stage: "care", at: expect.any(Number) },
+      { itemId: id("Carla"), queueId: c.queueId, at: expect.any(Number) },
+      { itemId: id("Davi"), queueId: c.queueId, at: expect.any(Number) },
     ]);
   });
 
   it("'você foi pulado' com nova tentativa quando o envio falha", async () => {
-    await c.request("POST", `/v1/panel/stations/${c.e1}/no-show`, c.nurse, {});
+    await seat(c.slug, c.e1, c.nurse);
+    await c.request("POST", `/v1/panel/rooms/${c.e1}/no-show`, c.nurse, {});
     expect(await patientOf("Ana")).toEqual(["queue_opened", "your_turn", "recalled", "recalled", "skipped"]);
     const now = Date.now();
     await sweepMunicipality(db(), now, sender(true).send);
@@ -196,7 +201,8 @@ describe("avisos por push (T3.8, T2.4)", () => {
     expect(await state()).toMatchObject({ state: "pending", attempts: 1 });
 
     // Bruno entrou na sala ("Compareceu") antes da nova tentativa: o aviso perdeu a hora.
-    await c.request("POST", `/v1/panel/stations/${c.e2}/showed-up`, c.nurse, {});
+    await seat(c.slug, c.e2, c.nurse);
+    await c.request("POST", `/v1/panel/rooms/${c.e2}/showed-up`, c.nurse, {});
     const after = sender();
     await sweepMunicipality(db(), now + 10 * 60_000, after.send);
     expect(after.sent).toEqual([]);
@@ -238,7 +244,7 @@ describe("avisos por push (T3.8, T2.4)", () => {
   /** As estações dão sinal de vida em `at` (o painel aberto lê a estação a cada 3 s). */
   const signal = (at: number) =>
     db()
-      .update(station)
+      .update(room)
       .set({ lastSignalAt: new Date(at) });
   /** A varredura girando a cada minuto, com a unidade dando sinal, de `from` até `to`. */
   async function sweepUntil(from: number, to: number, send = sender().send) {
@@ -258,7 +264,8 @@ describe("avisos por push (T3.8, T2.4)", () => {
     await sweepUntil(start, later, e.send);
     expect(await patientOf("Carla")).toEqual(["queue_opened", "come_now"]);
     // A Ana é chamada: a vez da Carla chegou e ela não está, então perde a vez.
-    await c.request("POST", `/v1/panel/stations/${c.e1}/call`, c.nurse, {});
+    await seat(c.slug, c.e1, c.nurse);
+    await c.request("POST", `/v1/panel/rooms/${c.e1}/call`, c.nurse, {});
     await sweepUntil(later + 60_000, later + 60_000, e.send);
     expect(await patientOf("Carla")).toEqual(["queue_opened", "come_now", "turn_lost"]);
     expect(e.sent.filter((x) => x.data.kind === "turn_lost").map((x) => x.for)).toEqual(["ExponentPushToken[Carla]"]);
@@ -285,11 +292,11 @@ describe("avisos por push (T3.8, T2.4)", () => {
   });
 
   it("PV5: a estação lida no painel dá sinal de vida", async () => {
-    await db().update(station).set({ lastSignalAt: null }).where(eq(station.id, c.e1));
+    await db().update(room).set({ lastSignalAt: null }).where(eq(room.id, c.e1));
     const before = Date.now();
-    const op = await c.request("GET", `/v1/panel/stations/${c.e1}/operation`, c.nurse);
+    const op = await c.request("GET", `/v1/panel/rooms/${c.e1}/operation`, c.nurse);
     expect(op.status).toBe(200);
-    const [row] = await db().select().from(station).where(eq(station.id, c.e1));
+    const [row] = await db().select().from(room).where(eq(room.id, c.e1));
     expect(row?.lastSignalAt?.getTime()).toBeGreaterThanOrEqual(before - 1000);
   });
 

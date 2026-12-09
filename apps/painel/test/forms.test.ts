@@ -1,10 +1,8 @@
 import { assignmentUnitKey } from "@fila-saude/domain";
-import { serviceInputSchema } from "@fila-saude/schemas/service";
 import { assignmentsSchema, staffUserInputSchema } from "@fila-saude/schemas/user";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api";
 import { errorMessage, sendingErrors, validateClient } from "@/lib/forms/errors";
-import { averageTimeText, MINUTES_FIELD, serviceForSending, showsTriageTime } from "@/lib/forms/service";
 import {
   adjustVisibility,
   allowedVisibilities,
@@ -15,13 +13,11 @@ import {
   editBand,
   readSlots,
   sameBands,
-  serviceStations,
   sessionsOfDayPath,
   timeForScreen,
   timeForSending,
   validDay,
 } from "@/lib/forms/session";
-import { servicesForStage } from "@/lib/forms/station";
 import { configForSending, inheritedField } from "@/lib/forms/unit";
 import { assignableUnits, grantableRoles, registrationProblems } from "@/lib/forms/user";
 import { panelMenu } from "@/lib/navigation";
@@ -39,12 +35,12 @@ describe("erros da API nos formulários", () => {
     expect(errorMessage(new ApiError(409, "login_in_use"))).toMatch(/login já está em uso/i);
   });
   it("409 servico_com_entradas mostra quantas entradas", () => {
-    const e = new ApiError(409, "service_has_entries", undefined, undefined, { activeEntries: 3 });
+    const e = new ApiError(409, "queue_has_entries", undefined, undefined, { activeEntries: 3 });
     expect(errorMessage(e)).toMatch(/3 entradas ativas/);
   });
   it("409 sessao_aberta, estacao_ocupada, versao_desatualizada e sessao_com_pacientes", () => {
     expect(errorMessage(new ApiError(409, "session_open"))).toMatch(/há sessão aberta/i);
-    expect(errorMessage(new ApiError(409, "station_busy"))).toMatch(/estação está aberta/i);
+    expect(errorMessage(new ApiError(409, "room_busy"))).toMatch(/estação está aberta/i);
     expect(errorMessage(new ApiError(409, "outdated_version"))).toMatch(/recarregue/i);
     expect(errorMessage(new ApiError(409, "session_has_patients"))).toMatch(/pacientes/i);
   });
@@ -115,30 +111,6 @@ describe("equipe", () => {
     ).toEqual({
       _: "Você só cadastra a equipe da sua unidade, sem função de gestão.",
     });
-  });
-});
-
-describe("serviço e estação", () => {
-  it("tempo de triagem some sem triagem", () => {
-    expect(showsTriageTime(false)).toBe(false);
-    expect(
-      serviceForSending({
-        name: "X",
-        prefix: "x",
-        requiresTriage: false,
-        mode: "direct",
-        triage: "5",
-        care: "15",
-      }),
-    ).toEqual({ name: "X", prefix: "X", requiresTriage: false, mode: "direct", averageTimeMin: { care: 15 } });
-  });
-  it("etapa triagem filtra os serviços", () => {
-    const services = [
-      { id: "a", name: "A", requiresTriage: true },
-      { id: "b", name: "B", requiresTriage: false },
-    ];
-    expect(servicesForStage(services, "triage").map((s) => s.id)).toEqual(["a"]);
-    expect(servicesForStage(services, "care")).toHaveLength(2);
   });
 });
 
@@ -328,13 +300,6 @@ describe("sessão", () => {
     expect(allowedVisibilities("regulated")).toEqual(["private"]);
     expect(allowedVisibilities("direct")).toEqual(["public", "private"]);
   });
-  it("só estações que atendem o serviço", () => {
-    const stations = [
-      { id: "e1", name: "C1", services: ["s1"] },
-      { id: "e2", name: "C2", services: ["s2"] },
-    ];
-    expect(serviceStations(stations, "s1").map((e) => e.id)).toEqual(["e1"]);
-  });
 });
 
 describe("menu", () => {
@@ -347,11 +312,11 @@ describe("menu", () => {
     expect(labels).toEqual([
       "Unidades",
       "Equipe",
-      "Serviços",
-      "Estações",
+      "Filas",
+      "Salas",
       "Sessões",
       "TVs",
-      "Fila do dia",
+      "Atendimentos do dia",
       "QR de entrada",
     ]);
   });
@@ -369,15 +334,17 @@ describe("erros que sumiam (revisão 2026-11-13)", () => {
   });
 
   it("códigos de conflito com mensagem própria", () => {
-    expect(errorMessage(new ApiError(409, "station_has_call"))).toMatch(/paciente chamado/);
+    expect(errorMessage(new ApiError(409, "room_has_call"))).toMatch(/paciente chamado/);
     // Vale para encerrar a sessão, fechar e pausar a estação: não fala de uma ação só.
-    expect(errorMessage(new ApiError(409, "station_has_call"))).not.toMatch(/encerrar/);
+    expect(errorMessage(new ApiError(409, "room_has_call"))).not.toMatch(/encerrar/);
+    // AD-085: o destino mudou na configuração da fila depois que a tela abriu.
+    expect(errorMessage(new ApiError(409, "invalid_destination"))).toMatch(/destino/);
     expect(errorMessage(new ApiError(400, "reason_required"))).toMatch(/motivo/);
-    expect(errorMessage(new ApiError(409, "station_in_use"))).toMatch(/sessão/);
+    expect(errorMessage(new ApiError(409, "room_in_use"))).toMatch(/sessão/);
     expect(errorMessage(new ApiError(409, "session_closed"))).toMatch(/sessão/);
-    expect(errorMessage(new ApiError(409, "station_paused"))).toMatch(/em pausa/);
+    expect(errorMessage(new ApiError(409, "room_paused"))).toMatch(/em pausa/);
     expect(errorMessage(new ApiError(409, "pause_back_before_start"))).toMatch(/volta/);
-    expect(errorMessage(new ApiError(409, "station_already_paused"))).toMatch(/já tem uma pausa/);
+    expect(errorMessage(new ApiError(409, "room_already_paused"))).toMatch(/já tem uma pausa/);
     expect(errorMessage(new ApiError(409, "pause_has_waiting"))).toMatch(/chegou no prazo/);
     expect(errorMessage(new ApiError(409, "session_break"))).toMatch(/intervalo/);
     expect(errorMessage(new ApiError(409, "pause_during_outage"))).toMatch(/sem sinal/);
@@ -432,13 +399,6 @@ describe("sessões do dia", () => {
   });
 });
 
-describe("tempo médio do serviço", () => {
-  it("o erro dos minutos chega no campo que a tela mostra", () => {
-    const e = validateClient(serviceInputSchema, { averageTimeMin: { triage: 0, care: 0 } });
-    expect(Object.keys(e?.fields ?? {})).toEqual(expect.arrayContaining([MINUTES_FIELD.triage, MINUTES_FIELD.care]));
-  });
-});
-
 describe("unidade de um vínculo ou função", () => {
   it("o erro chega na linha certa do editor", () => {
     const e = validateClient(assignmentsSchema, {
@@ -451,11 +411,36 @@ describe("unidade de um vínculo ou função", () => {
   });
 });
 
-describe("tempo médio na tabela de serviços", () => {
-  it("mostra só o que foi informado; nada informado é 'padrão da unidade'", () => {
-    expect(averageTimeText({ triage: 5, care: 15 })).toBe("5 min + 15 min");
-    expect(averageTimeText({ care: 15 })).toBe("15 min");
-    expect(averageTimeText({ triage: 5 })).toBe("5 min na triagem");
-    expect(averageTimeText({})).toBe("padrão da unidade");
+describe("sessão provisória com caminho (AD-085)", async () => {
+  const { pathChoices } = await import("@/lib/forms/session");
+  const q = (id: string, extra: object = {}) => ({
+    id,
+    name: id,
+    prefix: id.toUpperCase(),
+    channels: [{ channel: "desk" as const, releaseBefore: "opening" as const }],
+    classifiesRisk: false,
+    occupations: ["nurse" as const],
+    destinations: [] as string[],
+    mostCommon: null,
+    averageTimeMin: 10,
+    ...extra,
+  });
+  const internal = { prefix: null, channels: [{ channel: "forward" as const, releaseBefore: "opening" as const }] };
+  const queues = [
+    q("triagem", { destinations: ["consulta", "curativo"], mostCommon: "consulta" }),
+    q("consulta", internal),
+    q("curativo"),
+  ];
+
+  it("cada sala escolhe uma fila do caminho: a de entrada e as internas para onde ela manda", () => {
+    expect(pathChoices("triagem", queues)).toEqual([
+      { id: "triagem", label: "triagem" },
+      { id: "consulta", label: "consulta" },
+    ]);
+    expect(pathChoices("curativo", queues)).toEqual([{ id: "curativo", label: "curativo" }]);
+    expect(pathChoices("", queues)).toEqual([]);
+    // Como na API: a interna desativada não entra no caminho.
+    const off = queues.map((x) => (x.id === "consulta" ? { ...x, active: false } : { ...x, active: true }));
+    expect(pathChoices("triagem", off)).toEqual([{ id: "triagem", label: "triagem" }]);
   });
 });

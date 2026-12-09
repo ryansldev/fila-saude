@@ -1,7 +1,23 @@
 import { showedUp } from "../src/call.ts";
 import type { Answers } from "../src/kinds.ts";
 import type { Entry, SessionSlots } from "../src/list.ts";
-import { DEFAULT_CONFIG, type QueueItem, type SessionDay } from "../src/queue.ts";
+import { DEFAULT_CONFIG, type PathQueue, type QueueItem, type SessionDay } from "../src/queue.ts";
+
+/** O caminho de uma fila só: a Consulta clínica ("care"), sem classificação e sem destino. */
+export const CARE_PATH: PathQueue[] = [{ id: "care", classifiesRisk: false, next: null }];
+
+/**
+ * O caminho de hoje com triagem (AD-085): a Triagem ("triage") classifica e manda para a Consulta clínica ("care").
+ * `initialTimeMin`: o tempo médio inicial de cada fila, quando difere do padrão da unidade.
+ */
+export function triagePath(initialTimeMin: { triage?: number; care?: number } = {}): PathQueue[] {
+  const time = (id: "triage" | "care") =>
+    initialTimeMin[id] === undefined ? {} : { initialTimeMin: initialTimeMin[id] };
+  return [
+    { id: "triage", classifiesRisk: true, next: "care", ...time("triage") },
+    { id: "care", classifiesRisk: false, next: null, ...time("care") },
+  ];
+}
 
 /** Respostas "sem nada": motivo de rotina, sem alarmes, condições ou grupos. */
 export function answers(partial: Partial<Answers> = {}): Answers {
@@ -36,7 +52,7 @@ export function queueItem(id: string, number: number, partial: Partial<QueueItem
     entryId: `ent-${id}`,
     ticket: `C${String(number).padStart(3, "0")}`,
     number,
-    stage: "care",
+    queueId: "care",
     state: "remote",
     pendingChecks: [],
     confirmedUrgency: false,
@@ -45,7 +61,7 @@ export function queueItem(id: string, number: number, partial: Partial<QueueItem
     skips: 0,
     lockedBehind: [],
     leftAt: null,
-    attendedInStages: [],
+    attendedIn: [],
     exitReason: null,
     ...partial,
   };
@@ -58,16 +74,16 @@ export function queueItem(id: string, number: number, partial: Partial<QueueItem
 export function dayWith(ids: string[], partial: Partial<SessionDay> = {}): SessionDay {
   return freeze({
     sessionId: "s1",
-    serviceId: "cli",
+    sessionQueueId: "cli",
     state: "open",
     items: ids.map((id, i) => queueItem(id, i + 1)),
     calls: [],
-    stations: [{ id: "e1", stage: "care", services: ["cli"], open: true, calledItemId: null }],
+    rooms: [{ id: "e1", queueId: "care", open: true, calledItemId: null }],
     config: DEFAULT_CONFIG,
     contingencies: [],
     nextNumber: ids.length + 1,
     ticketPrefix: "C",
-    requiresTriage: false,
+    path: CARE_PATH,
     ...partial,
   });
 }
@@ -81,7 +97,7 @@ export function withItem(day: SessionDay, id: string, partial: Partial<QueueItem
  * Simula a chamada da Task 6 (chamarProximo) só no que a fila do dia observa:
  * o item vira "chamado", a chamada é registrada e as travas sobre ele acabam.
  */
-export function call(day: SessionDay, id: string, at: number, stationId = "e1"): SessionDay {
+export function call(day: SessionDay, id: string, at: number, roomId = "e1"): SessionDay {
   const item = day.items.find((i) => i.id === id);
   if (!item) throw new Error(`item ${id} não existe`);
   return freeze({
@@ -91,7 +107,7 @@ export function call(day: SessionDay, id: string, at: number, stationId = "e1"):
         ? { ...i, state: "called" as const, lockedBehind: [] }
         : { ...i, lockedBehind: i.lockedBehind.filter((t) => t !== id) },
     ),
-    calls: [...day.calls, { itemId: id, stage: item.stage, stationId, at }],
+    calls: [...day.calls, { itemId: id, queueId: item.queueId, roomId, at }],
   });
 }
 
@@ -99,7 +115,7 @@ export function call(day: SessionDay, id: string, at: number, stationId = "e1"):
 export function entry(id: string, partial: Partial<Entry> = {}): Entry {
   return freeze({
     id,
-    serviceId: "cli",
+    queueId: "cli",
     guardianId: "resp-1",
     person: { name: `Pessoa ${id}`, birthDate: "1990-01-01", cpf: null },
     state: "waiting",
@@ -123,7 +139,7 @@ export function entry(id: string, partial: Partial<Entry> = {}): Entry {
 export function sessionSlots(partial: Partial<SessionSlots> = {}): SessionSlots {
   return freeze({
     id: "s1",
-    serviceId: "cli",
+    queueId: "cli",
     visibility: "private",
     slots: 3,
     start: Date.UTC(2026, 10, 13, 10, 0),
@@ -138,11 +154,11 @@ export function sessionSlots(partial: Partial<SessionSlots> = {}): SessionSlots 
  * `deadlineMin`, troca o prazo da unidade (para testar saídas no meio do dia).
  */
 export function alreadyNotified(day: SessionDay, itemId: string, at = 0, deadlineMin?: number): SessionDay {
-  const stage = day.items.find((i) => i.id === itemId)?.stage ?? "care";
+  const queueId = day.items.find((i) => i.id === itemId)?.queueId ?? "care";
   return freeze({
     ...day,
     config: deadlineMin === undefined ? day.config : { ...day.config, arrivalDeadlineMin: deadlineMin },
-    comeNow: [...(day.comeNow ?? []).filter((a) => a.itemId !== itemId), { itemId, stage, at }],
+    comeNow: [...(day.comeNow ?? []).filter((a) => a.itemId !== itemId), { itemId, queueId, at }],
   });
 }
 
@@ -150,9 +166,10 @@ export function alreadyNotified(day: SessionDay, itemId: string, at = 0, deadlin
  * Triagem: a pessoa chamada entrou na sala ("Compareceu"), como a estação faz antes de classificar.
  * Fora da triagem (ou sem ninguém chamado) devolve o dia igual.
  */
-export function inRoom(day: SessionDay, stationId: string): SessionDay {
-  if (day.stations.find((e) => e.id === stationId)?.stage !== "triage") return day;
+export function inRoom(day: SessionDay, roomId: string): SessionDay {
+  const queueId = day.rooms.find((e) => e.id === roomId)?.queueId;
+  if (!day.path.find((q) => q.id === queueId)?.classifiesRisk) return day;
   const at = day.calls[day.calls.length - 1]?.at ?? 0;
-  const r = showedUp(day, { stationId }, at);
+  const r = showedUp(day, { roomId }, at);
   return r.ok ? r.state : day;
 }

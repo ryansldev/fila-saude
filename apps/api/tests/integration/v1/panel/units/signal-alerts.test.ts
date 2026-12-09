@@ -1,7 +1,7 @@
 import type { SessionDay } from "@fila-saude/domain";
 import { eq } from "drizzle-orm";
+import { room } from "infra/database/municipal/schema/room";
 import { sessionDay } from "infra/database/municipal/schema/session-day";
-import { station } from "infra/database/municipal/schema/station";
 import { tv } from "infra/database/municipal/schema/tv";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, occupation, UNIT } from "tests/panel";
@@ -48,20 +48,20 @@ describe("QP2: alerta de sinal no painel da unidade", () => {
     expect(r.status).toBe(200);
     expect(r.body).toEqual([
       { kind: "tv", id: paired?.id, name: null, since: tvSignal.toISOString() },
-      { kind: "station", id: c.e1, name: "Sala 1", since: opened.toISOString() },
-      { kind: "station", id: c.e2, name: "Sala 2", since: opened.toISOString() },
+      { kind: "room", id: c.e1, name: "Sala 1", since: opened.toISOString() },
+      { kind: "room", id: c.e2, name: "Sala 2", since: opened.toISOString() },
     ]);
     // AS3: a TV antiga, sem nome, vai sem nome ("TV" no painel); com nome, o alerta leva o nome.
     await db().update(tv).set({ name: "TV do corredor" }).where(eq(tv.tokenHash, "hash-alerta"));
     expect((await alerts()).body[0]).toMatchObject({ kind: "tv", name: "TV do corredor" });
 
     // A tela da estação aberta dá sinal: sai do alerta.
-    await c.request("GET", `/v1/panel/stations/${c.e1}/operation`, c.nurse);
+    await c.request("GET", `/v1/panel/rooms/${c.e1}/operation`, c.nurse);
     const after = await alerts(c.nurse);
     expect(after.body.map((a: { id: string }) => a.id)).toEqual([paired?.id, c.e2]);
 
     // Estação arquivada não entra.
-    await db().update(station).set({ archivedAt: new Date() }).where(eq(station.id, c.e2));
+    await db().update(room).set({ archivedAt: new Date() }).where(eq(room.id, c.e2));
     expect((await alerts(c.admin)).body.map((a: { id: string }) => a.id)).toEqual([paired?.id]);
   });
 

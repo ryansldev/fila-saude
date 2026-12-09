@@ -1,4 +1,4 @@
-import { attendanceInputSchema, sessionQueueSchema } from "@fila-saude/schemas/queue";
+import { attendanceInputSchema, sessionListSchema } from "@fila-saude/schemas/queue";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { CONFLICT_CODES, idParams, panelSchema } from "infra/openapi/schemas";
@@ -10,7 +10,7 @@ export default async function (app: FastifyInstance) {
     summary: "Conferir e marcar a presença na fila",
     params: idParams("sessionId"),
     body: attendanceInputSchema,
-    response: { 200: sessionQueueSchema },
+    response: { 200: sessionListSchema },
     // A conferência que não bate pede o motivo (`reason`): sem ele, 400 `reason_required`.
     errors: { 400: ["reason_required"], 404: ["not_found"], 409: CONFLICT_CODES },
   });

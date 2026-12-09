@@ -24,7 +24,7 @@ export type Candidate = MenuItem & { actions: Action[] };
 
 const UNITS: Action = "create_units_and_rules";
 const STAFF: Action = "register_staff";
-const CONFIGURE: Action = "configure_services_sessions_stations_tv";
+const CONFIGURE: Action = "configure_queues_sessions_rooms_tv";
 const SESSION: Action = "open_cancel_close_session";
 const ATTENDANCE: Action = "verify_and_mark_attendance";
 const OPERATE: Action = "operate_calls";
@@ -33,11 +33,11 @@ const SCHEDULE: Action = "allocate_confirm_refuse_for_patient";
 export const MENU_ITEMS: Candidate[] = [
   { label: "Unidades", href: "/unidades", group: "configuration", actions: [UNITS] },
   { label: "Equipe", href: "/equipe", group: "configuration", actions: [STAFF] },
-  { label: "Serviços", href: "/servicos", group: "configuration", actions: [CONFIGURE] },
-  { label: "Estações", href: "/estacoes", group: "configuration", actions: [CONFIGURE] },
+  { label: "Filas", href: "/filas", group: "configuration", actions: [CONFIGURE] },
+  { label: "Salas", href: "/salas", group: "configuration", actions: [CONFIGURE] },
   { label: "Sessões", href: "/sessoes", group: "configuration", actions: [CONFIGURE] },
   { label: "TVs", href: "/tvs", group: "configuration", actions: [CONFIGURE] },
-  { label: "Fila do dia", href: "/fila", group: "care", actions: [SESSION, ATTENDANCE, OPERATE] },
+  { label: "Atendimentos do dia", href: "/atendimentos", group: "care", actions: [SESSION, ATTENDANCE, OPERATE] },
   { label: "QR de entrada", href: "/qr", group: "care", actions: [ATTENDANCE, SESSION] },
   { label: "Estação", href: "/estacao", group: "care", actions: [OPERATE] },
   { label: "Agendamento", href: "/agendamento", group: "care", actions: [SCHEDULE] },
@@ -45,14 +45,14 @@ export const MENU_ITEMS: Candidate[] = [
 
 /** O ícone de cada item do menu (e do "Em breve"); todo item tem um. */
 export const MENU_ICONS: Record<string, LucideIcon> = {
-  "/fila": UsersRoundIcon,
+  "/atendimentos": UsersRoundIcon,
   "/estacao": MegaphoneIcon,
   "/agendamento": CalendarCheckIcon,
   "/qr": QrCodeIcon,
   "/unidades": Building2Icon,
   "/equipe": UsersIcon,
-  "/servicos": StethoscopeIcon,
-  "/estacoes": DoorOpenIcon,
+  "/filas": StethoscopeIcon,
+  "/salas": DoorOpenIcon,
   "/sessoes": CalendarDaysIcon,
   "/tvs": TvIcon,
   "/em-breve": ClockIcon,

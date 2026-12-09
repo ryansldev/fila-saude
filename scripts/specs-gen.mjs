@@ -46,7 +46,7 @@ const LABELS = {
     remote: "Remoto",
     present: "Presente",
     called: "Chamado",
-    done_in_stage: "Atendido na etapa",
+    done_in_queue: "Atendido na fila",
     left_queue: "Saiu da fila",
     reassigned: "Remanejado",
   },

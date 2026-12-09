@@ -6,7 +6,7 @@ import { sessionDay } from "infra/database/municipal/schema/session-day";
 import webserver from "infra/webserver";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, occupation } from "tests/panel";
-import { CAPTCHA_OK, queueScenario, ROUTINE } from "tests/queue";
+import { CAPTCHA_OK, queueScenario, ROUTINE, seat } from "tests/queue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let c: Awaited<ReturnType<typeof queueScenario>>;
@@ -32,7 +32,7 @@ const signUp = (cookie: string, forWhom: unknown = { kind: "me" }) =>
   app("POST", `${m()}/sessions/${c.sessionId}/sign-ups`, cookie, { forWhom, answers: ROUTINE });
 const qr = (cookie = reception) => c.request("GET", `/v1/panel/units/${c.unitId}/qr`, cookie);
 const tokensOf = (content: string) => (new URL(content).searchParams.get("t") ?? "").split(",");
-const c_queue = async () => (await c.request("GET", `/v1/panel/sessions/${c.sessionId}/queue`, reception)).body;
+const c_queue = async () => (await c.request("GET", `/v1/panel/sessions/${c.sessionId}/list`, reception)).body;
 const checkIn = (cookie: string | undefined, tokens: string[]) =>
   app("POST", `${m()}/check-in`, cookie, { unitId: c.unitId, tokens });
 
@@ -68,7 +68,7 @@ describe("QR de entrada (RN-PRES-01, RN-FILA-05)", () => {
     expect(url.protocol).toBe("filasaude:");
     expect(url.searchParams.get("m")).toBe(c.slug);
     expect(url.searchParams.get("u")).toBe(c.unitId);
-    expect(r.body).toMatchObject({ intervalSeconds: 30, sessions: [{ service: "Clínico" }] });
+    expect(r.body).toMatchObject({ intervalSeconds: 30, sessions: [{ queue: "Clínico" }] });
   });
 
   it("RNF-SEG-01: sem conta → 401; token inventado ou de duas janelas atrás → qr_invalido", async () => {
@@ -98,8 +98,8 @@ describe("QR de entrada (RN-PRES-01, RN-FILA-05)", () => {
     expect(r.body).toEqual([
       expect.objectContaining({ person: "Ana Lima", result: "pending_check", pendingChecks: ["account"] }),
     ]);
-    const queue = await c.request("GET", `/v1/panel/sessions/${c.sessionId}/queue`, reception);
-    expect(queue.body.items.find((i: { name: string }) => i.name === "Ana Lima")).toMatchObject({
+    const dayList = await c.request("GET", `/v1/panel/sessions/${c.sessionId}/list`, reception);
+    expect(dayList.body.items.find((i: { name: string }) => i.name === "Ana Lima")).toMatchObject({
       state: "remote",
       pendingChecks: ["account"],
     });
@@ -108,8 +108,8 @@ describe("QR de entrada (RN-PRES-01, RN-FILA-05)", () => {
   });
 
   it("RN-ID-05: a recepção confere, marca presença e a conta fica verificada para as próximas idas", async () => {
-    const queue = await c.request("GET", `/v1/panel/sessions/${c.sessionId}/queue`, reception);
-    const item = queue.body.items.find((i: { name: string }) => i.name === "Ana Lima");
+    const dayList = await c.request("GET", `/v1/panel/sessions/${c.sessionId}/list`, reception);
+    const item = dayList.body.items.find((i: { name: string }) => i.name === "Ana Lima");
     const r = await c.request("POST", `/v1/panel/sessions/${c.sessionId}/attendance`, reception, {
       entryId: item.entryId,
       result: "matches",
@@ -154,9 +154,9 @@ describe('"Não vou poder ir" (RN-CANC-01..03)', () => {
     expect(c.status).toBe(200);
     const mine = await app("GET", `${m()}/mine`, carla.cookie);
     expect(mine.body.find((e: { entryId: string }) => e.entryId === id)).toBeUndefined();
-    const queue = await c_queue();
+    const dayList = await c_queue();
     // Fica no dia como "saiu da fila" (histórico); a vaga volta.
-    expect(queue.items.find((i: { entryId: string }) => i.entryId === id)).toMatchObject({ state: "left_queue" });
+    expect(dayList.items.find((i: { entryId: string }) => i.entryId === id)).toMatchObject({ state: "left_queue" });
     expect(await app("POST", `${m()}/entries/${id}/cancel`, carla.cookie)).toMatchObject({ status: 409 });
   });
 });
@@ -164,7 +164,8 @@ describe('"Não vou poder ir" (RN-CANC-01..03)', () => {
 describe("QR de novo depois de chamado", () => {
   it("quem já foi chamado lê o QR e ouve 'você já foi chamado', não 'sem senha'", async () => {
     // Aqui só a Ana está na unidade (Bruno saiu, Carla cancelou).
-    await c.request("POST", `/v1/panel/stations/${c.e1}/call`, c.nurse, {});
+    await seat(c.slug, c.e1, c.nurse);
+    await c.request("POST", `/v1/panel/rooms/${c.e1}/call`, c.nurse, {});
     const r = await checkIn(ana.cookie, tokensOf((await qr()).body.content));
     expect(r.body).toEqual([expect.objectContaining({ person: "Ana Lima", result: "called" })]);
   });

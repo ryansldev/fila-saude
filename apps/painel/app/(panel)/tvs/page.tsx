@@ -2,12 +2,13 @@
 
 import { pairingInputSchema, tvRenameSchema, type UnitTv } from "@fila-saude/schemas/tv";
 import { PlusIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
-import { DataTable, FormField, Notice, Section, SidePanel, Text } from "@/components/form";
+import { DataTable, ErrorRow, FormField, Notice, Section, SidePanel, Text } from "@/components/form";
 import { PageHeader, RowActions } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
+import { useToast } from "@/components/ui/toast";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
@@ -37,7 +38,7 @@ function Situation({ online }: { online: boolean }) {
 export default function Tvs() {
   const api = useApi();
   const confirm = useConfirm();
-  const { current, unit } = useCurrentUnit(["configure_services_sessions_stations_tv"]);
+  const { current, unit } = useCurrentUnit(["configure_queues_sessions_rooms_tv"]);
   const timeZone = unit?.timeZone ?? "America/Sao_Paulo";
   const tvs = useQuery<UnitTv[]>(current ? `/v1/panel/units/${current}/tvs` : null, 15_000);
   const [pairing, setPairing] = useState(false);
@@ -45,11 +46,13 @@ export default function Tvs() {
   const [name, setName] = useState("");
   // AS3: a TV que está ganhando (ou trocando) de nome.
   const [renaming, setRenaming] = useState<UnitTv | null>(null);
-  const [notice, setNotice] = useState<{ text: string; kind: "error" | "ok" } | null>(null);
+  const toast = useToast();
+  // AD-087: o erro de revogar fica na linha da TV.
+  const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
   const [errors, setErrors] = useState<SendingErrors>(WITHOUT_ERRORS);
   const [sending, setSending] = useState(false);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: limpa o aviso só ao trocar de unidade.
-  useEffect(() => setNotice(null), [current]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: limpa o erro só ao trocar de unidade.
+  useEffect(() => setRowError(null), [current]);
 
   function openPairing() {
     setCode("");
@@ -69,7 +72,7 @@ export default function Tvs() {
       await api.post(`/v1/panel/units/${current}/tvs`, body);
       setCode("");
       setPairing(false);
-      setNotice({ text: "TV pareada. Ela já mostra a fila da unidade.", kind: "ok" });
+      toast.ok("TV pareada. Ela já mostra a fila da unidade.");
       tvs.reload();
     } catch (err) {
       const e = sendingErrors(err);
@@ -95,7 +98,7 @@ export default function Tvs() {
     try {
       await api.patch(`/v1/panel/tvs/${renaming.id}`, body);
       setRenaming(null);
-      setNotice({ text: "Nome da TV salvo.", kind: "ok" });
+      toast.ok("Nome da TV salvo.");
       tvs.reload();
     } catch (err) {
       const e = sendingErrors(err);
@@ -115,9 +118,11 @@ export default function Tvs() {
     if (!ok) return;
     try {
       await api.del(`/v1/panel/tvs/${id}`);
+      setRowError(null);
+      toast.ok("TV revogada. Ela volta para a tela de pareamento.");
       tvs.reload();
     } catch (err) {
-      setNotice({ text: errorMessage(err), kind: "error" });
+      setRowError({ id, text: errorMessage(err) });
     }
   }
 
@@ -135,27 +140,29 @@ export default function Tvs() {
           ) : null
         }
       />
-      {notice ? <Notice text={notice.text} kind={notice.kind} /> : null}
       <Notice text={tvs.error} />
       {current && tvs.detail ? (
         <DataTable header={["Nome", "Pareada em", "Último sinal", "Situação", ""]}>
           {tvs.detail.map((t) => (
-            <TableRow key={t.id}>
-              <TableCell className="font-bold">
-                {t.name ?? <span className="font-normal text-slate-500">Sem nome</span>}
-              </TableCell>
-              <TableCell>{when(t.pairedAt, timeZone)}</TableCell>
-              <TableCell>{when(t.lastSignalAt, timeZone)}</TableCell>
-              <TableCell>
-                <Situation online={t.online} />
-              </TableCell>
-              <TableCell>
-                <RowActions
-                  exclude={{ label: "Revogar TV", onClick: () => revoke(t.id) }}
-                  edit={{ label: "Dar nome à TV", onClick: () => openRenaming(t) }}
-                />
-              </TableCell>
-            </TableRow>
+            <Fragment key={t.id}>
+              <TableRow>
+                <TableCell className="font-bold">
+                  {t.name ?? <span className="font-normal text-slate-500">Sem nome</span>}
+                </TableCell>
+                <TableCell>{when(t.pairedAt, timeZone)}</TableCell>
+                <TableCell>{when(t.lastSignalAt, timeZone)}</TableCell>
+                <TableCell>
+                  <Situation online={t.online} />
+                </TableCell>
+                <TableCell>
+                  <RowActions
+                    exclude={{ label: "Revogar TV", onClick: () => revoke(t.id) }}
+                    edit={{ label: "Dar nome à TV", onClick: () => openRenaming(t) }}
+                  />
+                </TableCell>
+              </TableRow>
+              <ErrorRow colSpan={5} text={rowError?.id === t.id ? rowError.text : null} />
+            </Fragment>
           ))}
           {tvs.detail.length === 0 ? (
             <TableRow>

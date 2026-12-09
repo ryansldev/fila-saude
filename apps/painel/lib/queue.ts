@@ -1,19 +1,11 @@
-import {
-  type Action,
-  can,
-  conditions,
-  instantToLocal,
-  OPERATE_CAVEAT_STAGE,
-  type Profile,
-  type SessionState,
-} from "@fila-saude/domain";
+import { type Action, can, instantToLocal, type SessionState } from "@fila-saude/domain";
 import type { Relationship } from "@fila-saude/schemas/queue";
 import type { UserProfile } from "@/lib/navigation";
 
 const inUnit = (profiles: UserProfile[], unitId: string) =>
   profiles.filter((p) => p.unitId === null || p.unitId === unitId).map((p) => p.profile);
 
-/** Botões da fila do dia pela matriz, só com os perfis que valem na unidade (PD-38); a API confere de novo. */
+/** Botões de Atendimentos do dia pela matriz, só com os perfis que valem na unidade (PD-38); a API confere de novo. */
 export function queueActions(profiles: UserProfile[], unitId: string, sessionState: SessionState) {
   const list = inUnit(profiles, unitId);
   const p = (a: Action) => can(list, a);
@@ -28,7 +20,7 @@ const LABELS: Record<string, string> = {
   remote: "A caminho",
   present: "Na unidade",
   called: "Chamado",
-  done_in_stage: "Atendido",
+  done_in_queue: "Atendido",
   left_queue: "Saiu da fila",
   reassigned: "Remanejado",
 };
@@ -54,24 +46,10 @@ export function documentText(d: { birthDate: string; cpf: string | null }): [str
   return [`nasc. ${day}/${m}/${a}`, d.cpf ? `CPF ${d.cpf}` : "sem CPF"];
 }
 
-/** PD-46: as estações da unidade que o perfil pode operar (a API recusaria as outras com 403). */
-export function stationsItOperates<E extends { stage: "triage" | "care" }>(
-  stations: E[],
-  profiles: { profile: Profile; unitId: string | null }[],
-  unitId: string,
-): E[] {
-  const valid = profiles.filter((p) => p.unitId === null || p.unitId === unitId).map((p) => p.profile);
-  const c = conditions(valid, "operate_calls");
-  if (c === null) return [];
-  if (c === "free") return stations;
-  const stages = new Set(c.map((r) => OPERATE_CAVEAT_STAGE[r]));
-  return stations.filter((e) => stages.has(e.stage));
-}
-
 type ItemWithState = { ticket: string; state: string; pendingChecks: string[] };
 
 /**
- * Fila do dia por situação, na ordem em que a equipe age: quem precisa da recepção, quem foi chamado,
+ * Atendimentos do dia por situação, na ordem em que a equipe age: quem precisa da recepção, quem foi chamado,
  * quem está na unidade, quem está a caminho e, por último, quem já saiu. Dentro de cada grupo, pela senha.
  */
 export function groupQueue<T extends ItemWithState>(items: T[]) {
@@ -86,7 +64,7 @@ export function groupQueue<T extends ItemWithState>(items: T[]) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Fila do dia, caminho C (design system): a unidade inteira, com busca e pílulas por serviço.
+// Atendimentos do dia, caminho C (design system): a unidade inteira, com busca e pílulas por serviço.
 
 const withoutAccents = (t: string) =>
   t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
@@ -128,12 +106,12 @@ export type RowContext = { text: string; time: string | null; tone: "neutral" | 
  * tempo (quando se sabe) e o tom. O serviço a linha mostra à parte.
  */
 export function rowContext(
-  i: { state: string; stage: string; pendingChecks: string[]; since: string | null; station: string | null },
+  i: { state: string; stage: string; pendingChecks: string[]; since: string | null; room: string | null },
   now: number,
 ): RowContext {
   const minutes = i.since ? minutesSince(i.since, now) : null;
   const time = minutes === null ? null : minutes === 0 ? "agora" : `há ${minutes} min`;
-  if (i.state === "called") return { text: i.station ? `chamado para ${i.station}` : "chamado", time, tone: "called" };
+  if (i.state === "called") return { text: i.room ? `chamado para ${i.room}` : "chamado", time, tone: "called" };
   if (i.state === "present")
     return { text: i.stage === "triage" ? "esperando a triagem" : "esperando o atendimento", time, tone: "neutral" };
   if (i.state === "remote" && i.pendingChecks.length > 0)
@@ -148,7 +126,7 @@ export function rowContext(
 
 /** A pílula de uma sessão de hoje: o serviço e, ao lado, quantos na fila ou quando abre. */
 export function sessionPill(
-  s: { service: string; state: string; start: string; counts: { inQueue: number } },
+  s: { queue: string; state: string; start: string; counts: { inQueue: number } },
   timeZone: string,
 ): { label: string; detail: string; disabled: boolean } {
   const detail =
@@ -159,7 +137,7 @@ export function sessionPill(
         : s.state === "cancelled"
           ? "cancelada"
           : String(s.counts.inQueue);
-  return { label: s.service, detail, disabled: s.state === "cancelled" };
+  return { label: s.queue, detail, disabled: s.state === "cancelled" };
 }
 
 /** O filtro guardado no navegador só vale se a sessão ainda está entre as de hoje; senão, "todas". */
@@ -168,7 +146,7 @@ export function validFilter(stored: string | null, sessions: { id: string }[]): 
 }
 
 /**
- * O que a Fila do dia diz quando não há ninguém nela: antes de abrir, quando abre e quantos já se
+ * O que Atendimentos do dia diz quando não há ninguém: antes de abrir, quando abre e quantos já se
  * inscreveram (e, para quem abre a sessão, como abrir); aberta, que ainda não chegou ninguém.
  */
 export function emptyQueue(

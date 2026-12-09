@@ -1,14 +1,14 @@
 import type { Entry, Event, SessionDay } from "@fila-saude/domain";
 import { inArray } from "drizzle-orm";
 import { notice } from "infra/database/municipal/schema/notice";
-import { station } from "infra/database/municipal/schema/station";
+import { room } from "infra/database/municipal/schema/room";
 import type { TenantTx } from "infra/database/tenants";
 
 type Text = { kind: string; key: string; title: string; body: string };
 type Context = {
   unit: string;
   ticket: string;
-  station: (id: string | undefined) => string;
+  room: (id: string | undefined) => string;
   /** A hora no fuso da unidade, como nas outras horas do app ("13h32"). */
   time: (at: number) => string;
 };
@@ -24,8 +24,8 @@ const PAUSE_BEFORE_TURN_KEY = "pausa_antes";
 
 export type NoticeTarget =
   | { kind: "call"; item: string }
-  | { kind: "waiting"; item: string; stage: string }
-  | { kind: "present"; item: string; stage: string };
+  | { kind: "waiting"; item: string; queueId: string }
+  | { kind: "present"; item: string; queueId: string };
 
 /**
  * O que o aviso supõe da fila, pela chave: chamada ("sua vez", rechamada) supõe o item chamado; "venha
@@ -33,12 +33,12 @@ export type NoticeTarget =
  * (opção C), esperando na unidade. `null` nos outros.
  */
 export function noticeTarget(key: string): NoticeTarget | null {
-  const [prefix, item, stage] = key.split(":");
+  const [prefix, item, queueId] = key.split(":");
   if (!item) return null;
   if (prefix === YOUR_TURN_KEY || prefix === RECALL_KEY) return { kind: "call", item };
   const waiting = prefix === COME_NOW_KEY || prefix === TURN_LOST_KEY;
-  if (waiting && stage) return { kind: "waiting", item, stage };
-  if (prefix === PAUSE_BEFORE_TURN_KEY && stage) return { kind: "present", item, stage };
+  if (waiting && queueId) return { kind: "waiting", item, queueId };
+  if (prefix === PAUSE_BEFORE_TURN_KEY && queueId) return { kind: "present", item, queueId };
   return null;
 }
 
@@ -55,14 +55,14 @@ export function noticeText(ev: Event, ctx: Context): Text | null {
         kind: "your_turn",
         key: `${YOUR_TURN_KEY}:${item}:${d.at}`,
         title: `é a sua vez! senha ${ctx.ticket}`,
-        body: `vá para ${min(ctx.station(ev.stationId))} na ${ctx.unit}.`,
+        body: `vá para ${min(ctx.room(ev.roomId))} na ${ctx.unit}.`,
       };
     case "recalled":
       return {
         kind: "recalled",
         key: `${RECALL_KEY}:${item}:${d.at}`,
         title: `chamando você de novo! senha ${ctx.ticket}`,
-        body: `vá para ${min(ctx.station(ev.stationId))} na ${ctx.unit}.`,
+        body: `vá para ${min(ctx.room(ev.roomId))} na ${ctx.unit}.`,
       };
     case "skipped": {
       const body =
@@ -94,7 +94,7 @@ export function noticeText(ev: Event, ctx: Context): Text | null {
       const losesTurn = d.losesTurn === false ? "" : ", senão perde a vez";
       return {
         kind: "come_now",
-        key: `${COME_NOW_KEY}:${item}:${d.stage}:${d.at}`, // "Vou sair" recomeça (AD-057)
+        key: `${COME_NOW_KEY}:${item}:${d.queueId}:${d.at}`, // "Vou sair" recomeça (AD-057)
         title: "venha agora",
         // A hora para chegar, como o app mostra ("chegue até 10h30"): a hora do aviso mais o prazo da unidade.
         body: `${when} chegue até ${ctx.time(Number(d.at) + Number(d.deadlineMin) * 60_000)} e leia o QR da TV${losesTurn}.`,
@@ -103,7 +103,7 @@ export function noticeText(ev: Event, ctx: Context): Text | null {
     case "turn_lost":
       return {
         kind: "turn_lost",
-        key: `${TURN_LOST_KEY}:${item}:${d.stage}:${d.comeNowAt}`, // um por "venha agora" (AD-076)
+        key: `${TURN_LOST_KEY}:${item}:${d.queueId}:${d.comeNowAt}`, // um por "venha agora" (AD-076)
         title: "você perdeu a vez",
         body: `o prazo para chegar na ${ctx.unit} acabou. se ainda vier, leia o QR da TV: você vai para o fim da fila.`,
       };
@@ -120,8 +120,8 @@ export function noticeText(ev: Event, ctx: Context): Text | null {
           : `${turn} quando o atendimento voltar${law}. avisamos por aqui quando for a hora.`;
       return {
         kind: "turn_after_pause",
-        key: `${PAUSE_BEFORE_TURN_KEY}:${item}:${d.stage}:${ev.stationId}:${d.at}`,
-        title: `${min(ctx.station(ev.stationId))} entrou em pausa`,
+        key: `${PAUSE_BEFORE_TURN_KEY}:${item}:${d.queueId}:${ev.roomId}:${d.at}`,
+        title: `${min(ctx.room(ev.roomId))} entrou em pausa`,
         body: `a equipe precisou pausar antes de chamar você. ${back} obrigado pela paciência.`,
       };
     }
@@ -208,13 +208,14 @@ export async function saveNotices(
   events: Event[],
 ): Promise<void> {
   if (events.length === 0) return;
-  const ids = [...new Set(events.map((e) => e.stationId).filter((x): x is string => Boolean(x)))];
+  const ids = [...new Set(events.map((e) => e.roomId).filter((x): x is string => Boolean(x)))];
   const names = new Map(
     ids.length === 0
       ? []
-      : (await tx.select({ id: station.id, name: station.name }).from(station).where(inArray(station.id, ids))).map(
-          (e) => [e.id, e.name],
-        ),
+      : (await tx.select({ id: room.id, name: room.name }).from(room).where(inArray(room.id, ids))).map((e) => [
+          e.id,
+          e.name,
+        ]),
   );
   const rows: (typeof notice.$inferInsert)[] = [];
   for (const ev of events) {
@@ -230,7 +231,7 @@ export async function saveNotices(
     const t = noticeText(ev, {
       unit: local.unit,
       ticket: item.ticket,
-      station: (id) => names.get(id ?? "") ?? "",
+      room: (id) => names.get(id ?? "") ?? "",
       time: (at) => hourText(at, local.timeZone),
     });
     if (t) rows.push({ ...t, patientId: entry.guardianId, entryId: entry.id });

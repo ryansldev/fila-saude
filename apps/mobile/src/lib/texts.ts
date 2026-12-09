@@ -4,7 +4,7 @@ import { hour, isToday, shortDay } from "./dates";
 
 /** Estado de uma entrada na tela "minha fila", na mesma divisão das telas do design do app. */
 export type Situation =
-  | { kind: "turn"; ticket: string; station: string | null }
+  | { kind: "turn"; ticket: string; room: string | null }
   /** RN-FILA-05: passe na recepção; `until`, a hora para chegar se o "venha agora" já saiu (AD-080). */
   | { kind: "reception"; until?: string; overdue?: true }
   /**
@@ -70,11 +70,11 @@ function pauseOf(p: EstimatePause | undefined, minutes: number, now: number, tim
     const cut = p.until === null && p.from > now;
     return { minutes: cut ? untilPause : minutes, pauseAhead: true as const };
   }
-  return { minutes, pause: stagePause(p, timeZone) };
+  return { minutes, pause: queuePause(p, timeZone) };
 }
 
 /** RN-EST-06: "pausa, volta às 13h32" ou "pausa por tempo indeterminado". */
-function stagePause(p: EstimatePause, timeZone: string): StagePause {
+function queuePause(p: EstimatePause, timeZone: string): StagePause {
   const back = p.until === null ? null : hour(new Date(p.until).toISOString(), timeZone);
   return {
     title: back === null ? "pausa por tempo indeterminado" : `pausa, volta às ${back}`,
@@ -96,10 +96,10 @@ export function entrySituation(e: MyEntry, now: number): Situation {
   // Fim da entrada primeiro: cancelada ou arquivada nunca é "não compareceu".
   if (e.state === "cancelled" || e.state === "archived") return { kind: "cancelled" };
   if (e.itemState === "called" && e.ticket) {
-    return { kind: "turn", ticket: e.ticket, station: e.call?.station ?? null };
+    return { kind: "turn", ticket: e.ticket, room: e.call?.room ?? null };
   }
   if (e.referred) return { kind: "referred" };
-  if (e.state === "completed" || e.itemState === "done_in_stage") return { kind: "completed" };
+  if (e.state === "completed" || e.itemState === "done_in_queue") return { kind: "completed" };
   if (e.state === "reassigned") return { kind: "reassigned" };
   if (e.state === "closed_without_care" || e.itemState === "left_queue") return { kind: "left" };
   if (e.state === "in_reserve") return { kind: "reserve" };
@@ -155,9 +155,9 @@ const MESSAGES: Record<string, string> = {
   emergency: "isso pode ser uma emergência. ligue 192.",
   private_session: "este atendimento é só por agendamento da unidade.",
   session_closed: "este atendimento já foi encerrado.",
-  triage_closed:
+  entry_closed:
     "a triagem deste atendimento fechou e ninguém novo entra por enquanto. tente de novo mais tarde ou escolha outro atendimento.",
-  regulated_service: "este atendimento é marcado pela regulação.",
+  regulated_queue: "este atendimento é marcado pela regulação.",
   referral_pending: "este atendimento pede requisição médica.",
   invalid_cpf: "CPF inválido.",
   invalid_input: "confira os dados preenchidos.",

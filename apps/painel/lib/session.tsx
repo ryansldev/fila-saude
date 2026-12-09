@@ -5,6 +5,7 @@ import { CAPTCHA_HEADER } from "@fila-saude/schemas/captcha";
 import { createContext, createElement, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import { type Api, ApiError } from "@/lib/api";
 import { useApi } from "@/lib/api-context";
+import { errorMessage } from "@/lib/forms/errors";
 import { panelMenu } from "@/lib/navigation";
 
 export type { StaffMe } from "@fila-saude/schemas/auth";
@@ -131,12 +132,43 @@ export function useLogin(navigate: (href: string) => void) {
   return { state, send };
 }
 
-/** Sai do painel: encerra a sessão no better-auth do município e volta ao login, mesmo se a API falhar. */
-export async function leave(api: Api, navigate: (href: string) => void): Promise<void> {
+// O pareamento da TV é do aparelho, não de quem logou no painel: fica.
+const KEEP = new Set(["fila-saude:tv"]);
+
+/**
+ * Logout consciente: apaga o que o painel guardou neste navegador (armazenamento e cache). O cookie da sessão é
+ * httpOnly: quem o apaga é a resposta do sign-out.
+ */
+export async function clearBrowser(): Promise<void> {
+  try {
+    for (const key of Object.keys(localStorage)) if (!KEEP.has(key)) localStorage.removeItem(key);
+    sessionStorage.clear();
+  } catch {
+    // Sem armazenamento: nada guardado.
+  }
+  try {
+    if (typeof caches !== "undefined") for (const k of await caches.keys()) await caches.delete(k);
+  } catch {
+    // Sem Cache Storage (página não segura): nada a apagar.
+  }
+}
+
+/**
+ * Sai do painel: encerra a sessão (a API tira a pessoa das salas), limpa o navegador e volta ao login, mesmo se a API
+ * falhar. Com alguém chamado na sala a API recusa: a pessoa segue logada e recebe o motivo.
+ */
+export async function leave(
+  api: Api,
+  navigate: (href: string) => void,
+  clear: () => Promise<void> = clearBrowser,
+): Promise<string | null> {
   try {
     await api.post("/v1/panel/auth/sign-out", {});
-  } catch {
+  } catch (e) {
+    if (e instanceof ApiError && e.error === "room_has_call") return errorMessage(e);
     // Sem conexão: o cookie expira sozinho; a tela de login é o destino de qualquer jeito.
   }
+  await clear();
   navigate("/login");
+  return null;
 }

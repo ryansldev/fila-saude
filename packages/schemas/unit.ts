@@ -97,7 +97,7 @@ export type TodaySummary = z.infer<typeof todaySummarySchema>;
  * nulo na TV pareada antes do nome, que o painel mostra como "TV"); `since`: desde quando está em silêncio.
  */
 export const signalAlertSchema = z.object({
-  kind: z.enum(["tv", "station"]),
+  kind: z.enum(["tv", "room"]),
   id: z.uuid(),
   name: z.string().nullable(),
   since: z.iso.datetime(),

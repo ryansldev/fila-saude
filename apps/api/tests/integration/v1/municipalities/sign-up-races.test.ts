@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { personFromRequest, signUpPatient } from "infra/queue/app";
 import orchestrator from "tests/orchestrator";
 import { queueScenario, ROUTINE } from "tests/queue";
@@ -18,7 +19,9 @@ const other = (name: string, cpf: string | null = null) => ({
   },
   answers: ROUTINE,
 });
-const account = (id: string) => ({ patientId: id, cpf: orchestrator.generateCpf(), verified: false });
+// O limite de consultas de CPF fica no banco e dura uma hora: cada rodada usa contas novas.
+const RUN = randomUUID().slice(0, 8);
+const account = (id: string) => ({ patientId: `${id}-${RUN}`, cpf: orchestrator.generateCpf(), verified: false });
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -26,13 +29,13 @@ beforeAll(async () => {
   const start = Date.now() + 2 * 86400_000;
   second = (
     await c.request("POST", `/v1/panel/units/${c.unitId}/sessions`, c.admin, {
-      serviceId: c.serviceId,
+      queueId: c.queueId,
       bands: [{ start: new Date(start).toISOString(), end: new Date(start + 4 * 3600_000).toISOString() }],
       slots: 20,
       visibility: "public",
       waivesPreRegistration: false,
       professional: null,
-      stations: [c.e1],
+      rooms: [{ roomId: c.e1, queueId: c.queueId }],
     })
   ).body.id as string;
 });

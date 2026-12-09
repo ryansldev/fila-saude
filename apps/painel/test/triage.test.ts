@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { canRefer, levelColor, needsClassify, priorityText, TRIAGE_COLORS } from "@/lib/triage";
 
 describe("triagem na estação (fatia 3)", () => {
-  it("AD-058: as cinco cores do Manchester, da mais grave para a mais leve, com o tempo-alvo", () => {
+  it("AD-058: as cinco cores do Manchester, da mais grave para a mais leve, com o tempo-alvo do GBCR", () => {
     expect(TRIAGE_COLORS.map((c) => [c.color, c.level, c.targetTime])).toEqual([
-      ["red", "emergency", "imediato"],
-      ["orange", "very_urgent", "até 10 min"],
-      ["yellow", "urgent", "até 60 min"],
-      ["green", "attention", "até 120 min"],
-      ["blue", "routine", "até 240 min"],
+      ["red", "emergency", "atendimento imediato"],
+      ["orange", "very_urgent", "até 10 minutos"],
+      ["yellow", "urgent", "até 60 minutos"],
+      ["green", "attention", "até 120 minutos"],
+      ["blue", "routine", "até 240 minutos"],
     ]);
     expect(levelColor("attention").label).toBe("Verde");
     expect(levelColor("very_urgent").description).toBe("Muito urgente");

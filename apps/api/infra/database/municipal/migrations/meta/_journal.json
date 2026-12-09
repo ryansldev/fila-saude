@@ -43,6 +43,41 @@
       "when": 1796222759313,
       "tag": "0005_session_day_sweep",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796399731833,
+      "tag": "0006_rename_service_to_queue",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796400737298,
+      "tag": "0007_rename_station_to_room",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796401306877,
+      "tag": "0008_queue_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796401324272,
+      "tag": "0009_drop_stage_and_mode",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796410845495,
+      "tag": "0010_room_occupant",
+      "breakpoints": true
     }
   ]
 }

@@ -8,14 +8,19 @@ O código, os campos da API e do banco, os comentários e os testes são em ingl
 | --- | --- |
 | município | `municipality` |
 | unidade (UBS, policlínica, UPA) | `unit` (`ubs`, `polyclinic`, `upa`) |
-| serviço | `service` |
+| fila (para entrar numa sala: Triagem, Consulta clínica, Curativo) | `queue` |
 | sessão (atendimento numa data) | `session` |
-| dia da sessão (fila do dia) | `sessionDay` |
-| estação de chamada | `station` |
+| dia da sessão (quem espera e quem foi chamado) | `sessionDay` |
+| sala (onde a pessoa é chamada; a tela que a opera é a "Estação") | `room` |
+| caminho de chegada (app, app com requisição, balcão, regulação, encaminhada) | `channel` (`app`, `app_referral`, `desk`, `regulation`, `forward`) |
+| prazo do caminho (até a abertura, 24 h ou 3 dias antes) | `releaseBefore` (`opening`, `24h`, `3d`) |
+| fila interna (só encaminhada) | `isInternal` |
+| fila com classificação de risco | `classifiesRisk` |
+| caminho da sessão (a fila de entrada e as internas) | `path` |
 | TV | `tv` |
-| entrada (pedido de atendimento de uma pessoa num serviço) | `entry` |
+| entrada (pedido de atendimento de uma pessoa numa fila) | `entry` |
 | item da fila | `queueItem` |
-| fila do dia | `dayQueue` |
+| atendimentos do dia (a unidade inteira, para a recepção) | `todayList` |
 | lista de espera | `waitlist` |
 | reserva | `reserve` |
 | senha | `ticket` (o número: `ticketNumber` quando precisar distinguir) |
@@ -75,7 +80,7 @@ O código, os campos da API e do banco, os comentários e os testes são em ingl
 | --- | --- |
 | risco: emergência, muito urgente, urgente, atenção, rotina | `emergency`, `very_urgent`, `urgent`, `attention`, `routine` |
 | estado da entrada: aguardando encaminhamento, aguardando, alocada, confirmada, na reserva, na fila, remanejada, arquivada, concluída, cancelada, encerrada sem atendimento | `awaiting_referral`, `waiting`, `allocated`, `confirmed`, `in_reserve`, `in_queue`, `reassigned`, `archived`, `completed`, `cancelled`, `closed_without_care` |
-| estado do item: remoto, presente, chamado, atendido na etapa, saiu da fila, remanejado | `remote`, `present`, `called`, `done_in_stage`, `left_queue`, `reassigned` |
+| estado do item: remoto, presente, chamado, atendido na fila, saiu da fila, remanejado | `remote`, `present`, `called`, `done_in_queue`, `left_queue`, `reassigned` |
 | estado da sessão: planejada, aberta, cancelada, encerrada | `planned`, `open`, `cancelled`, `closed` |
 | visibilidade: pública, privada | `public`, `private` |
 | modo do serviço: livre, requisição, regulado | `direct`, `referral`, `regulated` |

@@ -1,28 +1,31 @@
 "use client";
 
-import type { Service as ServiceSchema } from "@fila-saude/schemas/service";
+import { sessionMode } from "@fila-saude/domain";
+import type { Queue as QueueSchema } from "@fila-saude/schemas/queues";
 import type { Session } from "@fila-saude/schemas/session";
 
-import { sessionEditSchema, sessionInputSchema, visibilityInputSchema } from "@fila-saude/schemas/session";
-import { PlusIcon, XIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { sessionEditSchema, visibilityInputSchema } from "@fila-saude/schemas/session";
+import { PlusIcon } from "lucide-react";
+import { Fragment, useEffect, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import {
-  Bookings,
   Choice,
   DataTable,
+  ErrorRow,
   FormField,
   Notice,
   NumberField,
   Section,
-  Selection,
   SidePanel,
   SwitchField,
   Text,
 } from "@/components/form";
 import { PageHeader, RowActions, SessionState } from "@/components/page";
+import { Bands } from "@/components/session/bands";
+import { SessionWizard } from "@/components/session/session-wizard";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
+import { useToast } from "@/components/ui/toast";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
@@ -32,12 +35,9 @@ import {
   type BandInput,
   bandsForScreen,
   bandsForSending,
-  bandsProblem,
   bandsText,
-  editBand,
   readSlots,
   sameBands,
-  serviceStations,
   sessionsOfDayPath,
   timeForScreen,
   todayInTimeZone,
@@ -47,8 +47,8 @@ import {
 import { useList } from "@/lib/use-list";
 
 // Os tipos do contrato: estado da sessão e modo do serviço são os enums do schema, não strings soltas.
-type Service = Pick<ServiceSchema, "id" | "name" | "mode">;
-type Station = { id: string; name: string; stage: "triage" | "care"; services: string[] };
+type Queue = Omit<QueueSchema, "unitId" | "description">;
+type Room = { id: string; name: string };
 
 const WITHOUT_ERRORS: SendingErrors = { general: null, fields: {} };
 
@@ -111,264 +111,6 @@ function SlotField({
   );
 }
 
-/**
- * RN-SES-06: o horário em faixas ("das 08:00 às 12:00" e "das 13:00 às 17:00"); o vão entre duas faixas é o
- * intervalo, em que nenhuma estação chama.
- */
-function Bands({
-  bands,
-  error,
-  onChange,
-}: {
-  bands: BandInput[];
-  error: string | undefined;
-  onChange: (bands: BandInput[]) => void;
-}) {
-  // O que vem depois anda junto (editBand): o início leva o fim, e o fim leva as faixas seguintes. A conta parte das
-  // faixas de quando o campo ganhou o foco: o campo de hora avisa a cada tecla ("01:00" antes de "14:00").
-  // Se as faixas mudaram por fora (o formulário recarregou), a conta volta a partir delas.
-  const [before, setBefore] = useState<BandInput[] | null>(null);
-  const sent = useRef<BandInput[] | null>(null);
-  // O aviso na hora só depois de mexer: a sessão gravada pela API pode não caber no formulário.
-  const [touched, setTouched] = useState(false);
-  const swap = (i: number, part: keyof BandInput, hour: string) => {
-    const base = before !== null && bands === sent.current ? before : bands;
-    if (base === bands) setBefore(bands);
-    const next = editBand(base, i, part, hour);
-    sent.current = next;
-    setTouched(true);
-    onChange(next);
-  };
-  const editing = { onFocus: () => setBefore(bands), onBlur: () => setBefore(null) };
-  // A próxima faixa começa uma hora depois do fim da última (o almoço comum) e dura quatro.
-  const next = (): BandInput => {
-    const [h = 12, m = 0] = (bands.at(-1)?.end ?? "12:00").split(":").map(Number);
-    const at = (plus: number) => `${String(Math.min(h + plus, 23)).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-    return { start: at(1), end: at(5) };
-  };
-  return (
-    <FormField label="Horário" error={error ?? (touched ? bandsProblem(bands) : null) ?? undefined}>
-      <div className="flex flex-col gap-2">
-        {bands.map((b, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: faixas editáveis sem id próprio
-          <div key={i} className="flex items-center gap-2">
-            <Text
-              type="time"
-              required
-              aria-label={`Início do horário ${i + 1}`}
-              className="w-28"
-              value={b.start}
-              onChange={(hour) => swap(i, "start", hour)}
-              {...editing}
-            />
-            <span className="text-sm text-slate-500">às</span>
-            <Text
-              type="time"
-              required
-              aria-label={`Fim do horário ${i + 1}`}
-              className="w-28"
-              value={b.end}
-              onChange={(hour) => swap(i, "end", hour)}
-              {...editing}
-            />
-            {bands.length > 1 ? (
-              <Button
-                type="button"
-                variant="text"
-                size="icon"
-                aria-label={`Remover o horário ${i + 1}`}
-                title="Remover horário"
-                onClick={() => onChange(bands.filter((_, k) => k !== i))}
-              >
-                <XIcon />
-              </Button>
-            ) : null}
-          </div>
-        ))}
-        <Button
-          type="button"
-          variant="secondary"
-          size="compact"
-          className="self-start"
-          onClick={() => onChange([...bands, next()])}
-        >
-          <PlusIcon data-icon="inline-start" />
-          Adicionar horário
-        </Button>
-        {bands.length > 1 ? (
-          <p className="text-sm text-slate-500">No intervalo entre os horários, nenhuma estação chama.</p>
-        ) : null}
-      </div>
-    </FormField>
-  );
-}
-
-type NewValues = {
-  serviceId: string;
-  /** RN-SES-06: as faixas do horário; o vão entre duas é o intervalo da sessão. */
-  bands: BandInput[];
-  withoutLimit: boolean;
-  slots: string;
-  visibility: Visibility;
-  waivesPreRegistration: boolean;
-  professional: string;
-  stations: string[];
-};
-
-const NEW: NewValues = {
-  serviceId: "",
-  bands: [{ start: "08:00", end: "12:00" }],
-  withoutLimit: true,
-  slots: "",
-  visibility: "private",
-  waivesPreRegistration: false,
-  professional: "",
-  stations: [],
-};
-
-function NewSessionPanel({
-  open,
-  onClose,
-  day,
-  timeZone,
-  services,
-  stations,
-  send,
-}: {
-  open: boolean;
-  onClose: () => void;
-  day: string;
-  timeZone: string;
-  services: Service[];
-  stations: Station[];
-  send: (body: unknown) => Promise<void>;
-}) {
-  const [v, setV] = useState(NEW);
-  const [errors, setErrors] = useState(WITHOUT_ERRORS);
-  const [sending, setSending] = useState(false);
-  useEffect(() => {
-    if (open) {
-      setV(NEW);
-      setErrors(WITHOUT_ERRORS);
-    }
-  }, [open]);
-
-  const service = services.find((s) => s.id === v.serviceId);
-  const allowed = allowedVisibilities(service?.mode ?? "direct");
-  const fromSession = serviceStations(stations, v.serviceId);
-
-  async function onSend() {
-    const slots = formSlots(v.withoutLimit, v.slots);
-    if (!slots.ok) return setErrors({ general: null, fields: { slots: slots.error } });
-    const time = bandsForSending(day, v.bands, timeZone);
-    if (!time.ok) return setErrors({ general: null, fields: { bands: time.error } });
-    const body = {
-      serviceId: v.serviceId,
-      bands: time.bands,
-      slots: slots.slots,
-      visibility: v.visibility,
-      waivesPreRegistration: v.visibility === "public" && v.waivesPreRegistration,
-      professional: v.professional.trim() || null,
-      stations: v.stations,
-    };
-    const invalid = validateClient(sessionInputSchema, body);
-    if (invalid) return setErrors(invalid);
-    setSending(true);
-    try {
-      await send(body);
-      onClose();
-    } catch (err) {
-      setErrors(sendingErrors(err));
-    } finally {
-      setSending(false);
-    }
-  }
-
-  return (
-    <SidePanel
-      open={open}
-      onClose={onClose}
-      title={`Nova sessão em ${day.split("-").reverse().join("/")}`}
-      description="Um horário de atendimento de um serviço, com as vagas e quem pode se inscrever."
-      onSend={onSend}
-      action="Criar sessão"
-      sending={sending}
-    >
-      <Section title="Serviço e horário">
-        <FormField label="Serviço" error={errors.fields.serviceId}>
-          <Selection
-            value={v.serviceId}
-            placeholder="Escolha o serviço"
-            options={services.map((s) => ({ value: s.id, label: s.name }))}
-            onChange={(serviceId) => {
-              const fresh = services.find((s) => s.id === serviceId);
-              const vis = allowedVisibilities(fresh?.mode ?? "direct").includes(v.visibility)
-                ? v.visibility
-                : "private";
-              setV({ ...v, serviceId, stations: [], ...adjustVisibility(v, vis) });
-            }}
-          />
-        </FormField>
-        <Bands bands={v.bands} error={errors.fields.bands} onChange={(bands) => setV({ ...v, bands })} />
-      </Section>
-      <Section title="Vagas">
-        <SlotField
-          withoutLimit={v.withoutLimit}
-          slots={v.slots}
-          error={errors.fields.slots}
-          onChange={(m) => setV({ ...v, ...m })}
-        />
-      </Section>
-      <Section title="Quem vê esta sessão" description={allowed.includes("public") ? undefined : REGULATED_HINT}>
-        <Choice
-          value={v.visibility}
-          onChange={(vis) => setV({ ...v, ...adjustVisibility(v, vis as Visibility) })}
-          options={visibilityOptions(allowed)}
-        />
-        {errors.fields.visibility ? <p className="text-sm text-destructive">{errors.fields.visibility}</p> : null}
-        {v.visibility === "public" ? (
-          <SwitchField
-            label="Dispensar pré-cadastro"
-            description="O paciente se inscreve sem ter feito o pré-cadastro na unidade."
-            checked={v.waivesPreRegistration}
-            onChange={(waivesPreRegistration) => setV({ ...v, waivesPreRegistration })}
-          />
-        ) : null}
-        {errors.fields.waivesPreRegistration ? (
-          <p className="text-sm text-destructive">{errors.fields.waivesPreRegistration}</p>
-        ) : null}
-      </Section>
-      <Section title="Profissional" description="Opcional. Aparece para o paciente junto do horário.">
-        <FormField label="Nome do profissional" error={errors.fields.professional}>
-          <Text
-            placeholder="Ex.: Dra. Ana Souza"
-            value={v.professional}
-            onChange={(professional) => setV({ ...v, professional })}
-          />
-        </FormField>
-      </Section>
-      <Section title="Estações" description="As salas que chamam os pacientes desta sessão.">
-        <Bookings
-          values={v.stations}
-          onChange={(checked) => setV({ ...v, stations: checked })}
-          options={fromSession.map((e) => ({
-            value: e.id,
-            label: e.name,
-            description: e.stage === "triage" ? "Triagem" : "Atendimento",
-          }))}
-          empty={
-            v.serviceId
-              ? "Nenhuma estação atende este serviço. Cadastre uma em Estações."
-              : "Escolha o serviço primeiro para ver as estações que o atendem."
-          }
-        />
-        {errors.fields.stations ? <p className="text-sm text-destructive">{errors.fields.stations}</p> : null}
-      </Section>
-      <Notice text={errors.general} />
-    </SidePanel>
-  );
-}
-
 type EditValues = {
   /** HF3: o horário em faixas; só muda com a sessão planejada. */
   bands: BandInput[];
@@ -394,7 +136,7 @@ function PanelEditSession({
   session,
   onClose,
   title,
-  services,
+  queues,
   cancel,
   onSave,
   timeZone,
@@ -403,8 +145,9 @@ function PanelEditSession({
   timeZone: string;
   onClose: () => void;
   title: string;
-  services: Service[];
-  cancel: (s: Session) => Promise<boolean>;
+  queues: Queue[];
+  /** `null`: cancelada (ou a pessoa desistiu, `false`); o texto: o erro, que o painel mostra. */
+  cancel: (s: Session) => Promise<string | false | null>;
   onSave: () => void;
 }) {
   const api = useApi();
@@ -422,7 +165,7 @@ function PanelEditSession({
     }
   }, [session?.id]);
 
-  const allowed = allowedVisibilities(services.find((x) => x.id === session?.serviceId)?.mode ?? "direct");
+  const allowed = allowedVisibilities(sessionMode(queues.find((x) => x.id === session?.queueId)?.channels ?? []));
   // A visibilidade só muda enquanto a sessão não terminou (mesma regra de antes).
   const changesVisibility = session?.state === "planned" || session?.state === "open";
 
@@ -432,14 +175,23 @@ function PanelEditSession({
     if (!slots.ok) return setErrors({ general: null, fields: { slots: slots.error } });
     const professional = v.professional.trim() || null;
     // Só vai o que mudou; `versao` é a trava otimista.
-    const edit: { bands?: { start: string; end: string }[]; slots?: number | null; professional?: string | null } = {};
+    const edit: {
+      bands?: { start: string; end: string }[];
+      slots?: number | null;
+      professional?: string | null;
+      channelSlots?: Record<string, number>;
+    } = {};
     // O horário só é conferido e enviado se mudou (uma sessão gravada pela API pode não caber no formulário).
     if (session.state === "planned" && !sameBands(v.bands, session, timeZone)) {
       const time = bandsForSending(timeForScreen(session.start, timeZone).data, v.bands, timeZone);
       if (!time.ok) return setErrors({ general: null, fields: { bands: time.error } });
       edit.bands = time.bands;
     }
-    if (slots.slots !== session.slots) edit.slots = slots.slots;
+    if (slots.slots !== session.slots) {
+      edit.slots = slots.slots;
+      // A divisão por caminho de chegada era do total antigo: com o total novo, ela sai (fica só o total).
+      if (Object.keys(session.channelSlots).length > 0) edit.channelSlots = {};
+    }
     if (professional !== session.professional) edit.professional = professional;
     const waives = v.visibility === "public" && v.waivesPreRegistration;
     const changedVisibility =
@@ -503,7 +255,9 @@ function PanelEditSession({
             danger: {
               label: "Cancelar sessão",
               onClick: async () => {
-                if (await cancel(session)) onClose();
+                const r = await cancel(session);
+                if (r === null) onClose();
+                else if (r) setErrors({ general: r, fields: {} });
               },
             },
           }
@@ -520,7 +274,7 @@ function PanelEditSession({
             <SlotField
               withoutLimit={v.withoutLimit}
               slots={v.slots}
-              error={errors.fields.slots}
+              error={errors.fields.slots ?? errors.fields.channelSlots}
               onChange={(m) => setV({ ...v, ...m })}
             />
           </Section>
@@ -567,7 +321,7 @@ function PanelEditSession({
 export default function Sessions() {
   const api = useApi();
   const confirm = useConfirm();
-  const { current, unit } = useCurrentUnit(["configure_services_sessions_stations_tv"]);
+  const { current, unit } = useCurrentUnit(["configure_queues_sessions_rooms_tv"]);
   const timeZone = unit?.timeZone ?? "America/Sao_Paulo";
   const [day, setDay] = useState(() => todayInTimeZone("America/Sao_Paulo"));
   // O dia padrão segue o fuso da unidade (Acre e Amazonas viram o dia antes de Brasília).
@@ -576,44 +330,91 @@ export default function Sessions() {
     if (dayTimeZone) setDay(todayInTimeZone(dayTimeZone));
   }, [dayTimeZone]);
   const sessions = useList<Session>(current ? sessionsOfDayPath(current, day, timeZone) : null);
-  const { items: services } = useList<Service>(current ? `/v1/panel/units/${current}/services` : null);
-  const { items: stations } = useList<Station>(current ? `/v1/panel/units/${current}/stations` : null);
+  const queuesList = useList<Queue>(current ? `/v1/panel/units/${current}/queues` : null);
+  const queues = queuesList.items;
+  const roomsList = useList<Room>(current ? `/v1/panel/units/${current}/rooms` : null);
+  const rooms = roomsList.items;
 
   const [creating, setCreating] = useState(false);
+  // "Abrir a sessão": as sessões das últimas oito semanas (a última de cada fila) e as do dia escolhido nela.
+  const [wizardDay, setWizardDay] = useState(day);
+  const [created, setCreated] = useState<string | null>(null);
+  // A janela é de quando a tela abre (o painel fica aberto dias seguidos).
+  const [recentPath, setRecentPath] = useState("");
+  // Só com a tela aberta (a escolha da fila espera esta lista chegar).
+  const recent = useList<Session>(current && creating ? `/v1/panel/units/${current}/sessions${recentPath}` : null);
+  const wizardSessions = useList<Session>(current && creating ? sessionsOfDayPath(current, wizardDay, timeZone) : null);
   const [editing, setEditing] = useState<Session | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [ok, setOk] = useState<string | null>(null);
-  // Trocou de unidade: fecha os painéis e limpa os avisos da anterior.
+  const toast = useToast();
+  // AD-087: o erro de cancelar pela tabela fica na linha da sessão (pelo painel, no painel).
+  const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
+  // Trocou de unidade: fecha os painéis e limpa os erros da anterior.
   // biome-ignore lint/correctness/useExhaustiveDependencies: só ao trocar de unidade.
   useEffect(() => {
     setCreating(false);
     setEditing(null);
-    setNotice(null);
-    setOk(null);
+    setRowError(null);
   }, [current]);
 
   const name = (id: string, list: { id: string; name: string }[]) => list.find((x) => x.id === id)?.name ?? "?";
   const time = (s: Session) => bandsText(s, timeZone).join(" e ");
 
-  async function cancel(s: Session): Promise<boolean> {
+  async function cancel(s: Session): Promise<string | false | null> {
     const yes = await confirm({
       title: "Cancelar esta sessão?",
-      description: `${name(s.serviceId, services)}, ${time(s)}.`,
+      description: `${name(s.queueId, queues)}, ${time(s)}.`,
       action: "Cancelar sessão",
       danger: true,
     });
     if (!yes) return false;
     try {
       await api.post(`/v1/panel/sessions/${s.id}/cancel`, {});
-      setNotice(null);
-      setOk(`Sessão das ${time(s)} cancelada.`);
+      setRowError(null);
+      toast.ok(`Sessão das ${time(s)} cancelada.`);
       sessions.reload();
-      return true;
+      return null;
     } catch (err) {
-      setNotice(errorMessage(err));
-      return false;
+      return errorMessage(err);
     }
   }
+
+  if (creating && current)
+    return (
+      <SessionWizard
+        queues={queues}
+        rooms={rooms}
+        recent={recent.items}
+        daySessions={wizardSessions.items}
+        // Uma lista que falhou conta como pronta: a tela mostra o erro e segue (sem a última sessão ou as ocupadas).
+        ready={{
+          recent:
+            (recent.loaded || recent.error !== null) &&
+            (roomsList.loaded || roomsList.error !== null) &&
+            (queuesList.loaded || queuesList.error !== null),
+          day: wizardSessions.loaded || wizardSessions.error !== null,
+        }}
+        loadError={recent.error ?? roomsList.error ?? queuesList.error ?? wizardSessions.error}
+        day={wizardDay}
+        timeZone={timeZone}
+        onDay={setWizardDay}
+        onClose={() => {
+          setCreating(false);
+          // Criou noutro dia: a lista mostra o dia dela, com o aviso.
+          if (created) {
+            setDay(created);
+            toast.ok("Sessão criada.");
+            setCreated(null);
+          }
+          sessions.reload();
+        }}
+        save={async (body) => {
+          await api.post(`/v1/panel/units/${current}/sessions`, body);
+          setCreated(wizardDay);
+          recent.reload();
+          wizardSessions.reload();
+        }}
+      />
+    );
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -622,7 +423,15 @@ export default function Sessions() {
         description="Os horários de atendimento de cada dia, com vagas e se aparecem na agenda do app."
         actions={
           current ? (
-            <Button onClick={() => setCreating(true)}>
+            <Button
+              onClick={() => {
+                setWizardDay(day);
+                const now = Date.now();
+                const iso = (t: number) => encodeURIComponent(new Date(t).toISOString());
+                setRecentPath(`?from=${iso(now - 56 * 864e5)}&until=${iso(now + 864e5)}`);
+                setCreating(true);
+              }}
+            >
               <PlusIcon data-icon="inline-start" strokeWidth={2.75} />
               Adicionar sessão
             </Button>
@@ -634,40 +443,50 @@ export default function Sessions() {
           <Text type="date" value={day} onChange={(fresh) => validDay(fresh) && setDay(fresh)} />
         </FormField>
       </div>
-      <Notice text={sessions.error ?? notice} />
-      <Notice text={ok} kind="ok" />
+      <Notice text={sessions.error} />
       {current ? (
         <DataTable header={["Horário", "Serviço", "Vagas", "Visibilidade", "Profissional", "Estado", ""]}>
           {sessions.items.map((s) => (
-            <TableRow key={s.id}>
-              <TableCell className="font-semibold text-slate-900">
-                {bandsText(s, timeZone).map((b) => (
-                  <span key={b} className="block">
-                    {b}
-                  </span>
-                ))}
-              </TableCell>
-              <TableCell>{name(s.serviceId, services)}</TableCell>
-              <TableCell>{s.slots === null ? `${s.taken} / sem limite` : `${s.taken} / ${s.slots}`}</TableCell>
-              <TableCell>
-                {VISIBILITIES[s.visibility].label}
-                {s.waivesPreRegistration ? " · sem pré-cadastro" : ""}
-              </TableCell>
-              <TableCell>{s.professional ?? "—"}</TableCell>
-              <TableCell>
-                <SessionState state={s.state} />
-              </TableCell>
-              <TableCell>
-                <RowActions
-                  {...(s.state === "planned"
-                    ? { exclude: { label: "Cancelar sessão", onClick: () => void cancel(s) } }
-                    : {})}
-                  {...(s.state === "planned" || s.state === "open"
-                    ? { edit: { label: "Editar sessão", onClick: () => setEditing(s) } }
-                    : {})}
-                />
-              </TableCell>
-            </TableRow>
+            <Fragment key={s.id}>
+              <TableRow>
+                <TableCell className="font-semibold text-slate-900">
+                  {bandsText(s, timeZone).map((b) => (
+                    <span key={b} className="block">
+                      {b}
+                    </span>
+                  ))}
+                </TableCell>
+                <TableCell>{name(s.queueId, queues)}</TableCell>
+                <TableCell>{s.slots === null ? `${s.taken} / sem limite` : `${s.taken} / ${s.slots}`}</TableCell>
+                <TableCell>
+                  {VISIBILITIES[s.visibility].label}
+                  {s.waivesPreRegistration ? " · sem pré-cadastro" : ""}
+                </TableCell>
+                <TableCell>{s.professional ?? "—"}</TableCell>
+                <TableCell>
+                  <SessionState state={s.state} />
+                </TableCell>
+                <TableCell>
+                  <RowActions
+                    {...(s.state === "planned"
+                      ? {
+                          exclude: {
+                            label: "Cancelar sessão",
+                            onClick: async () => {
+                              const why = await cancel(s);
+                              if (why) setRowError({ id: s.id, text: why });
+                            },
+                          },
+                        }
+                      : {})}
+                    {...(s.state === "planned" || s.state === "open"
+                      ? { edit: { label: "Editar sessão", onClick: () => setEditing(s) } }
+                      : {})}
+                  />
+                </TableCell>
+              </TableRow>
+              <ErrorRow colSpan={7} text={rowError?.id === s.id ? rowError.text : null} />
+            </Fragment>
           ))}
           {sessions.items.length === 0 && !sessions.error ? (
             <TableRow>
@@ -678,30 +497,15 @@ export default function Sessions() {
           ) : null}
         </DataTable>
       ) : null}
-      <NewSessionPanel
-        open={creating}
-        onClose={() => setCreating(false)}
-        day={day}
-        timeZone={timeZone}
-        services={services}
-        stations={stations}
-        send={async (body) => {
-          await api.post(`/v1/panel/units/${current}/sessions`, body);
-          setNotice(null);
-          setOk("Sessão criada.");
-          sessions.reload();
-        }}
-      />
       <PanelEditSession
         session={editing}
         onClose={() => setEditing(null)}
-        title={editing ? `${name(editing.serviceId, services)}, ${time(editing)}.` : ""}
-        services={services}
+        title={editing ? `${name(editing.queueId, queues)}, ${time(editing)}.` : ""}
+        queues={queues}
         cancel={cancel}
         timeZone={timeZone}
         onSave={() => {
-          setNotice(null);
-          setOk("Sessão salva.");
+          toast.ok("Sessão salva.");
           sessions.reload();
         }}
       />

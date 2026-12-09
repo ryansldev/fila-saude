@@ -39,17 +39,17 @@ describe("chamadas que perderam a hora antes do envio (AD-074)", () => {
       { awaited, waiting },
     );
 
-  it("'venha agora' só sai enquanto a pessoa espera na mesma etapa", () => {
+  it("'venha agora' só sai enquanto a pessoa espera na mesma fila", () => {
     const come = { id: "b", kind: "come_now", state: "pending", entryId: "e1", key: "venha_agora:i1:care:5" };
     const run = (waiting: Map<string, string>) => staleNotices([come], [come], { awaited: new Set(), waiting });
     expect(run(new Map([["i1", "care"]]))).toEqual(new Set());
     // Já chamada, atendida ou fora da fila:
     expect(run(new Map())).toEqual(new Set(["b"]));
-    // Passou para outra etapa:
+    // Passou para outra fila:
     expect(run(new Map([["i1", "triage"]]))).toEqual(new Set(["b"]));
   });
 
-  it("opção C: a justificativa só sai enquanto a pessoa espera na unidade, na mesma etapa", () => {
+  it("opção C: a justificativa só sai enquanto a pessoa espera na unidade, na mesma fila", () => {
     const why = { id: "j", kind: "turn_after_pause", state: "pending", entryId: "e1", key: "pausa_antes:i1:care:e1:7" };
     const run = (present: Map<string, string>) =>
       staleNotices([why], [why], { awaited: new Set(), waiting: new Map(), present });
@@ -136,12 +136,12 @@ describe("chamadas que perderam a hora antes do envio (AD-074)", () => {
 
   it("'venha agora' atrasado não sai depois do 'perdeu a vez' da mesma etapa", () => {
     const come = { id: "a", kind: "come_now", state: "pending", entryId: "e1", key: "venha_agora:i1:care:1" };
-    const lost = (state: string, stage = "care") => ({
+    const lost = (state: string, queueId = "care") => ({
       id: "b",
       kind: "turn_lost",
       state,
       entryId: "e1",
-      key: `perdeu_a_vez:i1:${stage}:1`,
+      key: `perdeu_a_vez:i1:${queueId}:1`,
     });
     const queue = { awaited: new Set<string>(), waiting: new Map([["i1", "care"]]) };
     expect(staleNotices([come], [come, lost("sent")], queue)).toEqual(new Set(["a"]));
@@ -307,21 +307,21 @@ describe("desligar a varredura", () => {
 });
 
 describe("o estado da fila para os avisos (AD-074)", () => {
-  const day = (state: string, items: { id: string; state: string; stage?: string }[], calls: object[] = []) =>
-    ({ state, items: items.map((i) => ({ stage: "care", ...i })), calls }) as unknown as Parameters<
+  const day = (state: string, items: { id: string; state: string; queueId?: string }[], calls: object[] = []) =>
+    ({ state, items: items.map((i) => ({ queueId: "care", ...i })), calls }) as unknown as Parameters<
       typeof queueFrom
     >[0][number];
 
-  it("chamados sem 'Compareceu' e quem está em casa, por etapa", () => {
+  it("chamados sem 'Compareceu' e quem está em casa, por fila", () => {
     const q = queueFrom([
       day(
         "open",
         [
           { id: "a", state: "called" },
-          { id: "b", state: "remote", stage: "triage" },
+          { id: "b", state: "remote", queueId: "triage" },
           { id: "c", state: "present" },
         ],
-        [{ itemId: "a", stage: "care", stationId: "e1", at: 1 }],
+        [{ itemId: "a", queueId: "care", roomId: "e1", at: 1 }],
       ),
     ]);
     expect(q.awaited).toEqual(new Set(["a"]));
@@ -332,12 +332,10 @@ describe("o estado da fila para os avisos (AD-074)", () => {
     const base = (pause: object | undefined) =>
       ({
         state: "open",
-        items: [{ id: "c", state: "present", stage: "care" }],
+        items: [{ id: "c", state: "present", queueId: "care" }],
         calls: [],
-        stations: [
-          { id: "e1", stage: "care", services: [], open: true, calledItemId: null, ...(pause ? { pause } : {}) },
-        ],
-        heldByPause: [{ id: "c", stationId: "e1", since: 5 }],
+        rooms: [{ id: "e1", queueId: "care", open: true, calledItemId: null, ...(pause ? { pause } : {}) }],
+        heldByPause: [{ id: "c", roomId: "e1", since: 5 }],
       }) as unknown as Parameters<typeof queueFrom>[0][number];
     expect(queueFrom([base({ state: "paused", since: 5, until: null })]).present).toEqual(new Map([["c", "care"]]));
     expect(queueFrom([base(undefined)]).present).toEqual(new Map());
@@ -351,7 +349,7 @@ describe("o estado da fila para os avisos (AD-074)", () => {
           { id: "a", state: "called" },
           { id: "b", state: "remote" },
         ],
-        [{ itemId: "a", stage: "care", stationId: "e1", at: 1 }],
+        [{ itemId: "a", queueId: "care", roomId: "e1", at: 1 }],
       ),
       day("cancelled", [{ id: "c", state: "remote" }]),
     ]);

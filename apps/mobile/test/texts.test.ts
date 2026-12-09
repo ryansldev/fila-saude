@@ -21,7 +21,7 @@ const base: MyEntry = {
   entryId: "00000000-0000-4000-8000-000000000001",
   person: "Ana",
   state: "in_queue",
-  service: "Clínico",
+  queue: "Clínico",
   unit: "UBS Centro",
   session: null,
   ticket: "C-001",
@@ -32,7 +32,7 @@ const base: MyEntry = {
   arrivalDeadline: null,
   turnLost: false,
   confirmationDeadline: null,
-  serviceId: "00000000-0000-4000-8000-0000000000aa",
+  queueId: "00000000-0000-4000-8000-0000000000aa",
   forMe: true,
   birthDate: "1990-05-05",
   refusalEnds: false,
@@ -136,9 +136,9 @@ describe("minha fila: estado de cada entrada, como no design do app", () => {
         ...base,
         itemState: "called",
         estimate: { kind: "called" },
-        call: { station: "Sala 1", at: "2026-11-12T12:00:00.000Z" },
+        call: { room: "Sala 1", at: "2026-11-12T12:00:00.000Z" },
       }),
-    ).toEqual({ kind: "turn", ticket: "C-001", station: "Sala 1" });
+    ).toEqual({ kind: "turn", ticket: "C-001", room: "Sala 1" });
   });
 
   it("RN-FILA-05: QR recusado → passe na recepção, antes da posição", () => {
@@ -162,7 +162,7 @@ describe("minha fila: estado de cada entrada, como no design do app", () => {
       state: "planned",
     };
     expect(sit({ ...base, session: planned, estimate: { kind: "awaiting_start" } }).kind).toBe("waiting");
-    expect(sit({ ...base, state: "completed", itemState: "done_in_stage" }).kind).toBe("completed");
+    expect(sit({ ...base, state: "completed", itemState: "done_in_queue" }).kind).toBe("completed");
     expect(sit({ ...base, state: "reassigned", itemState: "reassigned" }).kind).toBe("reassigned");
     expect(sit({ ...base, state: "closed_without_care", itemState: "left_queue" }).kind).toBe("left");
   });
@@ -267,7 +267,7 @@ describe("estados que não podem mentir para o paciente (revisão 2026-11-13)", 
     expect(entrySituation({ ...base, itemState: "called", call: null }, NOW)).toEqual({
       kind: "turn",
       ticket: "C-001",
-      station: null,
+      room: null,
     });
   });
 });
@@ -316,12 +316,12 @@ describe("minha fila clara: etapa, se já está na fila e o grupo (redesenho 202
       estimate: { kind: "position", position: 1, minutes: 0 },
     });
     expect(inUnit).toMatchObject({ inQueue: true, stage: 2, badge: "na unidade" });
-    const turn = r({ ...base, session: today, itemState: "called", call: { station: "Sala 1", at: today.start } });
+    const turn = r({ ...base, session: today, itemState: "called", call: { room: "Sala 1", at: today.start } });
     expect(turn).toMatchObject({ inQueue: true, stage: 3, badge: "sua vez" });
   });
 
   it("encerrados: atendido completa a trilha; cancelado e saiu não têm trilha", () => {
-    expect(r({ ...base, session: today, state: "completed", itemState: "done_in_stage" })).toMatchObject({
+    expect(r({ ...base, session: today, state: "completed", itemState: "done_in_queue" })).toMatchObject({
       stage: 4,
       group: "closed",
     });
@@ -396,7 +396,7 @@ describe("triagem no app (fatia 3)", () => {
     const ref = {
       ...base,
       state: "completed",
-      itemState: "done_in_stage" as const,
+      itemState: "done_in_queue" as const,
       stage: "triage" as const,
       referred: true,
     };
@@ -456,7 +456,7 @@ describe("mensagens de erro no estilo do app (minúsculas)", () => {
     expect(errorMessage(new ApiError(409, "session_closed", "Este atendimento já terminou."))).toBe(
       "este atendimento já foi encerrado.",
     );
-    expect(errorMessage(new ApiError(409, "triage_closed"))).toBe(
+    expect(errorMessage(new ApiError(409, "entry_closed"))).toBe(
       "a triagem deste atendimento fechou e ninguém novo entra por enquanto. tente de novo mais tarde ou escolha outro atendimento.",
     );
     expect(errorMessage(new ApiError(409, "limit_per_account", "Uma conta põe até 5 pessoas."))).toBe(

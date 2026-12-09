@@ -1,4 +1,13 @@
-import { fromBands, instantToLocal, localToInstant, type ServiceMode, toBands } from "@fila-saude/domain";
+import {
+  fromBands,
+  instantToLocal,
+  isInternal,
+  localToInstant,
+  type QueueMode,
+  type QueueSetup,
+  sessionPath,
+  toBands,
+} from "@fila-saude/domain";
 
 export type Visibility = "public" | "private";
 
@@ -144,12 +153,8 @@ export function adjustVisibility(
 }
 
 /** Serviço regulado só tem sessão privada. */
-export function allowedVisibilities(mode: ServiceMode): Visibility[] {
+export function allowedVisibilities(mode: QueueMode): Visibility[] {
   return mode === "regulated" ? ["private"] : ["public", "private"];
-}
-
-export function serviceStations<E extends { services: string[] }>(stations: E[], serviceId: string): E[] {
-  return stations.filter((e) => e.services.includes(serviceId));
 }
 
 /** Hoje (AAAA-MM-DD) no fuso da unidade. */
@@ -182,4 +187,15 @@ export function readSlots(text: string): { ok: true; slots: number | null } | { 
 /** AAAA-MM-DD de verdade: o campo de data do navegador aceita anos com 5 ou 6 dígitos. */
 export function validDay(day: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(`${day}T00:00:00Z`));
+}
+
+/** As filas que uma sala da sessão pode chamar: a de entrada e as internas para onde ela manda. */
+export function pathChoices(
+  entryId: string,
+  all: (QueueSetup & { active?: boolean })[],
+): { id: string; label: string }[] {
+  // Como na API: só as ativas entram no caminho (a de entrada vale sempre).
+  const queues = all.filter((q) => q.active !== false || q.id === entryId);
+  if (!queues.some((q) => q.id === entryId && !isInternal(q))) return [];
+  return sessionPath(entryId, queues).map((p) => ({ id: p.id, label: queues.find((q) => q.id === p.id)?.name ?? "" }));
 }

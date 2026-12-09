@@ -49,5 +49,5 @@ A classificação de risco é ato privativo do enfermeiro (Resolução Cofen 661
 | Ver documentos (foto do documento, Cartão SUS) | ✓ (próprios) |  |  |  | ✓ | ✓ |  |  |  |
 | Ver respostas do questionário | ✓ (próprias) |  |  |  | ✓ | ✓ | ✓ | ✓ |  |
 | Ver resposta sobre pensamentos de tirar a própria vida (RN-RISCO-06) | ✓ (própria) |  |  |  | ✓ | só ao aplicar no balcão | ✓ | ✓ |  |
-| Chamar, rechamar, pular, finalizar |  |  |  |  |  |  | ✓ | ✓ (acolhimento na triagem) | ✓ (atendimento) |
+| Chamar, rechamar, pular, finalizar |  |  |  |  |  |  | ✓ (a fila da sala aceita a ocupação) | ✓ (a fila da sala aceita a ocupação) | ✓ (a fila da sala aceita a ocupação) |
 <!-- /gerado -->

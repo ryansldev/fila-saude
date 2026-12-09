@@ -1,4 +1,4 @@
-import { sessionQueueSchema } from "@fila-saude/schemas/queue";
+import { sessionListSchema } from "@fila-saude/schemas/queue";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { SESSION } from "infra/config/common";
@@ -10,7 +10,7 @@ export default async function (app: FastifyInstance) {
   const schema = panelSchema({
     summary: "Abrir a sessão do dia",
     params: idParams("sessionId"),
-    response: { 200: sessionQueueSchema },
+    response: { 200: sessionListSchema },
     errors: { 404: ["not_found"], 409: CONFLICT_CODES },
   });
   app

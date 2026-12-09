@@ -3,11 +3,12 @@
 import { assignmentUnitKey } from "@fila-saude/domain";
 import { assignmentsSchema, staffUserInputSchema } from "@fila-saude/schemas/user";
 import { PlusIcon, XIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import {
   ButtonAddRow,
   DataTable,
+  ErrorRow,
   FormField,
   Notice,
   Password,
@@ -19,6 +20,7 @@ import {
 import { PageHeader, RowActions } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
+import { useToast } from "@/components/ui/toast";
 import { useApi } from "@/lib/api-context";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
 import {
@@ -215,9 +217,10 @@ export default function Staff() {
   const [v, setV] = useState({ login: "", name: "", password: "" });
   const [assignments, setAssignments] = useState<Assignments>(EMPTY);
   const [errors, setErrors] = useState(WITHOUT_ERRORS);
-  const [ok, setOk] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ id: string; value: Assignments; errors: SendingErrors } | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const toast = useToast();
+  // AD-087: o erro de excluir fica na linha da pessoa.
+  const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
   const [creating, setCreating] = useState(false);
   const [sending, setSending] = useState(false);
   const confirm = useConfirm();
@@ -227,7 +230,6 @@ export default function Staff() {
   const unitName = (id: string | null) => (id ? (units.find((u) => u.id === id)?.name ?? "?") : "");
 
   async function create() {
-    setOk(null);
     const target = clear(assignments);
     const problems = registrationProblems(actor, target);
     if (Object.keys(problems).length > 0) return setErrors({ general: null, fields: problems });
@@ -239,7 +241,7 @@ export default function Staff() {
       await api.post("/v1/panel/users", body);
       setErrors(WITHOUT_ERRORS);
       setCreating(false);
-      setOk(`${v.name} cadastrado(a). Passe o login e a senha para a pessoa.`);
+      toast.ok(`${v.name} cadastrado(a). Passe o login e a senha para a pessoa.`);
       setV({ login: "", name: "", password: "" });
       setAssignments(EMPTY);
       users.reload();
@@ -260,11 +262,12 @@ export default function Staff() {
     if (!ok) return;
     try {
       await api.del(`/v1/panel/users/${u.id}`);
-      setNotice(null);
+      setRowError(null);
       if (editing?.id === u.id) setEditing(null);
+      toast.ok(`${u.name} saiu da equipe.`);
       users.reload();
     } catch (err) {
-      setNotice(errorMessage(err));
+      setRowError({ id: u.id, text: errorMessage(err) });
     }
   }
 
@@ -279,7 +282,7 @@ export default function Staff() {
     setSending(true);
     try {
       await api.put(`/v1/panel/users/${editing.id}/assignments`, target);
-      setOk(`${nameOf(editing.id)}: ocupações e funções salvas.`);
+      toast.ok(`${nameOf(editing.id)}: ocupações e funções salvas.`);
       setEditing(null);
       users.reload();
     } catch (err) {
@@ -309,25 +312,31 @@ export default function Staff() {
           </Button>
         }
       />
-      <Notice text={users.error ?? notice} />
-      <Notice text={ok} kind="ok" />
+      <Notice text={users.error} />
       <DataTable header={["Nome", "Login", "Ocupações e funções", ""]}>
         {users.items.map((u) => (
-          <TableRow key={u.id}>
-            <TableCell className="font-semibold text-slate-900">{u.name}</TableCell>
-            <TableCell>{u.login}</TableCell>
-            <TableCell className="whitespace-normal">{assignmentsSummary(u, unitName)}</TableCell>
-            <TableCell>
-              <RowActions
-                {...(u.id !== me.me.id ? { exclude: { label: `Excluir ${u.name}`, onClick: () => remove(u) } } : {})}
-                edit={{
-                  label: `Editar ${u.name}`,
-                  onClick: () =>
-                    setEditing({ id: u.id, value: { unitLinks: u.unitLinks, roles: u.roles }, errors: WITHOUT_ERRORS }),
-                }}
-              />
-            </TableCell>
-          </TableRow>
+          <Fragment key={u.id}>
+            <TableRow>
+              <TableCell className="font-semibold text-slate-900">{u.name}</TableCell>
+              <TableCell>{u.login}</TableCell>
+              <TableCell className="whitespace-normal">{assignmentsSummary(u, unitName)}</TableCell>
+              <TableCell>
+                <RowActions
+                  {...(u.id !== me.me.id ? { exclude: { label: `Excluir ${u.name}`, onClick: () => remove(u) } } : {})}
+                  edit={{
+                    label: `Editar ${u.name}`,
+                    onClick: () =>
+                      setEditing({
+                        id: u.id,
+                        value: { unitLinks: u.unitLinks, roles: u.roles },
+                        errors: WITHOUT_ERRORS,
+                      }),
+                  }}
+                />
+              </TableCell>
+            </TableRow>
+            <ErrorRow colSpan={4} text={rowError?.id === u.id ? rowError.text : null} />
+          </Fragment>
         ))}
         {users.items.length === 0 && !users.error ? (
           <TableRow>

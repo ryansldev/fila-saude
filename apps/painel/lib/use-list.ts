@@ -10,6 +10,7 @@ export function useList<T>(path: string | null) {
   const [items, setItems] = useState<T[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+  const [loadedPath, setLoadedPath] = useState<string | null>(null);
   const last = useRef<string | null>(null);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `versao` é o gatilho da recarga.
@@ -19,6 +20,7 @@ export function useList<T>(path: string | null) {
       last.current = path;
       setItems([]);
       setError(null);
+      setLoadedPath(null);
     }
     if (!path) return;
     let active = true;
@@ -28,6 +30,7 @@ export function useList<T>(path: string | null) {
         if (!active) return;
         setItems(list);
         setError(null);
+        setLoadedPath(path);
       })
       .catch((e: unknown) => active && setError(errorMessage(e)));
     return () => {
@@ -36,5 +39,7 @@ export function useList<T>(path: string | null) {
   }, [api, path, version]);
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);
-  return { items, error, reload };
+  /** Já chegou a lista deste caminho (não a de outro, nem a vazia do começo). */
+  const loaded = path !== null && loadedPath === path;
+  return { items, error, reload, loaded };
 }

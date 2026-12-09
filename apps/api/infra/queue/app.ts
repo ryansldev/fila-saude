@@ -9,6 +9,7 @@ import {
   MAX_PER_ACCOUNT,
   onTheWayUntil,
   refusalEnds,
+  sessionMode,
   turnLost,
 } from "@fila-saude/domain";
 import { normalizeCpf } from "@fila-saude/schemas/cpf";
@@ -16,20 +17,21 @@ import type { MyEntry, PublicUnit, ScheduleSession, SignUpInput } from "@fila-sa
 import { and, asc, count, eq, gt, inArray, isNull, lt, notInArray, or } from "drizzle-orm";
 import { SlidingLimit } from "infra/auth/attempts";
 import type { AuthenticatedPatient } from "infra/auth/patient-session";
-import { requireService } from "infra/config/services";
+import { requireQueue } from "infra/config/queues";
 import database from "infra/database";
 import { patient } from "infra/database/central/schema/auth";
 import { municipality } from "infra/database/central/schema/municipality";
 import { entry } from "infra/database/municipal/schema/entry";
 import { localPerson } from "infra/database/municipal/schema/local-person";
-import { service } from "infra/database/municipal/schema/service";
+import { queue } from "infra/database/municipal/schema/queue";
+import { room } from "infra/database/municipal/schema/room";
 import { session } from "infra/database/municipal/schema/session";
-import { station } from "infra/database/municipal/schema/station";
 import { unit } from "infra/database/municipal/schema/unit";
 import type { TenantDb } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
-import { forService, inSession, readDay, unitConfig } from "./day";
+import { forList, inSession, readDay, unitConfig } from "./day";
 import { type InformedPerson, lockEntry, updateEntry } from "./entries";
+import { stageOf } from "./path";
 import { signUp } from "./sign-up";
 
 const FINAL_STATES = INACTIVE_ENTRY_STATES;
@@ -53,29 +55,31 @@ const inSchedule = (now: number) =>
     inArray(session.state, ["planned", "open"]),
     gt(session.end, new Date(now)),
     lt(session.start, new Date(now + SCHEDULE_DAYS * 86400_000)),
-    eq(service.active, true),
+    eq(queue.active, true),
     isNull(unit.archivedAt),
   );
 
 export async function schedule(db: TenantDb, now: number, unitId?: string): Promise<ScheduleSession[]> {
   const rows = await db
-    .select({ s: session, srv: service, u: unit })
+    .select({ s: session, srv: queue, u: unit })
     .from(session)
-    .innerJoin(service, eq(session.serviceId, service.id))
-    .innerJoin(unit, eq(service.unitId, unit.id))
+    .innerJoin(queue, eq(session.queueId, queue.id))
+    .innerJoin(unit, eq(queue.unitId, unit.id))
     .where(and(inSchedule(now), unitId ? eq(unit.id, unitId) : undefined))
     .orderBy(asc(session.start));
-  return rows.map(({ s, srv, u }) => ({
-    id: s.id,
-    unit: { id: u.id, name: u.name, neighborhood: u.neighborhood, timeZone: u.timeZone },
-    service: { id: srv.id, name: srv.name },
-    start: s.start.toISOString(),
-    end: s.end.toISOString(),
-    breaks: s.breaks,
-    professional: s.professional,
-    remainingSlots: s.slots === null ? null : Math.max(0, s.slots - s.taken),
-    state: s.state as "planned" | "open",
-  }));
+  return rows
+    .filter(({ srv }) => sessionMode(srv.channels) !== "regulated")
+    .map(({ s, srv, u }) => ({
+      id: s.id,
+      unit: { id: u.id, name: u.name, neighborhood: u.neighborhood, timeZone: u.timeZone },
+      queue: { id: srv.id, name: srv.name },
+      start: s.start.toISOString(),
+      end: s.end.toISOString(),
+      breaks: s.breaks,
+      professional: s.professional,
+      remainingSlots: s.slots === null ? null : Math.max(0, s.slots - s.taken),
+      state: s.state as "planned" | "open",
+    }));
 }
 
 /** Lançada para desfazer a verificação (nada é gravado). */
@@ -116,8 +120,8 @@ export async function municipalityUnits(db: TenantDb, now: number): Promise<Publ
   const counts = await db
     .select({ unitId: unit.id, n: count() })
     .from(session)
-    .innerJoin(service, eq(session.serviceId, service.id))
-    .innerJoin(unit, eq(service.unitId, unit.id))
+    .innerJoin(queue, eq(session.queueId, queue.id))
+    .innerJoin(unit, eq(queue.unitId, unit.id))
     .where(inSchedule(now))
     .groupBy(unit.id);
   const byUnit = new Map(counts.map((c) => [c.unitId, c.n]));
@@ -186,9 +190,14 @@ export async function signUpPatient(
   data: SignUpInput,
   now: number,
 ) {
-  const [s] = await db.select({ visibility: session.visibility }).from(session).where(eq(session.id, sessionId));
+  const [s] = await db
+    .select({ visibility: session.visibility, channels: queue.channels })
+    .from(session)
+    .innerJoin(queue, eq(session.queueId, queue.id))
+    .where(eq(session.id, sessionId));
   if (!s) throw new ApiError(404, "not_found");
-  if (s.visibility !== "public") throw new ApiError(409, "private_session");
+  // AD-085: a sessão é do app só se for pública e o app for um caminho da fila.
+  if (s.visibility !== "public" || sessionMode(s.channels) === "regulated") throw new ApiError(409, "private_session");
   const person = await personFromRequest(p, data.forWhom);
   // RN-ID-07 (enxuto): uma conta não lota a sessão com pessoas inventadas; conferido sob a trava.
   const e = await signUp(db, sessionId, {
@@ -214,11 +223,11 @@ export async function mine(
   onUnits?: (unitIds: string[]) => void,
 ): Promise<MyEntry[]> {
   const rows = await db
-    .select({ e: entry, p: localPerson, s: session, srv: service, u: unit })
+    .select({ e: entry, p: localPerson, s: session, srv: queue, u: unit })
     .from(entry)
     .innerJoin(localPerson, eq(entry.localPersonId, localPerson.id))
-    .innerJoin(service, eq(entry.serviceId, service.id))
-    .innerJoin(unit, eq(service.unitId, unit.id))
+    .innerJoin(queue, eq(entry.queueId, queue.id))
+    .innerJoin(unit, eq(queue.unitId, unit.id))
     .leftJoin(session, eq(entry.sessionId, session.id))
     .where(
       and(
@@ -231,13 +240,14 @@ export async function mine(
   // Um dia por sessão (várias pessoas da conta costumam estar na mesma) e só as estações das chamadas.
   const sessionIds = [...new Set(rows.flatMap(({ s }) => (s ? [s.id] : [])))];
   const days = new Map(await Promise.all(sessionIds.map(async (id) => [id, await readDay(db, id)] as const)));
-  const stationIds = [...new Set([...days.values()].flatMap((d) => d?.calls.map((c) => c.stationId) ?? []))];
-  const stationNames = new Map(
-    stationIds.length === 0
+  const roomIds = [...new Set([...days.values()].flatMap((d) => d?.calls.map((c) => c.roomId) ?? []))];
+  const roomNames = new Map(
+    roomIds.length === 0
       ? []
-      : (
-          await db.select({ id: station.id, name: station.name }).from(station).where(inArray(station.id, stationIds))
-        ).map((x) => [x.id, x.name]),
+      : (await db.select({ id: room.id, name: room.name }).from(room).where(inArray(room.id, roomIds))).map((x) => [
+          x.id,
+          x.name,
+        ]),
   );
   const exit: MyEntry[] = [];
   for (const { e, p, s, srv, u } of rows) {
@@ -248,7 +258,7 @@ export async function mine(
       entryId: e.id,
       person: p.name,
       state: e.state,
-      service: srv.name,
+      queue: srv.name,
       unit: u.name,
       session: s
         ? { id: s.id, start: s.start.toISOString(), end: s.end.toISOString(), breaks: s.breaks, state: s.state }
@@ -263,19 +273,23 @@ export async function mine(
             : null,
       call:
         item?.state === "called" && last
-          ? { station: stationNames.get(last.stationId) ?? "", at: new Date(last.at).toISOString() }
+          ? { room: roomNames.get(last.roomId) ?? "", at: new Date(last.at).toISOString() }
           : null,
       pendingChecks: item?.state === "remote" ? item.pendingChecks : [],
-      serviceId: srv.id,
+      queueId: srv.id,
       timeZone: u.timeZone,
       forMe: p.patientId === patientId,
       birthDate: p.birthDate,
       refusalEnds: refusalEnds(e),
       canCancel: e.reassigned === null && CANCELLABLE.includes(e.state) && item?.state !== "called",
-      stage: item?.stage ?? null,
-      triaged: Boolean(item?.attendedInStages.includes("triage")),
+      stage: item ? stageOf(day, item.queueId) : null,
+      triaged: Boolean(item?.attendedIn.some((q) => stageOf(day, q) === "triage")),
       // AD-059: encaminhado = atendido na triagem com o vermelho confirmado; vermelho atendido aqui segue.
-      referred: item?.stage === "triage" && item.state === "done_in_stage" && item.risk === "emergency",
+      referred:
+        item !== null &&
+        stageOf(day, item.queueId) === "triage" &&
+        item.state === "done_in_queue" &&
+        item.risk === "emergency",
       confirmationDeadline:
         e.state === "allocated" && s && e.allocatedAt
           ? new Date(
@@ -323,7 +337,7 @@ export async function cancelPatient(db: TenantDb, patientId: string, entryId: st
       const e = await lockEntry(tx, entryId);
       if (e.sessionId)
         throw new ApiError(409, "forbidden_transition", undefined, "A lista mudou. Atualize e tente de novo.");
-      const r = cancelEntry(e, null, null, { service: forService(await requireService(tx, e.serviceId)) }, now);
+      const r = cancelEntry(e, null, null, { queue: forList(await requireQueue(tx, e.queueId)) }, now);
       if (!r.ok) throw new ApiError(409, r.error);
       await updateEntry(tx, r.state.entry);
       return { state: "cancelled" as const };
@@ -332,17 +346,11 @@ export async function cancelPatient(db: TenantDb, patientId: string, entryId: st
   return inSession(db, row.sessionId, async (c) => {
     const e = c.entries.find((x) => x.id === entryId);
     if (!e) throw new ApiError(409, "forbidden_transition");
-    const r = cancelEntry(e, holdsSlot(e) ? c.session : null, c.day, { service: c.service }, now);
+    const r = cancelEntry(e, holdsSlot(e) ? c.session : null, c.day, { queue: c.queue }, now);
     if (!r.ok) throw new ApiError(409, r.error);
     const laterSession = r.state.session ?? c.session;
     const entries = c.entries.map((x) => (x.id === entryId ? r.state.entry : x));
-    const reserve = fillFromReserve(
-      laterSession,
-      r.state.day,
-      entries,
-      { service: c.service, acceptedPhotos: [] },
-      now,
-    );
+    const reserve = fillFromReserve(laterSession, r.state.day, entries, { queue: c.queue, acceptedPhotos: [] }, now);
     const final = reserve.ok
       ? { day: reserve.state.day, session: reserve.state.session, entries: reserve.state.entries }
       : { day: r.state.day, session: laterSession, entries };

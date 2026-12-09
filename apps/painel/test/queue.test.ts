@@ -9,12 +9,11 @@ import {
   rowContext,
   searchQueue,
   sessionPill,
-  stationsItOperates,
   stopwatch,
   validFilter,
 } from "@/lib/queue";
 
-describe("fila do dia no painel (T3.4, T3.7)", () => {
+describe("atendimentos do dia no painel (T3.4, T3.7)", () => {
   it("botões pela matriz e pela unidade do perfil (PD-38)", () => {
     const manager = [{ profile: "unit_manager" as const, unitId: "u1" }];
     const reception = [{ profile: "reception" as const, unitId: "u1" }];
@@ -43,30 +42,14 @@ describe("presença pela recepção (RN-PRES-03, RN-FILA-05), revisão 2026-11-1
   });
 });
 
-describe("estação: só as que o perfil opera (PD-46), revisão 2026-11-13", () => {
-  const ests = [
-    { id: "t1", name: "Triagem", stage: "triage" as const },
-    { id: "a1", name: "Sala 1", stage: "care" as const },
-  ];
-  it("técnico só triagem; enfermeiro as duas; perfil de outra unidade, nenhuma", () => {
-    expect(stationsItOperates(ests, [{ profile: "nursing_technician", unitId: "u1" }], "u1").map((e) => e.id)).toEqual([
-      "t1",
-    ]);
-    expect(stationsItOperates(ests, [{ profile: "nurse", unitId: "u1" }], "u1").map((e) => e.id)).toEqual(["t1", "a1"]);
-    expect(stationsItOperates(ests, [{ profile: "nurse", unitId: "u2" }], "u1")).toEqual([]);
-    // Médico, dentista, eMulti: perfil "care", ressalva "atendimento" da matriz.
-    expect(stationsItOperates(ests, [{ profile: "care", unitId: "u1" }], "u1").map((e) => e.id)).toEqual(["a1"]);
-  });
-});
-
-describe("fila do dia por situação (redesenho 2026-11-13)", () => {
+describe("atendimentos do dia por situação (redesenho 2026-11-13)", () => {
   const it_ = (ticket: string, state: string, pendingChecks: string[] = []) => ({ ticket, state, pendingChecks });
   const items = [
     it_("C-005", "remote"),
     it_("C-002", "present"),
     it_("C-004", "remote", ["account"]),
     it_("C-001", "called"),
-    it_("C-003", "done_in_stage"),
+    it_("C-003", "done_in_queue"),
     it_("C-006", "left_queue"),
     it_("C-007", "present"),
   ];
@@ -82,17 +65,17 @@ describe("fila do dia por situação (redesenho 2026-11-13)", () => {
 });
 
 // ---------------------------------------------------------------------------------------------
-// Fila do dia, caminho C: a unidade inteira, com busca.
+// Atendimentos do dia, caminho C: a unidade inteira, com busca.
 
 const NOW = Date.parse("2026-11-16T12:00:00.000Z");
-const person = (name: string, ticket: string, cpf: string | null, service = "Clínico geral") => ({
+const person = (name: string, ticket: string, cpf: string | null, queue = "Clínico geral") => ({
   name,
   ticket,
-  service,
+  queue,
   document: { birthDate: "1990-01-01", cpf },
 });
 
-describe("busca da Fila do dia", () => {
+describe("busca de Atendimentos do dia", () => {
   const items = [
     person("Ana Souza", "C-001", "•••.982.247-••"),
     person("Carla Dias", "C-002", null),
@@ -105,7 +88,7 @@ describe("busca da Fila do dia", () => {
   });
 
   it("nome sem acento e sem maiúscula; o mesmo nome em dois serviços aparece duas vezes", () => {
-    expect(searchQueue(items, "âna sou").map((i) => i.service)).toEqual(["Clínico geral", "Curativos"]);
+    expect(searchQueue(items, "âna sou").map((i) => i.queue)).toEqual(["Clínico geral", "Curativos"]);
   });
 
   it("senha com ou sem hífen, maiúscula ou minúscula", () => {
@@ -119,13 +102,13 @@ describe("busca da Fila do dia", () => {
   });
 });
 
-describe("linha da Fila do dia", () => {
+describe("linha de Atendimentos do dia", () => {
   const base = {
     state: "remote",
     stage: "triage",
     pendingChecks: [] as string[],
     since: null as string | null,
-    station: null as string | null,
+    room: null as string | null,
   };
   const ago = (min: number) => new Date(NOW - min * 60_000).toISOString();
 
@@ -135,7 +118,7 @@ describe("linha da Fila do dia", () => {
   });
 
   it("chamado: a sala e há quanto tempo; na unidade: a etapa e há quanto tempo", () => {
-    expect(rowContext({ ...base, state: "called", station: "Triagem 1", since: ago(2) }, NOW)).toEqual({
+    expect(rowContext({ ...base, state: "called", room: "Triagem 1", since: ago(2) }, NOW)).toEqual({
       text: "chamado para Triagem 1",
       time: "há 2 min",
       tone: "called",
@@ -161,10 +144,10 @@ describe("linha da Fila do dia", () => {
   });
 });
 
-describe("pílulas de serviço da Fila do dia", () => {
+describe("pílulas de serviço de Atendimentos do dia", () => {
   const session = (state: string, inQueue: number) => ({
     id: "s1",
-    service: "Clínico geral",
+    queue: "Clínico geral",
     state,
     start: "2026-11-16T16:00:00.000Z",
     counts: { inQueue },
@@ -188,9 +171,9 @@ describe("pílulas de serviço da Fila do dia", () => {
   });
 });
 
-describe("Fila do dia: tempo curto e fila vazia", () => {
+describe("Atendimentos do dia: tempo curto e fila vazia", () => {
   it("menos de 1 minuto é 'agora', não 'há 0 min'", () => {
-    const i = { state: "present", stage: "triage", pendingChecks: [], station: null };
+    const i = { state: "present", stage: "triage", pendingChecks: [], room: null };
     expect(rowContext({ ...i, since: new Date(NOW - 20_000).toISOString() }, NOW).time).toBe("agora");
   });
 

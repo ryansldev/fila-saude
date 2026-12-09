@@ -36,7 +36,7 @@ const STATES: Record<Machine, [string, string][]> = {
     ["Cancelada", "cancelled"],
   ],
   item: [
-    ["Atendido na etapa", "done_in_stage"],
+    ["Atendido na fila", "done_in_queue"],
     ["Saiu da fila", "left_queue"],
     ["Remanejado", "reassigned"],
     ["Remoto", "remote"],

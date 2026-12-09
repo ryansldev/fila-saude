@@ -6,7 +6,7 @@ import { tv } from "infra/database/municipal/schema/tv";
 import webserver from "infra/webserver";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, occupation, unitManagerRoles } from "tests/panel";
-import { CAPTCHA_OK, queueScenario, ROUTINE, signUpPerson } from "tests/queue";
+import { CAPTCHA_OK, queueInput, queueScenario, ROUTINE, signUpPerson } from "tests/queue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 // Revisão de 2026-11-13: cada caso aqui era um bug encontrado na revisão de todas as fatias.
@@ -28,15 +28,15 @@ async function app(method: string, path: string, cookie?: string, body?: unknown
   return { status: r.status, body: text ? JSON.parse(text) : undefined };
 }
 const m = () => `/v1/municipalities/${c.slug}`;
-const session = (start: number, end: number, stations = [c.e1]) =>
+const session = (start: number, end: number, rooms = [c.e1], queueId = c.queueId) =>
   c.request("POST", `/v1/panel/units/${c.unitId}/sessions`, c.admin, {
-    serviceId: c.serviceId,
+    queueId,
     bands: [{ start: new Date(start).toISOString(), end: new Date(end).toISOString() }],
     slots: 10,
     visibility: "public",
     waivesPreRegistration: false,
     professional: null,
-    stations,
+    rooms: rooms.map((roomId) => ({ roomId, queueId })),
   });
 
 // Não há GET de uma sessão: a versão vem da lista da unidade.
@@ -101,7 +101,7 @@ describe("sessões e estações", () => {
   it("sessão sem estação de atendimento é recusada (ninguém seria chamado)", async () => {
     const now = Date.now();
     const r = await session(now + 86400_000, now + 90000_000, []);
-    expect(r).toMatchObject({ status: 400, body: { fields: { stations: [expect.any(String)] } } });
+    expect(r).toMatchObject({ status: 400, body: { fields: { rooms: [expect.any(String)] } } });
   });
 
   it("inscrição depois do fim da sessão → sessao_fechada", async () => {
@@ -116,25 +116,32 @@ describe("sessões e estações", () => {
     expect(r).toMatchObject({ status: 409, body: { error: "session_closed" } });
   });
 
-  it("estação de sessão aberta não é arquivada nem tirada da sessão (ficaria impossível encerrar)", async () => {
+  it("sala de sessão aberta não é arquivada nem tirada da sessão (ficaria impossível encerrar)", async () => {
     await c.request("POST", `/v1/panel/sessions/${c.sessionId}/open`, c.admin);
-    expect(await c.request("DELETE", `/v1/panel/stations/${c.e2}`, c.admin)).toMatchObject({
+    expect(await c.request("DELETE", `/v1/panel/rooms/${c.e2}`, c.admin)).toMatchObject({
       status: 409,
-      body: { error: "station_in_use" },
+      body: { error: "room_in_use" },
     });
     const current = await readSession(c.sessionId);
     const r = await c.request("PATCH", `/v1/panel/sessions/${c.sessionId}`, c.admin, {
       version: current?.version,
-      stations: [c.e1],
+      rooms: [{ roomId: c.e1, queueId: c.queueId }],
     });
     expect(r).toMatchObject({ status: 409, body: { error: "forbidden_transition" } });
   });
 
   it("sessão aberta de outro dia continua na lista do painel até alguém encerrar", async () => {
     const now = Date.now();
-    const ontem = await session(now - 30 * 3600_000, now - 26 * 3600_000);
+    // Noutra fila: a da fixture já tem a sua sessão aberta, e a fila não abre duas (SL22).
+    const other = await c.request(
+      "POST",
+      `/v1/panel/units/${c.unitId}/queues`,
+      c.admin,
+      queueInput({ name: "Ontem", prefix: "W" }),
+    );
+    const ontem = await session(now - 30 * 3600_000, now - 26 * 3600_000, [c.e1], other.body.id);
     await c.request("POST", `/v1/panel/sessions/${ontem.body.id}/open`, c.admin);
-    const today = await c.request("GET", `/v1/panel/units/${c.unitId}/today`, reception);
+    const today = await c.request("GET", `/v1/panel/units/${c.unitId}/today-list`, reception);
     expect(today.body.sessions.map((s: { id: string }) => s.id)).toContain(ontem.body.id);
   });
 
@@ -195,7 +202,7 @@ describe("presença e TV", () => {
   });
 
   it("RN-PRES-03: a recepção vê o que conferir no documento (nascimento e CPF mascarado)", async () => {
-    const queue = await c.request("GET", `/v1/panel/sessions/${c.sessionId}/queue`, reception);
+    const queue = await c.request("GET", `/v1/panel/sessions/${c.sessionId}/list`, reception);
     const item = queue.body.items.find((i: { name: string }) => i.name === "Sem Documento");
     expect(item.document).toEqual({ birthDate: "1990-05-05", cpf: expect.stringMatching(/^•••\.\d{3}\.\d{3}-••$/) });
   });

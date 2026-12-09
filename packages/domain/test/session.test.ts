@@ -9,7 +9,7 @@ import {
   destinationByCondition,
   type Entry,
   pendingAtOpening,
-  type Service,
+  type Queue,
   type SessionSlots,
   suggest,
   verificationInEntry,
@@ -29,7 +29,7 @@ import {
   signUpPublic,
   switchReserve,
 } from "../src/session.ts";
-import { answers, entry, freeze, newProblem, sessionSlots } from "./fixtures.ts";
+import { answers, CARE_PATH, entry, freeze, newProblem, sessionSlots, triagePath } from "./fixtures.ts";
 
 const MIN = 60_000;
 const H = 60 * MIN;
@@ -38,9 +38,9 @@ const DAY = 24 * H;
 const T = Date.UTC(2026, 10, 12, 10, 0);
 const START = Date.UTC(2026, 10, 13, 10, 0);
 
-const FREE: Service = freeze({ id: "cli", mode: "direct", requiresTriage: false });
-const REFERRAL: Service = freeze({ id: "car", mode: "referral", requiresTriage: false });
-const REGULATED: Service = freeze({ id: "reg", mode: "regulated", requiresTriage: false });
+const FREE: Queue = freeze({ id: "cli", mode: "direct" });
+const REFERRAL: Queue = freeze({ id: "car", mode: "referral" });
+const REGULATED: Queue = freeze({ id: "reg", mode: "regulated" });
 
 function apply<E>(r: Result<E>): E {
   if (!r.ok) throw new Error(`ação recusada: ${r.error}`);
@@ -58,16 +58,16 @@ const error = <E>(r: Result<E>) => (r.ok ? "ok" : r.error);
 function plannedDay(partial: Partial<SessionDay> = {}): SessionDay {
   return freeze({
     sessionId: "s1",
-    serviceId: "cli",
+    sessionQueueId: "cli",
     state: "planned",
     items: [],
     calls: [],
-    stations: [{ id: "e1", stage: "care", services: ["cli"], open: true, calledItemId: null }],
+    rooms: [{ id: "e1", queueId: "care", open: true, calledItemId: null }],
     config: DEFAULT_CONFIG,
     contingencies: [],
     nextNumber: 1,
     ticketPrefix: "C",
-    requiresTriage: false,
+    path: CARE_PATH,
     ...partial,
   });
 }
@@ -84,13 +84,13 @@ function signUp(
   st: State,
   name: string,
   now = T,
-  extra: { service?: Service; acceptedPhoto?: boolean; birthDate?: string } = {},
+  extra: { queue?: Queue; acceptedPhoto?: boolean; birthDate?: string } = {},
 ): State {
   const r = signUpPublic(
     st.session,
     st.day,
     {
-      service: extra.service ?? FREE,
+      queue: extra.queue ?? FREE,
       person: { name, birthDate: extra.birthDate ?? "1990-01-01", cpf: null },
       guardianId: name,
       answers: answers(),
@@ -125,7 +125,7 @@ describe("abertura (RN-FILA-01)", () => {
     });
     const confirmed = allocated.map((e) => (e.id === "bruno" ? e : apply(confirm(e, s, T))));
 
-    const r = openSession(plannedDay(), s, freeze(confirmed), { service: FREE, acceptedPhotos: [] }, START);
+    const r = openSession(plannedDay(), s, freeze(confirmed), { queue: FREE, acceptedPhotos: [] }, START);
     const { day, entries, session } = apply(r);
     expect(day.state).toBe("open");
     const ia = itemOf(day, "ana");
@@ -152,8 +152,8 @@ describe("abertura (RN-FILA-01)", () => {
 
   it("RN-TRI-01: serviço com triagem abre na etapa de triagem", () => {
     const e = entry("y", { state: "confirmed", sessionId: "s1" });
-    const { day } = apply(open(plannedDay({ requiresTriage: true }), freeze([e]), START));
-    expect(day.items[0]?.stage).toBe("triage");
+    const { day } = apply(open(plannedDay({ path: triagePath() }), freeze([e]), START));
+    expect(day.items[0]?.queueId).toBe("triage");
   });
 
   it("RN-SES-07: guarda a hora em que abriu (o alerta de sinal conta dela)", () => {
@@ -178,7 +178,7 @@ describe("sessão pública (RN-PUB)", () => {
 
   it("public: private session, emergency, duplicate and full are refused", () => {
     const cmd = (name: string, extra: Partial<Parameters<typeof signUpPublic>[2]> = {}) => ({
-      service: FREE,
+      queue: FREE,
       person: { name, birthDate: "1990-01-01", cpf: null },
       guardianId: name,
       answers: answers(),
@@ -212,7 +212,7 @@ describe("sessão pública (RN-PUB)", () => {
       plannedDay({ config: without }),
       st.session,
       st.entries,
-      { service: FREE, acceptedPhotos: [] },
+      { queue: FREE, acceptedPhotos: [] },
       START,
     );
     let day = apply(r).day;
@@ -231,7 +231,7 @@ describe("sessão pública (RN-PUB)", () => {
     let st = signUp(initial(5), "joao");
     st = {
       ...st,
-      ...apply(openSession(plannedDay(), st.session, st.entries, { service: FREE, acceptedPhotos: [] }, START)),
+      ...apply(openSession(plannedDay(), st.session, st.entries, { queue: FREE, acceptedPhotos: [] }, START)),
     };
     st = signUp(st, "ana", START + 10 * MIN);
     expect(ent(st, "ana").state).toBe("in_queue");
@@ -241,9 +241,9 @@ describe("sessão pública (RN-PUB)", () => {
     expect(st.session.taken).toBe(2);
   });
 
-  it("public: referral service reserves the slot until the referral is accepted", () => {
-    let st: State = { session: publicOne({ serviceId: "car", slots: 2 }), day: null, entries: [] };
-    st = signUp(st, "ana", T, { service: REFERRAL });
+  it("public: referral queue reserves the slot until the referral is accepted", () => {
+    let st: State = { session: publicOne({ queueId: "car", slots: 2 }), day: null, entries: [] };
+    st = signUp(st, "ana", T, { queue: REFERRAL });
     expect(ent(st, "ana").state).toBe("awaiting_referral");
     expect(ent(st, "ana").sessionId).toBe("s1");
     expect(st.session.taken).toBe(1); // a vaga fica guardada (vaga segura)
@@ -252,9 +252,9 @@ describe("sessão pública (RN-PUB)", () => {
     st = { ...st, entries: st.entries.map((e) => (e.id === "ana" ? accepted : e)) };
 
     // Sem aceite até a abertura, a vaga segura cai.
-    st = signUp(st, "joao", T + 2 * H, { service: REFERRAL });
-    const day0 = plannedDay({ serviceId: "car" });
-    const r = apply(openSession(day0, st.session, st.entries, { service: REFERRAL, acceptedPhotos: [] }, START));
+    st = signUp(st, "joao", T + 2 * H, { queue: REFERRAL });
+    const day0 = plannedDay({ sessionQueueId: "car" });
+    const r = apply(openSession(day0, st.session, st.entries, { queue: REFERRAL, acceptedPhotos: [] }, START));
     const joao = r.entries.find((e) => e.id === "joao");
     expect([joao?.state, joao?.sessionId]).toEqual(["awaiting_referral", null]);
     expect(r.day.items.map((i) => i.entryId)).toEqual(["ana"]);
@@ -262,11 +262,11 @@ describe("sessão pública (RN-PUB)", () => {
   });
 
   it("RN-ENC-04: requisição sem foto aceita com a sessão já aberta é recusada; com foto aceita entra", () => {
-    let st: State = { session: publicOne({ serviceId: "car" }), day: null, entries: [] };
-    const day0 = plannedDay({ serviceId: "car" });
-    st = { ...st, ...apply(openSession(day0, st.session, [], { service: REFERRAL, acceptedPhotos: [] }, START)) };
+    let st: State = { session: publicOne({ queueId: "car" }), day: null, entries: [] };
+    const day0 = plannedDay({ sessionQueueId: "car" });
+    st = { ...st, ...apply(openSession(day0, st.session, [], { queue: REFERRAL, acceptedPhotos: [] }, START)) };
     const cmd = {
-      service: REFERRAL,
+      queue: REFERRAL,
       person: { name: "Ana", birthDate: "1990-01-01", cpf: null },
       guardianId: "ana",
       answers: answers(),
@@ -275,7 +275,7 @@ describe("sessão pública (RN-PUB)", () => {
       acceptedPhoto: false,
     };
     expect(error(signUpPublic(st.session, st.day, cmd, START + MIN))).toBe("referral_pending");
-    st = signUp(st, "ana", START + MIN, { service: REFERRAL, acceptedPhoto: true });
+    st = signUp(st, "ana", START + MIN, { queue: REFERRAL, acceptedPhoto: true });
     expect(ent(st, "ana").state).toBe("in_queue");
   });
 });
@@ -296,7 +296,7 @@ describe("lista de reserva (RN-PUB-02)", () => {
 
     // Ana cancela (o cancelamento é da Task 10); a vaga dela vai para Bruno.
     const withoutAna = st.entries.map((e) => (e.id === "ana" ? { ...e, state: "cancelled" as const } : e));
-    const r = fillFromReserve(free(st.session), null, freeze(withoutAna), { service: FREE, acceptedPhotos: [] }, T + H);
+    const r = fillFromReserve(free(st.session), null, freeze(withoutAna), { queue: FREE, acceptedPhotos: [] }, T + H);
     const { entries, session } = apply(r);
     expect(entries.find((e) => e.id === "bruno")?.state).toBe("confirmed");
     expect(entries.find((e) => e.id === "carla")?.state).toBe("in_reserve");
@@ -314,20 +314,20 @@ describe("lista de reserva (RN-PUB-02)", () => {
           : e,
     );
     const { entries: after } = apply(
-      fillFromReserve(free(st.session), null, freeze(entries), { service: FREE, acceptedPhotos: [] }, T + H),
+      fillFromReserve(free(st.session), null, freeze(entries), { queue: FREE, acceptedPhotos: [] }, T + H),
     );
     expect(after.find((e) => e.id === "carla")?.state).toBe("confirmed");
   });
 
   it("RN-PUB-02: com a sessão aberta, a vaga vai para a fila; sem foto passa ao próximo", () => {
-    let st: State = { session: publicOne({ serviceId: "car", slots: 1 }), day: null, entries: [] };
-    st = signUp(st, "ana", T, { service: REFERRAL, acceptedPhoto: true });
-    st = signUp(st, "bruno", T + MIN, { service: REFERRAL });
-    st = signUp(st, "carla", T + 2 * MIN, { service: REFERRAL });
-    const day0 = plannedDay({ serviceId: "car" });
+    let st: State = { session: publicOne({ queueId: "car", slots: 1 }), day: null, entries: [] };
+    st = signUp(st, "ana", T, { queue: REFERRAL, acceptedPhoto: true });
+    st = signUp(st, "bruno", T + MIN, { queue: REFERRAL });
+    st = signUp(st, "carla", T + 2 * MIN, { queue: REFERRAL });
+    const day0 = plannedDay({ sessionQueueId: "car" });
     st = {
       ...st,
-      ...apply(openSession(day0, st.session, st.entries, { service: REFERRAL, acceptedPhotos: [] }, START)),
+      ...apply(openSession(day0, st.session, st.entries, { queue: REFERRAL, acceptedPhotos: [] }, START)),
     };
     const withoutAna = st.entries.map((e) => (e.id === "ana" ? { ...e, state: "cancelled" as const } : e));
     const r = apply(
@@ -335,7 +335,7 @@ describe("lista de reserva (RN-PUB-02)", () => {
         free(st.session),
         st.day,
         freeze(withoutAna),
-        { service: REFERRAL, acceptedPhotos: ["carla"] },
+        { queue: REFERRAL, acceptedPhotos: ["carla"] },
         START + H,
       ),
     );
@@ -346,12 +346,12 @@ describe("lista de reserva (RN-PUB-02)", () => {
   });
 
   it("RN-ENC-04: da reserva sem foto, antes da abertura, recebe como vaga segura", () => {
-    let st: State = { session: publicOne({ serviceId: "car", slots: 1 }), day: null, entries: [] };
-    st = signUp(st, "ana", T, { service: REFERRAL, acceptedPhoto: true });
-    st = signUp(st, "bruno", T + MIN, { service: REFERRAL });
+    let st: State = { session: publicOne({ queueId: "car", slots: 1 }), day: null, entries: [] };
+    st = signUp(st, "ana", T, { queue: REFERRAL, acceptedPhoto: true });
+    st = signUp(st, "bruno", T + MIN, { queue: REFERRAL });
     const withoutAna = st.entries.map((e) => (e.id === "ana" ? { ...e, state: "cancelled" as const } : e));
     const r = apply(
-      fillFromReserve(free(st.session), null, freeze(withoutAna), { service: REFERRAL, acceptedPhotos: [] }, T + H),
+      fillFromReserve(free(st.session), null, freeze(withoutAna), { queue: REFERRAL, acceptedPhotos: [] }, T + H),
     );
     const bruno = r.entries.find((e) => e.id === "bruno");
     expect([bruno?.state, bruno?.sessionId]).toEqual(["awaiting_referral", "s1"]);
@@ -361,7 +361,7 @@ describe("lista de reserva (RN-PUB-02)", () => {
   it("RN-PUB-02: troca de reserva por vaga cancela a reserva", () => {
     const st = fullState();
     const other = publicOne({ id: "s2", start: START + DAY, slots: 2 });
-    const r = switchReserve(ent(st, "bruno"), other, null, { service: FREE, acceptedPhoto: false }, T + H);
+    const r = switchReserve(ent(st, "bruno"), other, null, { queue: FREE, acceptedPhoto: false }, T + H);
     const { entry: bruno, session } = apply(r);
     expect([bruno.state, bruno.sessionId]).toEqual(["confirmed", "s2"]);
     expect(bruno.originalEntryDate).toBe(ent(st, "bruno").originalEntryDate);
@@ -369,38 +369,36 @@ describe("lista de reserva (RN-PUB-02)", () => {
     expect(events(r)).toContainEqual(expect.objectContaining({ kind: "cancelled", entryId: "bruno", sessionId: "s1" }));
 
     // Só quem está na reserva troca; destino lotado, privado ou de outro serviço não.
-    expect(error(switchReserve(ent(st, "ana"), other, null, { service: FREE, acceptedPhoto: false }, T))).toBe(
+    expect(error(switchReserve(ent(st, "ana"), other, null, { queue: FREE, acceptedPhoto: false }, T))).toBe(
       "forbidden_transition",
     );
     const full = publicOne({ id: "s2", slots: 1, taken: 1 });
-    expect(error(switchReserve(ent(st, "bruno"), full, null, { service: FREE, acceptedPhoto: false }, T))).toBe(
+    expect(error(switchReserve(ent(st, "bruno"), full, null, { queue: FREE, acceptedPhoto: false }, T))).toBe(
       "no_slot",
     );
     const privateOne = sessionSlots({ id: "s2" });
-    expect(error(switchReserve(ent(st, "bruno"), privateOne, null, { service: FREE, acceptedPhoto: false }, T))).toBe(
+    expect(error(switchReserve(ent(st, "bruno"), privateOne, null, { queue: FREE, acceptedPhoto: false }, T))).toBe(
       "forbidden_transition",
     );
   });
 
   it("RN-PUB-02: troca para serviço com requisição, sem foto, guarda vaga segura", () => {
-    let st: State = { session: publicOne({ serviceId: "car", slots: 1 }), day: null, entries: [] };
-    st = signUp(st, "ana", T, { service: REFERRAL, acceptedPhoto: true });
-    st = signUp(st, "bruno", T + MIN, { service: REFERRAL });
-    const other = publicOne({ id: "s2", serviceId: "car", start: START + DAY });
-    const { entry } = apply(
-      switchReserve(ent(st, "bruno"), other, null, { service: REFERRAL, acceptedPhoto: false }, T),
-    );
+    let st: State = { session: publicOne({ queueId: "car", slots: 1 }), day: null, entries: [] };
+    st = signUp(st, "ana", T, { queue: REFERRAL, acceptedPhoto: true });
+    st = signUp(st, "bruno", T + MIN, { queue: REFERRAL });
+    const other = publicOne({ id: "s2", queueId: "car", start: START + DAY });
+    const { entry } = apply(switchReserve(ent(st, "bruno"), other, null, { queue: REFERRAL, acceptedPhoto: false }, T));
     expect([entry.state, entry.sessionId]).toEqual(["awaiting_referral", "s2"]);
   });
 });
 
 describe("vaga segura (RN-ENC-04)", () => {
   it("RN-ENC-04: vaga segura sem aceite é liberada na abertura", () => {
-    let st: State = { session: publicOne({ serviceId: "car", slots: 1 }), day: null, entries: [] };
-    st = signUp(st, "ana", T, { service: REFERRAL }); // vaga segura
-    st = signUp(st, "bruno", T + MIN, { service: REFERRAL, acceptedPhoto: true }); // reserva
-    const day0 = plannedDay({ serviceId: "car" });
-    const r = openSession(day0, st.session, st.entries, { service: REFERRAL, acceptedPhotos: ["bruno"] }, START);
+    let st: State = { session: publicOne({ queueId: "car", slots: 1 }), day: null, entries: [] };
+    st = signUp(st, "ana", T, { queue: REFERRAL }); // vaga segura
+    st = signUp(st, "bruno", T + MIN, { queue: REFERRAL, acceptedPhoto: true }); // reserva
+    const day0 = plannedDay({ sessionQueueId: "car" });
+    const r = openSession(day0, st.session, st.entries, { queue: REFERRAL, acceptedPhotos: ["bruno"] }, START);
     const { day, entries, session } = apply(r);
     const ana = entries.find((e) => e.id === "ana");
     expect([ana?.state, ana?.sessionId]).toEqual(["awaiting_referral", null]);
@@ -411,10 +409,10 @@ describe("vaga segura (RN-ENC-04)", () => {
   });
 
   it("RN-ENC-04: aceite depois da abertura não vale; fora da vaga segura, aceite volta à lista", () => {
-    const safe = entry("a", { serviceId: "car", state: "awaiting_referral", sessionId: "s1" });
+    const safe = entry("a", { queueId: "car", state: "awaiting_referral", sessionId: "s1" });
     const open = { ...plannedDay(), state: "open" as const };
     expect(error(acceptReferral(safe, freeze(open), START))).toBe("past_deadline");
-    const inWaitlist = entry("b", { serviceId: "car", state: "awaiting_referral" });
+    const inWaitlist = entry("b", { queueId: "car", state: "awaiting_referral" });
     expect(apply(acceptReferral(inWaitlist, null, T)).state).toBe("waiting");
     expect(error(acceptReferral(entry("c"), null, T))).toBe("forbidden_transition");
   });
@@ -429,7 +427,7 @@ describe("balcão (RN-FILA-03, RN-ENC-05)", () => {
     return apply(open(plannedDay(partial), freeze(e), START));
   };
   const cmd = (name: string, extra: Partial<Parameters<typeof includeAtDesk>[1]> = {}) => ({
-    service: FREE,
+    queue: FREE,
     session: sessionSlots({ taken: 2 }),
     person: { name, birthDate: "1960-05-05", cpf: null },
     answers: answers(),
@@ -465,17 +463,17 @@ describe("balcão (RN-FILA-03, RN-ENC-05)", () => {
   });
 
   it("RN-ENC-05: balcão recusado em serviço regulado", () => {
-    const { day } = openDay({ serviceId: "reg" });
+    const { day } = openDay({ sessionQueueId: "reg" });
     expect(
-      error(includeAtDesk(day, cmd("ze", { service: REGULATED, session: sessionSlots({ serviceId: "reg" }) }), START)),
-    ).toBe("regulated_service");
+      error(includeAtDesk(day, cmd("ze", { queue: REGULATED, session: sessionSlots({ queueId: "reg" }) }), START)),
+    ).toBe("regulated_queue");
   });
 });
 
 describe("lançamento regulado (RN-ENC-06)", () => {
-  const privateOne = () => sessionSlots({ serviceId: "reg" });
+  const privateOne = () => sessionSlots({ queueId: "reg" });
   const cmd = (extra: Partial<Parameters<typeof registerRegulated>[2]> = {}) => ({
-    service: REGULATED,
+    queue: REGULATED,
     id: "ze",
     person: { name: "José", birthDate: "1950-03-03", cpf: "123.456.789-00" },
     accountId: "conta-ze",
@@ -507,8 +505,8 @@ describe("lançamento regulado (RN-ENC-06)", () => {
     ).toBe("routine");
 
     // Confirmado do lançamento entra na fila na abertura, sem liberação.
-    const day0 = plannedDay({ serviceId: "reg" });
-    const open = apply(openSession(day0, session, freeze([ze]), { service: REGULATED, acceptedPhotos: [] }, START));
+    const day0 = plannedDay({ sessionQueueId: "reg" });
+    const open = apply(openSession(day0, session, freeze([ze]), { queue: REGULATED, acceptedPhotos: [] }, START));
     expect(itemOf(open.day, "ze")?.number).toBe(1);
 
     // No dia, com a sessão aberta: direto na fila remota com o próximo número.
@@ -534,8 +532,8 @@ describe("lançamento regulado (RN-ENC-06)", () => {
     expect(apply(pend).entries).toEqual([ze]);
     expect(apply(pend).session.taken).toBe(1);
     expect(events(pend)).toEqual([]);
-    const day0 = plannedDay({ serviceId: "reg" });
-    const ab = apply(openSession(day0, session, freeze([ze]), { service: REGULATED, acceptedPhotos: [] }, START));
+    const day0 = plannedDay({ sessionQueueId: "reg" });
+    const ab = apply(openSession(day0, session, freeze([ze]), { queue: REGULATED, acceptedPhotos: [] }, START));
     expect(ab.entries[0]?.state).toBe("in_queue");
     expect(ab.session.taken).toBe(1);
     expect(itemOf(ab.day, "ze")?.state).toBe("remote");
@@ -545,8 +543,8 @@ describe("lançamento regulado (RN-ENC-06)", () => {
     // José (76 anos): idoso vem da data de nascimento no dia da sessão (AD-027) e não é pendência (F1).
     const { entry: ze, session } = apply(registerRegulated(privateOne(), null, cmd(), T));
     expect(ze.priority.groups).toEqual([]);
-    const day0 = plannedDay({ serviceId: "reg" });
-    const r = openSession(day0, session, freeze([ze]), { service: REGULATED, acceptedPhotos: [] }, START);
+    const day0 = plannedDay({ sessionQueueId: "reg" });
+    const r = openSession(day0, session, freeze([ze]), { queue: REGULATED, acceptedPhotos: [] }, START);
     const ab = apply(r);
     expect(events(r).some((e) => e.kind === "slot_released")).toBe(false);
     expect([ab.entries[0]?.state, ab.session.taken]).toEqual(["in_queue", 1]);
@@ -561,7 +559,7 @@ describe("lançamento regulado (RN-ENC-06)", () => {
       priority: { groups: ["disability" as const], verified: false, verifiedAt: null },
     });
     const ab2 = apply(
-      openSession(day0, session, freeze([disability]), { service: REGULATED, acceptedPhotos: [] }, START),
+      openSession(day0, session, freeze([disability]), { queue: REGULATED, acceptedPhotos: [] }, START),
     );
     expect([ab2.entries[0]?.state, ab2.session.taken]).toEqual(["in_queue", 1]);
     expect(error(checkIn(ab2.day, { itemId: itemZe.id }, START + 10 * MIN))).toBe("pending_check");
@@ -584,11 +582,11 @@ describe("lançamento regulado (RN-ENC-06)", () => {
   });
 
   it("RN-ENC-06: só em serviço regulado, sessão privada, com vaga e sem duplicata", () => {
-    expect(error(registerRegulated(sessionSlots(), null, cmd({ service: FREE }), T))).toBe("forbidden_transition");
-    expect(error(registerRegulated(sessionSlots({ serviceId: "reg", visibility: "public" }), null, cmd(), T))).toBe(
+    expect(error(registerRegulated(sessionSlots(), null, cmd({ queue: FREE }), T))).toBe("forbidden_transition");
+    expect(error(registerRegulated(sessionSlots({ queueId: "reg", visibility: "public" }), null, cmd(), T))).toBe(
       "forbidden_transition",
     );
-    expect(error(registerRegulated(sessionSlots({ serviceId: "reg", taken: 3 }), null, cmd(), T))).toBe("no_slot");
+    expect(error(registerRegulated(sessionSlots({ queueId: "reg", taken: 3 }), null, cmd(), T))).toBe("no_slot");
     const already = apply(registerRegulated(privateOne(), null, cmd(), T)).entry;
     expect(error(registerRegulated(privateOne(), null, cmd({ id: "z2", activeEntries: [already] }), T))).toBe(
       "duplicate",
@@ -597,7 +595,7 @@ describe("lançamento regulado (RN-ENC-06)", () => {
 
   it("RN-ENC-06: agendador remove lançamento não chamado, com motivo", () => {
     const { entry: ze, session } = apply(registerRegulated(privateOne(), null, cmd(), T));
-    const r = removeRegulatedEntry(ze, session, null, { service: REGULATED, reason: "CPF errado" }, T + H);
+    const r = removeRegulatedEntry(ze, session, null, { queue: REGULATED, reason: "CPF errado" }, T + H);
     const rem = apply(r);
     expect(rem.entry.state).toBe("cancelled");
     expect(rem.session.taken).toBe(0);
@@ -607,18 +605,18 @@ describe("lançamento regulado (RN-ENC-06)", () => {
     expect(events(r)).toContainEqual(expect.objectContaining({ kind: "slot_released" }));
 
     // Na fila e já chamado: não remove; remoto nunca chamado: sai da fila.
-    const day0 = plannedDay({ serviceId: "reg" });
-    const ab = apply(openSession(day0, session, freeze([ze]), { service: REGULATED, acceptedPhotos: [] }, START));
+    const day0 = plannedDay({ sessionQueueId: "reg" });
+    const ab = apply(openSession(day0, session, freeze([ze]), { queue: REGULATED, acceptedPhotos: [] }, START));
     const inQueue = ab.entries[0] as Entry;
     const outside = apply(
-      removeRegulatedEntry(inQueue, ab.session, ab.day, { service: REGULATED, reason: "regulação desmarcou" }, START),
+      removeRegulatedEntry(inQueue, ab.session, ab.day, { queue: REGULATED, reason: "regulação desmarcou" }, START),
     );
     expect(itemOf(outside.day, "ze")?.state).toBe("left_queue");
     const called = freeze({
       ...ab.day,
-      calls: [{ itemId: itemIdFor("ze", "s1"), stage: "care" as const, stationId: "e1", at: START }],
+      calls: [{ itemId: itemIdFor("ze", "s1"), queueId: "care" as const, roomId: "e1", at: START }],
     });
-    expect(error(removeRegulatedEntry(inQueue, ab.session, called, { service: REGULATED, reason: "x" }, START))).toBe(
+    expect(error(removeRegulatedEntry(inQueue, ab.session, called, { queue: REGULATED, reason: "x" }, START))).toBe(
       "forbidden_transition",
     );
   });
@@ -632,20 +630,20 @@ describe("invariantes", () => {
     expect(st.session.taken).toBe(1);
     const withoutA = st.entries.map((e) => (e.id === "a" ? { ...e, state: "cancelled" as const } : e));
     const lib = apply(
-      fillFromReserve(free(st.session), null, freeze(withoutA), { service: FREE, acceptedPhotos: [] }, T + H),
+      fillFromReserve(free(st.session), null, freeze(withoutA), { queue: FREE, acceptedPhotos: [] }, T + H),
     );
     expect(lib.session.taken).toBe(1);
     expect(lib.entries.filter((e) => e.state === "confirmed")).toHaveLength(1);
     // Troca para sessão cheia, balcão e lançamento sem vaga: recusados.
     const full = publicOne({ id: "s2", slots: 1, taken: 1 });
-    expect(error(switchReserve(ent(st, "c"), full, null, { service: FREE, acceptedPhoto: false }, T))).toBe("no_slot");
+    expect(error(switchReserve(ent(st, "c"), full, null, { queue: FREE, acceptedPhoto: false }, T))).toBe("no_slot");
     expect(
       error(
         registerRegulated(
-          sessionSlots({ serviceId: "reg", slots: 1, taken: 1 }),
+          sessionSlots({ queueId: "reg", slots: 1, taken: 1 }),
           null,
           {
-            service: REGULATED,
+            queue: REGULATED,
             id: "z",
             person: { name: "Z", birthDate: "1990-01-01", cpf: null },
             accountId: null,
@@ -662,7 +660,7 @@ describe("invariantes", () => {
         includeAtDesk(
           openDay,
           {
-            service: FREE,
+            queue: FREE,
             session: sessionSlots({ slots: 1, taken: 1 }),
             person: { name: "Z", birthDate: "1990-01-01", cpf: null },
             answers: answers(),
@@ -681,7 +679,7 @@ describe("invariantes", () => {
     st = signUp(st, "b", T + MIN);
     st = {
       ...st,
-      ...apply(openSession(plannedDay(), st.session, st.entries, { service: FREE, acceptedPhotos: [] }, START)),
+      ...apply(openSession(plannedDay(), st.session, st.entries, { queue: FREE, acceptedPhotos: [] }, START)),
     };
     st = signUp(st, "c", START + MIN); // inscrição no dia
     st = signUp(st, "d", START + 2 * MIN); // última vaga
@@ -690,7 +688,7 @@ describe("invariantes", () => {
     st = {
       ...st,
       ...apply(
-        fillFromReserve(free(st.session), st.day, freeze(withoutB), { service: FREE, acceptedPhotos: [] }, START + H),
+        fillFromReserve(free(st.session), st.day, freeze(withoutB), { queue: FREE, acceptedPhotos: [] }, START + H),
       ),
     };
     const withoutC = st.entries.map((e) => (e.id === "c" ? { ...e, state: "cancelled" as const } : e));
@@ -700,7 +698,7 @@ describe("invariantes", () => {
       includeAtDesk(
         day,
         {
-          service: FREE,
+          queue: FREE,
           session,
           person: { name: "F", birthDate: "1990-01-01", cpf: null },
           answers: answers(),
@@ -716,14 +714,14 @@ describe("invariantes", () => {
   });
 
   it("INV-05: id que já tem item na sessão aberta é recusado como duplicada, sem lançar", () => {
-    const e = [entry("ana", { state: "confirmed", sessionId: "s1", serviceId: "cli" })];
+    const e = [entry("ana", { state: "confirmed", sessionId: "s1", queueId: "cli" })];
     const { day } = apply(open(plannedDay(), freeze(e), START));
     const otherPerson = { name: "Outra", birthDate: "1980-01-01", cpf: null };
     // Balcão com id repetido (pessoa diferente, então RN-LE-02 não pega).
     const desk = includeAtDesk(
       day,
       {
-        service: FREE,
+        queue: FREE,
         session: sessionSlots({ taken: 1 }),
         person: otherPerson,
         answers: answers(),
@@ -738,7 +736,7 @@ describe("invariantes", () => {
       publicOne({ taken: 1 }),
       day,
       {
-        service: FREE,
+        queue: FREE,
         person: otherPerson,
         guardianId: "x",
         answers: answers(),
@@ -752,16 +750,16 @@ describe("invariantes", () => {
     // Lançamento regulado no dia com id repetido.
     const regulatedDay = apply(
       open(
-        plannedDay({ serviceId: "reg" }),
-        freeze([entry("ana", { state: "confirmed", sessionId: "s1", serviceId: "reg" })]),
+        plannedDay({ sessionQueueId: "reg" }),
+        freeze([entry("ana", { state: "confirmed", sessionId: "s1", queueId: "reg" })]),
         START,
       ),
     ).day;
     const reg = registerRegulated(
-      sessionSlots({ serviceId: "reg", taken: 1 }),
+      sessionSlots({ queueId: "reg", taken: 1 }),
       regulatedDay,
       {
-        service: REGULATED,
+        queue: REGULATED,
         id: "ana",
         person: otherPerson,
         accountId: null,
@@ -779,13 +777,13 @@ describe("invariantes", () => {
     st = signUp(st, "a", T);
     st = signUp(st, "b", T + MIN);
     expect(() =>
-      openSession(plannedDay(), freeze(st.session), freeze(st.entries), { service: FREE, acceptedPhotos: [] }, START),
+      openSession(plannedDay(), freeze(st.session), freeze(st.entries), { queue: FREE, acceptedPhotos: [] }, START),
     ).not.toThrow();
   });
 });
 
 describe("AD-010: quem entra na fila com a sessão aberta", () => {
-  const E1 = { stationId: "e1" };
+  const E1 = { roomId: "e1" };
   const ATTENTION = newProblem("moderate");
 
   /** Bruno (rotina) inscrito antes, sessão aberta às 07:00 e Bruno chamado às 07:01. */
@@ -794,7 +792,7 @@ describe("AD-010: quem entra na fila com a sessão aberta", () => {
     st = signUp(st, "bruno", T);
     st = {
       ...st,
-      ...apply(openSession(plannedDay(), st.session, st.entries, { service: FREE, acceptedPhotos: [] }, START)),
+      ...apply(openSession(plannedDay(), st.session, st.entries, { queue: FREE, acceptedPhotos: [] }, START)),
     };
     const brunoItem = itemOf(st.day, "bruno");
     if (!brunoItem || !st.day) throw new Error("Bruno fora da fila");
@@ -814,7 +812,7 @@ describe("AD-010: quem entra na fila com a sessão aberta", () => {
         st.session,
         st.day,
         {
-          service: FREE,
+          queue: FREE,
           person: { name: "Zé", birthDate: "1990-01-01", cpf: null },
           guardianId: "ze",
           answers: ATTENTION,
@@ -864,13 +862,13 @@ describe("AD-010: quem entra na fila com a sessão aberta", () => {
     expect(ent(st, "ze").state).toBe("in_reserve");
     st = {
       ...st,
-      ...apply(openSession(plannedDay(), st.session, st.entries, { service: FREE, acceptedPhotos: [] }, START)),
+      ...apply(openSession(plannedDay(), st.session, st.entries, { queue: FREE, acceptedPhotos: [] }, START)),
     };
     let day = apply(checkIn(dayOf(st), { itemId: itemIdFor("bruno", "s1") }, START));
     day = apply(callNext(day, E1, START + MIN));
     const withoutCarla = st.entries.map((e) => (e.id === "carla" ? { ...e, state: "cancelled" as const } : e));
     const rs = apply(
-      fillFromReserve(free(st.session), day, freeze(withoutCarla), { service: FREE, acceptedPhotos: [] }, START + H),
+      fillFromReserve(free(st.session), day, freeze(withoutCarla), { queue: FREE, acceptedPhotos: [] }, START + H),
     );
     expect(rs.entries.find((e) => e.id === "ze")?.state).toBe("in_queue");
     const r = checkIn(dayOf(rs), { itemId: itemIdFor("ze", "s1") }, START + 90 * MIN);
@@ -881,8 +879,8 @@ describe("AD-010: quem entra na fila com a sessão aberta", () => {
 
   it("AD-010: lançamento regulado com a sessão aberta não perde a vez por chamadas anteriores", () => {
     const regulatedDay = plannedDay({
-      serviceId: "reg",
-      stations: [{ id: "e1", stage: "care", services: ["reg"], open: true, calledItemId: null }],
+      sessionQueueId: "reg",
+      rooms: [{ id: "e1", queueId: "care", open: true, calledItemId: null }],
     });
     const register = (
       s: SessionSlots,
@@ -897,7 +895,7 @@ describe("AD-010: quem entra na fila com a sessão aberta", () => {
           s,
           d,
           {
-            service: REGULATED,
+            queue: REGULATED,
             id,
             person: { name: id, birthDate: "1990-01-01", cpf: null },
             accountId: null,
@@ -908,15 +906,9 @@ describe("AD-010: quem entra na fila com a sessão aberta", () => {
           now,
         ),
       );
-    const bruno = register(sessionSlots({ serviceId: "reg" }), null, "bruno", "routine", T, []);
+    const bruno = register(sessionSlots({ queueId: "reg" }), null, "bruno", "routine", T, []);
     const ab = apply(
-      openSession(
-        regulatedDay,
-        bruno.session,
-        freeze([bruno.entry]),
-        { service: REGULATED, acceptedPhotos: [] },
-        START,
-      ),
+      openSession(regulatedDay, bruno.session, freeze([bruno.entry]), { queue: REGULATED, acceptedPhotos: [] }, START),
     );
     let day = apply(checkIn(ab.day, { itemId: itemIdFor("bruno", "s1") }, START));
     day = apply(callNext(day, E1, START + MIN));
@@ -1051,10 +1043,10 @@ describe("triagem fechada com o atendimento aberto (RN-EST-07)", () => {
   const closedTriage = (partial: Partial<SessionDay> = {}) =>
     plannedDay({
       state: "open",
-      requiresTriage: true,
-      stations: [
-        { id: "tri", stage: "triage", services: ["cli"], open: false, calledItemId: null, closedAt: START },
-        { id: "e1", stage: "care", services: ["cli"], open: true, calledItemId: null },
+      path: triagePath(),
+      rooms: [
+        { id: "tri", queueId: "triage", open: false, calledItemId: null, closedAt: START },
+        { id: "e1", queueId: "care", open: true, calledItemId: null },
       ],
       ...partial,
     });
@@ -1066,7 +1058,7 @@ describe("triagem fechada com o atendimento aberto (RN-EST-07)", () => {
       session,
       day,
       {
-        service: FREE,
+        queue: FREE,
         person: { name: "ana", birthDate: "1990-01-01", cpf: null },
         guardianId: "ana",
         answers: answers(),
@@ -1076,11 +1068,11 @@ describe("triagem fechada com o atendimento aberto (RN-EST-07)", () => {
       },
       START + MIN,
     );
-    expect(error(r)).toBe("triage_closed");
+    expect(error(r)).toBe("entry_closed");
     const desk = includeAtDesk(
       day,
       {
-        service: FREE,
+        queue: FREE,
         session: sessionSlots({ taken: 2 }),
         person: { name: "ze", birthDate: "1960-05-05", cpf: null },
         answers: answers(),
@@ -1089,28 +1081,28 @@ describe("triagem fechada com o atendimento aberto (RN-EST-07)", () => {
       },
       START + MIN,
     );
-    expect(error(desk)).toBe("triage_closed");
+    expect(error(desk)).toBe("entry_closed");
   });
 
   it("a reserva espera: a vaga livre não puxa ninguém enquanto a triagem está fechada", () => {
     const day = closedTriage();
     const session = publicOne({ slots: 5 });
     const reserve = [entry("bia", { state: "in_reserve", sessionId: "s1" })];
-    const r = apply(fillFromReserve(session, day, reserve, { service: FREE, acceptedPhotos: [] }, START + MIN));
+    const r = apply(fillFromReserve(session, day, reserve, { queue: FREE, acceptedPhotos: [] }, START + MIN));
     expect(r.entries).toEqual(reserve);
     expect(r.day).toBe(day);
   });
 
   it("reaberta a triagem, volta a aceitar", () => {
     const day = closedTriage({
-      stations: [
-        { id: "tri", stage: "triage", services: ["cli"], open: true, calledItemId: null },
-        { id: "e1", stage: "care", services: ["cli"], open: true, calledItemId: null },
+      rooms: [
+        { id: "tri", queueId: "triage", open: true, calledItemId: null },
+        { id: "e1", queueId: "care", open: true, calledItemId: null },
       ],
     });
     const reserve = [entry("bia", { state: "in_reserve", sessionId: "s1" })];
     const r = apply(
-      fillFromReserve(publicOne({ slots: 5 }), day, reserve, { service: FREE, acceptedPhotos: [] }, START + MIN),
+      fillFromReserve(publicOne({ slots: 5 }), day, reserve, { queue: FREE, acceptedPhotos: [] }, START + MIN),
     );
     expect(r.entries[0]?.state).toBe("in_queue");
   });

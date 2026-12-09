@@ -2,11 +2,12 @@ import z from "zod";
 import { birthDateSchema } from "./auth";
 import { cpfSchema } from "./cpf";
 import { sessionSchema } from "./session";
+import { occupationSchema } from "./user";
 
 // Fatia 1 da v0.1: fila do dia (painel), operação da estação e as telas do app.
 
 export const stageSchema = z.enum(["triage", "care"]);
-export const itemStateSchema = z.enum(["remote", "present", "called", "done_in_stage", "left_queue", "reassigned"]);
+export const itemStateSchema = z.enum(["remote", "present", "called", "done_in_queue", "left_queue", "reassigned"]);
 
 /** Quem inscreve outra pessoa diz o que é dela (2026-11-16; texto da declaração provisório até o D5). */
 export const relationshipSchema = z.enum(["legal_guardian", "caregiver", "family_or_friend"]);
@@ -23,7 +24,7 @@ export const queueItemSchema = z.object({
   skips: z.number().int().min(0),
   risk: z.enum(["emergency", "very_urgent", "urgent", "attention", "routine"]),
   priority: z.boolean(),
-  stationId: z.string().nullable(),
+  roomId: z.string().nullable(),
   /** RN-FILA-05: o que a recepção precisa conferir antes da presença. */
   pendingChecks: z.array(z.string()),
   /** RN-PRES-03: para comparar com o documento; CPF mascarado (LGPD), só os dígitos do meio. */
@@ -36,13 +37,13 @@ export const queueItemSchema = z.object({
   guardian: z.object({ name: z.string(), relationship: relationshipSchema.nullable() }).nullable(),
 });
 
-export const sessionQueueSchema = z.object({
+export const sessionListSchema = z.object({
   session: sessionSchema,
   items: z.array(queueItemSchema),
   reserve: z.number().int().min(0),
 });
 export type QueueItem = z.infer<typeof queueItemSchema>;
-export type SessionQueue = z.infer<typeof sessionQueueSchema>;
+export type SessionList = z.infer<typeof sessionListSchema>;
 
 export const riskLevelSchema = z.enum(["emergency", "very_urgent", "urgent", "attention", "routine"]);
 export type ApiRiskLevel = z.infer<typeof riskLevelSchema>;
@@ -80,7 +81,12 @@ export const commandBodySchema = z
   .object({
     confirmedRisk: riskLevelSchema.optional(),
     refer: z.boolean().optional(),
-    /** Fechar a última estação (RN-EST-07): confirma que encerra a sessão ou fecha a triagem (`station.closing`). */
+    /**
+     * AD-085: para onde vai quem sai do chamado, uma fila do caminho desta sessão (`destinations` da estação);
+     * `null`, não encaminhar (termina aqui); sem ele, a mais comum.
+     */
+    destination: z.uuid().nullable().optional(),
+    /** Fechar a última estação (RN-EST-07): confirma que encerra a sessão ou fecha a triagem (`room.closing`). */
     confirmed: z.boolean().optional(),
     /** "Pausar" (RN-EST-06): a volta num horário, em minutos contados do início da pausa, ou sem hora (`null`). */
     back: z
@@ -100,17 +106,17 @@ export const commandBodySchema = z
   .default({});
 
 /** Tela da estação (T3.7): a sessão aberta de hoje que ela atende, o chamado e quantos aguardam presentes. */
-export const stationOperationSchema = z.object({
+export const roomOperationSchema = z.object({
   /**
    * `closedAt`: a estação fechou nesta sessão (RN-EST-07), desde quando; `null` aberta. `closing`: o que fechá-la
    * agora faz (é a última do atendimento, encerra a sessão; a última da triagem, fecha a triagem); `null` nada.
    */
-  station: z.object({
+  room: z.object({
     id: z.uuid(),
     name: z.string(),
     stage: stageSchema,
     closedAt: z.iso.datetime().nullable(),
-    closing: z.enum(["closes_session", "closes_stage"]).nullable(),
+    closing: z.enum(["closes_session", "closes_queue"]).nullable(),
     /**
      * A pausa da estação (RN-EST-06): marcada (começa em `from`) ou em curso (desde `from`); `until` nulo, sem hora de
      * volta. Opção C: perguntando (desde `from`), quem chegou no prazo e não foi chamado (`waiting`) e a volta se
@@ -130,7 +136,7 @@ export const stationOperationSchema = z.object({
           until: z.iso.datetime().nullable(),
           waiting: z.array(z.object({ ticket: z.string(), name: z.string() })),
           untilIfServed: z.iso.datetime().nullable(),
-          /** Alguém dos que esperam pode ser chamado por quem opera esta estação (o técnico não chama o acolhido). */
+          /** Alguém dos que esperam pode ser chamado por quem opera esta estação (alguém dele espera nesta fila). */
           canServe: z.boolean(),
         }),
         z.object({ state: z.literal("serving"), lengthMin: z.number().int().min(0).nullable() }),
@@ -139,7 +145,7 @@ export const stationOperationSchema = z.object({
     /** Se tocar "Pausar" agora, a pausa começa nesta hora (depois do prazo de quem está a caminho); `null` não pausa. */
     pauseStartsAt: z.iso.datetime().nullable(),
   }),
-  session: z.object({ id: z.uuid(), service: z.string(), state: z.string() }).nullable(),
+  session: z.object({ id: z.uuid(), queue: z.string(), state: z.string() }).nullable(),
   called: calledSchema.nullable(),
   waiting: z.number().int().min(0),
   remote: z.number().int().min(0),
@@ -159,19 +165,97 @@ export const stationOperationSchema = z.object({
   callAgainAt: z.iso.datetime().nullable(),
   /** Hora do servidor: o cronômetro conta por ela (o relógio do computador pode estar errado). */
   now: z.iso.datetime(),
-  /** RN-PERF-05: quem opera classifica o risco (enfermeiro); o técnico só acolhe e finaliza sem cor. */
+  /** RN-PERF-05: quem opera classifica o risco (enfermeiro); só ele opera a fila que classifica. */
   classifies: z.boolean(),
   /**
+   * AD-085: para onde quem sai desta fila pode ir nesta sessão (as do caminho, na ordem da fila), com a mais comum
+   * marcada; vazio, o atendimento termina aqui.
+   */
+  destinations: z.array(z.object({ queueId: z.uuid(), name: z.string(), mostCommon: z.boolean() })),
+  /**
    * FE1: quem opera também encerra a sessão (gestão da unidade). Sem isso, a última estação do atendimento não fecha
-   * (`station.closing` "closes_session"): a sessão encerra pela fila do dia.
+   * (`room.closing` "closes_session"): a sessão encerra pela fila do dia.
    */
   canCloseSession: z.boolean(),
   /** Fuso da unidade, para as horas da estação (ex.: "fechado às 15:10"); `null` sem sessão aberta. */
   timeZone: z.string().nullable(),
+  /**
+   * AD-086: quem está na sala; só essa pessoa opera. `mine` falso: outra pessoa entrou (ou assumiu) depois, e a
+   * tela mostra "Bia assumiu esta sala"; `null`: ninguém entrou.
+   */
+  occupant: z
+    .object({
+      mine: z.boolean(),
+      name: z.string(),
+      since: z.iso.datetime(),
+      /** Assumiu a sala de quem está vendo: só aí aparece o "não fui eu que saí". */
+      tookOver: z.boolean(),
+    })
+    .nullable(),
+  /** A pessoa atende a fila que a sala chama agora; sem isso, a tela vem sem ninguém da fila e não chama. */
+  servesQueue: z.boolean(),
 });
-export type StationOperation = z.infer<typeof stationOperationSchema>;
+export type RoomOperation = z.infer<typeof roomOperationSchema>;
 
-export const stationCommandSchema = z.enum([
+/** AD-086: entrar na sala; `takeOver` é a confirmação de "assumir mesmo assim" (sala livre e parada há 30 min). */
+export const enterRoomSchema = z.object({
+  takeOver: z.boolean().default(false),
+  /** A estação entrando sozinha na sala guardada (não é ação de gente). */
+  auto: z.boolean().default(false),
+});
+export const enteredRoomSchema = z.object({
+  state: z.enum(["entered", "stayed", "took_over"]),
+  /** Quantas salas a pessoa assumiu na última hora (no máximo 3). */
+  takeOversLastHour: z.number().int().min(0),
+});
+export type EnteredRoom = z.infer<typeof enteredRoomSchema>;
+
+/** O que a sala chama numa sessão de hoje: a fila, quem a atende e o horário. `serves`: a pessoa atende essa fila. */
+const roomSlotSchema = z.object({
+  queueId: z.uuid(),
+  queue: z.string(),
+  occupations: z.array(occupationSchema),
+  serves: z.boolean(),
+  from: z.iso.datetime(),
+  until: z.iso.datetime(),
+});
+
+/** AD-086: a sala para quem quer entrar: livre, sua, ou de outra pessoa e por quê (o cadeado da lista). */
+export const roomOccupancySchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("free") }),
+  z.object({ kind: z.literal("mine") }),
+  z.object({
+    kind: z.literal("serving"),
+    name: z.string(),
+    ticket: z.string(),
+    patient: z.string(),
+    sinceMin: z.number().int(),
+  }),
+  z.object({ kind: z.literal("paused"), name: z.string(), until: z.iso.datetime().nullable() }),
+  z.object({ kind: z.literal("in_use"), name: z.string(), idleMin: z.number().int() }),
+  z.object({ kind: z.literal("idle"), name: z.string(), idleMin: z.number().int(), canTakeOver: z.boolean() }),
+]);
+export type RoomOccupancy = z.infer<typeof roomOccupancySchema>;
+
+/** A lista "em qual sala você está?" (estacao-sala.md): cada sala com o que chama agora e mais tarde hoje. */
+export const stationRoomsSchema = z.object({
+  now: z.iso.datetime(),
+  timeZone: z.string(),
+  takeOversLastHour: z.number().int().min(0),
+  rooms: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      now: roomSlotSchema.nullable(),
+      later: z.array(roomSlotSchema),
+      occupancy: roomOccupancySchema,
+    }),
+  ),
+});
+export type StationRooms = z.infer<typeof stationRoomsSchema>;
+export type StationRoom = StationRooms["rooms"][number];
+
+export const roomCommandSchema = z.enum([
   "call",
   "recall",
   "finish",
@@ -185,7 +269,7 @@ export const stationCommandSchema = z.enum([
   "serve-before-pause",
   "pause-now",
 ]);
-export type StationCommand = z.infer<typeof stationCommandSchema>;
+export type RoomCommand = z.infer<typeof roomCommandSchema>;
 
 // ---- App do paciente ----
 
@@ -210,7 +294,7 @@ export const publicMunicipalitySchema = z.object({ slug: z.string(), name: z.str
 export const scheduleSessionSchema = z.object({
   id: z.uuid(),
   unit: z.object({ id: z.uuid(), name: z.string(), neighborhood: z.string(), timeZone: z.string() }),
-  service: z.object({ id: z.uuid(), name: z.string() }),
+  queue: z.object({ id: z.uuid(), name: z.string() }),
   start: z.iso.datetime(),
   end: z.iso.datetime(),
   /** RN-SES-06: os intervalos entre as faixas do horário; vazio, uma faixa só. */
@@ -294,7 +378,7 @@ export const myEntrySchema = z.object({
   entryId: z.uuid(),
   person: z.string(),
   state: z.string(),
-  service: z.string(),
+  queue: z.string(),
   unit: z.string(),
   session: z
     .object({
@@ -309,7 +393,7 @@ export const myEntrySchema = z.object({
   ticket: z.string().nullable(),
   itemState: itemStateSchema.nullable(),
   estimate: estimateSchema.nullable(),
-  call: z.object({ station: z.string(), at: z.iso.datetime() }).nullable(),
+  call: z.object({ room: z.string(), at: z.iso.datetime() }).nullable(),
   pendingChecks: z.array(z.string()),
   /**
    * RN-ETA-03/RN-ETA-06 (AD-080): o "venha agora" desta etapa já saiu e a pessoa ainda está em casa: até quando
@@ -323,7 +407,7 @@ export const myEntrySchema = z.object({
   /** Fuso da unidade: o app mostra datas e horas nele. */
   timeZone: z.string(),
   /** Serviço da inscrição: uma pessoa só tem uma inscrição ativa por serviço (AD-032). */
-  serviceId: z.uuid(),
+  queueId: z.uuid(),
   /** A pessoa atendida é o dono da conta (e não alguém que ele inscreveu). */
   forMe: z.boolean(),
   /** Nascimento da pessoa atendida: "mesma pessoa" é CPF ou nome + nascimento (RN-LE-02). */
@@ -348,12 +432,12 @@ export const signUpSchema = z.object({
 });
 
 /** T5.1 / I1: serviço da unidade para o app, com o modo de marcação (RN-ENC-05); sem dado de paciente. */
-export const unitServiceSchema = z.object({
+export const unitQueueSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   mode: z.enum(["direct", "referral", "regulated"]),
 });
-export type UnitService = z.infer<typeof unitServiceSchema>;
+export type UnitQueue = z.infer<typeof unitQueueSchema>;
 
 /** RN-RISCO-03: refazer o questionário de quem está na lista. */
 export const questionnaireInputSchema = z.object({ answers: answersSchema });
@@ -368,19 +452,12 @@ export const attendanceInputSchema = z.object({
   reason: z.string().trim().min(1).optional(),
 });
 
-/** O dia da unidade para a equipe: sessões de hoje (com o nome do serviço) e as estações. */
-export const todayInUnitSchema = z.object({
-  sessions: z.array(sessionSchema.extend({ service: z.string() })),
-  stations: z.array(z.object({ id: z.uuid(), name: z.string(), stage: stageSchema })),
-});
-export type TodayInUnit = z.infer<typeof todayInUnitSchema>;
-
 /** Fila do dia (caminho C): a unidade inteira numa resposta — as sessões de hoje e as pessoas de todas. */
-export const todayQueueSchema = z.object({
+export const todayListSchema = z.object({
   now: z.iso.datetime(),
   sessions: z.array(
     sessionSchema.extend({
-      service: z.string(),
+      queue: z.string(),
       reserve: z.number().int().min(0),
       counts: z.object({
         inQueue: z.number().int(),
@@ -394,17 +471,17 @@ export const todayQueueSchema = z.object({
   items: z.array(
     queueItemSchema.extend({
       sessionId: z.uuid(),
-      service: z.string(),
+      queue: z.string(),
       /** Chamado: hora da chamada; na unidade: desde quando está presente; senão (ou dia antigo) `null`. */
       since: z.iso.datetime().nullable(),
       /** Sala de quem está chamado. */
-      station: z.string().nullable(),
+      room: z.string().nullable(),
     }),
   ),
 });
-export type TodayQueue = z.infer<typeof todayQueueSchema>;
-export type TodaySession = TodayQueue["sessions"][number];
-export type TodayItem = TodayQueue["items"][number];
+export type TodayList = z.infer<typeof todayListSchema>;
+export type TodaySession = TodayList["sessions"][number];
+export type TodayItem = TodayList["items"][number];
 
 /** QR de entrada da unidade (RN-PRES-01): link que abre o app; muda a cada `intervalSeconds`. */
 export const unitQrSchema = z.object({
@@ -413,7 +490,7 @@ export const unitQrSchema = z.object({
   expiresAt: z.iso.datetime().nullable(),
   /** Hora do servidor na resposta: a barrinha de troca conta por ela, não pelo relógio do computador. */
   now: z.iso.datetime(),
-  sessions: z.array(z.object({ id: z.uuid(), service: z.string() })),
+  sessions: z.array(z.object({ id: z.uuid(), queue: z.string() })),
 });
 export type UnitQr = z.infer<typeof unitQrSchema>;
 
@@ -441,7 +518,7 @@ export type CheckIn = z.infer<typeof checkInSchema>;
 export const sessionAllocationSchema = z.object({
   session: z.object({
     id: z.uuid(),
-    service: z.object({ id: z.uuid(), name: z.string() }),
+    queue: z.object({ id: z.uuid(), name: z.string() }),
     start: z.iso.datetime(),
     end: z.iso.datetime(),
     slots: z.number().int().nullable(),
@@ -497,7 +574,7 @@ export const callListItemSchema = z.object({
   name: z.string(),
   /** Do responsável com conta; pessoa local sem conta não tem. */
   phone: z.string().nullable(),
-  service: z.string(),
+  queue: z.string(),
   session: z.object({ id: z.uuid(), start: z.iso.datetime() }),
   allocatedAt: z.iso.datetime(),
   deadline: z.iso.datetime(),
@@ -507,8 +584,8 @@ export const callListItemSchema = z.object({
 export type CallListItem = z.infer<typeof callListItemSchema>;
 
 /** Lista de espera da unidade por serviço, com as sessões privadas em que dá para alocar. */
-export const serviceWaitlistSchema = z.object({
-  service: z.object({ id: z.uuid(), name: z.string(), mode: z.enum(["direct", "referral", "regulated"]) }),
+export const queueWaitlistSchema = z.object({
+  queue: z.object({ id: z.uuid(), name: z.string(), mode: z.enum(["direct", "referral", "regulated"]) }),
   waiting: z.number().int(),
   alerts: z.number().int(),
   sessions: z.array(
@@ -525,7 +602,7 @@ export const serviceWaitlistSchema = z.object({
     }),
   ),
 });
-export type ServiceWaitlist = z.infer<typeof serviceWaitlistSchema>;
+export type QueueWaitlist = z.infer<typeof queueWaitlistSchema>;
 
 // RN-CANC-01: resposta do "Não vou poder ir".
 export const cancelledSchema = z.object({ state: z.literal("cancelled") });

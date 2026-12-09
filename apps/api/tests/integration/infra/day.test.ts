@@ -1,9 +1,9 @@
 import { type Answers, open, type SessionDay } from "@fila-saude/domain";
 import { eq } from "drizzle-orm";
-import { service } from "infra/database/municipal/schema/service";
-import { session, sessionStation } from "infra/database/municipal/schema/session";
+import { queue } from "infra/database/municipal/schema/queue";
+import { room } from "infra/database/municipal/schema/room";
+import { session, sessionRoom } from "infra/database/municipal/schema/session";
 import { sessionDay } from "infra/database/municipal/schema/session-day";
-import { station, stationService } from "infra/database/municipal/schema/station";
 import env from "infra/env";
 import { LIVE_CHANNEL } from "infra/live/notify";
 import { buildDay, inSession, readDay } from "infra/queue/day";
@@ -14,8 +14,8 @@ import orchestrator from "tests/orchestrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let slug: string;
-let serviceId: string;
-let stationId: string;
+let queueId: string;
+let roomId: string;
 let unitId: string;
 
 const answers: Answers = { alarms: [], reason: "follow_up", severity: null, conditions: [], groups: [] };
@@ -27,13 +27,12 @@ beforeAll(async () => {
   unitId = await orchestrator.createDirectUnit(slug);
   const db = orchestrator.municipalityDatabase(slug);
   const [s] = await db
-    .insert(service)
-    .values({ unitId, name: "Clínico", prefix: "C", averageCareTimeMin: 12 })
+    .insert(queue)
+    .values({ unitId, name: "Clínico", prefix: "C", averageTimeMin: 12, occupations: ["physician"] })
     .returning();
-  serviceId = s?.id as string;
-  const [e] = await db.insert(station).values({ unitId, name: "Sala 1", stage: "care" }).returning();
-  stationId = e?.id as string;
-  await db.insert(stationService).values({ stationId, serviceId });
+  queueId = s?.id as string;
+  const [e] = await db.insert(room).values({ unitId, name: "Sala 1" }).returning();
+  roomId = e?.id as string;
 });
 afterAll(() => orchestrator.dropMunicipalities());
 
@@ -43,7 +42,7 @@ async function newSession() {
   const [s] = await db()
     .insert(session)
     .values({
-      serviceId,
+      queueId,
       start: new Date(now),
       end: new Date(now + 4 * 3600_000),
       slots: 10,
@@ -51,33 +50,54 @@ async function newSession() {
     })
     .returning();
   await db()
-    .insert(sessionStation)
-    .values({ sessionId: s?.id as string, stationId });
+    .insert(sessionRoom)
+    .values({ sessionId: s?.id as string, roomId, queueId });
   return s?.id as string;
 }
 
 describe("fila do dia (PD-43, PD-44)", () => {
-  it("PD-44: sessão planejada não tem dia gravado; montarDia usa serviço, estações e config", async () => {
+  it("PD-44: sessão planejada não tem dia gravado; montarDia usa serviço, caminho, estações e config", async () => {
     const id = await newSession();
     expect(await readDay(db(), id)).toBeNull();
     const day = await buildDay(db(), id);
     expect(day).toMatchObject({
       sessionId: id,
-      serviceId,
+      sessionQueueId: queueId,
       state: "planned",
       ticketPrefix: "C",
-      requiresTriage: false,
       nextNumber: 1,
-      initialTimeMin: { care: 12 },
-      stations: [{ id: stationId, stage: "care", services: [serviceId], open: true, calledItemId: null }],
+      path: [{ id: queueId, classifiesRisk: false, next: null, initialTimeMin: 12 }],
+      rooms: [{ id: roomId, queueId, open: true, calledItemId: null }],
     });
     expect(day.config.timeZone).toBe("America/Sao_Paulo");
+  });
+
+  it("AD-085: a senha segue no dia pela fila de entrada: a sessão da tarde continua a numeração da manhã", async () => {
+    const day0 = Date.UTC(2026, 10, 20, 11); // 08:00 em Brasília
+    const at = async (start: number) => {
+      const [s] = await db()
+        .insert(session)
+        .values({ queueId, start: new Date(start), end: new Date(start + 3 * 3600_000), slots: 10 })
+        .returning();
+      await db()
+        .insert(sessionRoom)
+        .values({ sessionId: s?.id as string, roomId, queueId });
+      return s?.id as string;
+    };
+    const morning = await at(day0);
+    const built = await buildDay(db(), morning);
+    await db()
+      .insert(sessionDay)
+      .values({ sessionId: morning, day: { ...built, state: "closed", nextNumber: 41 } });
+    // A da tarde do mesmo dia continua do 41; a do dia seguinte começa do 1.
+    expect((await buildDay(db(), await at(day0 + 5 * 3600_000))).nextNumber).toBe(41);
+    expect((await buildDay(db(), await at(day0 + 24 * 3600_000))).nextNumber).toBe(1);
   });
 
   it("PD-43: abrir grava o dia, o estado da sessão e as entradas na mesma transação", async () => {
     const id = await newSession();
     const e = await joinWaitlist(db(), {
-      serviceId,
+      queueId,
       person: { name: "Ana", birthDate: "1980-01-01", cpf: orchestrator.generateCpf(), patientId: null },
       guardianPatientId: null,
       answers,

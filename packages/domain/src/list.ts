@@ -27,7 +27,7 @@ export type Person = { name: string; birthDate: string; cpf: string | null };
 
 export type Entry = {
   id: string;
-  serviceId: string;
+  queueId: string;
   /** Conta que recebe os pushes; `null` para pessoa local criada pela recepção (RN-LE-04). */
   guardianId: string | null;
   person: Person;
@@ -62,11 +62,11 @@ export type Entry = {
 /** Origem do remanejado (RN-REM-03): decide o que a 2ª "Outra data" faz. */
 export type Origin = "private" | "public" | "regulated";
 
-export type Service = { id: string; mode: "direct" | "referral" | "regulated"; requiresTriage: boolean };
+export type Queue = { id: string; mode: "direct" | "referral" | "regulated" };
 
 export type SessionSlots = {
   id: string;
-  serviceId: string;
+  queueId: string;
   visibility: "public" | "private";
   /** `null` = sem limite de vagas. */
   slots: number | null;
@@ -140,8 +140,8 @@ export function samePerson(
 export const MAX_PER_ACCOUNT = 5;
 
 /** Entrada ativa da pessoa atendida no serviço (INV-01), para mostrar a existente ao recusar a duplicada. */
-export function activeEntryOf(entries: Entry[], person: Person, serviceId: string): Entry | undefined {
-  return entries.find((e) => e.serviceId === serviceId && !INACTIVE.includes(e.state) && samePerson(e.person, person));
+export function activeEntryOf(entries: Entry[], person: Person, queueId: string): Entry | undefined {
+  return entries.find((e) => e.queueId === queueId && !INACTIVE.includes(e.state) && samePerson(e.person, person));
 }
 
 /**
@@ -150,20 +150,20 @@ export function activeEntryOf(entries: Entry[], person: Person, serviceId: strin
  */
 export function createEntry(
   activeEntries: Entry[],
-  cmd: { service: Service; person: Person; guardianId: string | null; answers: Answers; id: string },
+  cmd: { queue: Queue; person: Person; guardianId: string | null; answers: Answers; id: string },
   now: number,
   config: UnitConfig = DEFAULT_CONFIG,
 ): Result<Entry> {
-  const { service, person, answers } = cmd;
-  if (service.mode === "regulated") return failure("regulated_service");
+  const { queue, person, answers } = cmd;
+  if (queue.mode === "regulated") return failure("regulated_queue");
   const classification = classify(answers, ageAt(person.birthDate, now, config.timeZone));
   if (classification.level === "emergency") {
     if (destinationByCondition("—", EVENT_EMERGENCY, () => true) !== null) throw new Error("contrato: emergência cria");
     return failure("emergency");
   }
-  if (activeEntryOf(activeEntries, person, service.id)) return failure("duplicate");
+  if (activeEntryOf(activeEntries, person, queue.id)) return failure("duplicate");
 
-  const withReferral = service.mode === "referral";
+  const withReferral = queue.mode === "referral";
   const state = destinationByCondition("—", EVENT_CREATES, (t) =>
     t.condition.includes(withReferral ? "com requisição" : "sem requisição"),
   );
@@ -172,7 +172,7 @@ export function createEntry(
   const declared: Group[] = [...new Set(answers.groups.map(groupFromDeclared))];
   const entry: Entry = {
     id: cmd.id,
-    serviceId: service.id,
+    queueId: queue.id,
     guardianId: cmd.guardianId,
     person: { ...person },
     state,
@@ -259,7 +259,7 @@ function reasons(e: Entry, now: number, timeZone: string): string[] {
 export function suggest(entries: Entry[], session: SessionSlots, config: UnitConfig, now: number): Suggestion[] {
   const filtered = entries.filter(
     (e) =>
-      e.serviceId === session.serviceId &&
+      e.queueId === session.queueId &&
       applyTransition(ENTRY_TRANSITIONS, e.state, EVENT_ALLOCATES) === "allocated" &&
       !e.refusedSessions.includes(session.id),
   );
@@ -301,7 +301,7 @@ export function allocate(
   now: number,
   config: UnitConfig = DEFAULT_CONFIG,
 ): Result<{ entry: Entry; session: SessionSlots }> {
-  if (entry.serviceId !== session.serviceId || session.visibility !== "private") return failure("forbidden_transition");
+  if (entry.queueId !== session.queueId || session.visibility !== "private") return failure("forbidden_transition");
   if (applyTransition(ENTRY_TRANSITIONS, entry.state, EVENT_ALLOCATES) !== "allocated")
     return failure("forbidden_transition");
   const blocker = allocationBlocker(session, now, config);
@@ -515,14 +515,14 @@ export function archive(entry: Entry, config: UnitConfig, now: number): Result<E
  * o serviço virou regulado. A reativação vale como resposta "ainda preciso". Recusa se a pessoa
  * já tem outra entrada ativa no serviço (INV-01).
  */
-export function reactivate(activeEntries: Entry[], entry: Entry, service: Service, now: number): Result<Entry> {
+export function reactivate(activeEntries: Entry[], entry: Entry, queue: Queue, now: number): Result<Entry> {
   if (applyTransition(ENTRY_TRANSITIONS, entry.state, EVENT_REACTIVATES) !== "waiting") {
     return failure("forbidden_transition");
   }
-  if (service.mode === "regulated") return failure("regulated_service");
+  if (queue.mode === "regulated") return failure("regulated_queue");
   if (entry.archivedAt === null || now - entry.archivedAt > REACTIVATE_DAYS * DAY) return failure("past_deadline");
   const others = activeEntries.filter((e) => e.id !== entry.id);
-  if (activeEntryOf(others, entry.person, entry.serviceId)) return failure("duplicate");
+  if (activeEntryOf(others, entry.person, entry.queueId)) return failure("duplicate");
   return ok({ ...entry, state: "waiting", archivedAt: null, answeredAt: now }, [
     { kind: "reactivated", entryId: entry.id },
   ]);

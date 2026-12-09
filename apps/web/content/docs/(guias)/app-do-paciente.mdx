@@ -17,7 +17,7 @@ Sem login: o paciente explora antes de entrar.
 | --- | --- |
 | Listar os municípios | [`GET /municipalities`](/docs/api/atual/municipio/municipalities-get) |
 | Mostrar as unidades no mapa | [`GET …/units`](/docs/api/atual/municipio/municipalities-slug-units-get) |
-| Ver os serviços de uma unidade | [`GET …/units/{unitId}/services`](/docs/api/atual/municipio/municipalities-slug-units-unitid-services-get) |
+| Ver os serviços de uma unidade | [`GET …/units/{unitId}/queues`](/docs/api/atual/municipio/municipalities-slug-units-unitid-queues-get) |
 | Ver os dias com vaga | [`GET …/schedule`](/docs/api/atual/municipio/municipalities-slug-schedule-get) |
 
 ## 2. inscrever-se
@@ -38,7 +38,7 @@ Com vaga, a inscrição fica `confirmed`. Sessão cheia: `in_reserve`.
 <Tab value="lista de espera">
 O paciente entra na lista do serviço, sem escolher o dia. A equipe marca o dia depois.
 
-Chame [`POST …/services/{serviceId}/entries`](/docs/api/atual/paciente/municipalities-slug-services-serviceid-entries-post),
+Chame [`POST …/queues/{queueId}/entries`](/docs/api/atual/paciente/municipalities-slug-queues-queueid-entries-post),
 com o mesmo corpo. A inscrição fica `waiting` e, quando a equipe marcar, `allocated`.
 </Tab>
 </Tabs>

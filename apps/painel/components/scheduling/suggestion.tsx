@@ -1,4 +1,5 @@
 import type { SessionAllocation } from "@fila-saude/schemas/queue";
+import { Notice } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { reasonRow, riskBadge } from "@/lib/scheduling";
 import { Badge } from "./badge";
@@ -11,10 +12,13 @@ export function Suggestion({
   d,
   sending,
   allocate,
+  errorFor,
 }: {
   d: SessionAllocation;
   sending: boolean;
   allocate: (entryId: string, name: string) => void;
+  /** AD-087: o erro de alocar fica na linha da pessoa. */
+  errorFor: (entryId: string) => string | null;
 }) {
   const free = d.session.slots === null ? null : Math.max(0, d.session.slots - d.session.taken);
   const title =
@@ -60,6 +64,11 @@ export function Suggestion({
                 >
                   Alocar
                 </Button>
+                {errorFor(x.entryId) ? (
+                  <div className="basis-full">
+                    <Notice text={errorFor(x.entryId)} />
+                  </div>
+                ) : null}
               </li>
             );
           })}

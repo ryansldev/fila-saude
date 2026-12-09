@@ -56,7 +56,7 @@ export const when = (en: MyEntry) =>
       : ` · ${shortDay(en.session.start, en.timeZone)}`
     : "";
 export const context = (en: MyEntry) =>
-  `${en.unit} · ${en.service.toLowerCase()}${when(en)}${en.forMe ? "" : ` · para ${properName(en.person)}`}`;
+  `${en.unit} · ${en.queue.toLowerCase()}${when(en)}${en.forMe ? "" : ` · para ${properName(en.person)}`}`;
 /** Com pausa (`paused`), o tempo já a soma e vale mesmo no 1º lugar (ninguém chama até a volta). */
 export const missing = (position: number, minutes: number, paused = false) =>
   !paused && (minutes <= 0 || position <= 1) ? "você é o próximo" : `cerca de ${minutes} min para a sua vez`;
@@ -118,7 +118,7 @@ export function ConfirmCancellation({
 }
 
 /** "é a sua vez!": tela cheia verde, como no design. */
-export function YourTurn({ ticket, station, close }: { ticket: string; station: string | null; close: () => void }) {
+export function YourTurn({ ticket, room, close }: { ticket: string; room: string | null; close: () => void }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: COLOR.call }}>
       <View
@@ -132,7 +132,7 @@ export function YourTurn({ ticket, station, close }: { ticket: string; station: 
           {ticket}
         </Text>
         <Text style={{ fontFamily: FONT.extra, fontSize: 28, lineHeight: 34, color: "#ffffff" }}>
-          {station ? station.toLowerCase() : "veja a sala na TV"}
+          {room ? room.toLowerCase() : "veja a sala na TV"}
         </Text>
         <View style={{ alignSelf: "stretch", marginTop: 24 }}>
           <Button text="estou indo" variant="white" onPress={close} />
@@ -323,7 +323,7 @@ function Tappable({
   if (!onOpen) return <View style={style}>{children}</View>;
   return (
     <TappableArea
-      label={`ver a fila de ${en.service.toLowerCase()}`}
+      label={`ver a fila de ${en.queue.toLowerCase()}`}
       onPress={onOpen}
       style={(pressed) => ({ ...style, ...(pressed ? { opacity: 0.6 } : {}) })}
     >
@@ -347,7 +347,7 @@ function CareHeader({ en, sit, onOpen }: { en: MyEntry; sit: Situation; onOpen?:
         <Text
           style={{ fontFamily: FONT.extra, fontSize: 20, lineHeight: 26, color: closed ? COLOR.inkMuted : COLOR.ink }}
         >
-          {en.service.toLowerCase()}
+          {en.queue.toLowerCase()}
         </Text>
         <Small>
           {en.session ? `${sessionHours(en.session, en.timeZone)} · ` : ""}
@@ -554,8 +554,8 @@ export function useMyQueue() {
             params: {
               sessionId: SIGN_UP_PATH.redo,
               entryId: en.entryId,
-              serviceId: en.serviceId,
-              service: en.service,
+              queueId: en.queueId,
+              queue: en.queue,
               unit: en.unit,
               forMe: en.forMe ? "1" : "0",
             },
@@ -595,7 +595,7 @@ export function useMyQueue() {
       ? {
           entryId: turn.en.entryId,
           ticket: turn.sit.ticket,
-          station: turn.sit.station,
+          room: turn.sit.room,
           dismiss: () => {
             const key = `${turn.en.entryId}:${turn.en.call?.at}`;
             SEEN_TURNS.add(key);
@@ -741,7 +741,7 @@ export function DayTicketCard({
       </View>
       <Tappable onOpen={onOpen} en={en} style={{ paddingHorizontal: 18, paddingTop: 14, paddingBottom: 16, gap: 2 }}>
         <Text style={{ fontFamily: FONT.extra, fontSize: 21, lineHeight: 27, color: COLOR.ink }}>
-          {en.service.toLowerCase()}
+          {en.queue.toLowerCase()}
         </Text>
         <SoftText style={{ fontSize: 16, lineHeight: 22 }}>
           {en.unit}
@@ -808,7 +808,7 @@ export function DayRow({ en, sit, onOpen }: { en: MyEntry; sit: Situation; onOpe
   const l = rowFor(sit);
   return (
     <TappableArea
-      label={`${en.service.toLowerCase()}, ${l.sentence}`}
+      label={`${en.queue.toLowerCase()}, ${l.sentence}`}
       onPress={onOpen}
       style={(pressed) => ({
         ...SHADOW,
@@ -838,7 +838,7 @@ export function DayRow({ en, sit, onOpen }: { en: MyEntry; sit: Situation; onOpe
       </View>
       <View style={{ flex: 1 }}>
         <Text style={{ fontFamily: FONT.extra, fontSize: 17, lineHeight: 23, color: COLOR.ink }}>
-          {en.service.toLowerCase()}
+          {en.queue.toLowerCase()}
         </Text>
         <Small>{l.sentence}</Small>
       </View>
@@ -884,7 +884,7 @@ export function TicketCardOptions({
       {target && a ? (
         <>
           <Text style={{ fontFamily: FONT.extra, fontSize: 20, lineHeight: 26, color: COLOR.ink }}>
-            {target.en.service.toLowerCase()}
+            {target.en.queue.toLowerCase()}
           </Text>
           <Button
             text="ver o caminho do dia"
