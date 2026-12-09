@@ -50,6 +50,15 @@ export {
 } from "./contracts.ts";
 export type { Estimate } from "./estimate.ts";
 export { averageTime, comeNowNotices, estimate, turnLostNotices } from "./estimate.ts";
+export type { Period, Repeat, SpecialDate } from "./hours.ts";
+export {
+  expandSpecialDate,
+  replacedSpecialDates,
+  SPECIAL_DATES_LIMIT,
+  specialDateAt,
+  specialDateGoneAt,
+  visibleSpecialDates,
+} from "./hours.ts";
 export type {
   Alarm,
   Answers,

@@ -80,7 +80,7 @@ Nas suas palavras, quando foram ditas, e com a data.
   - Pronto quando: o tipo aceita `mixed`; a unidade tem `alwaysOpen` e `specialDates`; a data especial tem nome (1 a 40), começo e fim com data e hora, aberta ou fechada, repete (5 opções) e "Até" opcional; o fim antes do começo, o período acima de 31 dias, "todo ano" em 29/02 e o "Até" antes do começo são recusados com os textos aprovados; o dia aceita no máximo 4 intervalos.
   - Testes: unitário
   - Portão: rápido
-- [ ] **T2 · Ocorrências e qual data vale**
+- [x] **T2 · Ocorrências e qual data vale**
   - Onde: `packages/domain/src/hours.ts` (novo)
   - Depende de: T1
   - Regras: D1-b, D4-a, P1-a, P3-a, decisão 2, B6-a
