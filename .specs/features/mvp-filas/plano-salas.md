@@ -105,7 +105,7 @@ Os nomes no código (você, 2026-12-04), a entrar na [tabela](../../specs/nomes-
    - Destino que ainda vai abrir: a pessoa fica marcada, entra remota quando abrir e recebe o "venha agora".
    - Destino encerrado: aparece apagado.
    - No app, a sessão de destino.
-8. **Canais de entrada.**
+8. **Canais de entrada.** **Fora deste plano (você, 2026-12-09):** espera a D6 (regulação), para não refazer o canal da regulação sem saber o que a central do piloto usa. A limpeza (fatia 9) acontece sem ela.
    - A sobra de cada canal passa aos outros no prazo da fila.
    - A regulação vira canal (sai o modo regulado, RN-ENC-05).
    - Balcão e encaminhamento com a sua fatia; fatia lotada vai para a reserva.
@@ -120,6 +120,7 @@ Os nomes no código (você, 2026-12-04), a entrar na [tabela](../../specs/nomes-
 ## O que você decidiu sobre o plano (2026-12-04)
 
 - **Nomes:** `queue` para a fila, `session` e `sessionDay` para o dia de atendimento; sai `dayQueue`; a tela vira "Atendimentos do dia".
+- **Ordem do que falta (você, 2026-12-09, pela matriz de Eisenhower):** horário da unidade, encaminhar para fora (AD-088), revisão de UI do app só nas telas da demo, duas chamadas, a fatia 7 com a limpeza (fatia 9) numa branch nova, segurança, pré-cadastro; a fatia 8 espera a D6.
 - **Tamanho:** as 9 fatias nesta branch, uma PR só. **Depois da fatia 6, paro para você testar** as salas e a estação na própria branch, antes da transferência e dos canais.
 
 ## Fora deste plano
