@@ -121,7 +121,8 @@ export const unitInputSchema = z.object({
   lat: z.number().min(-90).max(90).nullable().optional(),
   lng: z.number().min(-180).max(180).nullable().optional(),
   timeZone: z.string().refine(validTimeZone, "Fuso IANA inválido"),
-  time: timeSchema,
+  /** Sem o horário, a unidade nova nasce com o do tipo (9a, D6-a). */
+  time: timeSchema.optional(),
   /** B1: aberta 24 horas; a grade (`time`) fica guardada e não vale enquanto for verdadeiro. */
   alwaysOpen: z.boolean().optional(),
   specialDates: z.array(specialDateSchema).optional(),
@@ -136,6 +137,7 @@ export const unitEditSchema = unitInputSchema.partial();
 
 export const unitSchema = unitInputSchema.extend({
   id: z.uuid(),
+  time: timeSchema,
   alwaysOpen: z.boolean(),
   specialDates: z.array(specialDateSchema),
   config: configInputSchema,

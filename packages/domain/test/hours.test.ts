@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  defaultHours,
   expandSpecialDate,
   type HoursLine,
   hoursNow,
@@ -386,5 +387,27 @@ describe("T4: a sessão e o horário da unidade", () => {
       fit: "partial",
       closesAt: at("2027-01-15T08:00"),
     });
+  });
+});
+
+describe("T6: o horário com que a unidade nasce", () => {
+  const lunch = [
+    { opens: "07:00", closes: "12:00" },
+    { opens: "13:00", closes: "17:00" },
+  ];
+  it("9a e 9b-a: UBS e policlínica, seg a sex, das 07:00 às 12:00 e das 13:00 às 17:00", () => {
+    expect(defaultHours("ubs")).toEqual({ alwaysOpen: false, time: weekdays(lunch) });
+    expect(defaultHours("polyclinic")).toEqual({ alwaysOpen: false, time: weekdays(lunch) });
+  });
+  it("D6-a: a unidade mista, seg a sex, das 07:00 às 19:00", () =>
+    expect(defaultHours("mixed")).toEqual({
+      alwaysOpen: false,
+      time: weekdays([{ opens: "07:00", closes: "19:00" }]),
+    }));
+  it("9a: a UPA nasce aberta 24 h", () => expect(defaultHours("upa")).toEqual({ alwaysOpen: true, time: {} }));
+  it("o padrão devolvido é uma cópia: mexer nele não muda o do tipo", () => {
+    const fresh = defaultHours("ubs");
+    fresh.time["1"]?.pop();
+    expect(defaultHours("ubs").time["1"]).toHaveLength(2);
   });
 });

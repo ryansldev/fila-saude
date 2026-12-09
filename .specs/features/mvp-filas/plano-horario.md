@@ -109,7 +109,7 @@ Nas suas palavras, quando foram ditas, e com a data.
   - Pronto quando: o enum tem `mixed`; a unidade tem `always_open` e `special_dates` (jsonb); a migration roda limpa sobre o banco de exemplo.
   - Testes: integração
   - Portão: completo
-- [ ] **T6 · API: criar e editar com o horário, padrão por tipo e auditoria**
+- [x] **T6 · API: criar e editar com o horário, padrão por tipo e auditoria**
   - Onde: `apps/api/infra/config/units.ts`
   - Depende de: T2, T5
   - Regras: 9a, D6-a, B5-a, B6-a, 17-a, 22-a

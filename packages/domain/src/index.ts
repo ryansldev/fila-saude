@@ -52,6 +52,7 @@ export type { Estimate } from "./estimate.ts";
 export { averageTime, comeNowNotices, estimate, turnLostNotices } from "./estimate.ts";
 export type { HoursLine, Period, Repeat, SessionFit, SpecialDate, UnitHours, WeekTime } from "./hours.ts";
 export {
+  defaultHours,
   expandSpecialDate,
   hoursNow,
   nextSevenDays,

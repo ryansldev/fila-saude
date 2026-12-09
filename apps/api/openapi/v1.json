@@ -9942,7 +9942,7 @@
                     }
                   }
                 },
-                "required": ["name", "kind", "address", "timeZone", "time"]
+                "required": ["name", "kind", "address", "timeZone"]
               }
             }
           }
