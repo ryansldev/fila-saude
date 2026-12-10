@@ -62,7 +62,12 @@ Nas suas palavras, quando foram ditas, e com a data.
 7. Resumo com vários grupos: "seg a sex, 07:00 às 17:00; sáb, 08:00 às 12:00".
 8. Unidade 24 h fechada algumas horas num dia: "fechada das 08:00 às 12:00", com o nome da data embaixo.
 
-**Seed (D5-a):** a Unidade Mista abre seg a sex, das 07:00 às 19:00, e tem o plantão semanal como data especial (sex 19:00 até seg 07:00). A sessão de pronto atendimento dispensa o pré-cadastro. A UBS Centro tem o Natal e o Ano-Novo.
+**Seed (2026-12-10, substitui a D5-a; "segue com a A"):**
+- UBS Centro com o padrão da UBS (07:00 às 12:00 e 13:00 às 17:00), Natal e Ano-Novo, todo ano, fechada.
+- Unidade Mista São José, nova, aberta 24 h (o padrão), com a fila "Pronto atendimento": uma sessão pública "de agora" de 4 h que dispensa o pré-cadastro, uma sala operada pela enfermeira e pelo médico do exemplo (ligados também a essa unidade).
+- Unidade Mista Santa Luzia, nova, no modelo do parceiro: seg a sex, 07:00 às 19:00, e o plantão só no fim de semana, de sex 19:00 a seg 07:00, toda semana.
+- UBS Vila Nova com "Plantão de sábado", aberta das 08:00 às 12:00, toda semana (pela pesquisa, o plantão de UBS é um horário a mais dentro do dia, nunca atravessa a noite).
+- Sem UPA Norte; as outras unidades ficam como estão.
 
 **Plano:** executar em lotes (23-a) e começar depois da #50 entrar (20-b, já entrou). A ordem do backlog é a da [eisenhower de 2026-12-09](../../STATE.md).
 
