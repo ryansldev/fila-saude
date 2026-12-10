@@ -55,7 +55,6 @@ export function SpecialDates({
 
   return (
     <div className="flex flex-col gap-3">
-      <span className="self-end text-xs text-slate-500">{count.text}</span>
       {rows.length > 0 ? (
         <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
           {rows.map((r) =>

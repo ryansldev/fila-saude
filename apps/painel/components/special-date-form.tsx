@@ -66,8 +66,13 @@ export function SpecialDateForm({
 
   return (
     <div className="flex flex-col gap-4 rounded-xl bg-white p-3.5 outline-2 -outline-offset-2 outline-[var(--ds-action)]">
-      <FormField label="Nome" error={errors.name} hint={`${d.name.length}/${SPECIAL_DATE_NAME_MAX}`}>
-        <Text value={d.name} maxLength={SPECIAL_DATE_NAME_MAX} onChange={(name) => set({ name })} />
+      <FormField label="Nome" error={errors.name}>
+        <Text
+          value={d.name}
+          maxLength={SPECIAL_DATE_NAME_MAX}
+          suffix={`${d.name.length}/${SPECIAL_DATE_NAME_MAX}`}
+          onChange={(name) => set({ name })}
+        />
       </FormField>
       {/* Um campo por linha: lado a lado, a hora ficava cortada na largura do painel. */}
       <div className="flex flex-col gap-3">

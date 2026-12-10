@@ -34,6 +34,7 @@ import {
   hoursForKind,
   hoursView,
   setAlwaysOpen,
+  specialDatesCount,
   type Time,
   timeProblems,
   timeSummary,
@@ -262,7 +263,11 @@ function NewUnit({
           errors={errors.fields}
         />
       </Section>
-      <Section title="Datas especiais" description={SPECIAL_DATES_TEXT}>
+      <Section
+        title="Datas especiais"
+        description={SPECIAL_DATES_TEXT}
+        aside={specialDatesCount(specialDates, Date.now(), v.timeZone).text}
+      >
         <SpecialDates dates={specialDates} change={setSpecialDates} timeZone={v.timeZone} />
       </Section>
       <Notice text={errors.general} />
@@ -362,7 +367,11 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
       >
         <HoursFields hours={hours} change={setHours} errors={errors.fields} />
       </Section>
-      <Section title="Datas especiais" description={SPECIAL_DATES_TEXT}>
+      <Section
+        title="Datas especiais"
+        description={SPECIAL_DATES_TEXT}
+        aside={specialDatesCount(specialDates, Date.now(), unit.timeZone).text}
+      >
         <SpecialDates dates={specialDates} change={setSpecialDates} timeZone={unit.timeZone} />
         <Notice text={errors.fields.specialDates ?? null} />
       </Section>

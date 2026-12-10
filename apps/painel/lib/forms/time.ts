@@ -171,12 +171,15 @@ export function specialDateRows(
   }));
 }
 
-/** Tela 4 (B6-a, decisão 2): "N de 50", contando só as que aparecem; `full` desliga o botão de adicionar. */
+/**
+ * Tela 4 (B6-a, decisão 2): "N de 50", contando só as que aparecem, ao lado do título; sem nenhuma, só o botão
+ * (`text` nulo). `full` desliga o botão de adicionar.
+ */
 export function specialDatesCount(dates: SpecialDate[], now: number, timeZone: string) {
   const n = visibleSpecialDates(dates, now, timeZone).length;
   const full = n >= SPECIAL_DATES_LIMIT;
   return {
-    text: `${n} de ${SPECIAL_DATES_LIMIT}`,
+    text: n === 0 ? null : `${n} de ${SPECIAL_DATES_LIMIT}`,
     full,
     // Texto 5: o motivo do botão desligado.
     limit: full ? "Chegou ao limite de 50 datas. Remova uma para cadastrar outra." : null,

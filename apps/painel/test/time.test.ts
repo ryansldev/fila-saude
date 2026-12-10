@@ -184,7 +184,8 @@ describe("RN-HOR-05 e RN-HOR-06: as datas especiais de 'Ver horários'", () => {
       full: true,
       limit: "Chegou ao limite de 50 datas. Remova uma para cadastrar outra.",
     });
-    expect(specialDatesCount([], NOW, TZ)).toEqual({ text: "0 de 50", full: false, limit: null });
+    // Tela 4: sem nenhuma data, só o botão (sem "0 de 50").
+    expect(specialDatesCount([], NOW, TZ)).toEqual({ text: null, full: false, limit: null });
   });
 
   it("texto 3: sem nenhuma, a lista vem vazia e a tela diz 'Nenhuma data especial.'", () => {
