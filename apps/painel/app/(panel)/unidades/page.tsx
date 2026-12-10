@@ -134,6 +134,8 @@ function NewUnit({
   const api = useApi();
   const [v, setV] = useState(EMPTY);
   const [hours, setHours] = useState<Hours>(defaultHours("ubs"));
+  // 9a: alguém mexeu no horário neste formulário (aí a troca de tipo não muda mais nada).
+  const [touched, setTouched] = useState(false);
   // B5-a: a unidade nova nasce sem datas especiais.
   const [specialDates, setSpecialDates] = useState<SpecialDate[]>([]);
   const timeZones = useMemo(() => timeZoneOptions(), []);
@@ -171,6 +173,7 @@ function NewUnit({
       setErrors(WITHOUT_ERRORS);
       setV({ ...EMPTY, kind: v.kind, timeZone: v.timeZone });
       setHours(defaultHours(v.kind as UnitKind));
+      setTouched(false);
       setSpecialDates([]);
       onCreate(v.name);
     } catch (err) {
@@ -209,7 +212,7 @@ function NewUnit({
             value={v.kind}
             options={KINDS}
             onChange={(kind) => {
-              setHours(hoursForKind(hours, v.kind as UnitKind, kind as UnitKind));
+              setHours(hoursForKind(hours, v.kind as UnitKind, kind as UnitKind, touched));
               setV({ ...v, kind });
             }}
           />
@@ -250,7 +253,14 @@ function NewUnit({
             onChange={(timeZone) => setV({ ...v, timeZone })}
           />
         </FormField>
-        <HoursFields hours={hours} change={setHours} errors={errors.fields} />
+        <HoursFields
+          hours={hours}
+          change={(h) => {
+            setHours(h);
+            setTouched(true);
+          }}
+          errors={errors.fields}
+        />
       </Section>
       <Section title="Datas especiais" description={SPECIAL_DATES_TEXT}>
         <SpecialDates dates={specialDates} change={setSpecialDates} timeZone={v.timeZone} />
@@ -268,6 +278,7 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
   const api = useApi();
   const [kind, setKind] = useState(unit.kind as UnitKind);
   const [hours, setHours] = useState<Hours>({ alwaysOpen: unit.alwaysOpen, time: unit.time });
+  const [touched, setTouched] = useState(false);
   const [specialDates, setSpecialDates] = useState(unit.specialDates);
   const [effective, setEffective] = useState<EffectiveConfig | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
@@ -340,7 +351,7 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
           value={kind}
           options={KINDS}
           onChange={(k) => {
-            setHours(hoursForKind(hours, kind, k as UnitKind));
+            setHours(hoursForKind(hours, kind, k as UnitKind, touched));
             setKind(k as UnitKind);
           }}
         />
@@ -349,7 +360,14 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
         title="Horário"
         description="Dias sem intervalo ficam fechados. As datas especiais (feriado, plantão, campanha) ficam logo abaixo."
       >
-        <HoursFields hours={hours} change={setHours} errors={errors.fields} />
+        <HoursFields
+          hours={hours}
+          change={(h) => {
+            setHours(h);
+            setTouched(true);
+          }}
+          errors={errors.fields}
+        />
       </Section>
       <Section title="Datas especiais" description={SPECIAL_DATES_TEXT}>
         <SpecialDates dates={specialDates} change={setSpecialDates} timeZone={unit.timeZone} />

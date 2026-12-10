@@ -233,6 +233,11 @@ describe("RN-HOR-01 e RN-HOR-02: tipo da unidade e horário", () => {
     expect(hoursForKind(mixedTyped, "mixed", "ubs")).toBe(mixedTyped);
   });
 
+  it("9a (2026-12-10, 'mexeu é mexeu'): quem mexeu no horário, mesmo voltando ao padrão, não ganha o do novo tipo", () => {
+    expect(hoursForKind(UBS, "ubs", "upa", true)).toBe(UBS);
+    expect(hoursForKind(UBS, "ubs", "upa", false)).toEqual(H24);
+  });
+
   it("B4-a (2026-12-10): marcar 24 h guarda a grade, e desmarcar devolve a grade de antes", () => {
     const typed = { alwaysOpen: false, time: WEEKDAYS };
     const on = setAlwaysOpen(typed, true);

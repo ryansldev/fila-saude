@@ -23,7 +23,9 @@ export type Hours = { alwaysOpen: boolean; time: Time };
  * 9a: trocar o tipo traz o horário do novo tipo só enquanto ninguém mexeu, isto é, enquanto o horário é o padrão
  * do tipo atual. Depois de uma alteração humana, nenhum padrão entra (2026-12-10).
  */
-export function hoursForKind(hours: Hours, from: UnitKind, to: UnitKind): Hours {
+export function hoursForKind(hours: Hours, from: UnitKind, to: UnitKind, touched = false): Hours {
+  // "Mexeu é mexeu" (2026-12-10): quem tocou no horário neste formulário fica com o que tem, mesmo igual ao padrão.
+  if (touched) return hours;
   // Por texto, sem depender da ordem das chaves que o banco devolve.
   const text = (h: Hours) =>
     `${h.alwaysOpen}|${DAYS.map((d) => (h.time[d.key] ?? []).map((iv) => `${iv.opens}-${iv.closes}`).join(",")).join(";")}`;
