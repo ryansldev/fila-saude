@@ -93,6 +93,19 @@ describe("RN-HOR-03: expandir uma data especial", () => {
   });
 });
 
+describe("RN-HOR-03: todo mês mantém a duração nos meses curtos", () => {
+  it("de 25 a 31: em fevereiro vai de 25/02 a 03/03, e em abril termina em 01/05", () => {
+    const month = date({ name: "Mutirão", start: "2027-01-25T08:00", end: "2027-01-31T17:00", repeat: "monthly" });
+    const periods = expandSpecialDate(month, { de: at("2027-01-01T00:00"), until: at("2027-05-01T00:00") }, SP);
+    expect(periods).toEqual([
+      { start: at("2027-01-25T08:00"), end: at("2027-01-31T17:00") },
+      { start: at("2027-02-25T08:00"), end: at("2027-03-03T17:00") },
+      { start: at("2027-03-25T08:00"), end: at("2027-03-31T17:00") },
+      { start: at("2027-04-25T08:00"), end: at("2027-05-01T17:00") },
+    ]);
+  });
+});
+
 describe("RN-HOR-04, D4-a: qual data vale quando duas se sobrepõem", () => {
   const campaign = date({ name: "Campanha", start: "2026-12-25T08:00", end: "2026-12-25T12:00", repeat: "none" });
   it("vale a que não repete, mesmo aberta contra fechada", () => {
