@@ -40,8 +40,8 @@ async function counts() {
 }
 
 describe("dev:seed", () => {
-  it("exemplo: a UBS com o acolhimento que classifica e encaminha, nove salas e cinco sessões", async () => {
-    expect(await counts()).toEqual({ units: 4, queues: 7, rooms: 9, sessions: 5, entries: 12 });
+  it("exemplo: a UBS com o acolhimento que classifica e encaminha, dez salas e seis sessões", async () => {
+    expect(await counts()).toEqual({ units: 6, queues: 8, rooms: 10, sessions: 6, entries: 12 });
     const queues = await db().select().from(queue);
     const byName = (n: string) => queues.find((q) => q.name === n);
     const reception = byName("Acolhimento");
@@ -65,6 +65,7 @@ describe("dev:seed", () => {
     expect(publicOne?.start.toISOString()).toBe("2026-11-12T10:00:00.000Z");
     expect(privateOne?.start.toISOString()).toBe("2026-11-12T16:00:00.000Z");
     expect(summary.sessions.map((s) => s.localStart).sort()).toEqual([
+      "2026-11-11T23:00",
       "2026-11-11T23:00",
       "2026-11-11T23:00",
       "2026-11-12T07:00",
@@ -152,13 +153,14 @@ describe("dev:seed", () => {
     const expected: Record<string, string[]> = {
       gestor: ["sms_management"],
       regulacao: ["sms_regulation"],
-      gerente: ["unit_manager"],
+      // O gerente e a enfermeira e o médico do pronto atendimento valem também na Unidade Mista São José.
+      gerente: ["unit_manager", "unit_manager"],
       recepcao: ["reception", "scheduler"],
-      enfermeira: ["nurse"],
+      enfermeira: ["nurse", "nurse"],
       enfermeiro: ["nurse"],
       tecnica: ["nursing_technician"],
       medica: ["care"],
-      medico: ["care"],
+      medico: ["care", "care"],
       dentista: ["care"],
     };
     expect(summary.users.map((u) => u.login).sort()).toEqual(Object.keys(expected).sort());
@@ -186,6 +188,80 @@ describe("dev:seed", () => {
     expect(entries.filter((e) => e.state === "waiting")).toHaveLength(3);
   });
 
+  it("horário (seed de 2026-12-10): UBS Centro no padrão, com Natal e Ano-Novo, todo ano, fechada", async () => {
+    const [ubs] = await db().select().from(unit).where(eq(unit.name, "UBS Centro"));
+    expect(ubs?.alwaysOpen).toBe(false);
+    expect(ubs?.time["1"]).toEqual([
+      { opens: "07:00", closes: "12:00" },
+      { opens: "13:00", closes: "17:00" },
+    ]);
+    expect(ubs?.time["6"]).toBeUndefined();
+    expect(ubs?.specialDates.map((d) => [d.name, d.repeat, d.open, d.start.slice(5), d.end.slice(5)])).toEqual([
+      ["Natal", "yearly", false, "12-25T00:00", "12-26T00:00"],
+      ["Ano-Novo", "yearly", false, "01-01T00:00", "01-02T00:00"],
+    ]);
+  });
+
+  it("horário: Unidade Mista São José aberta 24 h, com o pronto atendimento de agora que dispensa o pré-cadastro", async () => {
+    const [mixed] = await db().select().from(unit).where(eq(unit.name, "Unidade Mista São José"));
+    expect(mixed).toMatchObject({ kind: "mixed", alwaysOpen: true, specialDates: [] });
+    const [urgent] = await db()
+      .select()
+      .from(queue)
+      .where(eq(queue.unitId, mixed?.id as string));
+    expect(urgent?.name).toBe("Pronto atendimento");
+    const [s] = await db()
+      .select()
+      .from(session)
+      .where(eq(session.queueId, urgent?.id as string));
+    expect(s).toMatchObject({ visibility: "public", waivesPreRegistration: true, state: "planned" });
+    expect(s?.start.toISOString()).toBe("2026-11-12T02:00:00.000Z");
+    expect(s?.end.toISOString()).toBe("2026-11-12T06:00:00.000Z");
+    const rooms = await db()
+      .select()
+      .from(room)
+      .where(eq(room.unitId, mixed?.id as string));
+    expect(rooms).toHaveLength(1);
+    const [assigned] = await db()
+      .select()
+      .from(sessionRoom)
+      .where(eq(sessionRoom.sessionId, s?.id as string));
+    expect(assigned?.roomId).toBe(rooms[0]?.id);
+    // Operada pela enfermeira e pelo médico do exemplo, ligados também a essa unidade.
+    expect([...(urgent?.occupations ?? [])].sort()).toEqual(["nurse", "physician"]);
+    for (const login of ["enfermeira", "medico"]) {
+      const cookie = await orchestrator.loginStaff(slug, login, "exemplo123");
+      const me = await orchestrator.panelRequest(slug, "GET", "/v1/panel/me", { cookie });
+      expect(me.body.profiles.map((p: { unitId: string }) => p.unitId)).toContain(mixed?.id);
+    }
+  });
+
+  it("horário: Unidade Mista Santa Luzia de seg a sex, das 07:00 às 19:00, com o plantão de sex 19:00 a seg 07:00", async () => {
+    const [mixed] = await db().select().from(unit).where(eq(unit.name, "Unidade Mista Santa Luzia"));
+    expect(mixed).toMatchObject({ kind: "mixed", alwaysOpen: false });
+    for (const d of ["1", "2", "3", "4", "5"])
+      expect(mixed?.time[d as "1"]).toEqual([{ opens: "07:00", closes: "19:00" }]);
+    expect(mixed?.time["0"]).toBeUndefined();
+    expect(mixed?.specialDates).toHaveLength(1);
+    const [onCall] = mixed?.specialDates ?? [];
+    expect(onCall).toMatchObject({ name: "Plantão", open: true, repeat: "weekly" });
+    expect(new Date(`${onCall?.start.slice(0, 10)}T00:00Z`).getUTCDay()).toBe(5);
+    expect(onCall?.start.slice(11)).toBe("19:00");
+    expect(new Date(`${onCall?.end.slice(0, 10)}T00:00Z`).getUTCDay()).toBe(1);
+    expect(onCall?.end.slice(11)).toBe("07:00");
+  });
+
+  it("horário: UBS Vila Nova com o plantão de sábado, das 08:00 às 12:00, toda semana; sem UPA Norte", async () => {
+    const [vilaNova] = await db().select().from(unit).where(eq(unit.name, "UBS Vila Nova"));
+    expect(vilaNova?.specialDates).toHaveLength(1);
+    const [saturday] = vilaNova?.specialDates ?? [];
+    expect(saturday).toMatchObject({ name: "Plantão de sábado", open: true, repeat: "weekly" });
+    expect(new Date(`${saturday?.start.slice(0, 10)}T00:00Z`).getUTCDay()).toBe(6);
+    expect([saturday?.start.slice(11), saturday?.end.slice(11)]).toEqual(["08:00", "12:00"]);
+    expect(saturday?.end.slice(0, 10)).toBe(saturday?.start.slice(0, 10));
+    expect((await db().select().from(unit)).map((u) => u.name)).not.toContain("UPA Norte");
+  });
+
   it("PD-40 / RN-PERF-04: auditoria atribuída a quem fez (SMS → gerente → equipe); nenhuma linha para as entradas dos pacientes", async () => {
     const id = (login: string) => summary.users.find((u) => u.login === login)?.id;
     const rows = await db().select().from(audit);
@@ -194,15 +270,15 @@ describe("dev:seed", () => {
         .filter((l) => l.userId === id(login))
         .map((l) => l.targetKind)
         .sort();
-    expect(by("gestor")).toEqual(["unit", "unit", "unit", "unit", "user", "user"]);
+    expect(by("gestor")).toEqual([...Array(6).fill("unit"), "user", "user"]);
     expect(by("gerente")).toEqual([
-      ...Array(7).fill("queue"),
-      ...Array(9).fill("room"),
-      ...Array(5).fill("session"),
+      ...Array(8).fill("queue"),
+      ...Array(10).fill("room"),
+      ...Array(6).fill("session"),
       ...Array(7).fill("user"),
     ]);
     expect(by("recepcao")).toEqual(["entry", "entry"]);
-    expect(rows).toHaveLength(36); // + 3 unidades vizinhas (tela 5), a triagem e a fatia 4
+    expect(rows).toHaveLength(41); // + 3 unidades vizinhas (tela 5), as 2 mistas, a triagem, a fatia 4 e o pronto atendimento
   });
 
   it("PD-40: rodar de novo apaga e recria — mesmas contagens, ids novos, sessão antiga inválida", async () => {
@@ -212,7 +288,7 @@ describe("dev:seed", () => {
     summary = await seedExample(deps());
     const [after] = await db().select().from(unit);
     expect(after?.id).not.toBe(before?.id);
-    expect(await counts()).toEqual({ units: 4, queues: 7, rooms: 9, sessions: 5, entries: 12 });
+    expect(await counts()).toEqual({ units: 6, queues: 8, rooms: 10, sessions: 6, entries: 12 });
     expect((await orchestrator.panelRequest(slug, "GET", "/v1/panel/me", { cookie })).status).toBe(401);
     const fresh = await orchestrator.loginStaff(slug, "gestor", "exemplo123");
     expect((await orchestrator.panelRequest(slug, "GET", "/v1/panel/me", { cookie: fresh })).status).toBe(200);
@@ -226,7 +302,7 @@ describe("dev:seed", () => {
     summary = await seedExample(deps());
     const [row] = await database.select().from(municipality).where(eq(municipality.slug, slug));
     expect(row?.status).toBe("active");
-    expect(await counts()).toEqual({ units: 4, queues: 7, rooms: 9, sessions: 5, entries: 12 });
+    expect(await counts()).toEqual({ units: 6, queues: 8, rooms: 10, sessions: 6, entries: 12 });
     const r = await database.execute<{ n: number }>(sql`select count(*)::int as n from patient where email_verified`);
     expect(r.rows[0]?.n).toBeGreaterThanOrEqual(6);
   }, 60_000);

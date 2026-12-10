@@ -10,6 +10,7 @@ import {
   type Role,
 } from "@fila-saude/domain";
 import type { QueueInput } from "@fila-saude/schemas/queues";
+import type { SpecialDate, UnitInput } from "@fila-saude/schemas/unit";
 import { eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { authCentral } from "infra/auth/central";
@@ -150,23 +151,46 @@ export async function seedExample(deps: {
       lat: -23.5505,
       lng: -46.6333,
       timeZone: TIME_ZONE,
-      time: Object.fromEntries(["1", "2", "3", "4", "5"].map((d) => [d, [{ opens: "07:00", closes: "17:00" }]])),
+      // O padrão da UBS (7h às 12h e 13h às 17h) e os feriados, que repetem todo ano.
+      specialDates: [
+        { name: "Natal", start: "2026-12-25T00:00", end: "2026-12-26T00:00", open: false, repeat: "yearly" },
+        { name: "Ano-Novo", start: "2027-01-01T00:00", end: "2027-01-02T00:00", open: false, repeat: "yearly" },
+      ],
       config: {},
     });
     // Unidades vizinhas, para o mapa e a lista "perto de você" do app (tela 5); sem sessões.
-    const neighbors = [
+    const neighbors: {
+      name: string;
+      kind: "ubs" | "polyclinic";
+      street: string;
+      number: string;
+      neighborhood: string;
+      lat: number;
+      lng: number;
+      specialDates?: SpecialDate[];
+    }[] = [
       {
         name: "UBS Vila Nova",
-        kind: "ubs" as const,
+        kind: "ubs",
         street: "Rua Augusta",
         number: "850",
         neighborhood: "Consolação",
         lat: -23.5531,
         lng: -46.6528,
+        // O plantão de UBS é um horário a mais dentro do dia (07/11/2026 é um sábado).
+        specialDates: [
+          {
+            name: "Plantão de sábado",
+            start: "2026-11-07T08:00",
+            end: "2026-11-07T12:00",
+            open: true,
+            repeat: "weekly",
+          },
+        ],
       },
       {
         name: "UBS Jardim das Flores",
-        kind: "ubs" as const,
+        kind: "ubs",
         street: "Rua Vergueiro",
         number: "1200",
         neighborhood: "Liberdade",
@@ -175,7 +199,7 @@ export async function seedExample(deps: {
       },
       {
         name: "Policlínica Sul",
-        kind: "polyclinic" as const,
+        kind: "polyclinic",
         street: "Avenida Paulista",
         number: "2000",
         neighborhood: "Bela Vista",
@@ -199,9 +223,31 @@ export async function seedExample(deps: {
         lng: v.lng,
         timeZone: TIME_ZONE,
         time: Object.fromEntries(["1", "2", "3", "4", "5"].map((d) => [d, [{ opens: "07:00", closes: "17:00" }]])),
+        specialDates: v.specialDates ?? [],
         config: {},
       });
     }
+    const mixedUnit = (name: string, street: string, lat: number, lng: number, hours: Partial<UnitInput>) =>
+      createUnit(asManager, {
+        name,
+        kind: "mixed",
+        cnes: null,
+        address: { postalCode: "01310100", street, number: "300", complement: null, neighborhood: "Centro" },
+        lat,
+        lng,
+        timeZone: TIME_ZONE,
+        config: {},
+        ...hours,
+      });
+    // A unidade mista nasce aberta 24 h; o pronto atendimento dela tem sessão de agora (abaixo).
+    const saoJose = await mixedUnit("Unidade Mista São José", "Rua da Consolação", -23.5489, -46.6455, {});
+    // No modelo do parceiro: atenção básica de dia e o plantão no fim de semana (06/11/2026 é uma sexta).
+    await mixedUnit("Unidade Mista Santa Luzia", "Rua Teodoro Sampaio", -23.5582, -46.6789, {
+      time: Object.fromEntries(["1", "2", "3", "4", "5"].map((d) => [d, [{ opens: "07:00", closes: "19:00" }]])),
+      specialDates: [
+        { name: "Plantão", start: "2026-11-06T19:00", end: "2026-11-09T07:00", open: true, repeat: "weekly" },
+      ],
+    });
     const users: ExampleSummary["users"] = [
       { id: managerId, role: ROLES.sms_management.label, login: "gestor", password: EXAMPLE_PASSWORD },
     ];
@@ -232,7 +278,14 @@ export async function seedExample(deps: {
       "gerente",
       "Gerente Exemplo",
       ROLES.unit_manager.label,
-      only("unit_manager", ubs.id),
+      // Gerencia também a Unidade Mista São José, para montar o pronto atendimento dela.
+      {
+        unitLinks: [],
+        roles: [
+          { role: "unit_manager", unitId: ubs.id },
+          { role: "unit_manager", unitId: saoJose.id },
+        ],
+      },
     );
 
     // O gerente cadastra a equipe da própria unidade.
@@ -247,9 +300,13 @@ export async function seedExample(deps: {
       ["medico", "Médico Exemplo", "physician", []],
       ["dentista", "Dentista Exemplo", "dentist", []],
     ];
+    // A enfermeira e o médico também atendem no pronto atendimento da Unidade Mista São José.
+    const urgentCare = new Set(["enfermeira", "medico"]);
     for (const [login, name, o, roles] of staff) {
       const label = [OCCUPATIONS[o].label, ...roles.map((f) => ROLES[f].label)].join(" + ");
-      await register(asUnitManager, login, name, label, occupation(o, ...roles));
+      const a = occupation(o, ...roles);
+      if (urgentCare.has(login)) a.unitLinks.push({ unitId: saoJose.id, occupation: o });
+      await register(asUnitManager, login, name, label, a);
     }
     const idOf = (login: string) => users.find((u) => u.login === login)?.id as string;
 
@@ -354,6 +411,29 @@ export async function seedExample(deps: {
         at(office3, nursing),
         at(procedures, medication),
       ],
+    });
+    // O pronto atendimento da Unidade Mista São José: sessão pública de agora, sem pré-cadastro, numa sala só.
+    const urgent = await createQueue(asAdmin, saoJose.id, {
+      name: "Pronto atendimento",
+      description: null,
+      prefix: "PA",
+      channels: appAndDesk,
+      classifiesRisk: false,
+      destinations: [],
+      mostCommon: null,
+      occupations: ["nurse", "physician"],
+      averageTimeMin: 15,
+    });
+    const urgentRoom = await createRoom(asAdmin, saoJose.id, { name: "Sala de pronto atendimento" });
+    await createSession(asAdmin, saoJose.id, {
+      queueId: urgent.id,
+      bands: fourHours,
+      slots: 10,
+      visibility: "public",
+      waivesPreRegistration: true,
+      channelSlots: {},
+      professional: null,
+      rooms: [at(urgentRoom, urgent)],
     });
     const afternoon = { ini: tomorrow(now, "13:00"), end: tomorrow(now, "17:00") };
     // RN-SES-06: Acolhimento de amanhã no horário da UBS, em duas faixas (7h às 12h e 13h às 17h), com o almoço no meio.
@@ -480,6 +560,7 @@ export async function seedExample(deps: {
         { queue: general.name, visibility: "public", localStart: morning.ini.local },
         { queue: dental.name, visibility: "private", localStart: afternoon.ini.local },
         { queue: dental.name, visibility: "private", localStart: after.ini.local },
+        { queue: `${urgent.name} (${saoJose.name})`, visibility: "public", localStart: fromNow.local },
       ],
     };
   } finally {

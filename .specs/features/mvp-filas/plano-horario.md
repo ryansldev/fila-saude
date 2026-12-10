@@ -137,7 +137,7 @@ Nas suas palavras, quando foram ditas, e com a data.
   - Pronto quando: `defaultHours("mixed")` devolve aberta 24 h, como a UPA; os testes de domínio e da API que esperavam 07:00 às 19:00 passam a esperar 24 h.
   - Testes: unitário
   - Portão: completo
-- [ ] **T8 · Seed**
+- [x] **T8 · Seed**
   - Onde: `apps/api/infra/example/seed.ts`
   - Depende de: T6
   - Regras: D5-a
