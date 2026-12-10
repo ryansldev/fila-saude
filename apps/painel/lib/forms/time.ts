@@ -1,4 +1,4 @@
-import { defaultHours, type SpecialDate, visibleSpecialDates } from "@fila-saude/domain";
+import { defaultHours, SPECIAL_DATES_LIMIT, type SpecialDate, visibleSpecialDates } from "@fila-saude/domain";
 import { MAX_INTERVALS_PER_DAY, type UnitKind } from "@fila-saude/schemas/unit";
 
 export type Interval = { opens: string; closes: string };
@@ -154,15 +154,25 @@ export function specialDateLine(d: SpecialDate): string {
   return body + until;
 }
 
-/** Tela 2 (P1-a, P3-a): as datas que ainda aparecem, na ordem da próxima vez, com a linha escrita e o estado. */
+/**
+ * Telas 2 e 4 (P1-a, P3-a): as datas que ainda aparecem, na ordem da próxima vez, com a linha escrita e o estado.
+ * `index` é a posição na lista guardada (P2-a: as que sumiram continuam nela).
+ */
 export function specialDateRows(
   dates: SpecialDate[],
   now: number,
   timeZone: string,
-): { name: string; line: string; open: boolean }[] {
+): { index: number; name: string; line: string; open: boolean }[] {
   return visibleSpecialDates(dates, now, timeZone).map((d) => ({
+    index: dates.indexOf(d),
     name: d.name,
     line: specialDateLine(d),
     open: d.open,
   }));
+}
+
+/** Tela 4 (B6-a, decisão 2): "N de 50", contando só as que aparecem; `full` desliga o botão de adicionar. */
+export function specialDatesCount(dates: SpecialDate[], now: number, timeZone: string) {
+  const n = visibleSpecialDates(dates, now, timeZone).length;
+  return { text: `${n} de ${SPECIAL_DATES_LIMIT}`, full: n >= SPECIAL_DATES_LIMIT };
 }

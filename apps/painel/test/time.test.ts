@@ -10,6 +10,7 @@ import {
   intervalKey,
   specialDateLine,
   specialDateRows,
+  specialDatesCount,
   type Time,
   timeProblems,
   timeSummary,
@@ -160,10 +161,24 @@ describe("tela 2: as datas especiais de 'Ver horários'", () => {
 
   it("P3-a e P1-a: na ordem da próxima vez, sem as que já passaram, com o nome, a linha e o estado", () => {
     expect(specialDateRows([natal, passada, vespera, plantao], NOW, TZ)).toEqual([
-      { name: "Plantão", line: "toda semana, de sex 19:00 a seg 07:00", open: true },
-      { name: "Véspera de Natal", line: "qui, 24/12/2026, das 12:00 às 17:00", open: false },
-      { name: "Natal", line: "25/12, todo ano", open: false },
+      { index: 3, name: "Plantão", line: "toda semana, de sex 19:00 a seg 07:00", open: true },
+      { index: 2, name: "Véspera de Natal", line: "qui, 24/12/2026, das 12:00 às 17:00", open: false },
+      { index: 0, name: "Natal", line: "25/12, todo ano", open: false },
     ]);
+  });
+
+  it("P2-a: a linha leva a posição na lista guardada, para remover a certa sem perder as que sumiram", () => {
+    const dates = [natal, passada, vespera, plantao];
+    const [first] = specialDateRows(dates, NOW, TZ);
+    expect(dates[first?.index ?? -1]).toBe(plantao);
+  });
+
+  it("B6-a e decisão 2: 'N de 50' conta só as que aparecem; na 50ª o botão fica desligado", () => {
+    const yearly = (i: number) => ({ ...natal, name: `D${i}`, start: "2026-12-25T00:00", end: "2026-12-26T00:00" });
+    const many = (n: number) => [passada, ...Array.from({ length: n }, (_, i) => yearly(i))];
+    expect(specialDatesCount(many(49), NOW, TZ)).toEqual({ text: "49 de 50", full: false });
+    expect(specialDatesCount(many(50), NOW, TZ)).toEqual({ text: "50 de 50", full: true });
+    expect(specialDatesCount([], NOW, TZ)).toEqual({ text: "0 de 50", full: false });
   });
 
   it("texto 3: sem nenhuma, a lista vem vazia (a tela diz 'Nenhuma data especial.')", () => {

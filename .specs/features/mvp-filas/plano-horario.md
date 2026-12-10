@@ -170,7 +170,7 @@ Nas suas palavras, quando foram ditas, e com a data.
   - Pronto quando: aparece a "Unidade mista"; trocar o tipo troca a grade só enquanto ninguém mexeu nela; "Aberta 24 horas" esconde a grade e desmarcar devolve como estava; no máximo 4 intervalos; tela 3.
   - Testes: unitário (regra da troca e da devolução em `lib/`)
   - Portão: rápido
-- [ ] **T11 · Datas especiais: a lista**
+- [x] **T11 · Datas especiais: a lista**
   - Onde: `apps/painel/components/special-dates.tsx` (novo)
   - Depende de: T10
   - Regras: P1-a, P3-a, 12-a, B6-a, decisão 2, texto 5

@@ -20,6 +20,7 @@ import {
   Text,
 } from "@/components/form";
 import { PageHeader, RowActions } from "@/components/page";
+import { OpenPill, SpecialDates } from "@/components/special-dates";
 import { TimeEditor } from "@/components/time-editor";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -90,6 +91,7 @@ const RULES: Record<(typeof CONFIG_FIELDS)[number]["field"], { label: string; su
   arrivalDeadlineMin: { label: 'Aviso "venha agora" e prazo de chegada', suffix: "min" },
   confirmationDeadlineHours: { label: "Prazo de confirmação", suffix: "h" },
 };
+const SPECIAL_DATES_TEXT = "Dias e períodos fora da semana: feriado, plantão, campanha, recesso.";
 const withUppercase = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /**
@@ -132,6 +134,8 @@ function NewUnit({
   const api = useApi();
   const [v, setV] = useState(EMPTY);
   const [hours, setHours] = useState<Hours>(defaultHours("ubs"));
+  // B5-a: a unidade nova nasce sem datas especiais.
+  const [specialDates, setSpecialDates] = useState<SpecialDate[]>([]);
   const timeZones = useMemo(() => timeZoneOptions(), []);
   const [errors, setErrors] = useState(WITHOUT_ERRORS);
   const [sending, setSending] = useState(false);
@@ -157,6 +161,7 @@ function NewUnit({
       timeZone: v.timeZone,
       time: hours.time,
       alwaysOpen: hours.alwaysOpen,
+      specialDates,
     };
     const invalid = validateClient(unitInputSchema, body);
     if (invalid) return setErrors(invalid);
@@ -166,6 +171,7 @@ function NewUnit({
       setErrors(WITHOUT_ERRORS);
       setV({ ...EMPTY, kind: v.kind, timeZone: v.timeZone });
       setHours(defaultHours(v.kind as UnitKind));
+      setSpecialDates([]);
       onCreate(v.name);
     } catch (err) {
       setErrors(sendingErrors(err));
@@ -246,6 +252,9 @@ function NewUnit({
         </FormField>
         <HoursFields hours={hours} change={setHours} errors={errors.fields} />
       </Section>
+      <Section title="Datas especiais" description={SPECIAL_DATES_TEXT}>
+        <SpecialDates dates={specialDates} change={setSpecialDates} timeZone={v.timeZone} />
+      </Section>
       <Notice text={errors.general} />
     </SidePanel>
   );
@@ -259,6 +268,7 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
   const api = useApi();
   const [kind, setKind] = useState(unit.kind as UnitKind);
   const [hours, setHours] = useState<Hours>({ alwaysOpen: unit.alwaysOpen, time: unit.time });
+  const [specialDates, setSpecialDates] = useState(unit.specialDates);
   const [effective, setEffective] = useState<EffectiveConfig | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState(WITHOUT_ERRORS);
@@ -298,7 +308,7 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
     // Sem a config lida, só o horário vai (não dá para saber o que é próprio da unidade).
     const own = effective ? CONFIG_FIELDS.map((c) => c.field).filter((c) => inheritedField(effective, c).own) : [];
     const config = effective ? configForSending(values, own) : {};
-    const edit = { kind, time: hours.time, alwaysOpen: hours.alwaysOpen };
+    const edit = { kind, time: hours.time, alwaysOpen: hours.alwaysOpen, specialDates };
     const body = Object.keys(config).length > 0 ? { ...edit, config } : edit;
     const invalid = validateClient(unitEditSchema, body);
     if (invalid) return setErrors(invalid);
@@ -335,8 +345,15 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
           }}
         />
       </Section>
-      <Section title="Horário" description="Dias sem intervalo ficam fechados.">
+      <Section
+        title="Horário"
+        description="Dias sem intervalo ficam fechados. As datas especiais (feriado, plantão, campanha) ficam logo abaixo."
+      >
         <HoursFields hours={hours} change={setHours} errors={errors.fields} />
+      </Section>
+      <Section title="Datas especiais" description={SPECIAL_DATES_TEXT}>
+        <SpecialDates dates={specialDates} change={setSpecialDates} timeZone={unit.timeZone} />
+        <Notice text={errors.fields.specialDates ?? null} />
       </Section>
       <Section title="Regras da fila" description="Deixe vazio para seguir o valor do município ou do padrão.">
         {readError ? <Notice text={readError} /> : null}
@@ -394,18 +411,12 @@ function UnitHours({ unit, onClose }: { unit: Unit; onClose: () => void }) {
           ) : (
             <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
               {dates.map((d) => (
-                <li key={`${d.name}-${d.line}`} className="flex items-center gap-3 px-3.5 py-2.5">
+                <li key={d.index} className="flex items-center gap-3 px-3.5 py-2.5">
                   <div className="flex flex-1 flex-col">
                     <b className="text-slate-900">{d.name}</b>
                     <span className="text-slate-600">{d.line}</span>
                   </div>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                      d.open ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"
-                    }`}
-                  >
-                    {d.open ? "aberta" : "fechada"}
-                  </span>
+                  <OpenPill open={d.open} />
                 </li>
               ))}
             </ul>
