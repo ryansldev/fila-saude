@@ -7,6 +7,7 @@ import {
   canAddInterval,
   DAYS,
   hoursForKind,
+  hoursForSending,
   hoursView,
   intervalKey,
   setAlwaysOpen,
@@ -238,6 +239,30 @@ describe("RN-HOR-01 e RN-HOR-02: tipo da unidade e horário", () => {
     expect(hoursForKind(UBS, "upa", saved)).toBe(UBS);
     const typed = { alwaysOpen: false, time: WEEKDAYS };
     expect(hoursForKind(typed, "mixed", saved)).toBe(typed);
+  });
+
+  it("B4-a: com 24 h, a grade escondida vai sem os intervalos inválidos, que não podem travar o salvar", () => {
+    const broken = {
+      alwaysOpen: true,
+      time: {
+        "1": [
+          { opens: "07:00", closes: "12:00" },
+          { opens: "13:00", closes: "12:00" },
+        ],
+        "2": [{ opens: "", closes: "" }],
+        "3": [
+          { opens: "07:00", closes: "12:00" },
+          { opens: "11:00", closes: "13:00" },
+        ],
+      },
+    };
+    expect(hoursForSending(broken)).toEqual({
+      alwaysOpen: true,
+      time: { "1": [{ opens: "07:00", closes: "12:00" }], "2": [], "3": [{ opens: "07:00", closes: "12:00" }] },
+    });
+    // Sem 24 h, vai como está: os erros aparecem na grade, que está na tela.
+    const shown = { ...broken, alwaysOpen: false };
+    expect(hoursForSending(shown)).toBe(shown);
   });
 
   it("B4-a (2026-12-10): marcar 24 h guarda a grade, e desmarcar devolve a grade de antes", () => {

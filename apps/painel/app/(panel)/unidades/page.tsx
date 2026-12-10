@@ -32,6 +32,7 @@ import { errorMessage, type SendingErrors, sendingErrors, validateClient } from 
 import {
   type Hours,
   hoursForKind,
+  hoursForSending,
   hoursView,
   setAlwaysOpen,
   specialDatesCount,
@@ -162,8 +163,7 @@ function NewUnit({
         neighborhood: v.neighborhood,
       },
       timeZone: v.timeZone,
-      time: hours.time,
-      alwaysOpen: hours.alwaysOpen,
+      ...hoursForSending(hours),
       specialDates,
     };
     const invalid = validateClient(unitInputSchema, body);
@@ -324,7 +324,7 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
     // Sem a config lida, só o horário vai (não dá para saber o que é próprio da unidade).
     const own = effective ? CONFIG_FIELDS.map((c) => c.field).filter((c) => inheritedField(effective, c).own) : [];
     const config = effective ? configForSending(values, own) : {};
-    const edit = { kind, time: hours.time, alwaysOpen: hours.alwaysOpen, specialDates };
+    const edit = { kind, ...hoursForSending(hours), specialDates };
     const body = Object.keys(config).length > 0 ? { ...edit, config } : edit;
     const invalid = validateClient(unitEditSchema, body);
     if (invalid) return setErrors(invalid);

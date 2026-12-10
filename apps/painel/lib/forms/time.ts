@@ -30,6 +30,23 @@ export function hoursForKind(hours: Hours, to: UnitKind, state: { saved: boolean
 /** B4-a (2026-12-10): marcar ou desmarcar 24 h não mexe na grade, que fica guardada e volta como estava. */
 export const setAlwaysOpen = (hours: Hours, alwaysOpen: boolean): Hours => ({ ...hours, alwaysOpen });
 
+/**
+ * B4-a: com 24 h, a grade fica guardada mas escondida; o que estiver inválido nela (hora vazia, fim antes do início,
+ * sobreposto) sai do envio, porque um campo escondido não pode travar o salvar. Sem 24 h, vai como está.
+ */
+export function hoursForSending(hours: Hours): Hours {
+  if (!hours.alwaysOpen) return hours;
+  const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+  const problems = timeProblems(hours.time);
+  const time = Object.fromEntries(
+    Object.entries(hours.time).map(([day, list]) => [
+      day,
+      (list ?? []).filter((iv, i) => HHMM.test(iv.opens) && HHMM.test(iv.closes) && !problems[intervalKey(day, i)]),
+    ]),
+  );
+  return { ...hours, time };
+}
+
 /** B6-a: até 4 intervalos por dia. */
 export const canAddInterval = (h: Time, day: DayKey) => (h[day]?.length ?? 0) < MAX_INTERVALS_PER_DAY;
 
