@@ -5,11 +5,11 @@ description: Checagem de fim de task, antes do commit: o portão (testes, lint, 
 
 # Fechar uma task
 
-Não há code review por task (nem `/code-review` nem leitura do diff por outro agente). A task fecha com o **portão** verde e a **revisão própria** abaixo; quem confere de fora é o verificador do fim da fatia (`verificar-spec`). O usuário pode rodar `/code-review` quando quiser.
+Não há code review por task (nem `/code-review` nem leitura do diff por outro agente). A task fecha com o **portão** verde e a **revisão própria** abaixo; quem confere de fora é o verificador do fim da feature (`verificar-spec`). O usuário pode rodar `/code-review` quando quiser.
 
 ## 1. Antes de começar a task
 
-Diga em três linhas: o que você supõe, **só** os arquivos que a task precisa (os do "Onde" do plano) e o "pronto quando" dela. A task depende de outra ainda aberta: pergunte se faz a outra antes. Os testes da task são escritos nela, antes do código (TDD), nunca "numa task depois".
+Diga em três linhas: o que você supõe, **só** os arquivos que a task precisa (os do "Onde" do plano) e o "pronto quando" dela. A task depende de outra ainda aberta: faça a outra antes. Os testes da task são escritos nela, antes do código (TDD), nunca "numa task depois".
 
 ## 2. Portão
 
@@ -19,7 +19,7 @@ O nível vem da task no plano:
 - **completo**: mais os de integração da API (`npm test`, pede o Docker);
 - **build**: todos os testes, `npm run lint` e, se mexeu em `.specs/`, `npm run specs:check`. É o nível da última task de cada fatia e de task sem teste (configuração, migração).
 
-Qualquer vermelho: pare e corrija; nunca commite com o portão vermelho. Confira que o número de testes não caiu.
+Qualquer vermelho: pare e corrija; nunca commite com o portão vermelho. Leia o resultado antes do commit (um commit não espera o teste por você). Confira que o número de testes não caiu.
 
 ## 3. Revisão própria (com o portão verde)
 
@@ -36,7 +36,7 @@ Testes:
 Código:
 
 - [ ] **Regra visível roda onde os testes alcançam.** Filtrar, ordenar, contar e decidir estado são regras: ficam em `packages/domain` ou na API (ou em `lib/` no painel, `src/lib` no app), nunca só dentro de um componente.
-- [ ] **Sem desvio da spec nem decisão nova.** Se a task pede algo que o plano e a spec não decidiram, não pergunte: resolva pelo padrão de mercado ou pelo espírito das decisões, anote no plano em "Decidido na execução" (o quê e por quê, uma linha) e conte no relatório do fim. Pare só se for impossível seguir (contradiz uma decisão aprovada ou muda o escopo).
+- [ ] **Sem desvio da spec nem decisão nova.** Se a task pede algo que o plano e a spec não decidiram, não pergunte: resolva pelo padrão de mercado ou pelo espírito das decisões, anote no plano em "Decidido na execução" (o quê e por quê, uma linha) e conte no relatório do fim, na lista "Decidi sem perguntar". Pare só se for impossível seguir (contradiz uma decisão aprovada ou muda o escopo).
 - [ ] **Só os arquivos da task.** Nada de "já que estou aqui": bug achado vai para o usuário ou vira task; melhoria vai para o plano como ideia adiada; código morto que não é seu é citado, não apagado.
 - [ ] **Simples:** um sênior acharia complicado demais? Sem abstração de uso único nem opção que ninguém pediu. Se sim, simplifique e rode o portão de novo.
 - [ ] **Segue os padrões** do código vizinho e as regras do `CLAUDE.md` (design system, nomes, textos).
@@ -47,5 +47,5 @@ Código:
 - Marque a task como feita no plano **antes** do commit, no mesmo commit.
 - O commit tem o código e os testes **desta** task e nada mais: nunca duas tasks juntas.
 - Mensagem pelas regras do `CLAUDE.md`, dizendo o que foi feito, não o que estava planejado. O hook `commit-msg` (commitlint) recusa título fora do padrão, acima de 100 caracteres ou sem corpo; não use `--no-verify`.
-- Correção que o verificador do fim da fatia pedir é um commit à parte.
+- Correção que o verificador do fim da feature pedir é um commit à parte.
 - Push só com o ok do usuário.

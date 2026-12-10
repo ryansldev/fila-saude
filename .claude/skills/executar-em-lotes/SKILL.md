@@ -24,7 +24,7 @@ Abra um subagente novo (`general-purpose`) e passe:
 - que leia o `CLAUDE.md`, a skill `fechar-task` e as specs que as tasks citam;
 - que faça cada task pelo `fechar-task` (TDD, portão, revisão própria, um commit por task), sem push;
 - que **não abra outros agentes** e **pare na primeira task que não fechar**, sem pular para a próxima;
-- que pergunte por você, não por conta própria, o que precisar do usuário: ele devolve a pergunta e para.
+- que não pergunte nada: decide pelo padrão ou pelo espírito das decisões, anota no plano em "Decidido na execução" e devolve a lista; só para se for impossível seguir (contradiz uma decisão aprovada ou muda o escopo).
 
 Peça de volta um resumo curto: tasks feitas, o hash de cada commit, o número de testes antes e depois, desvios da spec e o que ficou aberto.
 
@@ -36,4 +36,4 @@ Peça de volta um resumo curto: tasks feitas, o hash de cada commit, o número d
 
 ## 5. No fim
 
-Depois do último lote, a `verificar-spec` da fatia, como sempre (aqui, não num lote).
+Depois do último lote, a `verificar-spec` da feature, como sempre (aqui, não num lote).
