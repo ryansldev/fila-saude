@@ -23,7 +23,7 @@ Nas suas palavras, quando foram ditas, e com a data.
 - **D4-b:** isso fica claro só por um aviso no formulário ("Em 25/12/2026 esta data vale no lugar de “Natal” (todo ano, fechada). Nos outros anos, o Natal continua.").
 - **D4-b nos outros casos (2026-12-10, na execução da T12, "A · Frase por repetição"):** a frase muda com a repetição da outra data, e o nome vai entre aspas, sem artigo (o Natal vira "Nos outros anos, “Natal” continua."): "Nas outras semanas" (toda semana e a cada 2 semanas), "Nos outros meses", "Nos outros anos"; se a outra não repete, "Em 24/12/2026 esta data vale no lugar de “Campanha” (não repete, aberta), onde as duas se encontram." [Protótipo](https://claude.ai/artifact/PVPEbhrYy4gVbnsCVc6rdR).
 - **A nova que perde também avisa (2026-12-10, "A · Avisa também"):** "Em 25/12/2026 “Recesso” (não repete, fechada) vale no lugar desta data."
-- **A nova data abre em branco (2026-12-10, "A · Em branco"):** nome, datas, horas e "A unidade fica" vazios; "Repete" em "Não repete" e "Até" em "Sempre". O que faltar mostra o erro embaixo do campo ao clicar "Pronto". Textos propostos na T12, **a confirmar**: "Escreva o nome." (como o "Escreva o motivo." do painel), "Escolha a data e a hora.", "Escolha aberta ou fechada.", "Escolha a data do “Até”." e a opção "Até uma data" ao lado de "Sempre".
+- **A nova data abre em branco (2026-12-10, "A · Em branco"):** nome, datas, horas e "A unidade fica" vazios; "Repete" em "Não repete" e "Até" em "Sempre". O que faltar mostra o erro embaixo do campo ao clicar "Pronto". Textos da T12, **confirmados na verificação (2026-12-10, "A · Aprovo como estão")**: "Escreva o nome.", "Escolha a data e a hora.", "Escolha aberta ou fechada.", "Escolha a data do “Até”." e a opção "Até uma data" ao lado de "Sempre".
 - **B3-a:** "todo ano" em 29/02 é recusado ("29/02 só existe em ano bissexto. Escolha 28/02 ou 01/03 para repetir todo ano.").
 - **B6-a:** até 4 intervalos por dia, 50 datas especiais cadastradas e nome com até 40 letras. A conta é do cadastro, e as datas que já passaram saem dela.
 - **P1-a:** a data que não repete some da lista à meia-noite do dia seguinte, no fuso da unidade. **P2-a:** ela some só da tela e continua guardada. **P3-a:** a lista é ordenada pela próxima ocorrência.
@@ -64,6 +64,11 @@ Nas suas palavras, quando foram ditas, e com a data.
 - **Q3:** as outras combinações: "a cada 2 semanas, sáb, das 08:00 às 12:00"; "todo mês, no dia 10, das 08:00 às 12:00"; "sex, 01/05/2026"; "de qua, 23/12/2026, 19:00 a sex, 25/12/2026, 07:00".
 - **Q4:** na unidade 24 h, "Ver horários" mostra os 7 dias, um por linha, cada um "aberta o dia todo".
 
+**Na verificação (2026-12-10), [protótipo](https://claude.ai/artifact/BkR2REHLEANnuUyiUdemGK):**
+- **"Mexeu é mexeu" ("A"):** o formulário lembra que alguém mexeu no horário (a semana ou a 24 h); depois disso, trocar o tipo não muda nada, mesmo que o horário tenha voltado ao padrão.
+- **A 24 h com o dia inteiro fechado ("A"):** o app diz só "fechada", como nas outras unidades (não "fechada das 00:00 às 00:00").
+- **O cartão da 24 h ("A"):** diz quando fecha sempre que fecha nas próximas 24 horas ("fecha sex, 25, às 00:00"); fora disso, "aberta 24 horas". Muda o caso da UPA na seção 9 das telas: às 10:00 da quinta, com a dedetização na sexta às 08:00, o cartão diz "fecha sex, 15, às 08:00".
+
 **Textos (2026-12-09, "tudo ok"), além dos das telas aprovadas**
 1. Sessão fora do horário: "A unidade está fechada nesse horário. A sessão pode ser aberta mesmo assim, e os pacientes conseguem se inscrever.", com os botões **Voltar** e **Abrir mesmo assim**.
 2. Sessão com só uma parte fora do horário: "A unidade fecha às 17:00, antes do fim da sessão. A sessão pode ser aberta mesmo assim."
@@ -82,7 +87,7 @@ Nas suas palavras, quando foram ditas, e com a data.
 - UBS Vila Nova com "Plantão de sábado", aberta das 08:00 às 12:00, toda semana (pela pesquisa, o plantão de UBS é um horário a mais dentro do dia, nunca atravessa a noite).
 - Sem UPA Norte; as outras unidades ficam como estão.
 
-**Plano:** executar em lotes (23-a) e começar depois da #50 entrar (20-b, já entrou). A ordem do backlog é a da [eisenhower de 2026-12-09](../../STATE.md).
+**Plano:** executar em lotes (23-a) e começar depois da #50 entrar (20-b, já entrou). A ordem do backlog é a da [eisenhower de 2026-12-09](../../../STATE.md).
 
 ## Riscos no código
 
@@ -228,6 +233,8 @@ Nas suas palavras, quando foram ditas, e com a data.
   - Portão: build
 
 Ao fim, o `verificar-spec` confere as três fatias contra este plano e as telas. Depois você clica o roteiro.
+
+**Verificada (2026-12-10):** as três fatias, por um verificador novo, contra o plano, RN-HOR-01..08 e AD-091. 47 itens: 41 cumpriam; os 9 achados foram fechados numa rodada: 1 (a edição gravava sobre outra data ao remover com o formulário aberto) em `72d729d`; 2 (24 h com o dia fechado e o cartão perto do fechamento, decididos por você) em `2ac8afe`; 3 (textos confirmados por você) aqui no plano; 4 e 6 (provas que faltavam) em `fdc3c93` e `5b2b173`; 5 (plano arquivado e STATE) neste commit; 7 ("mexeu é mexeu", decidido por você) em `05a6f65`; 8 (regras e textos visíveis levados para `lib/`) em `21cbd7f`; 9 (a grade guardada na API e a RN-AG-01) em `c891646`. Portão: domínio 704, painel 313, app 209, schemas 99, API 618, lint e specs limpos; `specs:proofs RN-HOR` 8 de 8. **Fica para você:** as telas contra o protótipo e o `dev:seed`, pelo roteiro "Horário da unidade" (o painel não subiu: as portas 3000 e 5432 estão com outros projetos).
 
 ## Fora deste plano
 
