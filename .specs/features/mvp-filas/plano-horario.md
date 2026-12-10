@@ -198,7 +198,7 @@ Nas suas palavras, quando foram ditas, e com a data.
 
 ## Fatia 3: app e specs
 
-- [ ] **T14 · App: textos do horário**
+- [x] **T14 · App: textos do horário**
   - Onde: `apps/mobile/src/lib/hours.ts` (novo)
   - Depende de: T3
   - Regras: 21, decisão 3, 3b, 3c, textos 4 e 8
