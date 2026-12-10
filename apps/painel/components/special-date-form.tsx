@@ -100,8 +100,8 @@ export function SpecialDateForm({
           <Segmented
             label="A unidade fica"
             options={[
-              { id: "open", label: "Aberta" },
-              { id: "closed", label: "Fechada" },
+              { id: "open", label: "Aberta", tone: "green" },
+              { id: "closed", label: "Fechada", tone: "red" },
             ]}
             current={d.open === null ? "" : d.open ? "open" : "closed"}
             change={(id) => set({ open: id === "open" })}
