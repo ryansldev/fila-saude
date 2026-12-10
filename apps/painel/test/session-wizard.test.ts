@@ -231,7 +231,7 @@ describe("o dia da sessão preenchida", async () => {
   });
 });
 
-describe("decisão 1: o aviso ao abrir a sessão fora do horário da unidade", () => {
+describe("RN-HOR-08, decisão 1: o aviso ao abrir a sessão fora do horário da unidade", () => {
   const TZ = "America/Sao_Paulo";
   const ubs: UnitHours = {
     timeZone: TZ,

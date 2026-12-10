@@ -47,7 +47,7 @@ const ubsRural: UnitHours = {
   specialDates: [date({ name: "Recesso", start: "2026-12-20T00:00", end: "2027-01-05T00:00" })],
 };
 
-describe("21 e tela 7: o cartão da unidade", () => {
+describe("RN-HOR-07, 21 e tela 7: o cartão da unidade", () => {
   it("aberta, fecha no mesmo dia: 'fecha às 12:00'", () => {
     expect(hoursCard(ubsCentro, at("2026-12-24T10:00"))).toEqual({ openNow: true, detail: "fecha às 12:00" });
   });
@@ -80,7 +80,7 @@ describe("21 e tela 7: o cartão da unidade", () => {
   });
 });
 
-describe("21, decisão 3, 3b e texto 8: os próximos 7 dias", () => {
+describe("RN-HOR-07, 21, decisão 3, 3b e texto 8: os próximos 7 dias", () => {
   it("tela 7: a véspera e o Natal mostram o nome da data; o resto segue a grade", () => {
     expect(hoursLines(ubsCentro, at("2026-12-24T10:00"))).toEqual([
       { label: "hoje", hours: "07:00 às 12:00", note: "Véspera de Natal", today: true, different: true },

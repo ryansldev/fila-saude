@@ -242,3 +242,28 @@ O seed põe Ana, Bruno, Carla (urgente sugerida) e José (sem app) na lista da *
 | 13 | Enfermeira | Sala de acolhimento 1 | Finalizar, "Sair", entrar de novo e abrir a Estação | Volta ao login; ao entrar, "Em qual sala você está?" (a sala não ficou guardada) e, em Salas, a Sala de acolhimento 1 livre |
 
 **Conferido** por teste (domínio, API e telas) e **clicado** por você em 2026-12-08, tudo certo.
+
+## Horário da unidade (RN-HOR-01..08, AD-091)
+
+Antes: `npm run dev:seed`. No painel, como `gestor` (Unidades) e `gerente` (Sessões); no app, qualquer conta.
+
+| # | Quem | Onde | O que fazer | O que se vê |
+| --- | --- | --- | --- | --- |
+| 1 | Gestor | Painel → Unidades | Olhar a coluna "Horário" | UBS Centro "seg a sex, 07:00 às 12:00 e 13:00 às 17:00"; as duas unidades mistas, uma "aberta 24 horas" (São José) e a outra "seg a sex, 07:00 às 19:00" (Santa Luzia); o tipo "Unidade mista" na coluna Tipo |
+| 2 | Gestor | Unidades → "Ver horários" da Santa Luzia | Abrir | "Fuso de Brasília"; a semana "seg a sex 07:00 às 19:00" e "sáb e dom fechada"; em Datas especiais, "Plantão", "toda semana, de sex 19:00 a seg 07:00", com a pílula "aberta" |
+| 3 | Gestor | "Ver horários" da São José | Abrir | Os 7 dias, cada um "aberta o dia todo"; "Nenhuma data especial." |
+| 4 | Gestor | Unidades → "Adicionar unidade" | Trocar o tipo de UBS para Unidade mista e de volta | A grade some com "Aberta 24 horas" marcada e volta com seg a sex, 07:00 às 12:00 e 13:00 às 17:00; mexer num horário e trocar o tipo não muda mais nada |
+| 5 | Gestor | O mesmo formulário | "+ intervalo" na segunda até o 4º | O botão some no 4º intervalo |
+| 6 | Gestor | Configurar a UBS Centro → Datas especiais | Olhar | "2 de 50"; Natal e Ano-Novo, "todo ano", com a pílula "fechada" |
+| 7 | Gestor | Configurar a UBS Centro | "+ Adicionar data especial" e "Pronto" em branco | O formulário abre em branco ("Não repete", sem "Até"); os erros embaixo de cada campo ("Escreva o nome.", "Escolha a data e a hora.", "Escolha aberta ou fechada.") |
+| 8 | Gestor | O mesmo formulário | "Campanha", 25/12/2026 das 08:00 às 12:00, Aberta | O aviso amarelo "Em 25/12/2026 esta data vale no lugar de “Natal” (todo ano, fechada). Nos outros anos, “Natal” continua." |
+| 9 | Gestor | O mesmo formulário | Trocar para "Todo mês" com o começo num dia 31 | O aviso "Nem todo mês tem o dia 31. Em fevereiro, abril, junho, setembro e novembro, esta data não acontece." |
+| 10 | Gestor | O mesmo formulário | Fim antes do começo | "O fim precisa ser depois do começo." embaixo de Termina |
+| 11 | Gestor | Configurar a UBS Centro | "Pronto", remover a data com o ✕ e "Cancelar" | A data entra na lista e sai sem pergunta; Cancelar fecha sem gravar nada |
+| 12 | Gerente | Painel → Sessões → abrir a sessão | Uma fila da UBS Centro num sábado, das 08:00 às 12:00 | No resumo, "A unidade está fechada nesse horário. A sessão pode ser aberta mesmo assim, e os pacientes conseguem se inscrever."; o botão "Abrir mesmo assim" |
+| 13 | Gerente | O mesmo resumo | Trocar para um dia útil, das 16:00 às 18:00 | "A unidade fecha às 17:00, antes do fim da sessão. A sessão pode ser aberta mesmo assim." |
+| 14 | Gerente | O mesmo resumo | Das 06:00 às 10:00 | "A unidade abre às 07:00, depois do começo da sessão. A sessão pode ser aberta mesmo assim."; das 08:00 às 11:00, nenhum aviso e "Criar sessão" |
+| 15 | Paciente | App → Unidades | Olhar a lista | Embaixo do nome, só o bairro (sem o tipo) |
+| 16 | Paciente | App → UBS Centro | Abrir | Sem a pílula do tipo; "aberta agora" (verde) e "fecha às 12:00", ou "fechada agora" (vermelha) e "abre…"; "próximos 7 dias" começando em "hoje", em azul |
+| 17 | Paciente | App → Unidade Mista Santa Luzia | Abrir numa quinta | O plantão numa linha só, "de sex, …, às 19:00 até seg, …, às 07:00", com "plantão" embaixo, sem linha para sábado e domingo |
+| 18 | Paciente | App → Unidade Mista São José | Abrir | "aberta 24 horas" e os 7 dias "aberta o dia todo" |

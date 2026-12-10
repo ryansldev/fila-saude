@@ -7,7 +7,11 @@ O código, os campos da API e do banco, os comentários e os testes são em ingl
 | Português (specs, telas) | Código |
 | --- | --- |
 | município | `municipality` |
-| unidade (UBS, policlínica, UPA) | `unit` (`ubs`, `polyclinic`, `upa`) |
+| unidade (UBS, policlínica, unidade mista, UPA) | `unit` (`ubs`, `polyclinic`, `mixed`, `upa`) |
+| aberta 24 horas | `alwaysOpen` |
+| horário da semana (grade) | `time` |
+| data especial (plantão, campanha, feriado, recesso): começa, termina, aberta, repete, até | `specialDates` (`name`, `start`, `end`, `open`, `repeat`, `until`) |
+| repete: não repete, toda semana, a cada 2 semanas, todo mês, todo ano | `none`, `weekly`, `biweekly`, `monthly`, `yearly` |
 | fila (para entrar numa sala: Triagem, Consulta clínica, Curativo) | `queue` |
 | sessão (atendimento numa data) | `session` |
 | dia da sessão (quem espera e quem foi chamado) | `sessionDay` |

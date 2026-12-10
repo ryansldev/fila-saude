@@ -28,7 +28,7 @@ const natal = date({
   repeat: "yearly",
 });
 
-describe("D1-b, tela 5: as opções de 'Repete', com o dia tirado do começo", () => {
+describe("RN-HOR-03, D1-b, tela 5: as opções de 'Repete', com o dia tirado do começo", () => {
   it("sexta, 25/12/2026", () => {
     expect(repeatOptions("2026-12-25").map((o) => o.label)).toEqual([
       "Não repete",
@@ -53,7 +53,7 @@ describe("D1-b, tela 5: as opções de 'Repete', com o dia tirado do começo", (
   });
 });
 
-describe("todo mês nos dias 29, 30 e 31: o aviso amarelo sob 'Repete'", () => {
+describe("RN-HOR-03: todo mês nos dias 29, 30 e 31: o aviso amarelo sob 'Repete'", () => {
   const monthly = (day: string) => ({ ...EMPTY_DRAFT, startDate: `2027-01-${day}`, repeat: "monthly" as const });
   it("os três textos aprovados", () => {
     expect(monthlyWarning(monthly("31"))).toBe(
@@ -70,7 +70,7 @@ describe("todo mês nos dias 29, 30 e 31: o aviso amarelo sob 'Repete'", () => {
   });
 });
 
-describe("o formulário em branco (2026-12-10) e os erros no lugar (tela 6)", () => {
+describe("RN-HOR-02 e RN-HOR-03: o formulário em branco (2026-12-10) e os erros no lugar (tela 6)", () => {
   it("a nova data abre em branco, com 'Não repete' e 'Sempre' (D2-a)", () => {
     expect(EMPTY_DRAFT).toEqual({
       name: "",
@@ -124,7 +124,7 @@ describe("o formulário em branco (2026-12-10) e os erros no lugar (tela 6)", ()
   });
 });
 
-describe("D4-b: o aviso de qual data vale (2026-12-10: a frase muda com a repetição; a nova que perde avisa)", () => {
+describe("RN-HOR-04, D4-b: o aviso de qual data vale (2026-12-10: a frase muda com a repetição; a nova que perde avisa)", () => {
   const fresh = (partial: Partial<SpecialDate>) => date({ repeat: "none", open: false, ...partial });
   it("tela 6: a nova vence o Natal", () => {
     const campaign = fresh({ name: "Campanha", start: "2026-12-25T08:00", end: "2026-12-25T12:00", open: true });

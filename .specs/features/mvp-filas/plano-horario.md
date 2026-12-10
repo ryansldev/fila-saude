@@ -219,7 +219,7 @@ Nas suas palavras, quando foram ditas, e com a data.
   - Pronto quando: o cartão e a lista dos 7 dias aparecem como na tela 7 e na seção 9; sem o título "datas especiais"; com o kit (`ui.tsx`).
   - Testes: nenhum (só a tela; a regra está no T3 e no T14)
   - Portão: rápido
-- [ ] **T16 · Specs, decisão e roteiro**
+- [x] **T16 · Specs, decisão e roteiro**
   - Onde: `.specs/specs/modelo/spec.md`, `.specs/specs/lista-espera/spec.md`, `.specs/decisions.md`, `.specs/specs/nomes-no-codigo.md`, `.specs/features/mvp-filas/roteiro-v01.md`
   - Depende de: T1 a T15
   - Regras: todas acima

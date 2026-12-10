@@ -28,7 +28,7 @@ const onCall = {
   until: null,
 };
 
-describe("horário da unidade: banco", () => {
+describe("RN-HOR-01: horário da unidade: banco", () => {
   it("T5: a unidade mista, a 24 h e as datas especiais são gravadas e voltam como foram", async () => {
     const created = await request("POST", "/v1/panel/units", {
       ...UNIT,
@@ -73,7 +73,7 @@ const days = (n: number, year: number) =>
   );
 const { time: _time, ...withoutTime } = UNIT;
 
-describe("horário da unidade: API", () => {
+describe("RN-HOR-02 e RN-HOR-03: horário da unidade: API", () => {
   it("9a e unidade mista 24 h: a unidade nova sem horário nasce com o padrão do tipo e sem datas especiais (B5-a)", async () => {
     const ubs = await request("POST", "/v1/panel/units", { ...withoutTime, name: "UBS Nova" });
     expect(ubs.body).toMatchObject({ alwaysOpen: false, specialDates: [] });
@@ -159,7 +159,7 @@ describe("horário da unidade: API", () => {
   });
 });
 
-describe("horário da unidade: app", () => {
+describe("RN-HOR-05 e RN-HOR-07: horário da unidade: app", () => {
   it("21: a unidade pública leva a grade, a 24 h e só as datas especiais que ainda não sumiram", async () => {
     const coming = once("Natal", "2099-12-25");
     const gone = once("Antiga", "2020-01-02");

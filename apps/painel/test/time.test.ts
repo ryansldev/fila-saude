@@ -22,7 +22,7 @@ const WEEKDAYS: Time = Object.fromEntries(
   ["1", "2", "3", "4", "5"].map((d) => [d, [{ opens: "07:00", closes: "17:00" }]]),
 );
 
-describe("horário de funcionamento", () => {
+describe("RN-HOR-01 e RN-HOR-06: horário de funcionamento", () => {
   it("os dias vão de segunda a domingo, com a chave da API (0 = domingo)", () => {
     expect(DAYS.map((d) => d.key)).toEqual(["1", "2", "3", "4", "5", "6", "0"]);
   });
@@ -117,7 +117,7 @@ const date = (start: string, end: string, repeat: SpecialDate["repeat"], until: 
   until,
 });
 
-describe("P4-a: o horário da data especial escrito na linha", () => {
+describe("RN-HOR-06, P4-a: o horário da data especial escrito na linha", () => {
   it("as linhas das telas, sem repetir 'aberta' ou 'fechada' (Q1: a pílula mostra)", () => {
     expect(specialDateLine(date("2026-12-11T19:00", "2026-12-14T07:00", "weekly"))).toBe(
       "toda semana, de sex 19:00 a seg 07:00",
@@ -151,7 +151,7 @@ describe("P4-a: o horário da data especial escrito na linha", () => {
   });
 });
 
-describe("tela 2: as datas especiais de 'Ver horários'", () => {
+describe("RN-HOR-05 e RN-HOR-06: as datas especiais de 'Ver horários'", () => {
   const TZ = "America/Sao_Paulo";
   const NOW = Date.parse("2026-12-10T13:00:00Z");
   const natal = { ...date("2026-12-25T00:00", "2026-12-26T00:00", "yearly"), name: "Natal", open: false };
@@ -193,7 +193,7 @@ describe("chave do erro de um intervalo", () => {
   });
 });
 
-describe("tipo da unidade e horário (T10)", () => {
+describe("RN-HOR-01 e RN-HOR-02: tipo da unidade e horário", () => {
   const UBS = {
     alwaysOpen: false,
     time: Object.fromEntries(

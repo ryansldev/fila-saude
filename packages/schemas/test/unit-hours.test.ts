@@ -22,7 +22,7 @@ const onCall = {
 const issues = (v: unknown) => specialDateSchema.safeParse(v).error?.issues ?? [];
 const messageAt = (v: unknown, field: string) => issues(v).find((i) => i.path[0] === field)?.message;
 
-describe("unidade mista e 24 horas", () => {
+describe("RN-HOR-01: unidade mista e 24 horas", () => {
   it("o tipo aceita a unidade mista", () => {
     expect(unitKindSchema.options).toEqual(["ubs", "polyclinic", "mixed", "upa"]);
     expect(unitInputSchema.safeParse(unit).success).toBe(true);
@@ -44,7 +44,7 @@ describe("unidade mista e 24 horas", () => {
   });
 });
 
-describe("data especial", () => {
+describe("RN-HOR-03: data especial", () => {
   it("B1: começa e termina com data e hora, aberta ou fechada, e pode repetir", () => {
     expect(specialDateSchema.safeParse(onCall).success).toBe(true);
     expect(specialDateSchema.safeParse({ ...onCall, open: false }).success).toBe(true);

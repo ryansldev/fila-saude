@@ -40,7 +40,7 @@ const christmas = date({
 const periods = (d: SpecialDate, from: string, until: string) =>
   expandSpecialDate(d, { de: at(from), until: at(until) }, SP).map((p) => `${local(p.start)} ${local(p.end)}`);
 
-describe("expandir uma data especial", () => {
+describe("RN-HOR-03: expandir uma data especial", () => {
   it("D1-b: toda semana, no fuso da unidade, com o fim na hora local", () => {
     expect(periods(date(), "2026-12-24T00:00", "2027-01-05T00:00")).toEqual([
       "2026-12-25T19:00 2026-12-28T07:00",
@@ -85,7 +85,7 @@ describe("expandir uma data especial", () => {
   });
 });
 
-describe("D4-a: qual data vale quando duas se sobrepõem", () => {
+describe("RN-HOR-04, D4-a: qual data vale quando duas se sobrepõem", () => {
   const campaign = date({ name: "Campanha", start: "2026-12-25T08:00", end: "2026-12-25T12:00", repeat: "none" });
   it("vale a que não repete, mesmo aberta contra fechada", () => {
     expect(specialDateAt([christmas, campaign], at("2026-12-25T10:00"), SP)?.name).toBe("Campanha");
@@ -106,7 +106,7 @@ describe("D4-a: qual data vale quando duas se sobrepõem", () => {
   });
 });
 
-describe("D4-b: qual data a nova substitui", () => {
+describe("RN-HOR-04, D4-b: qual data a nova substitui", () => {
   const campaign = date({ name: "Campanha", start: "2026-12-25T08:00", end: "2026-12-25T12:00", repeat: "none" });
   it("a que não repete substitui o Natal no dia dela", () =>
     expect(replacedSpecialDates(campaign, [christmas, date()], SP)).toEqual([{ date: christmas, day: "2026-12-25" }]));
@@ -124,7 +124,7 @@ describe("D4-b: qual data a nova substitui", () => {
   });
 });
 
-describe('D4-b, a nova que perde (2026-12-10, "avisa também"): quais datas vencem a nova', () => {
+describe('RN-HOR-04, D4-b, a nova que perde (2026-12-10, "avisa também"): quais datas vencem a nova', () => {
   const recess = date({
     name: "Recesso",
     start: "2026-12-22T00:00",
@@ -151,7 +151,7 @@ describe('D4-b, a nova que perde (2026-12-10, "avisa também"): quais datas venc
   });
 });
 
-describe("P1-a e decisão 2: quando a data some da lista", () => {
+describe("RN-HOR-05, P1-a e decisão 2: quando a data some da lista", () => {
   it("a que não repete some à meia-noite seguinte ao fim, no fuso da unidade", () => {
     const eve = date({ name: "Véspera de Natal", start: "2026-12-24T07:00", end: "2026-12-24T12:00", repeat: "none" });
     expect(local(specialDateGoneAt(eve, SP) ?? 0)).toBe("2026-12-25T00:00");
@@ -178,7 +178,7 @@ describe("P1-a e decisão 2: quando a data some da lista", () => {
   });
 });
 
-describe("P3-a: a lista é ordenada pela próxima ocorrência", () => {
+describe("RN-HOR-05, P3-a: a lista é ordenada pela próxima ocorrência", () => {
   it("o que está acontecendo vem antes, e a repetição conta pela próxima vez, não pelo começo", () => {
     const now = at("2026-12-20T10:00");
     const onCall = date({ start: "2026-12-18T19:00", end: "2026-12-21T07:00" });
@@ -244,7 +244,7 @@ const describeLine = (l: HoursLine) =>
     : `${l.started ? "até" : `de ${local(l.start)}`} ${local(l.end)} [${l.name}]`;
 const week = (unit: UnitHours, now: string) => nextSevenDays(unit, at(now)).map(describeLine);
 
-describe("T3: aberta agora, quando fecha e quando abre", () => {
+describe("RN-HOR-07: aberta agora, quando fecha e quando abre", () => {
   it("21: aberta agora, fecha às 12:00 na véspera de Natal (a fechada tira a tarde)", () => {
     expect(hoursNow(ubsCentro, at("2026-12-24T10:00"))).toEqual({
       openNow: true,
@@ -301,7 +301,7 @@ describe("T3: aberta agora, quando fecha e quando abre", () => {
     expect(hoursNow(upaNorte, at("2027-01-14T10:00")).closesAt).toBe(at("2027-01-15T08:00")));
 });
 
-describe("T3: os próximos 7 dias", () => {
+describe("RN-HOR-07: os próximos 7 dias", () => {
   it("21: dia a dia a partir de hoje, com o nome da data no dia diferente", () => {
     expect(week(ubsCentro, "2026-12-24T10:00")).toEqual([
       "2026-12-24 07:00-12:00 [Véspera de Natal]",
@@ -366,7 +366,7 @@ describe("T3: os próximos 7 dias", () => {
 // T4: a sessão está fora do horário? (decisão 1, textos 1 e 2)
 const band = (start: string, end: string) => ({ start: at(start), end: at(end) });
 
-describe("T4: a sessão e o horário da unidade", () => {
+describe("RN-HOR-08: a sessão e o horário da unidade", () => {
   it("decisão 1: a vacina de sábado na UBS que não abre aos sábados fica toda fora", () =>
     expect(sessionFit(ubsCentro, [band("2027-01-09T08:00", "2027-01-09T12:00")])).toEqual({ fit: "outside" }));
   it("dentro do horário, nada muda; encostar no fechamento ainda é dentro", () => {
@@ -432,7 +432,7 @@ describe("T4: a sessão e o horário da unidade", () => {
   });
 });
 
-describe("T6: o horário com que a unidade nasce", () => {
+describe("RN-HOR-02: o horário com que a unidade nasce", () => {
   const lunch = [
     { opens: "07:00", closes: "12:00" },
     { opens: "13:00", closes: "17:00" },

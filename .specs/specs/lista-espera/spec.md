@@ -5,10 +5,38 @@ Caminho de uma sessão privada: **entrada na lista → questionário → (requis
 ## Agenda da unidade
 
 **RN-AG-01 · Agenda no app**
-QUANDO o paciente conceder a localização, O SISTEMA DEVE mostrar no mapa as unidades dos municípios cadastrados ao redor. QUANDO ele tocar numa unidade, O SISTEMA DEVE mostrar o horário de funcionamento e as sessões futuras: serviço, dia, visibilidade e vagas restantes (ex.: "Terça, 12/11 · Cardiologia · privada · 20 vagas").
+QUANDO o paciente conceder a localização, O SISTEMA DEVE mostrar no mapa as unidades dos municípios cadastrados ao redor. QUANDO ele tocar numa unidade, O SISTEMA DEVE mostrar o horário de funcionamento (RN-HOR-07) e as sessões futuras: serviço, dia, visibilidade e vagas restantes (ex.: "Terça, 12/11 · Cardiologia · privada · 20 vagas").
 
 **RN-AG-02 · Nunca mostrar outros pacientes**
 O SISTEMA NÃO DEVE mostrar ao paciente quem está na lista ou na sessão.
+
+## Horário da unidade
+
+A semana mais as datas especiais, no padrão do Google Maps, com a repetição do iCalendar por baixo (AD-091). Tudo no fuso da unidade.
+
+**RN-HOR-01 · A semana e as 24 horas**
+A unidade DEVE ter uma grade da semana, com até 4 intervalos por dia (o almoço são dois intervalos); dia sem intervalo é fechado. QUANDO "Aberta 24 horas" estiver marcada, O SISTEMA DEVE ignorar a grade e mantê-la guardada: desmarcar devolve a grade como estava, inclusive numa unidade já salva com 24 h; se nunca houve grade, ela volta vazia.
+
+**RN-HOR-02 · O horário inicial vem do tipo**
+A unidade nova DEVE nascer com o horário do tipo: UBS e policlínica, seg a sex, das 07:00 às 12:00 e das 13:00 às 17:00; unidade mista e UPA, abertas 24 h; e sem datas especiais. QUANDO o tipo mudar e o horário ainda for o padrão do tipo anterior, O SISTEMA DEVE trocá-lo pelo do novo tipo. Depois de uma alteração humana, nenhum padrão entra.
+
+**RN-HOR-03 · Datas especiais**
+Plantão, campanha, feriado e recesso DEVEM ser datas especiais: um período com nome (até 40 letras), começo e fim com data e hora (até 31 dias; o fim depois do começo), aberto ou fechado, que pode repetir (não repete, toda semana, a cada 2 semanas, todo mês no dia do começo, todo ano no dia e mês) até um "Até" opcional (depois do começo). "Todo ano" em 29/02 é recusado; "todo mês" nos dias 29 a 31 pula os meses sem esse dia, com um aviso. A unidade tem até 50 datas que ainda aparecem; no limite, o botão de adicionar fica desligado com o motivo, e a API recusa a 51ª.
+
+**RN-HOR-04 · Qual data vale**
+A data aberta DEVE somar ao horário normal, e a fechada tirar só as horas dela. QUANDO duas datas se sobrepuserem, vale a que não repete; se as duas repetem, ou nenhuma repete, vale a fechada. O formulário DEVE avisar, sem bloquear, onde a data vence outra ("Em 25/12/2026 esta data vale no lugar de “Natal” (todo ano, fechada). Nos outros anos, “Natal” continua.") e onde outra vence a data ("Em 25/12/2026 “Recesso” (não repete, fechada) vale no lugar desta data.").
+
+**RN-HOR-05 · Quando a data some da lista**
+A data que não repete DEVE sumir da lista à meia-noite seguinte ao fim, e a que repete, à meia-noite seguinte à última ocorrência antes do "Até"; ela continua guardada e sai da conta das 50. A lista é ordenada pela próxima ocorrência.
+
+**RN-HOR-06 · O horário no painel**
+A lista de unidades DEVE mostrar a semana numa linha, com os dias seguidos iguais agrupados e os grupos separados por ";" ("seg a sex, 07:00 às 12:00 e 13:00 às 17:00; sáb, 08:00 às 12:00"), ou "aberta 24 horas". "Ver horários" DEVE mostrar, só para ler, a semana com os dias fechados (na 24 h, os 7 dias "aberta o dia todo") e as datas especiais com o horário escrito na linha, sem repetir "aberta" ou "fechada", que vão numa pílula; sem nenhuma, "Nenhuma data especial.".
+
+**RN-HOR-07 · O horário no app**
+A página da unidade DEVE mostrar se ela está aberta agora, quando a porta fecha de fato (juntando os períodos que se encostam) ou quando abre, ou "não abre nos próximos 7 dias"; e os próximos 7 dias a partir de hoje, dia a dia, sem seletor e sem o título "datas especiais": o dia diferente mostra o nome da data. O plantão que vira a noite DEVE ocupar uma linha só ("de sex, 08, às 19:00 até seg, 11, às 07:00"; já começado, só "até…"). A unidade 24 h diz "aberta o dia todo" ou "fechada das 08:00 às 12:00". A lista e a página da unidade não mostram o tipo.
+
+**RN-HOR-08 · Sessão fora do horário**
+QUANDO a sessão aberta no painel ficar fora do horário da unidade, O SISTEMA DEVE só avisar, sem bloquear nem cadastrar data especial, e o botão vira "Abrir mesmo assim": toda fora, "A unidade está fechada nesse horário. A sessão pode ser aberta mesmo assim, e os pacientes conseguem se inscrever."; passando do fechamento, "A unidade fecha às 17:00, antes do fim da sessão. A sessão pode ser aberta mesmo assim."; começando antes de abrir, "A unidade abre às 07:00, depois do começo da sessão. A sessão pode ser aberta mesmo assim.".
 
 ## Entrada na lista
 
