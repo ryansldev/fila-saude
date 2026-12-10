@@ -47,12 +47,16 @@ describe("RN-HOR-01: horário da unidade: banco", () => {
     expect(read.body).toMatchObject({ alwaysOpen: false, specialDates: [] });
   });
 
-  it("T5: editar troca a 24 h e as datas especiais", async () => {
+  it("T5 e B4-a: editar troca a 24 h e as datas especiais, e a grade continua guardada", async () => {
+    const before = await request("GET", `/v1/panel/units/${unitId}`);
     const edited = await request("PATCH", `/v1/panel/units/${unitId}`, {
       alwaysOpen: true,
       specialDates: [{ ...onCall, open: false, repeat: "none" }],
     });
     expect(edited.body).toMatchObject({ alwaysOpen: true, specialDates: [{ name: "Plantão", open: false }] });
+    expect(Object.keys(before.body.time).length).toBeGreaterThan(0);
+    const read = await request("GET", `/v1/panel/units/${unitId}`);
+    expect(read.body.time).toEqual(before.body.time);
   });
 });
 
@@ -159,7 +163,7 @@ describe("RN-HOR-02 e RN-HOR-03: horário da unidade: API", () => {
   });
 });
 
-describe("RN-HOR-05 e RN-HOR-07: horário da unidade: app", () => {
+describe("RN-AG-01, RN-HOR-05 e RN-HOR-07: horário da unidade: app", () => {
   it("21: a unidade pública leva a grade, a 24 h e só as datas especiais que ainda não sumiram", async () => {
     const coming = once("Natal", "2099-12-25");
     const gone = once("Antiga", "2020-01-02");
