@@ -80,25 +80,44 @@ export function specialDateAt(dates: SpecialDate[], instant: number, timeZone: s
 }
 
 /**
- * D4-b: as datas que a nova substitui, cada uma com o primeiro dia local em que se sobrepõem e a nova vence.
+ * As outras datas que se sobrepõem à nova e passam em `wins`, cada uma com o primeiro dia local em que se encontram.
  * Olha um ano a partir do começo da nova, o bastante para toda repetição se encontrar.
  */
-export function replacedSpecialDates(
+function overlapping(
   fresh: SpecialDate,
   others: SpecialDate[],
   timeZone: string,
+  wins: (other: SpecialDate) => boolean,
 ): { date: SpecialDate; day: string }[] {
   const from = localToInstant(fresh.start, timeZone);
   const window = { de: from, until: from + YEAR_MS };
   const mine = expandSpecialDate(fresh, window, timeZone);
   return others.flatMap((date) => {
-    if (rank(fresh) >= rank(date)) return [];
+    if (!wins(date)) return [];
     const overlap = expandSpecialDate(date, window, timeZone)
       .flatMap((p) => mine.filter((m) => m.start < p.end && p.start < m.end).map((m) => Math.max(m.start, p.start)))
       .sort((a, b) => a - b)[0];
     if (overlap === undefined) return [];
     return [{ date, day: instantToLocal(overlap, timeZone).slice(0, 10) }];
   });
+}
+
+/** D4-b: as datas que a nova substitui, cada uma com o primeiro dia local em que se sobrepõem e a nova vence. */
+export function replacedSpecialDates(
+  fresh: SpecialDate,
+  others: SpecialDate[],
+  timeZone: string,
+): { date: SpecialDate; day: string }[] {
+  return overlapping(fresh, others, timeZone, (d) => rank(fresh) < rank(d));
+}
+
+/** D4-b, a nova que perde (2026-12-10): as datas que vencem a nova, cada uma com o primeiro dia em que vencem. */
+export function replacingSpecialDates(
+  fresh: SpecialDate,
+  others: SpecialDate[],
+  timeZone: string,
+): { date: SpecialDate; day: string }[] {
+  return overlapping(fresh, others, timeZone, (d) => rank(d) < rank(fresh));
 }
 
 /**

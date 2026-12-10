@@ -6,6 +6,7 @@ import {
   hoursNow,
   nextSevenDays,
   replacedSpecialDates,
+  replacingSpecialDates,
   SPECIAL_DATES_LIMIT,
   type SpecialDate,
   sessionFit,
@@ -120,6 +121,33 @@ describe("D4-b: qual data a nova substitui", () => {
   it("entre duas que repetem, a fechada substitui a aberta no primeiro dia em que se encontram", () => {
     const closedWeekly = date({ name: "Reforma", start: "2027-01-02T08:00", end: "2027-01-02T12:00", open: false });
     expect(replacedSpecialDates(closedWeekly, [date()], SP)).toEqual([{ date: date(), day: "2027-01-02" }]);
+  });
+});
+
+describe('D4-b, a nova que perde (2026-12-10, "avisa também"): quais datas vencem a nova', () => {
+  const recess = date({
+    name: "Recesso",
+    start: "2026-12-22T00:00",
+    end: "2027-01-02T00:00",
+    repeat: "none",
+    open: false,
+  });
+  it("o recesso vence o plantão no primeiro dia em que se encontram", () =>
+    expect(replacingSpecialDates(date(), [recess, christmas], SP)).toEqual([
+      { date: recess, day: "2026-12-25" },
+      { date: christmas, day: "2026-12-25" },
+    ]));
+  it("a nova que vence não é vencida", () => {
+    const campaign = date({ name: "Campanha", start: "2026-12-25T08:00", end: "2026-12-25T12:00", repeat: "none" });
+    expect(replacingSpecialDates(campaign, [christmas], SP)).toEqual([]);
+  });
+  it("o Natal de anos atrás ainda vence a nova, olhando a partir do começo dela", () => {
+    const party = date({ name: "Festa", start: "2030-12-25T08:00", end: "2030-12-25T12:00", repeat: "yearly" });
+    expect(replacingSpecialDates(party, [christmas], SP)).toEqual([{ date: christmas, day: "2030-12-25" }]);
+  });
+  it("as que só se encostam não se vencem", () => {
+    const eve = date({ name: "Véspera", start: "2026-12-24T19:00", end: "2026-12-25T00:00", repeat: "yearly" });
+    expect(replacingSpecialDates(eve, [christmas], SP)).toEqual([]);
   });
 });
 

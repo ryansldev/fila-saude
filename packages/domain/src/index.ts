@@ -57,6 +57,7 @@ export {
   hoursNow,
   nextSevenDays,
   replacedSpecialDates,
+  replacingSpecialDates,
   SPECIAL_DATES_LIMIT,
   sessionFit,
   specialDateAt,

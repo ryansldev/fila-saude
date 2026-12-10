@@ -21,6 +21,9 @@ Nas suas palavras, quando foram ditas, e com a data.
 - **D3-a:** um período vai até 31 dias.
 - **D4-a:** quando duas datas especiais se sobrepõem, vale a que não repete. Se as duas repetem, ou nenhuma repete, vale a fechada.
 - **D4-b:** isso fica claro só por um aviso no formulário ("Em 25/12/2026 esta data vale no lugar de “Natal” (todo ano, fechada). Nos outros anos, o Natal continua.").
+- **D4-b nos outros casos (2026-12-10, na execução da T12, "A · Frase por repetição"):** a frase muda com a repetição da outra data, e o nome vai entre aspas, sem artigo (o Natal vira "Nos outros anos, “Natal” continua."): "Nas outras semanas" (toda semana e a cada 2 semanas), "Nos outros meses", "Nos outros anos"; se a outra não repete, "Em 24/12/2026 esta data vale no lugar de “Campanha” (não repete, aberta), onde as duas se encontram." [Protótipo](https://claude.ai/artifact/PVPEbhrYy4gVbnsCVc6rdR).
+- **A nova que perde também avisa (2026-12-10, "A · Avisa também"):** "Em 25/12/2026 “Recesso” (não repete, fechada) vale no lugar desta data."
+- **A nova data abre em branco (2026-12-10, "A · Em branco"):** nome, datas, horas e "A unidade fica" vazios; "Repete" em "Não repete" e "Até" em "Sempre". O que faltar mostra o erro embaixo do campo ao clicar "Pronto". Textos propostos na T12, **a confirmar**: "Escreva o nome." (como o "Escreva o motivo." do painel), "Escolha a data e a hora.", "Escolha aberta ou fechada.", "Escolha a data do “Até”." e a opção "Até uma data" ao lado de "Sempre".
 - **B3-a:** "todo ano" em 29/02 é recusado ("29/02 só existe em ano bissexto. Escolha 28/02 ou 01/03 para repetir todo ano.").
 - **B6-a:** até 4 intervalos por dia, 50 datas especiais cadastradas e nome com até 40 letras. A conta é do cadastro, e as datas que já passaram saem dela.
 - **P1-a:** a data que não repete some da lista à meia-noite do dia seguinte, no fuso da unidade. **P2-a:** ela some só da tela e continua guardada. **P3-a:** a lista é ordenada pela próxima ocorrência.
@@ -177,7 +180,7 @@ Nas suas palavras, quando foram ditas, e com a data.
   - Pronto quando: "N de 50"; a ordem é pela próxima ocorrência; remover sem confirmação, e Cancelar desfaz; no limite o botão fica desligado com o motivo; tela 4.
   - Testes: unitário (`lib/`)
   - Portão: rápido
-- [ ] **T12 · Datas especiais: o formulário**
+- [x] **T12 · Datas especiais: o formulário**
   - Onde: `apps/painel/components/special-date-form.tsx` (novo)
   - Depende de: T11
   - Regras: D1-b, D2-a, D3-a, D4-b, B3-a, E1-b, texto 6
