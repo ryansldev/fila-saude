@@ -68,6 +68,22 @@ describe("RN-HOR-03: todo mês nos dias 29, 30 e 31: o aviso amarelo sob 'Repete
       "Fevereiro só tem o dia 29 em ano bissexto. Nos outros anos, esta data não acontece em fevereiro.",
     );
   });
+  it("2026-12-10: começa até o dia 28 e termina no 29 a 31 do mesmo mês: avisa que o fim passa para o mês seguinte", () => {
+    const ends = (day: string) => ({ ...monthly("25"), endDate: `2027-01-${day}` });
+    expect(monthlyWarning(ends("31"))).toBe(
+      "Nem todo mês tem o dia 31. Em fevereiro, abril, junho, setembro e novembro, esta data termina no começo do mês seguinte.",
+    );
+    expect(monthlyWarning(ends("30"))).toBe(
+      "Fevereiro não tem o dia 30. Nesse mês, esta data termina no começo de março.",
+    );
+    expect(monthlyWarning(ends("29"))).toBe(
+      "Fevereiro só tem o dia 29 em ano bissexto. Nos outros anos, esta data termina no começo de março.",
+    );
+    expect(monthlyWarning(ends("28"))).toBeNull();
+    // Termina no mês seguinte: já atravessa o mês, nada a avisar.
+    expect(monthlyWarning({ ...monthly("25"), endDate: "2027-02-01" })).toBeNull();
+  });
+
   it("no dia 28, ou sem 'todo mês', nada", () => {
     expect(monthlyWarning(monthly("28"))).toBeNull();
     expect(monthlyWarning({ ...monthly("31"), repeat: "weekly" })).toBeNull();

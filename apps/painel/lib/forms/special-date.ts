@@ -73,9 +73,23 @@ const MONTHLY: Record<string, string> = {
   "31": "Nem todo mês tem o dia 31. Em fevereiro, abril, junho, setembro e novembro, esta data não acontece.",
 };
 
-/** "Todo mês" nos dias 29, 30 e 31 (2026-12-09): o aviso amarelo sob "Repete". */
+/** Fim no dia 29 a 31 de quem começa até o dia 28 (2026-12-10): a duração se mantém e o fim passa para o mês seguinte. */
+const MONTHLY_END: Record<string, string> = {
+  "29": "Fevereiro só tem o dia 29 em ano bissexto. Nos outros anos, esta data termina no começo de março.",
+  "30": "Fevereiro não tem o dia 30. Nesse mês, esta data termina no começo de março.",
+  "31": "Nem todo mês tem o dia 31. Em fevereiro, abril, junho, setembro e novembro, esta data termina no começo do mês seguinte.",
+};
+
+/**
+ * "Todo mês" (o aviso amarelo sob "Repete"): começar no dia 29 a 31 pula os meses sem esse dia (2026-12-09);
+ * começar até o 28 e terminar no 29 a 31 do mesmo mês leva o fim ao mês seguinte nos meses curtos (2026-12-10).
+ */
 export function monthlyWarning(d: Draft): string | null {
-  return d.repeat === "monthly" ? (MONTHLY[d.startDate.slice(8, 10)] ?? null) : null;
+  if (d.repeat !== "monthly") return null;
+  const skips = MONTHLY[d.startDate.slice(8, 10)];
+  if (skips) return skips;
+  const sameMonth = d.endDate !== "" && d.endDate.slice(0, 7) === d.startDate.slice(0, 7);
+  return sameMonth ? (MONTHLY_END[d.endDate.slice(8, 10)] ?? null) : null;
 }
 
 /**
