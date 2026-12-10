@@ -75,4 +75,4 @@ Antes do plano, junte **toda** decisão em aberto que os passos 1 a 5 acharam: r
 
 ## 7. Apresentar e parar
 
-Com tudo decidido, apresente o plano e pare. "Aprovado" só se escreve com as palavras do usuário e a data. Nada se executa antes. Decisão nova que aparece na execução: pare e pergunte, nunca escolha.
+Com tudo decidido, apresente o plano e pare. "Aprovado" só se escreve com as palavras do usuário e a data. Nada se executa antes. Por isso, cace aqui tudo o que é de produto: na execução não se pergunta mais. O que aparecer lá se resolve pelo padrão de mercado ou pelo espírito do que foi decidido e fica em "Decidido na execução"; só para se for impossível seguir (contradiz uma decisão aprovada ou muda o escopo). Comportamento com padrão conhecido nunca vira pergunta, nem aqui.
