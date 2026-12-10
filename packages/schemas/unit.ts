@@ -59,6 +59,11 @@ export const repeatSchema = z.enum(["none", "weekly", "biweekly", "monthly", "ye
 export type Repeat = z.infer<typeof repeatSchema>;
 
 export const SPECIAL_DATE_NAME_MAX = 40;
+/**
+ * Teto do total guardado, contando as datas que já passaram (P2-a guarda todas): só contra o abuso. As que aparecem
+ * vão até 50 (B6-a), conferidas na API.
+ */
+export const SPECIAL_DATES_STORED_MAX = 1000;
 /** D3-a: um período vai até 31 dias. */
 export const SPECIAL_DATE_MAX_DAYS = 31;
 
@@ -125,7 +130,7 @@ export const unitInputSchema = z.object({
   time: timeSchema.optional(),
   /** B1: aberta 24 horas; a grade (`time`) fica guardada e não vale enquanto for verdadeiro. */
   alwaysOpen: z.boolean().optional(),
-  specialDates: z.array(specialDateSchema).optional(),
+  specialDates: z.array(specialDateSchema).max(SPECIAL_DATES_STORED_MAX).optional(),
   config: configInputSchema.optional(),
 });
 

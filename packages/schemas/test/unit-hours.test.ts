@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { specialDateSchema, unitInputSchema, unitKindSchema, unitSchema } from "../unit.ts";
+import {
+  SPECIAL_DATES_STORED_MAX,
+  specialDateSchema,
+  unitEditSchema,
+  unitInputSchema,
+  unitKindSchema,
+  unitSchema,
+} from "../unit.ts";
 
 const unit = {
   name: "Unidade Mista São José",
@@ -41,6 +48,15 @@ describe("RN-HOR-01: unidade mista e 24 horas", () => {
     }));
     expect(unitInputSchema.safeParse({ ...unit, time: { "1": day.slice(0, 4) } }).success).toBe(true);
     expect(unitInputSchema.safeParse({ ...unit, time: { "1": day } }).success).toBe(false);
+  });
+});
+
+describe("RN-HOR-03: o total guardado tem um teto, contra o abuso", () => {
+  it("até 1000 datas guardadas (as que já passaram contam); a 1001ª é recusada", () => {
+    const many = (n: number) => Array.from({ length: n }, () => ({ ...onCall, repeat: "none" }));
+    expect(SPECIAL_DATES_STORED_MAX).toBe(1000);
+    expect(unitEditSchema.safeParse({ specialDates: many(1000) }).success).toBe(true);
+    expect(unitEditSchema.safeParse({ specialDates: many(1001) }).success).toBe(false);
   });
 });
 

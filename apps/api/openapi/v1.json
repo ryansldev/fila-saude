@@ -9918,6 +9918,7 @@
                   },
                   "alwaysOpen": { "type": "boolean" },
                   "specialDates": {
+                    "maxItems": 1000,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -10595,6 +10596,7 @@
                   },
                   "alwaysOpen": { "type": "boolean" },
                   "specialDates": {
+                    "maxItems": 1000,
                     "type": "array",
                     "items": {
                       "type": "object",
