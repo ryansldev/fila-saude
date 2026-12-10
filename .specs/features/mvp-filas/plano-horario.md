@@ -56,7 +56,7 @@ Nas suas palavras, quando foram ditas, e com a data.
 - **3b:** um plantão que já começou mostra só o fim, "até seg, 11, às 07:00" ("coloca o texto somente da parte do até (...) nesse caso").
 - **3c:** o "fecha às" do cartão junta os períodos que se encostam e mostra quando a porta fecha de fato ("fecha seg, 11, às 17:00") ("opcao A").
 
-**O tipo no app (2026-12-10):** o app deixa de mostrar o tipo da unidade na lista ("b, mas pra essa listagem. nao é uma informacao relevante pq já tá no nome") e na página da unidade ("a"). A lista mostra só o bairro onde hoje mostra "tipo · bairro"; a pílula do tipo sai da página. Por isso o app não precisa de rótulo para a unidade mista. → T14.1.
+**O tipo no app (2026-12-10):** o app deixa de mostrar o tipo da unidade na lista ("b, mas pra essa listagem. nao é uma informacao relevante pq já tá no nome") e na página da unidade ("a"). A lista mostra só o bairro onde hoje mostra "tipo · bairro"; a pílula do tipo sai da página. Por isso o app não precisa de rótulo para a unidade mista. → T14b.
 
 **A linha da data especial e a 24 h no painel (lote 2, confirmadas em 2026-12-10: "sim, eu que decidi"):** → T9.
 - **Q1:** a linha nunca escreve "aberta" ou "fechada": a pílula mostra o estado ("toda semana, de sex 19:00 a seg 07:00"; "25/12, todo ano").
@@ -142,7 +142,7 @@ Nas suas palavras, quando foram ditas, e com a data.
   - Pronto quando: a unidade pública leva a grade, `alwaysOpen` e só as datas especiais que ainda não sumiram; o OpenAPI foi regerado.
   - Testes: integração
   - Portão: completo
-- [x] **T7.1 · Unidade mista nasce aberta 24 h**
+- [x] **T7b · Unidade mista nasce aberta 24 h**
   - Onde: `packages/domain/src/hours.ts` (`defaultHours`)
   - Depende de: T6
   - Regras: unidade mista 24 h (substitui a D6-a)
@@ -204,7 +204,7 @@ Nas suas palavras, quando foram ditas, e com a data.
   - Pronto quando: transforma o resultado do T3 nos textos em minúsculas da tela 7 e da seção 9 ("aberta agora", "fecha às 12:00", "abre seg, 28, às 07:00", "aberta 24 horas", "não abre nos próximos 7 dias", a linha do plantão).
   - Testes: unitário
   - Portão: rápido
-- [ ] **T14.1 · App: o tipo sai da lista e da página da unidade**
+- [ ] **T14b · App: o tipo sai da lista e da página da unidade**
   - Onde: `apps/mobile/src/app/unidades.tsx`, `apps/mobile/src/app/unidade/[id].tsx`, `apps/mobile/src/lib/units.ts`
   - Depende de: nada
   - Regras: O tipo no app (2026-12-10)
