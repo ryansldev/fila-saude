@@ -416,6 +416,27 @@ describe("RN-HOR-08: a sessão e o horário da unidade", () => {
       opensAt: at("2027-01-11T07:00"),
     });
   });
+  it("uma faixa toda fora numa sessão com outra dentro também avisa, com a hora real em que a unidade fecha ou abre", () => {
+    const monday = (a: string, b: string) => band(`2027-01-11T${a}`, `2027-01-11T${b}`);
+    // A noite: a unidade fecha às 17:00, entre as duas faixas.
+    expect(sessionFit(ubsCentro, [monday("08:00", "11:00"), monday("18:00", "20:00")])).toEqual({
+      fit: "partial",
+      closesAt: at("2027-01-11T17:00"),
+      opensAt: null,
+    });
+    // O almoço: a segunda faixa cai inteira no almoço da unidade.
+    expect(sessionFit(ubsCentro, [monday("08:00", "11:00"), monday("12:00", "12:30")])).toEqual({
+      fit: "partial",
+      closesAt: at("2027-01-11T12:00"),
+      opensAt: null,
+    });
+    // A madrugada: a primeira faixa acaba antes de a unidade abrir.
+    expect(sessionFit(ubsCentro, [monday("05:00", "06:00"), monday("08:00", "11:00")])).toEqual({
+      fit: "partial",
+      closesAt: null,
+      opensAt: at("2027-01-11T07:00"),
+    });
+  });
   it("as datas especiais contam: a aberta soma e a fechada tira", () => {
     const campaign = date({ name: "Vacina", start: "2027-01-09T08:00", end: "2027-01-09T12:00", repeat: "none" });
     expect(

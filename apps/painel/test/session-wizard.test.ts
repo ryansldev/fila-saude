@@ -266,6 +266,28 @@ describe("RN-HOR-08, decisão 1: o aviso ao abrir a sessão fora do horário da 
       "A unidade fecha às 17:00, antes do fim da sessão. A sessão pode ser aberta mesmo assim.",
     );
   });
+  it("uma faixa toda fora, com outra dentro, também avisa (e o botão vira 'Abrir mesmo assim')", () => {
+    const night = sessionWarning(
+      ubs,
+      "2027-01-11",
+      at([
+        ["08:00", "11:00"],
+        ["18:00", "20:00"],
+      ]),
+    );
+    expect(night).toBe("A unidade fecha às 17:00, antes do fim da sessão. A sessão pode ser aberta mesmo assim.");
+    expect(summaryButton(night)).toBe("Abrir mesmo assim");
+    expect(
+      sessionWarning(
+        ubs,
+        "2027-01-11",
+        at([
+          ["05:00", "06:00"],
+          ["08:00", "11:00"],
+        ]),
+      ),
+    ).toBe("A unidade abre às 07:00, depois do começo da sessão. A sessão pode ser aberta mesmo assim.");
+  });
   it("dentro do horário, ou sem a unidade ou as horas, nada muda", () => {
     expect(sessionWarning(ubs, "2027-01-11", at([["08:00", "17:00"]]))).toBeNull();
     expect(sessionWarning(null, "2027-01-09", at([["08:00", "12:00"]]))).toBeNull();

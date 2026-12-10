@@ -336,6 +336,23 @@ export function sessionFit(unit: UnitHours, bands: Period[]): SessionFit {
   const openings = pieces
     .flatMap((list) => (list[0]?.open ? [] : list.filter((p) => p.open).slice(0, 1)))
     .map((p) => p.start);
+  // A faixa toda fora numa sessão com outra dentro: a hora real em que a unidade fecha depois da última faixa aberta
+  // antes dela, ou, sem faixa aberta antes, a hora em que ela abre depois dela.
+  const sessionStart = Math.min(...bands.map((b) => b.start));
+  const sessionEnd = Math.max(...bands.map((b) => b.end));
+  bands.forEach((b, k) => {
+    if (pieces[k]?.some((s) => s.open)) return;
+    const openBefore = bands.some((o, j) => o.start < b.start && pieces[j]?.some((s) => s.open));
+    if (openBefore) {
+      const lastOpen = segments(unit, sessionStart, b.end)
+        .filter((s) => s.open)
+        .at(-1);
+      if (lastOpen) closings.push(lastOpen.end);
+    } else {
+      const firstOpen = segments(unit, b.start, sessionEnd).find((s) => s.open);
+      if (firstOpen) openings.push(firstOpen.start);
+    }
+  });
   const first = (list: number[]) => (list.length > 0 ? Math.min(...list) : null);
   return { fit: "partial", closesAt: first(closings), opensAt: first(openings) };
 }
