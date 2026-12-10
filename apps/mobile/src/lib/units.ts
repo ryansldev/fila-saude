@@ -1,5 +1,4 @@
 import type { PublicUnit } from "@fila-saude/schemas/queue";
-import type { UnitKind } from "@fila-saude/schemas/unit";
 
 export type Point = { lat: number; lng: number };
 
@@ -57,14 +56,6 @@ export function sortUnits(units: PublicUnit[], here: Point | null): UnitInList[]
     return byName(a.unit, b.unit);
   });
 }
-
-const KINDS: Record<UnitKind, string> = {
-  ubs: "posto de saúde (UBS)",
-  polyclinic: "policlínica",
-  upa: "pronto atendimento (UPA)",
-};
-
-export const kindName = (kind: string) => KINDS[kind as UnitKind] ?? "unidade de saúde";
 
 export const appointmentsText = (n: number) => (n === 0 ? "sem vaga agora" : n === 1 ? "1 aberto" : `${n} abertos`);
 

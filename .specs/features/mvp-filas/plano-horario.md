@@ -205,7 +205,7 @@ Nas suas palavras, quando foram ditas, e com a data.
   - Pronto quando: transforma o resultado do T3 nos textos em minúsculas da tela 7 e da seção 9 ("aberta agora", "fecha às 12:00", "abre seg, 28, às 07:00", "aberta 24 horas", "não abre nos próximos 7 dias", a linha do plantão).
   - Testes: unitário
   - Portão: rápido
-- [ ] **T14b · App: o tipo sai da lista e da página da unidade**
+- [x] **T14b · App: o tipo sai da lista e da página da unidade**
   - Onde: `apps/mobile/src/app/unidades.tsx`, `apps/mobile/src/app/unidade/[id].tsx`, `apps/mobile/src/lib/units.ts`
   - Depende de: nada
   - Regras: O tipo no app (2026-12-10)

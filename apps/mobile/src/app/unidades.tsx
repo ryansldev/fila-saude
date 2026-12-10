@@ -26,7 +26,7 @@ import {
 import { pinAppearance } from "@/lib/map";
 import { useSession } from "@/lib/session";
 import { errorNotice } from "@/lib/texts";
-import { appointmentsText, distanceText, kindName, type Point, sortUnits, type UnitInList } from "@/lib/units";
+import { appointmentsText, distanceText, type Point, sortUnits, type UnitInList } from "@/lib/units";
 
 type LocationState =
   | { state: "verifying" }
@@ -134,9 +134,7 @@ function UnitRow({ item, highlight = false }: { item: UnitInList; highlight?: bo
     >
       {highlight ? <Badge text="no mapa" tone="yellow" /> : null}
       <Text style={{ fontFamily: FONT.extra, fontSize: 20, lineHeight: 26, color: COLOR.ink }}>{u.name}</Text>
-      <Small>
-        {kindName(u.kind)} · {u.address.neighborhood}
-      </Small>
+      <Small>{u.address.neighborhood}</Small>
       {km !== null ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <Footprints size={18} color={COLOR.ink} strokeWidth={2.25} />

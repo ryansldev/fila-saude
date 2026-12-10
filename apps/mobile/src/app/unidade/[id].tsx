@@ -26,7 +26,7 @@ import { dayKey, daysWithCare, monthGrid, monthYear, validDay } from "@/lib/days
 import { useSession } from "@/lib/session";
 import { type QueueWithList, queuesWithList, SIGN_UP_PATH, signUpInSchedule } from "@/lib/sign-ups";
 import { errorNotice } from "@/lib/texts";
-import { directionsLink, kindName, postalCode } from "@/lib/units";
+import { directionsLink, postalCode } from "@/lib/units";
 
 const slots = (x: ScheduleSession): { text: string; tone: Tone } =>
   x.remainingSlots === null
@@ -244,7 +244,6 @@ export default function Unit() {
               <Avatar Icon={Building2} tone={(sessions?.length ?? 0) > 0 ? "green" : "gray"} />
               <View style={{ flex: 1, gap: 4 }}>
                 <Title>{unit.name}</Title>
-                <Pill text={kindName(unit.kind)} tone="blue" />
               </View>
             </View>
             <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
