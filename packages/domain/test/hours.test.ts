@@ -399,11 +399,8 @@ describe("T6: o horário com que a unidade nasce", () => {
     expect(defaultHours("ubs")).toEqual({ alwaysOpen: false, time: weekdays(lunch) });
     expect(defaultHours("polyclinic")).toEqual({ alwaysOpen: false, time: weekdays(lunch) });
   });
-  it("D6-a: a unidade mista, seg a sex, das 07:00 às 19:00", () =>
-    expect(defaultHours("mixed")).toEqual({
-      alwaysOpen: false,
-      time: weekdays([{ opens: "07:00", closes: "19:00" }]),
-    }));
+  it("unidade mista 24 h (substitui a D6-a): a unidade mista nasce aberta 24 h, como a UPA", () =>
+    expect(defaultHours("mixed")).toEqual({ alwaysOpen: true, time: {} }));
   it("9a: a UPA nasce aberta 24 h", () => expect(defaultHours("upa")).toEqual({ alwaysOpen: true, time: {} }));
   it("o padrão devolvido é uma cópia: mexer nele não muda o do tipo", () => {
     const fresh = defaultHours("ubs");

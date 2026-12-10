@@ -82,7 +82,7 @@ function checkSpecialDates(dates: SpecialDate[], now: number, timeZone: string) 
     });
 }
 
-// 9a e D6-a: sem horário nem 24 h, a unidade nasce com o padrão do tipo; B5-a: sem datas especiais.
+// 9a: sem horário nem 24 h, a unidade nasce com o padrão do tipo; B5-a: sem datas especiais.
 function initialHours(data: UnitInput) {
   if (data.time === undefined && data.alwaysOpen === undefined) return defaultHours(data.kind);
   return { time: data.time ?? {}, alwaysOpen: data.alwaysOpen ?? false };

@@ -74,7 +74,7 @@ const days = (n: number, year: number) =>
 const { time: _time, ...withoutTime } = UNIT;
 
 describe("horário da unidade: API", () => {
-  it("9a e D6-a: a unidade nova sem horário nasce com o padrão do tipo e sem datas especiais (B5-a)", async () => {
+  it("9a e unidade mista 24 h: a unidade nova sem horário nasce com o padrão do tipo e sem datas especiais (B5-a)", async () => {
     const ubs = await request("POST", "/v1/panel/units", { ...withoutTime, name: "UBS Nova" });
     expect(ubs.body).toMatchObject({ alwaysOpen: false, specialDates: [] });
     expect(ubs.body.time["1"]).toEqual([
@@ -83,7 +83,7 @@ describe("horário da unidade: API", () => {
     ]);
     expect(ubs.body.time["6"]).toBeUndefined();
     const mixed = await request("POST", "/v1/panel/units", { ...withoutTime, name: "Mista", kind: "mixed" });
-    expect(mixed.body.time["5"]).toEqual([{ opens: "07:00", closes: "19:00" }]);
+    expect(mixed.body).toMatchObject({ alwaysOpen: true, time: {} });
     const upa = await request("POST", "/v1/panel/units", { ...withoutTime, name: "UPA", kind: "upa" });
     expect(upa.body).toMatchObject({ alwaysOpen: true, time: {} });
   });

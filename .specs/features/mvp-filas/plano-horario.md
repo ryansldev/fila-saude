@@ -130,7 +130,7 @@ Nas suas palavras, quando foram ditas, e com a data.
   - Pronto quando: a unidade pública leva a grade, `alwaysOpen` e só as datas especiais que ainda não sumiram; o OpenAPI foi regerado.
   - Testes: integração
   - Portão: completo
-- [ ] **T7.1 · Unidade mista nasce aberta 24 h**
+- [x] **T7.1 · Unidade mista nasce aberta 24 h**
   - Onde: `packages/domain/src/hours.ts` (`defaultHours`)
   - Depende de: T6
   - Regras: unidade mista 24 h (substitui a D6-a)

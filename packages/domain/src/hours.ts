@@ -317,12 +317,11 @@ const weekdays = (intervals: { opens: string; closes: string }[]): WeekTime =>
   Object.fromEntries(WEEKDAYS.map((d) => [d, intervals.map((i) => ({ ...i }))]));
 
 /**
- * 9a, 9b-a e D6-a: o horário com que a unidade nasce. UBS e policlínica, seg a sex, das 07:00 às 12:00 e das 13:00 às
- * 17:00 (o almoço são dois intervalos); a unidade mista, seg a sex, das 07:00 às 19:00; a UPA, aberta 24 h.
+ * 9a e 9b-a: o horário com que a unidade nasce. UBS e policlínica, seg a sex, das 07:00 às 12:00 e das 13:00 às 17:00
+ * (o almoço são dois intervalos); a unidade mista e a UPA, abertas 24 h (a mista substitui a D6-a).
  */
 export function defaultHours(kind: "ubs" | "polyclinic" | "mixed" | "upa"): { alwaysOpen: boolean; time: WeekTime } {
-  if (kind === "upa") return { alwaysOpen: true, time: {} };
-  if (kind === "mixed") return { alwaysOpen: false, time: weekdays([{ opens: "07:00", closes: "19:00" }]) };
+  if (kind === "upa" || kind === "mixed") return { alwaysOpen: true, time: {} };
   return {
     alwaysOpen: false,
     time: weekdays([
