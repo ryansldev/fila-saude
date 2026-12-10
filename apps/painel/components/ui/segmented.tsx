@@ -39,7 +39,11 @@ export function Segmented<T extends string>({
             className={cn(
               "min-h-8 rounded-lg px-3 text-sm font-bold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--ds-action)]",
               active
-                ? cn("border-2 border-b-[3px] border-[var(--ds-line)] bg-white text-[var(--ds-action)]", tone?.active)
+                ? cn(
+                    "border-2 border-b-[3px]",
+                    // A cor da borda vem de um lugar só: o cn não sabe que border-[var(...)] é cor e mantinha as duas.
+                    tone?.active ?? "border-[var(--ds-line)] bg-white text-[var(--ds-action)]",
+                  )
                 : (tone?.idle ?? "text-slate-600 hover:text-slate-900"),
             )}
           >
