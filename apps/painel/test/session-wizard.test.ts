@@ -256,6 +256,11 @@ describe("RN-HOR-08, decisão 1: o aviso ao abrir a sessão fora do horário da 
       "A unidade abre às 07:00, depois do começo da sessão. A sessão pode ser aberta mesmo assim.",
     );
   });
+  it("começa antes de abrir e passa do fechamento: vale o texto 2", () => {
+    expect(sessionWarning(ubs, "2027-01-11", at([["06:00", "18:00"]]))).toBe(
+      "A unidade fecha às 17:00, antes do fim da sessão. A sessão pode ser aberta mesmo assim.",
+    );
+  });
   it("dentro do horário, ou sem a unidade ou as horas, nada muda", () => {
     expect(sessionWarning(ubs, "2027-01-11", at([["08:00", "17:00"]]))).toBeNull();
     expect(sessionWarning(null, "2027-01-09", at([["08:00", "12:00"]]))).toBeNull();
