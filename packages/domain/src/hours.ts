@@ -282,22 +282,28 @@ export type HoursLine =
 export function nextSevenDays(unit: UnitHours, now: number): HoursLine[] {
   const { today, from, until } = sevenDays(unit, now);
   const all = segments(unit, from - LONGEST_MS, until + LONGEST_MS);
-  const overnight = new Set<Occurrence>();
+  // Os pedaços em que a data aberta vale de fato (uma data fechada mais forte a corta); o pedaço que vira a noite
+  // ganha uma linha só (decisão 3), e o que cabe num dia fica na linha do dia.
+  const occurrences = new Set<Occurrence>();
   for (const s of all) {
     const o = s.source;
-    if (unit.alwaysOpen || !o || !o.date.open || o.end <= from || o.start >= until) continue;
-    if (dayOf(o.start, unit.timeZone) !== dayOf(o.end - 1, unit.timeZone)) overnight.add(o);
+    if (!unit.alwaysOpen && o?.date.open && o.end > from && o.start < until) occurrences.add(o);
   }
+  const overnight = [...occurrences].flatMap((o) =>
+    merge(all.filter((s) => s.source === o).map((s) => ({ start: s.start, end: s.end })))
+      .filter((p) => dayOf(p.start, unit.timeZone) !== dayOf(p.end - 1, unit.timeZone))
+      .map((p) => ({ ...p, name: o.date.name })),
+  );
   // O que já acabou não ganha linha, mas continua fora da linha do dia (a segunda às 10:00 mostra só 07:00 às 17:00).
-  const lines: (HoursLine & { at: number })[] = [...overnight]
-    .filter((o) => o.end > now)
-    .map((o) => ({
+  const lines: (HoursLine & { at: number })[] = overnight
+    .filter((p) => p.end > now)
+    .map((p) => ({
       kind: "period",
-      start: o.start,
-      end: o.end,
-      started: o.start <= now,
-      name: o.date.name,
-      at: o.start,
+      start: p.start,
+      end: p.end,
+      started: p.start <= now,
+      name: p.name,
+      at: p.start,
     }));
   for (let day = today; midnightOf(day, unit.timeZone) < until; day = nextDay(day)) {
     const start = midnightOf(day, unit.timeZone);
@@ -305,7 +311,7 @@ export function nextSevenDays(unit: UnitHours, now: number): HoursLine[] {
     const inDay = all
       .filter((s) => s.start < end && start < s.end)
       .map((s) => ({ ...s, start: Math.max(s.start, start), end: Math.min(s.end, end) }));
-    const mine = inDay.filter((s) => !(s.source && overnight.has(s.source)));
+    const mine = inDay.filter((s) => !overnight.some((p) => p.start <= s.start && s.end <= p.end));
     if (mine.length === 0) continue;
     const open = merge(mine.filter((s) => s.open));
     const closed = merge(inDay.filter((s) => !s.open));

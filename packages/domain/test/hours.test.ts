@@ -382,6 +382,19 @@ describe("RN-HOR-07: os próximos 7 dias", () => {
       "de 2027-01-15T19:00 2027-01-18T07:00 [Plantão]",
     ]);
   });
+  it("o plantão que perde um dia para uma data fechada não aparece aberto nesse dia", () => {
+    const pest = date({
+      name: "Dedetização",
+      start: "2027-01-09T00:00",
+      end: "2027-01-10T00:00",
+      open: false,
+      repeat: "none",
+    });
+    const lines = week({ ...vilaNova, specialDates: [...vilaNova.specialDates, pest] }, "2027-01-07T10:00");
+    expect(lines).toContain("2027-01-09 fechada [Dedetização]");
+    expect(lines).toContain("de 2027-01-10T00:00 2027-01-11T07:00 [Plantão]");
+    expect(lines.some((l) => l.startsWith("de 2027-01-08T19:00"))).toBe(false);
+  });
   it("o plantão que já acabou hoje não aparece", () =>
     expect(week(vilaNova, "2027-01-11T10:00")[0]).toBe("2027-01-11 07:00-17:00"));
   it("o plantão que encosta no horário do dia fica separado dele", () => {
