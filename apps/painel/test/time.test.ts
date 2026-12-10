@@ -4,21 +4,26 @@ import { describe, expect, it } from "vitest";
 import { validateClient } from "@/lib/forms/errors";
 import {
   addInterval,
+  canAddInterval,
   DAYS,
-  DEFAULT_TIME,
+  hoursForKind,
   intervalKey,
   specialDateLine,
   specialDateRows,
+  type Time,
   timeProblems,
   timeSummary,
   weekRows,
 } from "@/lib/forms/time";
 
+/** Seg a sex, 07:00 às 17:00: a grade de exemplo dos testes. */
+const WEEKDAYS: Time = Object.fromEntries(
+  ["1", "2", "3", "4", "5"].map((d) => [d, [{ opens: "07:00", closes: "17:00" }]]),
+);
+
 describe("horário de funcionamento", () => {
-  it("padrão: segunda a sexta, 07:00–17:00; os dias vão de domingo (0) a sábado (6)", () => {
+  it("os dias vão de segunda a domingo, com a chave da API (0 = domingo)", () => {
     expect(DAYS.map((d) => d.key)).toEqual(["1", "2", "3", "4", "5", "6", "0"]);
-    expect(DEFAULT_TIME["1"]).toEqual([{ opens: "07:00", closes: "17:00" }]);
-    expect(DEFAULT_TIME["0"]).toBeUndefined();
   });
 
   it("novo intervalo começa depois do último do dia", () => {
@@ -42,7 +47,7 @@ describe("horário de funcionamento", () => {
         ],
       }),
     ).toEqual({ "time.2.1": "Sobrepõe outro intervalo do dia." });
-    expect(timeProblems(DEFAULT_TIME)).toEqual({});
+    expect(timeProblems(WEEKDAYS)).toEqual({});
   });
 
   it("P5-a e texto 7: o resumo agrupa dias seguidos iguais e separa os grupos com ';'", () => {
@@ -59,7 +64,7 @@ describe("horário de funcionamento", () => {
       "6": [{ opens: "08:00", closes: "12:00" }],
     };
     expect(timeSummary(ubs)).toBe("seg a sex, 07:00 às 12:00 e 13:00 às 17:00; sáb, 08:00 às 12:00");
-    expect(timeSummary(DEFAULT_TIME)).toBe("seg a sex, 07:00 às 17:00");
+    expect(timeSummary(WEEKDAYS)).toBe("seg a sex, 07:00 às 17:00");
     expect(
       timeSummary({ "6": [{ opens: "08:00", closes: "12:00" }], "0": [{ opens: "08:00", closes: "12:00" }] }),
     ).toBe("sáb e dom, 08:00 às 12:00");
@@ -67,11 +72,11 @@ describe("horário de funcionamento", () => {
   });
 
   it("P5-a: a unidade 24 h mostra 'aberta 24 horas', mesmo com a grade guardada", () => {
-    expect(timeSummary(DEFAULT_TIME, true)).toBe("aberta 24 horas");
+    expect(timeSummary(WEEKDAYS, true)).toBe("aberta 24 horas");
   });
 
   it("tela 2: a semana em grupos de dias seguidos, com os fechados", () => {
-    expect(weekRows(DEFAULT_TIME, false)).toEqual([
+    expect(weekRows(WEEKDAYS, false)).toEqual([
       { days: "seg a sex", hours: "07:00 às 17:00" },
       { days: "sáb e dom", hours: "fechada" },
     ]);
@@ -96,7 +101,7 @@ describe("horário de funcionamento", () => {
   });
 
   it("Q4: na unidade 24 h, 'Ver horários' mostra os 7 dias, cada um 'aberta o dia todo'", () => {
-    expect(weekRows(DEFAULT_TIME, true)).toEqual(
+    expect(weekRows(WEEKDAYS, true)).toEqual(
       ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"].map((days) => ({ days, hours: "aberta o dia todo" })),
     );
   });
@@ -170,5 +175,44 @@ describe("chave do erro de um intervalo", () => {
   it("é a mesma que a validação da unidade (e a API) devolve", () => {
     const e = validateClient(unitInputSchema, { time: { "1": [{ opens: "8:00", closes: "17:00" }] } });
     expect(Object.keys(e?.fields ?? {})).toContain(intervalKey("1", 0));
+  });
+});
+
+describe("tipo da unidade e horário (T10)", () => {
+  const UBS = {
+    alwaysOpen: false,
+    time: Object.fromEntries(
+      ["1", "2", "3", "4", "5"].map((d) => [
+        d,
+        [
+          { opens: "07:00", closes: "12:00" },
+          { opens: "13:00", closes: "17:00" },
+        ],
+      ]),
+    ),
+  };
+  const H24 = { alwaysOpen: true, time: {} };
+
+  it("9a: enquanto ninguém mexeu, trocar o tipo traz o horário do novo tipo", () => {
+    expect(hoursForKind(UBS, "ubs", "mixed")).toEqual(H24);
+    expect(hoursForKind(H24, "mixed", "polyclinic")).toEqual(UBS);
+    expect(hoursForKind(H24, "upa", "mixed")).toEqual(H24);
+  });
+
+  it("9a (2026-12-10): depois de uma alteração humana, trocar o tipo não muda o horário", () => {
+    const typed = { alwaysOpen: false, time: WEEKDAYS };
+    expect(hoursForKind(typed, "ubs", "upa")).toBe(typed);
+    // A 24 h marcada à mão numa UBS também é alteração, e a grade digitada continua guardada.
+    const manual24 = { alwaysOpen: true, time: UBS.time };
+    expect(hoursForKind(manual24, "ubs", "mixed")).toBe(manual24);
+    const mixedTyped = { alwaysOpen: true, time: WEEKDAYS };
+    expect(hoursForKind(mixedTyped, "mixed", "ubs")).toBe(mixedTyped);
+  });
+
+  it("B6-a: até 4 intervalos por dia; no 4º, não dá para adicionar outro", () => {
+    const three = { "1": [0, 1, 2].map((i) => ({ opens: `0${i}:00`, closes: `0${i}:30` })) };
+    expect(canAddInterval(three, "1")).toBe(true);
+    expect(canAddInterval(addInterval(three, "1"), "1")).toBe(false);
+    expect(canAddInterval({}, "6")).toBe(true);
   });
 });

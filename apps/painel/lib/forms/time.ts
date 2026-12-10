@@ -1,4 +1,5 @@
-import { type SpecialDate, visibleSpecialDates } from "@fila-saude/domain";
+import { defaultHours, type SpecialDate, visibleSpecialDates } from "@fila-saude/domain";
+import { MAX_INTERVALS_PER_DAY, type UnitKind } from "@fila-saude/schemas/unit";
 
 export type Interval = { opens: string; closes: string };
 export type DayKey = "0" | "1" | "2" | "3" | "4" | "5" | "6";
@@ -15,9 +16,22 @@ export const DAYS: { key: DayKey; name: string; short: string }[] = [
   { key: "0", name: "Domingo", short: "dom" },
 ];
 
-export const DEFAULT_TIME: Time = Object.fromEntries(
-  (["1", "2", "3", "4", "5"] as DayKey[]).map((d) => [d, [{ opens: "07:00", closes: "17:00" }]]),
-);
+/** O horário da unidade: a grade fica guardada mesmo com "Aberta 24 horas" marcada (B4-a). */
+export type Hours = { alwaysOpen: boolean; time: Time };
+
+/**
+ * 9a: trocar o tipo traz o horário do novo tipo só enquanto ninguém mexeu, isto é, enquanto o horário é o padrão
+ * do tipo atual. Depois de uma alteração humana, nenhum padrão entra (2026-12-10).
+ */
+export function hoursForKind(hours: Hours, from: UnitKind, to: UnitKind): Hours {
+  // Por texto, sem depender da ordem das chaves que o banco devolve.
+  const text = (h: Hours) =>
+    `${h.alwaysOpen}|${DAYS.map((d) => (h.time[d.key] ?? []).map((iv) => `${iv.opens}-${iv.closes}`).join(",")).join(";")}`;
+  return text(hours) === text(defaultHours(from)) ? defaultHours(to) : hours;
+}
+
+/** B6-a: até 4 intervalos por dia. */
+export const canAddInterval = (h: Time, day: DayKey) => (h[day]?.length ?? 0) < MAX_INTERVALS_PER_DAY;
 
 const minutes = (hhmm: string) => {
   const [h = 0, m = 0] = hhmm.split(":").map(Number);

@@ -238,10 +238,10 @@ export function Choice({
   value: string;
   onChange: (v: string) => void;
   options: OptionWithDescription[];
-  columns?: 1 | 2 | 3;
+  columns?: 1 | 2 | 3 | 4;
 }) {
   const field = useContext(CurrentField);
-  const grid = columns === 1 ? "" : columns === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3";
+  const grid = { 1: "", 2: "sm:grid-cols-2", 3: "sm:grid-cols-3", 4: "sm:grid-cols-2 lg:grid-cols-4" }[columns];
   return (
     <RadioGroup
       id={field?.id}

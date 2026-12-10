@@ -1,12 +1,13 @@
 "use client";
 
-import type { SpecialDate } from "@fila-saude/domain";
+import { defaultHours, type SpecialDate } from "@fila-saude/domain";
 import { maskPostalCode, onlyDigits } from "@fila-saude/schemas/masks";
 import { type UnitKind, unitEditSchema, unitInputSchema } from "@fila-saude/schemas/unit";
 import { PlusIcon } from "lucide-react";
 import { type ComponentProps, Fragment, useEffect, useMemo, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import {
+  Box,
   Choice,
   DataTable,
   ErrorRow,
@@ -27,7 +28,15 @@ import { useToast } from "@/components/ui/toast";
 import { useApi } from "@/lib/api-context";
 import { usePanelUnit } from "@/lib/current-unit";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
-import { DEFAULT_TIME, specialDateRows, type Time, timeProblems, timeSummary, weekRows } from "@/lib/forms/time";
+import {
+  type Hours,
+  hoursForKind,
+  specialDateRows,
+  type Time,
+  timeProblems,
+  timeSummary,
+  weekRows,
+} from "@/lib/forms/time";
 import { timeZoneName, timeZoneOptions } from "@/lib/forms/time-zones";
 import { CONFIG_FIELDS, configForSending, type EffectiveConfig, inheritedField } from "@/lib/forms/unit";
 import { useList } from "@/lib/use-list";
@@ -65,10 +74,12 @@ function textAddress(e: Address) {
 }
 
 const WITHOUT_ERRORS: SendingErrors = { general: null, fields: {} };
+// Tela 3: os 4 tipos, com a descrição curta aprovada.
 const KINDS: { value: UnitKind; label: string; description: string }[] = [
-  { value: "ubs", label: "UBS", description: "Atenção básica: consultas, vacinas e acompanhamento." },
-  { value: "polyclinic", label: "Policlínica", description: "Especialidades e exames, em geral com encaminhamento." },
-  { value: "upa", label: "UPA", description: "Urgência e emergência, aberta por mais horas." },
+  { value: "ubs", label: "UBS", description: "Atenção básica" },
+  { value: "polyclinic", label: "Policlínica", description: "Especialidades e exames" },
+  { value: "mixed", label: "Unidade mista", description: "Atenção básica e porta aberta" },
+  { value: "upa", label: "UPA", description: "Urgência e emergência" },
 ];
 const KIND_LABEL: Record<string, string> = Object.fromEntries(KINDS.map((t) => [t.value, t.label]));
 
@@ -80,6 +91,33 @@ const RULES: Record<(typeof CONFIG_FIELDS)[number]["field"], { label: string; su
   confirmationDeadlineHours: { label: "Prazo de confirmação", suffix: "h" },
 };
 const withUppercase = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/**
+ * Tela 3: "Aberta 24 horas" e a grade. Marcar esconde a grade; desmarcar devolve a grade como estava, porque ela
+ * fica guardada (B4-a, 2026-12-10: depois de uma alteração humana, nenhum padrão entra).
+ */
+function HoursFields({
+  hours,
+  change,
+  errors,
+}: {
+  hours: Hours;
+  change: (h: Hours) => void;
+  errors: Record<string, string>;
+}) {
+  return (
+    <>
+      <Box
+        label="Aberta 24 horas"
+        checked={hours.alwaysOpen}
+        onChange={(alwaysOpen) => change({ ...hours, alwaysOpen })}
+      />
+      {hours.alwaysOpen ? null : (
+        <TimeEditor value={hours.time} change={(time) => change({ ...hours, time })} errors={errors} />
+      )}
+    </>
+  );
+}
 
 /** Cadastro de unidade num painel lateral: identificação, endereço, fuso e horário. */
 function NewUnit({
@@ -93,7 +131,7 @@ function NewUnit({
 }) {
   const api = useApi();
   const [v, setV] = useState(EMPTY);
-  const [time, setTime] = useState<Time>(DEFAULT_TIME);
+  const [hours, setHours] = useState<Hours>(defaultHours("ubs"));
   const timeZones = useMemo(() => timeZoneOptions(), []);
   const [errors, setErrors] = useState(WITHOUT_ERRORS);
   const [sending, setSending] = useState(false);
@@ -103,7 +141,7 @@ function NewUnit({
   }, [open]);
 
   async function send() {
-    const problems = timeProblems(time);
+    const problems = hours.alwaysOpen ? {} : timeProblems(hours.time);
     if (Object.keys(problems).length > 0) return setErrors({ general: null, fields: problems });
     const body = {
       name: v.name,
@@ -117,7 +155,8 @@ function NewUnit({
         neighborhood: v.neighborhood,
       },
       timeZone: v.timeZone,
-      time,
+      time: hours.time,
+      alwaysOpen: hours.alwaysOpen,
     };
     const invalid = validateClient(unitInputSchema, body);
     if (invalid) return setErrors(invalid);
@@ -126,7 +165,7 @@ function NewUnit({
       await api.post("/v1/panel/units", body);
       setErrors(WITHOUT_ERRORS);
       setV({ ...EMPTY, kind: v.kind, timeZone: v.timeZone });
-      setTime(DEFAULT_TIME);
+      setHours(defaultHours(v.kind as UnitKind));
       onCreate(v.name);
     } catch (err) {
       setErrors(sendingErrors(err));
@@ -159,7 +198,15 @@ function NewUnit({
           {text("name", { required: true, placeholder: "Ex.: UBS Centro" })}
         </FormField>
         <FormField label="Tipo" error={errors.fields.kind}>
-          <Choice columns={3} value={v.kind} options={KINDS} onChange={(kind) => setV({ ...v, kind })} />
+          <Choice
+            columns={4}
+            value={v.kind}
+            options={KINDS}
+            onChange={(kind) => {
+              setHours(hoursForKind(hours, v.kind as UnitKind, kind as UnitKind));
+              setV({ ...v, kind });
+            }}
+          />
         </FormField>
         <FormField
           label="Código CNES (opcional)"
@@ -197,7 +244,7 @@ function NewUnit({
             onChange={(timeZone) => setV({ ...v, timeZone })}
           />
         </FormField>
-        <TimeEditor value={time} change={setTime} errors={errors.fields} />
+        <HoursFields hours={hours} change={setHours} errors={errors.fields} />
       </Section>
       <Notice text={errors.general} />
     </SidePanel>
@@ -210,7 +257,8 @@ function NewUnit({
  */
 function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => void; onSave: (name: string) => void }) {
   const api = useApi();
-  const [time, setTime] = useState<Time>(unit.time);
+  const [kind, setKind] = useState(unit.kind as UnitKind);
+  const [hours, setHours] = useState<Hours>({ alwaysOpen: unit.alwaysOpen, time: unit.time });
   const [effective, setEffective] = useState<EffectiveConfig | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState(WITHOUT_ERRORS);
@@ -238,7 +286,7 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
   }, [api, unit.id]);
 
   async function save() {
-    const problems = timeProblems(time);
+    const problems = hours.alwaysOpen ? {} : timeProblems(hours.time);
     if (Object.keys(problems).length > 0) return setErrors({ general: null, fields: problems });
     // Só inteiros (ou vazio = herdar): "1,5" ou "dez" viraria NaN no envio.
     const notIntegers = Object.fromEntries(
@@ -250,7 +298,8 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
     // Sem a config lida, só o horário vai (não dá para saber o que é próprio da unidade).
     const own = effective ? CONFIG_FIELDS.map((c) => c.field).filter((c) => inheritedField(effective, c).own) : [];
     const config = effective ? configForSending(values, own) : {};
-    const body = Object.keys(config).length > 0 ? { time, config } : { time };
+    const edit = { kind, time: hours.time, alwaysOpen: hours.alwaysOpen };
+    const body = Object.keys(config).length > 0 ? { ...edit, config } : edit;
     const invalid = validateClient(unitEditSchema, body);
     if (invalid) return setErrors(invalid);
     setSending(true);
@@ -275,8 +324,19 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
       action="Salvar"
       sending={sending}
     >
-      <Section title="Horário de funcionamento" description="Dias sem intervalo ficam fechados.">
-        <TimeEditor value={time} change={setTime} errors={errors.fields} />
+      <Section title="Tipo">
+        <Choice
+          columns={4}
+          value={kind}
+          options={KINDS}
+          onChange={(k) => {
+            setHours(hoursForKind(hours, kind, k as UnitKind));
+            setKind(k as UnitKind);
+          }}
+        />
+      </Section>
+      <Section title="Horário" description="Dias sem intervalo ficam fechados.">
+        <HoursFields hours={hours} change={setHours} errors={errors.fields} />
       </Section>
       <Section title="Regras da fila" description="Deixe vazio para seguir o valor do município ou do padrão.">
         {readError ? <Notice text={readError} /> : null}

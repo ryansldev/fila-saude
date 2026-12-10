@@ -35,6 +35,7 @@ Nas suas palavras, quando foram ditas, e com a data.
 - **Unidade mista nasce aberta 24 h (2026-12-09, na execução da T8, substitui a D6-a):** pela pesquisa, nas unidades mistas a urgência funciona 24 horas todos os dias e nenhuma para no almoço; a consulta de dia aparece pelas sessões ("faz o A mesmo. sim, veio de um parceiro, mas como é um seed global, faz assim mesmo").
 - **9b-a:** o almoço é feito com dois intervalos no mesmo dia.
 - **B4-a:** desmarcar "Aberta 24 horas" devolve a grade como estava. Se a unidade já foi salva com 24 h, volta o padrão do tipo.
+- **Nenhum padrão depois de uma alteração humana (2026-12-10, na execução da T10, substitui a 2ª parte da B4-a):** "a partir do momento que houve uma alteracao humana, nenhum outro valor é inserido por algum padrao". Desmarcar "Aberta 24 horas" numa unidade salva com 24 h devolve a grade de antes, que fica guardada; se nunca houve grade (a mista ou a UPA que nasceram 24 h), ela aparece vazia ("C · A grade de antes"). Vale para todos os tipos. [Protótipo](https://claude.ai/artifact/RZZSnteHRts6jgbV54BPD2).
 - **B5-a:** unidade nova nasce sem datas especiais.
 - **U1:** a UPA não tem regra própria ("pode ignorar").
 
@@ -162,7 +163,7 @@ Nas suas palavras, quando foram ditas, e com a data.
   - Pronto quando: a linha mostra a semana com os grupos separados por ";"; "Ver horários" abre a leitura da semana e das datas especiais, com "Nenhuma data especial." quando não há nenhuma; tela 1 e tela 2 seguem o protótipo letra por letra.
   - Testes: unitário (`lib/forms/time.ts`)
   - Portão: rápido
-- [ ] **T10 · Editar: tipo, 24 horas e semana**
+- [x] **T10 · Editar: tipo, 24 horas e semana**
   - Onde: `apps/painel/app/(panel)/unidades/page.tsx`, `apps/painel/components/time-editor.tsx`
   - Depende de: T6
   - Regras: 9a, 9b-a, D6-a, B4-a, B6-a
