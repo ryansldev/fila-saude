@@ -1,5 +1,6 @@
 "use client";
 
+import type { SpecialDate } from "@fila-saude/domain";
 import { maskPostalCode, onlyDigits } from "@fila-saude/schemas/masks";
 import { type UnitKind, unitEditSchema, unitInputSchema } from "@fila-saude/schemas/unit";
 import { PlusIcon } from "lucide-react";
@@ -20,13 +21,14 @@ import {
 import { PageHeader, RowActions } from "@/components/page";
 import { TimeEditor } from "@/components/time-editor";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { useApi } from "@/lib/api-context";
 import { usePanelUnit } from "@/lib/current-unit";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
-import { DEFAULT_TIME, type Time, timeProblems, timeSummary } from "@/lib/forms/time";
-import { timeZoneOptions } from "@/lib/forms/time-zones";
+import { DEFAULT_TIME, specialDateRows, type Time, timeProblems, timeSummary, weekRows } from "@/lib/forms/time";
+import { timeZoneName, timeZoneOptions } from "@/lib/forms/time-zones";
 import { CONFIG_FIELDS, configForSending, type EffectiveConfig, inheritedField } from "@/lib/forms/unit";
 import { useList } from "@/lib/use-list";
 
@@ -38,6 +40,8 @@ type Unit = {
   address: Address;
   timeZone: string;
   time: Time;
+  alwaysOpen: boolean;
+  specialDates: SpecialDate[];
   config: Record<string, unknown>;
 };
 
@@ -305,6 +309,53 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
   );
 }
 
+/** Tela 2 (P5-a): a semana e as datas especiais da unidade, só para ler. */
+function UnitHours({ unit, onClose }: { unit: Unit; onClose: () => void }) {
+  const dates = specialDateRows(unit.specialDates, Date.now(), unit.timeZone);
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Horários da {unit.name}</DialogTitle>
+          <DialogDescription>{timeZoneName(unit.timeZone)}</DialogDescription>
+        </DialogHeader>
+        <section className="flex flex-col gap-1.5">
+          <h3 className="font-black text-slate-900">Semana</h3>
+          {weekRows(unit.time, unit.alwaysOpen).map((r) => (
+            <p key={r.days} className="text-slate-700">
+              <b className="text-slate-900">{r.days}</b> {r.hours}
+            </p>
+          ))}
+        </section>
+        <section className="flex flex-col gap-1.5">
+          <h3 className="font-black text-slate-900">Datas especiais</h3>
+          {dates.length === 0 ? (
+            <p className="text-slate-500">Nenhuma data especial.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+              {dates.map((d) => (
+                <li key={`${d.name}-${d.line}`} className="flex items-center gap-3 px-3.5 py-2.5">
+                  <div className="flex flex-1 flex-col">
+                    <b className="text-slate-900">{d.name}</b>
+                    <span className="text-slate-600">{d.line}</span>
+                  </div>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                      d.open ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"
+                    }`}
+                  >
+                    {d.open ? "aberta" : "fechada"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function Units() {
   const api = useApi();
   const { items, error, reload: reloadList } = useList<Unit>("/v1/panel/units");
@@ -317,6 +368,8 @@ export default function Units() {
   const [open, setOpen] = useState<string | null>(null);
   const selected = items.find((u) => u.id === open) ?? null;
   const [creating, setCreating] = useState(false);
+  const [viewing, setViewing] = useState<string | null>(null);
+  const viewed = items.find((u) => u.id === viewing) ?? null;
   const toast = useToast();
   // AD-087: o erro de remover fica na linha da unidade.
   const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
@@ -362,12 +415,17 @@ export default function Units() {
               <TableCell>{KIND_LABEL[u.kind] ?? u.kind}</TableCell>
               <TableCell>{u.cnes ?? "—"}</TableCell>
               <TableCell className="whitespace-normal">{textAddress(u.address)}</TableCell>
-              <TableCell className="whitespace-normal">{timeSummary(u.time)}</TableCell>
+              <TableCell className="whitespace-normal">{timeSummary(u.time, u.alwaysOpen)}</TableCell>
               <TableCell>
-                <RowActions
-                  exclude={{ label: `Remover ${u.name}`, onClick: () => remove(u) }}
-                  edit={{ label: `Configurar ${u.name}`, onClick: () => setOpen(u.id) }}
-                />
+                <div className="flex items-center justify-end gap-2">
+                  <Button variant="secondary" size="compact" onClick={() => setViewing(u.id)}>
+                    Ver horários
+                  </Button>
+                  <RowActions
+                    exclude={{ label: `Remover ${u.name}`, onClick: () => remove(u) }}
+                    edit={{ label: `Configurar ${u.name}`, onClick: () => setOpen(u.id) }}
+                  />
+                </div>
               </TableCell>
             </TableRow>
             <ErrorRow colSpan={6} text={rowError?.id === u.id ? rowError.text : null} />
@@ -381,6 +439,7 @@ export default function Units() {
           </TableRow>
         ) : null}
       </DataTable>
+      {viewed ? <UnitHours unit={viewed} onClose={() => setViewing(null)} /> : null}
       {selected ? (
         <ConfigureUnit
           key={selected.id}

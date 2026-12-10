@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BRAZIL_TIME_ZONES, timeZoneLabel, timeZoneOptions } from "@/lib/forms/time-zones";
+import { BRAZIL_TIME_ZONES, timeZoneLabel, timeZoneName, timeZoneOptions } from "@/lib/forms/time-zones";
 
 const NOW = Date.parse("2026-11-12T12:00:00Z");
 
@@ -48,5 +48,12 @@ describe("fusos", () => {
     expect(timeZoneLabel("America/Rio_Branco", NOW)).toBe("(GMT-05:00) Horário do Acre - Rio Branco");
     expect(timeZoneLabel("America/Noronha", NOW)).toBe("(GMT-02:00) Horário de Fernando de Noronha");
     expect(timeZoneLabel("Asia/Kolkata", NOW)).toBe("(GMT+05:30) Asia/Kolkata");
+  });
+
+  it("tela 2: o nome curto do fuso, sem a cidade ('Fuso de Brasília')", () => {
+    expect(timeZoneName("America/Sao_Paulo")).toBe("Fuso de Brasília");
+    expect(timeZoneName("America/Manaus")).toBe("Fuso do Amazonas");
+    expect(timeZoneName("America/Noronha")).toBe("Fuso de Fernando de Noronha");
+    expect(timeZoneName("Asia/Kolkata")).toBe("Asia/Kolkata");
   });
 });

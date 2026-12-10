@@ -54,6 +54,12 @@ Nas suas palavras, quando foram ditas, e com a data.
 
 **O tipo no app (2026-12-10):** o app deixa de mostrar o tipo da unidade na lista ("b, mas pra essa listagem. nao é uma informacao relevante pq já tá no nome") e na página da unidade ("a"). A lista mostra só o bairro onde hoje mostra "tipo · bairro"; a pílula do tipo sai da página. Por isso o app não precisa de rótulo para a unidade mista. → T14.1.
 
+**A linha da data especial e a 24 h no painel (lote 2, confirmadas em 2026-12-10: "sim, eu que decidi"):** → T9.
+- **Q1:** a linha nunca escreve "aberta" ou "fechada": a pílula mostra o estado ("toda semana, de sex 19:00 a seg 07:00"; "25/12, todo ano").
+- **Q2:** o "Até" vai no fim da linha ("toda semana, sáb, das 08:00 às 12:00, até 31/03/2027"); sem ele, nada.
+- **Q3:** as outras combinações: "a cada 2 semanas, sáb, das 08:00 às 12:00"; "todo mês, no dia 10, das 08:00 às 12:00"; "sex, 01/05/2026"; "de qua, 23/12/2026, 19:00 a sex, 25/12/2026, 07:00".
+- **Q4:** na unidade 24 h, "Ver horários" mostra os 7 dias, um por linha, cada um "aberta o dia todo".
+
 **Textos (2026-12-09, "tudo ok"), além dos das telas aprovadas**
 1. Sessão fora do horário: "A unidade está fechada nesse horário. A sessão pode ser aberta mesmo assim, e os pacientes conseguem se inscrever.", com os botões **Voltar** e **Abrir mesmo assim**.
 2. Sessão com só uma parte fora do horário: "A unidade fecha às 17:00, antes do fim da sessão. A sessão pode ser aberta mesmo assim."
@@ -149,7 +155,7 @@ Nas suas palavras, quando foram ditas, e com a data.
 
 ## Fatia 2: painel
 
-- [ ] **T9 · Lista de unidades e "Ver horários"**
+- [x] **T9 · Lista de unidades e "Ver horários"**
   - Onde: `apps/painel/app/(panel)/unidades/page.tsx`, `apps/painel/lib/forms/time.ts`
   - Depende de: T3
   - Regras: P4-a, P5-a, textos 3 e 7

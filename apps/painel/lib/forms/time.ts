@@ -1,16 +1,18 @@
+import { type SpecialDate, visibleSpecialDates } from "@fila-saude/domain";
+
 export type Interval = { opens: string; closes: string };
 export type DayKey = "0" | "1" | "2" | "3" | "4" | "5" | "6";
 export type Time = Partial<Record<DayKey, Interval[]>>;
 
 /** Dias na ordem da semana de trabalho (segunda primeiro); a chave é a da API (0 = domingo). */
 export const DAYS: { key: DayKey; name: string; short: string }[] = [
-  { key: "1", name: "Segunda", short: "Seg" },
-  { key: "2", name: "Terça", short: "Ter" },
-  { key: "3", name: "Quarta", short: "Qua" },
-  { key: "4", name: "Quinta", short: "Qui" },
-  { key: "5", name: "Sexta", short: "Sex" },
-  { key: "6", name: "Sábado", short: "Sáb" },
-  { key: "0", name: "Domingo", short: "Dom" },
+  { key: "1", name: "Segunda", short: "seg" },
+  { key: "2", name: "Terça", short: "ter" },
+  { key: "3", name: "Quarta", short: "qua" },
+  { key: "4", name: "Quinta", short: "qui" },
+  { key: "5", name: "Sexta", short: "sex" },
+  { key: "6", name: "Sábado", short: "sáb" },
+  { key: "0", name: "Domingo", short: "dom" },
 ];
 
 export const DEFAULT_TIME: Time = Object.fromEntries(
@@ -52,22 +54,101 @@ export function timeProblems(h: Time): Record<string, string> {
   return errors;
 }
 
-const dayText = (list: Interval[] | undefined) =>
-  [...(list ?? [])]
+/** "07:00 às 12:00 e 13:00 às 17:00": os intervalos do dia em ordem; vazio = fechado. */
+const dayHours = (list: Interval[] | undefined) => {
+  const parts = [...(list ?? [])]
     .sort((a, b) => a.opens.localeCompare(b.opens))
-    .map((iv) => `${iv.opens}–${iv.closes}`)
-    .join(", ");
+    .map((iv) => `${iv.opens} às ${iv.closes}`);
+  return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} e ${parts.at(-1)}` : (parts[0] ?? "");
+};
 
-/** "Seg a Sex 07:00–17:00 · Sáb 08:00–12:00": dias seguidos com o mesmo horário viram uma faixa. */
-export function timeSummary(h: Time): string {
-  const parts: string[] = [];
+/** "seg", "sáb e dom" ou "seg a sex": dias seguidos de `DAYS`, do índice `i` ao `j`. */
+const daysName = (i: number, j: number) => {
+  const first = DAYS[i]?.short;
+  const last = DAYS[j]?.short;
+  return j === i ? first : `${first} ${j === i + 1 ? "e" : "a"} ${last}`;
+};
+
+/**
+ * Tela 2 (P5-a): a semana em grupos de dias seguidos com o mesmo horário, segunda primeiro; o dia sem intervalo diz
+ * "fechada". Na 24 h (Q4), os 7 dias, um por linha, cada um "aberta o dia todo".
+ */
+export function weekRows(h: Time, alwaysOpen: boolean): { days: string; hours: string }[] {
+  if (alwaysOpen) return DAYS.map((d) => ({ days: d.short, hours: "aberta o dia todo" }));
+  const rows: { days: string; hours: string }[] = [];
   let i = 0;
   while (i < DAYS.length) {
-    const text = dayText(h[DAYS[i]?.key as DayKey]);
+    const text = dayHours(h[DAYS[i]?.key as DayKey]);
     let j = i;
-    while (j + 1 < DAYS.length && dayText(h[DAYS[j + 1]?.key as DayKey]) === text) j++;
-    if (text) parts.push(`${DAYS[i]?.short}${j > i ? ` a ${DAYS[j]?.short}` : ""} ${text}`);
+    while (j + 1 < DAYS.length && dayHours(h[DAYS[j + 1]?.key as DayKey]) === text) j++;
+    rows.push({ days: daysName(i, j), hours: text || "fechada" });
     i = j + 1;
   }
-  return parts.length > 0 ? parts.join(" · ") : "Sem horário definido";
+  return rows;
+}
+
+/** P5-a e texto 7: "seg a sex, 07:00 às 12:00 e 13:00 às 17:00; sáb, 08:00 às 12:00" (sem os dias fechados). */
+export function timeSummary(h: Time, alwaysOpen = false): string {
+  if (alwaysOpen) return "aberta 24 horas";
+  const parts = weekRows(h, false)
+    .filter((r) => r.hours !== "fechada")
+    .map((r) => `${r.days}, ${r.hours}`);
+  return parts.length > 0 ? parts.join("; ") : "Sem horário definido";
+}
+
+const WEEKDAY = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const weekday = (date: string) => WEEKDAY[new Date(`${date}T00:00Z`).getUTCDay()];
+const dmy = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(0, 4)}`;
+const dm = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+const nextDay = (date: string) => new Date(Date.parse(`${date}T00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * P4-a, Q1 a Q3: o horário da data especial escrito na linha, sem "aberta" ou "fechada" (a pílula mostra). O dia
+ * inteiro não leva hora; o período dentro de um dia leva "das… às…"; o que vira o dia leva o começo e o fim. O "Até"
+ * vai no fim ("até 31/03/2027").
+ */
+export function specialDateLine(d: SpecialDate): string {
+  const [startDay, startHour] = [d.start.slice(0, 10), d.start.slice(11)];
+  const [endDay, endHour] = [d.end.slice(0, 10), d.end.slice(11)];
+  const wholeDay = startHour === "00:00" && endHour === "00:00" && endDay === nextDay(startDay);
+  const oneDay = wholeDay || endDay === startDay || (endHour === "00:00" && endDay === nextDay(startDay));
+  const hours = oneDay && !wholeDay ? `, das ${startHour} às ${endHour}` : "";
+  const until = d.repeat !== "none" && d.until ? `, até ${dmy(d.until)}` : "";
+  const body = (() => {
+    switch (d.repeat) {
+      case "none":
+        return oneDay
+          ? `${weekday(startDay)}, ${dmy(startDay)}${hours}`
+          : `de ${weekday(startDay)}, ${dmy(startDay)}, ${startHour} a ${weekday(endDay)}, ${dmy(endDay)}, ${endHour}`;
+      case "weekly":
+      case "biweekly": {
+        const every = d.repeat === "weekly" ? "toda semana" : "a cada 2 semanas";
+        return oneDay
+          ? `${every}, ${weekday(startDay)}${hours}`
+          : `${every}, de ${weekday(startDay)} ${startHour} a ${weekday(endDay)} ${endHour}`;
+      }
+      case "monthly":
+        return oneDay
+          ? `todo mês, no dia ${Number(startDay.slice(8))}${hours}`
+          : `todo mês, do dia ${Number(startDay.slice(8))} ${startHour} ao dia ${Number(endDay.slice(8))} ${endHour}`;
+      case "yearly":
+        return oneDay
+          ? `${dm(startDay)}, todo ano${hours}`
+          : `todo ano, de ${dm(startDay)} ${startHour} a ${dm(endDay)} ${endHour}`;
+    }
+  })();
+  return body + until;
+}
+
+/** Tela 2 (P1-a, P3-a): as datas que ainda aparecem, na ordem da próxima vez, com a linha escrita e o estado. */
+export function specialDateRows(
+  dates: SpecialDate[],
+  now: number,
+  timeZone: string,
+): { name: string; line: string; open: boolean }[] {
+  return visibleSpecialDates(dates, now, timeZone).map((d) => ({
+    name: d.name,
+    line: specialDateLine(d),
+    open: d.open,
+  }));
 }

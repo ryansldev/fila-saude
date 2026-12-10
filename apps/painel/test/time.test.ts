@@ -1,7 +1,18 @@
+import type { SpecialDate } from "@fila-saude/domain";
 import { unitInputSchema } from "@fila-saude/schemas/unit";
 import { describe, expect, it } from "vitest";
 import { validateClient } from "@/lib/forms/errors";
-import { addInterval, DAYS, DEFAULT_TIME, intervalKey, timeProblems, timeSummary } from "@/lib/forms/time";
+import {
+  addInterval,
+  DAYS,
+  DEFAULT_TIME,
+  intervalKey,
+  specialDateLine,
+  specialDateRows,
+  timeProblems,
+  timeSummary,
+  weekRows,
+} from "@/lib/forms/time";
 
 describe("horário de funcionamento", () => {
   it("padrão: segunda a sexta, 07:00–17:00; os dias vão de domingo (0) a sábado (6)", () => {
@@ -34,15 +45,124 @@ describe("horário de funcionamento", () => {
     expect(timeProblems(DEFAULT_TIME)).toEqual({});
   });
 
-  it("resumo legível agrupa dias iguais", () => {
-    expect(timeSummary(DEFAULT_TIME)).toBe("Seg a Sex 07:00–17:00");
+  it("P5-a e texto 7: o resumo agrupa dias seguidos iguais e separa os grupos com ';'", () => {
+    const ubs = {
+      ...Object.fromEntries(
+        ["1", "2", "3", "4", "5"].map((d) => [
+          d,
+          [
+            { opens: "13:00", closes: "17:00" },
+            { opens: "07:00", closes: "12:00" },
+          ],
+        ]),
+      ),
+      "6": [{ opens: "08:00", closes: "12:00" }],
+    };
+    expect(timeSummary(ubs)).toBe("seg a sex, 07:00 às 12:00 e 13:00 às 17:00; sáb, 08:00 às 12:00");
+    expect(timeSummary(DEFAULT_TIME)).toBe("seg a sex, 07:00 às 17:00");
     expect(
-      timeSummary({
-        ...DEFAULT_TIME,
-        "6": [{ opens: "08:00", closes: "12:00" }],
-      }),
-    ).toBe("Seg a Sex 07:00–17:00 · Sáb 08:00–12:00");
+      timeSummary({ "6": [{ opens: "08:00", closes: "12:00" }], "0": [{ opens: "08:00", closes: "12:00" }] }),
+    ).toBe("sáb e dom, 08:00 às 12:00");
     expect(timeSummary({})).toBe("Sem horário definido");
+  });
+
+  it("P5-a: a unidade 24 h mostra 'aberta 24 horas', mesmo com a grade guardada", () => {
+    expect(timeSummary(DEFAULT_TIME, true)).toBe("aberta 24 horas");
+  });
+
+  it("tela 2: a semana em grupos de dias seguidos, com os fechados", () => {
+    expect(weekRows(DEFAULT_TIME, false)).toEqual([
+      { days: "seg a sex", hours: "07:00 às 17:00" },
+      { days: "sáb e dom", hours: "fechada" },
+    ]);
+    expect(
+      weekRows(
+        {
+          "1": [{ opens: "07:00", closes: "12:00" }],
+          "3": [
+            { opens: "07:00", closes: "09:00" },
+            { opens: "10:00", closes: "12:00" },
+            { opens: "13:00", closes: "17:00" },
+          ],
+        },
+        false,
+      ),
+    ).toEqual([
+      { days: "seg", hours: "07:00 às 12:00" },
+      { days: "ter", hours: "fechada" },
+      { days: "qua", hours: "07:00 às 09:00, 10:00 às 12:00 e 13:00 às 17:00" },
+      { days: "qui a dom", hours: "fechada" },
+    ]);
+  });
+
+  it("Q4: na unidade 24 h, 'Ver horários' mostra os 7 dias, cada um 'aberta o dia todo'", () => {
+    expect(weekRows(DEFAULT_TIME, true)).toEqual(
+      ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"].map((days) => ({ days, hours: "aberta o dia todo" })),
+    );
+  });
+});
+
+const date = (start: string, end: string, repeat: SpecialDate["repeat"], until: string | null = null): SpecialDate => ({
+  name: "x",
+  start,
+  end,
+  open: true,
+  repeat,
+  until,
+});
+
+describe("P4-a: o horário da data especial escrito na linha", () => {
+  it("as linhas das telas, sem repetir 'aberta' ou 'fechada' (Q1: a pílula mostra)", () => {
+    expect(specialDateLine(date("2026-12-11T19:00", "2026-12-14T07:00", "weekly"))).toBe(
+      "toda semana, de sex 19:00 a seg 07:00",
+    );
+    expect(specialDateLine(date("2026-12-24T12:00", "2026-12-24T17:00", "none"))).toBe(
+      "qui, 24/12/2026, das 12:00 às 17:00",
+    );
+    expect(specialDateLine(date("2026-12-25T00:00", "2026-12-26T00:00", "yearly"))).toBe("25/12, todo ano");
+  });
+
+  it("Q2: o 'Até' vai no fim da linha; sem ele, nada", () => {
+    expect(specialDateLine(date("2026-12-12T08:00", "2026-12-12T12:00", "weekly", "2027-03-31"))).toBe(
+      "toda semana, sáb, das 08:00 às 12:00, até 31/03/2027",
+    );
+    expect(specialDateLine(date("2026-12-12T08:00", "2026-12-12T12:00", "weekly"))).toBe(
+      "toda semana, sáb, das 08:00 às 12:00",
+    );
+  });
+
+  it("Q3: as outras combinações aprovadas", () => {
+    expect(specialDateLine(date("2026-12-12T08:00", "2026-12-12T12:00", "biweekly"))).toBe(
+      "a cada 2 semanas, sáb, das 08:00 às 12:00",
+    );
+    expect(specialDateLine(date("2026-12-10T08:00", "2026-12-10T12:00", "monthly"))).toBe(
+      "todo mês, no dia 10, das 08:00 às 12:00",
+    );
+    expect(specialDateLine(date("2026-05-01T00:00", "2026-05-02T00:00", "none"))).toBe("sex, 01/05/2026");
+    expect(specialDateLine(date("2026-12-23T19:00", "2026-12-25T07:00", "none"))).toBe(
+      "de qua, 23/12/2026, 19:00 a sex, 25/12/2026, 07:00",
+    );
+  });
+});
+
+describe("tela 2: as datas especiais de 'Ver horários'", () => {
+  const TZ = "America/Sao_Paulo";
+  const NOW = Date.parse("2026-12-10T13:00:00Z");
+  const natal = { ...date("2026-12-25T00:00", "2026-12-26T00:00", "yearly"), name: "Natal", open: false };
+  const vespera = { ...date("2026-12-24T12:00", "2026-12-24T17:00", "none"), name: "Véspera de Natal", open: false };
+  const plantao = { ...date("2026-12-11T19:00", "2026-12-14T07:00", "weekly"), name: "Plantão" };
+  const passada = { ...date("2026-11-02T00:00", "2026-11-03T00:00", "none"), name: "Finados" };
+
+  it("P3-a e P1-a: na ordem da próxima vez, sem as que já passaram, com o nome, a linha e o estado", () => {
+    expect(specialDateRows([natal, passada, vespera, plantao], NOW, TZ)).toEqual([
+      { name: "Plantão", line: "toda semana, de sex 19:00 a seg 07:00", open: true },
+      { name: "Véspera de Natal", line: "qui, 24/12/2026, das 12:00 às 17:00", open: false },
+      { name: "Natal", line: "25/12, todo ano", open: false },
+    ]);
+  });
+
+  it("texto 3: sem nenhuma, a lista vem vazia (a tela diz 'Nenhuma data especial.')", () => {
+    expect(specialDateRows([passada], NOW, TZ)).toEqual([]);
   });
 });
 
