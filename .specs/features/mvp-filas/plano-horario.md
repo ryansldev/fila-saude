@@ -52,6 +52,8 @@ Nas suas palavras, quando foram ditas, e com a data.
 - **3b:** um plantão que já começou mostra só o fim, "até seg, 11, às 07:00" ("coloca o texto somente da parte do até (...) nesse caso").
 - **3c:** o "fecha às" do cartão junta os períodos que se encostam e mostra quando a porta fecha de fato ("fecha seg, 11, às 17:00") ("opcao A").
 
+**O tipo no app (2026-12-10):** o app deixa de mostrar o tipo da unidade na lista ("b, mas pra essa listagem. nao é uma informacao relevante pq já tá no nome") e na página da unidade ("a"). A lista mostra só o bairro onde hoje mostra "tipo · bairro"; a pílula do tipo sai da página. Por isso o app não precisa de rótulo para a unidade mista. → T14.1.
+
 **Textos (2026-12-09, "tudo ok"), além dos das telas aprovadas**
 1. Sessão fora do horário: "A unidade está fechada nesse horário. A sessão pode ser aberta mesmo assim, e os pacientes conseguem se inscrever.", com os botões **Voltar** e **Abrir mesmo assim**.
 2. Sessão com só uma parte fora do horário: "A unidade fecha às 17:00, antes do fim da sessão. A sessão pode ser aberta mesmo assim."
@@ -191,6 +193,13 @@ Nas suas palavras, quando foram ditas, e com a data.
   - Regras: 21, decisão 3, 3b, 3c, textos 4 e 8
   - Pronto quando: transforma o resultado do T3 nos textos em minúsculas da tela 7 e da seção 9 ("aberta agora", "fecha às 12:00", "abre seg, 28, às 07:00", "aberta 24 horas", "não abre nos próximos 7 dias", a linha do plantão).
   - Testes: unitário
+  - Portão: rápido
+- [ ] **T14.1 · App: o tipo sai da lista e da página da unidade**
+  - Onde: `apps/mobile/src/app/unidades.tsx`, `apps/mobile/src/app/unidade/[id].tsx`, `apps/mobile/src/lib/units.ts`
+  - Depende de: nada
+  - Regras: O tipo no app (2026-12-10)
+  - Pronto quando: a lista mostra só o bairro (sem o tipo); a página da unidade não tem a pílula do tipo; `kindName` e os rótulos de tipo do app, sem uso, são apagados com os testes deles; o type check do app passa.
+  - Testes: unitário (os testes de `lib/units` que sobram)
   - Portão: rápido
 - [ ] **T15 · App: a página da unidade**
   - Onde: `apps/mobile/src/app/unidade/[id].tsx`
