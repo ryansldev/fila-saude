@@ -31,7 +31,8 @@ Nas suas palavras, quando foram ditas, e com a data.
 
 **Tipos e padrão (2026-12-08 e 09)**
 - Tipo novo, **unidade mista** (`mixed`).
-- **9a e D6-a:** UBS e policlínica nascem com seg a sex, das 07:00 às 12:00 e das 13:00 às 17:00. A unidade mista nasce com seg a sex, das 07:00 às 19:00. A UPA nasce aberta 24 h. Trocar o tipo troca o horário só enquanto ninguém mexeu nele.
+- **9a e D6-a:** UBS e policlínica nascem com seg a sex, das 07:00 às 12:00 e das 13:00 às 17:00. A UPA nasce aberta 24 h. Trocar o tipo troca o horário só enquanto ninguém mexeu nele.
+- **Unidade mista nasce aberta 24 h (2026-12-09, na execução da T8, substitui a D6-a):** pela pesquisa, nas unidades mistas a urgência funciona 24 horas todos os dias e nenhuma para no almoço; a consulta de dia aparece pelas sessões ("faz o A mesmo. sim, veio de um parceiro, mas como é um seed global, faz assim mesmo").
 - **9b-a:** o almoço é feito com dois intervalos no mesmo dia.
 - **B4-a:** desmarcar "Aberta 24 horas" devolve a grade como estava. Se a unidade já foi salva com 24 h, volta o padrão do tipo.
 - **B5-a:** unidade nova nasce sem datas especiais.
@@ -123,6 +124,13 @@ Nas suas palavras, quando foram ditas, e com a data.
   - Regras: 21
   - Pronto quando: a unidade pública leva a grade, `alwaysOpen` e só as datas especiais que ainda não sumiram; o OpenAPI foi regerado.
   - Testes: integração
+  - Portão: completo
+- [ ] **T7.1 · Unidade mista nasce aberta 24 h**
+  - Onde: `packages/domain/src/hours.ts` (`defaultHours`)
+  - Depende de: T6
+  - Regras: unidade mista 24 h (substitui a D6-a)
+  - Pronto quando: `defaultHours("mixed")` devolve aberta 24 h, como a UPA; os testes de domínio e da API que esperavam 07:00 às 19:00 passam a esperar 24 h.
+  - Testes: unitário
   - Portão: completo
 - [ ] **T8 · Seed**
   - Onde: `apps/api/infra/example/seed.ts`
