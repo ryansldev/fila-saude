@@ -4,9 +4,9 @@ import { cn } from "@/lib/utils";
 const TONES = {
   green: {
     idle: "text-emerald-700 hover:text-emerald-900",
-    active: "border-emerald-300 bg-emerald-50 text-emerald-800",
+    active: "border-emerald-700 bg-emerald-600 text-white",
   },
-  red: { idle: "text-red-700 hover:text-red-900", active: "border-red-300 bg-red-50 text-red-800" },
+  red: { idle: "text-red-700 hover:text-red-900", active: "border-red-700 bg-red-600 text-white" },
 };
 
 /**
