@@ -13,6 +13,7 @@ import {
   sessionSteps,
   sessionWarning,
   slotChannels,
+  summaryButton,
   totalSlots,
 } from "@/lib/forms/session-wizard";
 
@@ -255,6 +256,10 @@ describe("RN-HOR-08, decisão 1: o aviso ao abrir a sessão fora do horário da 
     expect(sessionWarning(ubs, "2027-01-11", at([["06:00", "10:00"]]))).toBe(
       "A unidade abre às 07:00, depois do começo da sessão. A sessão pode ser aberta mesmo assim.",
     );
+  });
+  it("o botão vira 'Abrir mesmo assim' com o aviso; sem ele, 'Criar sessão'", () => {
+    expect(summaryButton("A unidade está fechada nesse horário.")).toBe("Abrir mesmo assim");
+    expect(summaryButton(null)).toBe("Criar sessão");
   });
   it("começa antes de abrir e passa do fechamento: vale o texto 2", () => {
     expect(sessionWarning(ubs, "2027-01-11", at([["06:00", "18:00"]]))).toBe(

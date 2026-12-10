@@ -246,3 +246,6 @@ export function sessionWarning(unit: UnitHours | null, day: string, bands: BandI
     return `A unidade abre às ${hour(fit.opensAt)}, depois do começo da sessão. A sessão pode ser aberta mesmo assim.`;
   return null;
 }
+
+/** Decisão 1: com o aviso, o botão do resumo vira "Abrir mesmo assim". */
+export const summaryButton = (warning: string | null) => (warning ? "Abrir mesmo assim" : "Criar sessão");

@@ -101,11 +101,7 @@ export function SpecialDates({
             <PlusIcon data-icon="inline-start" />
             Adicionar data especial
           </Button>
-          {count.full ? (
-            <span className="text-xs text-slate-500">
-              Chegou ao limite de 50 datas. Remova uma para cadastrar outra.
-            </span>
-          ) : null}
+          {count.limit ? <span className="text-xs text-slate-500">{count.limit}</span> : null}
         </div>
       )}
     </div>

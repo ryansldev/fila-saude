@@ -54,6 +54,7 @@ import {
   sessionWarning,
   shortDay,
   slotChannels,
+  summaryButton,
   totalSlots,
 } from "@/lib/forms/session-wizard";
 
@@ -521,7 +522,7 @@ export function SessionWizard({
                 {fromLast ? "Trocar a fila" : "Voltar"}
               </Button>
               <Button variant="success" disabled={blocking !== null} loading={sending} onClick={finish}>
-                {blocking ?? (warning ? "Abrir mesmo assim" : "Criar sessão")}
+                {blocking ?? summaryButton(warning)}
               </Button>
             </div>
           ) : (

@@ -7,7 +7,9 @@ import {
   canAddInterval,
   DAYS,
   hoursForKind,
+  hoursView,
   intervalKey,
+  setAlwaysOpen,
   specialDateLine,
   specialDateRows,
   specialDatesCount,
@@ -176,13 +178,20 @@ describe("RN-HOR-05 e RN-HOR-06: as datas especiais de 'Ver horários'", () => {
   it("B6-a e decisão 2: 'N de 50' conta só as que aparecem; na 50ª o botão fica desligado", () => {
     const yearly = (i: number) => ({ ...natal, name: `D${i}`, start: "2026-12-25T00:00", end: "2026-12-26T00:00" });
     const many = (n: number) => [passada, ...Array.from({ length: n }, (_, i) => yearly(i))];
-    expect(specialDatesCount(many(49), NOW, TZ)).toEqual({ text: "49 de 50", full: false });
-    expect(specialDatesCount(many(50), NOW, TZ)).toEqual({ text: "50 de 50", full: true });
-    expect(specialDatesCount([], NOW, TZ)).toEqual({ text: "0 de 50", full: false });
+    expect(specialDatesCount(many(49), NOW, TZ)).toEqual({ text: "49 de 50", full: false, limit: null });
+    expect(specialDatesCount(many(50), NOW, TZ)).toEqual({
+      text: "50 de 50",
+      full: true,
+      limit: "Chegou ao limite de 50 datas. Remova uma para cadastrar outra.",
+    });
+    expect(specialDatesCount([], NOW, TZ)).toEqual({ text: "0 de 50", full: false, limit: null });
   });
 
-  it("texto 3: sem nenhuma, a lista vem vazia (a tela diz 'Nenhuma data especial.')", () => {
+  it("texto 3: sem nenhuma, a lista vem vazia e a tela diz 'Nenhuma data especial.'", () => {
     expect(specialDateRows([passada], NOW, TZ)).toEqual([]);
+    const unit = { time: WEEKDAYS, alwaysOpen: false, specialDates: [passada], timeZone: TZ };
+    expect(hoursView(unit, NOW)).toMatchObject({ dates: [], empty: "Nenhuma data especial." });
+    expect(hoursView({ ...unit, specialDates: [natal] }, NOW).empty).toBeNull();
   });
 });
 
@@ -222,6 +231,14 @@ describe("RN-HOR-01 e RN-HOR-02: tipo da unidade e horário", () => {
     expect(hoursForKind(manual24, "ubs", "mixed")).toBe(manual24);
     const mixedTyped = { alwaysOpen: true, time: WEEKDAYS };
     expect(hoursForKind(mixedTyped, "mixed", "ubs")).toBe(mixedTyped);
+  });
+
+  it("B4-a (2026-12-10): marcar 24 h guarda a grade, e desmarcar devolve a grade de antes", () => {
+    const typed = { alwaysOpen: false, time: WEEKDAYS };
+    const on = setAlwaysOpen(typed, true);
+    expect(on).toEqual({ alwaysOpen: true, time: WEEKDAYS });
+    expect(setAlwaysOpen(on, false)).toEqual(typed);
+    expect(setAlwaysOpen({ alwaysOpen: true, time: {} }, false)).toEqual({ alwaysOpen: false, time: {} });
   });
 
   it("B6-a: até 4 intervalos por dia; no 4º, não dá para adicionar outro", () => {

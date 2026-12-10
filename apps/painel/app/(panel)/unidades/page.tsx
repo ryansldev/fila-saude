@@ -32,11 +32,11 @@ import { errorMessage, type SendingErrors, sendingErrors, validateClient } from 
 import {
   type Hours,
   hoursForKind,
-  specialDateRows,
+  hoursView,
+  setAlwaysOpen,
   type Time,
   timeProblems,
   timeSummary,
-  weekRows,
 } from "@/lib/forms/time";
 import { timeZoneName, timeZoneOptions } from "@/lib/forms/time-zones";
 import { CONFIG_FIELDS, configForSending, type EffectiveConfig, inheritedField } from "@/lib/forms/unit";
@@ -112,7 +112,7 @@ function HoursFields({
       <Box
         label="Aberta 24 horas"
         checked={hours.alwaysOpen}
-        onChange={(alwaysOpen) => change({ ...hours, alwaysOpen })}
+        onChange={(alwaysOpen) => change(setAlwaysOpen(hours, alwaysOpen))}
       />
       {hours.alwaysOpen ? null : (
         <TimeEditor value={hours.time} change={(time) => change({ ...hours, time })} errors={errors} />
@@ -388,7 +388,7 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
 
 /** Tela 2 (P5-a): a semana e as datas especiais da unidade, só para ler. */
 function UnitHours({ unit, onClose }: { unit: Unit; onClose: () => void }) {
-  const dates = specialDateRows(unit.specialDates, Date.now(), unit.timeZone);
+  const { week, dates, empty } = hoursView(unit, Date.now());
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-lg">
@@ -398,7 +398,7 @@ function UnitHours({ unit, onClose }: { unit: Unit; onClose: () => void }) {
         </DialogHeader>
         <section className="flex flex-col gap-1.5">
           <h3 className="font-black text-slate-900">Semana</h3>
-          {weekRows(unit.time, unit.alwaysOpen).map((r) => (
+          {week.map((r) => (
             <p key={r.days} className="text-slate-700">
               <b className="text-slate-900">{r.days}</b> {r.hours}
             </p>
@@ -406,8 +406,8 @@ function UnitHours({ unit, onClose }: { unit: Unit; onClose: () => void }) {
         </section>
         <section className="flex flex-col gap-1.5">
           <h3 className="font-black text-slate-900">Datas especiais</h3>
-          {dates.length === 0 ? (
-            <p className="text-slate-500">Nenhuma data especial.</p>
+          {empty ? (
+            <p className="text-slate-500">{empty}</p>
           ) : (
             <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
               {dates.map((d) => (

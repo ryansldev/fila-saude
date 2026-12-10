@@ -49,32 +49,51 @@ const ubsRural: UnitHours = {
 
 describe("RN-HOR-07, 21 e tela 7: o cartão da unidade", () => {
   it("aberta, fecha no mesmo dia: 'fecha às 12:00'", () => {
-    expect(hoursCard(ubsCentro, at("2026-12-24T10:00"))).toEqual({ openNow: true, detail: "fecha às 12:00" });
+    expect(hoursCard(ubsCentro, at("2026-12-24T10:00"))).toEqual({
+      openNow: true,
+      status: "aberta agora",
+      detail: "fecha às 12:00",
+    });
   });
   it("fechada, abre outro dia: 'abre seg, 28, às 07:00'", () => {
     expect(hoursCard(ubsCentro, at("2026-12-24T20:00"))).toEqual({
       openNow: false,
+      status: "fechada agora",
       detail: "abre seg, 28, às 07:00",
     });
   });
   it("fechada, abre ainda hoje: 'abre às 13:00'", () => {
-    expect(hoursCard(ubsCentro, at("2026-12-28T12:30"))).toEqual({ openNow: false, detail: "abre às 13:00" });
+    expect(hoursCard(ubsCentro, at("2026-12-28T12:30"))).toEqual({
+      openNow: false,
+      status: "fechada agora",
+      detail: "abre às 13:00",
+    });
   });
   it("3c: o plantão junta os períodos que se encostam e diz quando a porta fecha de fato", () => {
     expect(hoursCard(vilaNova, at("2027-01-09T15:00"))).toEqual({
       openNow: true,
+      status: "aberta agora",
       detail: "fecha seg, 11, às 17:00",
     });
   });
   it("a unidade 24 h: 'aberta 24 horas', mesmo com uma data fechada em outro dia", () => {
-    expect(hoursCard(upaNorte, at("2027-01-14T10:00"))).toEqual({ openNow: true, detail: "aberta 24 horas" });
+    expect(hoursCard(upaNorte, at("2027-01-14T10:00"))).toEqual({
+      openNow: true,
+      status: "aberta agora",
+      detail: "aberta 24 horas",
+    });
   });
   it("a unidade 24 h que fecha ainda hoje diz a hora", () => {
-    expect(hoursCard(upaNorte, at("2027-01-15T07:00"))).toEqual({ openNow: true, detail: "fecha às 08:00" });
+    expect(hoursCard(upaNorte, at("2027-01-15T07:00"))).toEqual({
+      openNow: true,
+      status: "aberta agora",
+      detail: "fecha às 08:00",
+    });
   });
   it("texto 4: sem abertura nos 7 dias", () => {
     expect(hoursCard(ubsRural, at("2026-12-24T10:00"))).toEqual({
       openNow: false,
+      status: "fechada agora",
       detail: "não abre nos próximos 7 dias",
     });
   });

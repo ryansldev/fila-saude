@@ -290,10 +290,7 @@ export default function Unit() {
               <View style={{ flex: 1, gap: 4 }}>
                 <Title>{unit.name}</Title>
                 <View style={{ alignItems: "flex-start" }}>
-                  <Pill
-                    text={hours?.openNow ? "aberta agora" : "fechada agora"}
-                    tone={hours?.openNow ? "green" : "red"}
-                  />
+                  <Pill text={hours?.status ?? ""} tone={hours?.openNow ? "green" : "red"} />
                 </View>
                 {hours?.detail ? <BodyText style={{ fontFamily: FONT.bold }}>{hours.detail}</BodyText> : null}
               </View>

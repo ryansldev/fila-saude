@@ -30,6 +30,9 @@ export function hoursForKind(hours: Hours, from: UnitKind, to: UnitKind): Hours 
   return text(hours) === text(defaultHours(from)) ? defaultHours(to) : hours;
 }
 
+/** B4-a (2026-12-10): marcar ou desmarcar 24 h não mexe na grade, que fica guardada e volta como estava. */
+export const setAlwaysOpen = (hours: Hours, alwaysOpen: boolean): Hours => ({ ...hours, alwaysOpen });
+
 /** B6-a: até 4 intervalos por dia. */
 export const canAddInterval = (h: Time, day: DayKey) => (h[day]?.length ?? 0) < MAX_INTERVALS_PER_DAY;
 
@@ -174,5 +177,24 @@ export function specialDateRows(
 /** Tela 4 (B6-a, decisão 2): "N de 50", contando só as que aparecem; `full` desliga o botão de adicionar. */
 export function specialDatesCount(dates: SpecialDate[], now: number, timeZone: string) {
   const n = visibleSpecialDates(dates, now, timeZone).length;
-  return { text: `${n} de ${SPECIAL_DATES_LIMIT}`, full: n >= SPECIAL_DATES_LIMIT };
+  const full = n >= SPECIAL_DATES_LIMIT;
+  return {
+    text: `${n} de ${SPECIAL_DATES_LIMIT}`,
+    full,
+    // Texto 5: o motivo do botão desligado.
+    limit: full ? "Chegou ao limite de 50 datas. Remova uma para cadastrar outra." : null,
+  };
+}
+
+/** Tela 2 ("Ver horários"): a semana, as datas especiais e, sem nenhuma, "Nenhuma data especial." (texto 3). */
+export function hoursView(
+  unit: Hours & { specialDates: SpecialDate[]; timeZone: string },
+  now: number,
+): { week: { days: string; hours: string }[]; dates: ReturnType<typeof specialDateRows>; empty: string | null } {
+  const dates = specialDateRows(unit.specialDates, now, unit.timeZone);
+  return {
+    week: weekRows(unit.time, unit.alwaysOpen),
+    dates,
+    empty: dates.length === 0 ? "Nenhuma data especial." : null,
+  };
 }

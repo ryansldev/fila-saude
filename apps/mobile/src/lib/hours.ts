@@ -30,16 +30,21 @@ const periods = (list: Period[], timeZone: string) => {
  * outro); a 24 h diz "aberta 24 horas", a não ser que feche ainda hoje. Fechada: quando abre, ou "não abre nos
  * próximos 7 dias".
  */
-export function hoursCard(unit: UnitHours, now: number): { openNow: boolean; detail: string | null } {
+export function hoursCard(
+  unit: UnitHours,
+  now: number,
+): { openNow: boolean; status: "aberta agora" | "fechada agora"; detail: string | null } {
   const today = local(now, unit.timeZone).day;
   const h = hoursNow(unit, now);
   if (h.openNow) {
     const closesToday = h.closesAt !== null && local(h.closesAt, unit.timeZone).day === today;
-    if (unit.alwaysOpen && !closesToday) return { openNow: true, detail: "aberta 24 horas" };
-    return { openNow: true, detail: h.closesAt === null ? null : `fecha ${when(h.closesAt, today, unit.timeZone)}` };
+    const open = { openNow: true, status: "aberta agora" } as const;
+    if (unit.alwaysOpen && !closesToday) return { ...open, detail: "aberta 24 horas" };
+    return { ...open, detail: h.closesAt === null ? null : `fecha ${when(h.closesAt, today, unit.timeZone)}` };
   }
-  if (h.opensAt === null) return { openNow: false, detail: "não abre nos próximos 7 dias" };
-  return { openNow: false, detail: `abre ${when(h.opensAt, today, unit.timeZone)}` };
+  const closed = { openNow: false, status: "fechada agora" } as const;
+  if (h.opensAt === null) return { ...closed, detail: "não abre nos próximos 7 dias" };
+  return { ...closed, detail: `abre ${when(h.opensAt, today, unit.timeZone)}` };
 }
 
 /** Uma linha dos 7 dias: o dia ("hoje", "sex, 25"; nulo no plantão), o horário e o nome da data que muda o dia. */
