@@ -53,6 +53,14 @@ describe("RN-HOR-03: expandir uma data especial", () => {
     expect(periods(date(), "2026-12-27T12:00", "2026-12-28T00:00")).toEqual(["2026-12-25T19:00 2026-12-28T07:00"]));
   it("o período que acabou no começo da janela não entra", () =>
     expect(periods(date(), "2026-12-28T07:00", "2026-12-29T00:00")).toEqual([]));
+  it("RN-HOR-03: todo mês no dia 31 pula os meses sem esse dia (fevereiro e abril)", () => {
+    const last = date({ start: "2027-01-31T08:00", end: "2027-01-31T12:00", repeat: "monthly" });
+    expect(periods(last, "2027-01-01T00:00", "2027-06-01T00:00")).toEqual([
+      "2027-01-31T08:00 2027-01-31T12:00",
+      "2027-03-31T08:00 2027-03-31T12:00",
+      "2027-05-31T08:00 2027-05-31T12:00",
+    ]);
+  });
   it("D1-b: a cada 2 semanas, todo mês no dia do começo, todo ano e não repete", () => {
     const short = { start: "2026-12-04T08:00", end: "2026-12-04T12:00" };
     expect(periods(date({ ...short, repeat: "biweekly" }), "2026-12-01T00:00", "2027-01-01T00:00")).toEqual([
