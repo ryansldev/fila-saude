@@ -7,6 +7,7 @@ import {
   type UnitHours,
 } from "@fila-saude/domain";
 
+const DAY_MS = 86_400_000;
 const WEEKDAY = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
 /** "2026-12-28" → "seg, 28" (tela 7). */
@@ -27,7 +28,7 @@ const periods = (list: Period[], timeZone: string) => {
 
 /**
  * 21, 3c e textos 4 e 7: o cartão da página da unidade. Aberta: quando fecha ("fecha às 12:00", ou o dia, se for
- * outro); a 24 h diz "aberta 24 horas", a não ser que feche ainda hoje. Fechada: quando abre, ou "não abre nos
+ * outro); a 24 h diz "aberta 24 horas", a não ser que feche nas próximas 24 horas (2026-12-10). Fechada: quando abre, ou "não abre nos
  * próximos 7 dias".
  */
 export function hoursCard(
@@ -37,9 +38,10 @@ export function hoursCard(
   const today = local(now, unit.timeZone).day;
   const h = hoursNow(unit, now);
   if (h.openNow) {
-    const closesToday = h.closesAt !== null && local(h.closesAt, unit.timeZone).day === today;
+    // 2026-12-10: a 24 h diz quando fecha se fecha nas próximas 24 horas.
+    const closesSoon = h.closesAt !== null && h.closesAt - now <= DAY_MS;
     const open = { openNow: true, status: "aberta agora" } as const;
-    if (unit.alwaysOpen && !closesToday) return { ...open, detail: "aberta 24 horas" };
+    if (unit.alwaysOpen && !closesSoon) return { ...open, detail: "aberta 24 horas" };
     return { ...open, detail: h.closesAt === null ? null : `fecha ${when(h.closesAt, today, unit.timeZone)}` };
   }
   const closed = { openNow: false, status: "fechada agora" } as const;
@@ -53,7 +55,7 @@ export type HoursRow = { label: string | null; hours: string; note: string | nul
 /**
  * 21, decisão 3, 3b e texto 8: as linhas dos próximos 7 dias. O plantão que vira a noite é uma linha só ("de sex, 08,
  * às 19:00 até seg, 11, às 07:00"; já começado, só "até…"). Na 24 h, o dia diz "aberta o dia todo" ou "fechada das…";
- * nas outras, os horários abertos, ou "fechada".
+ * nas outras, os horários abertos, ou "fechada" (também na 24 h com o dia inteiro fechado, 2026-12-10).
  */
 export function hoursLines(unit: UnitHours, now: number): HoursRow[] {
   const today = local(now, unit.timeZone).day;
@@ -72,7 +74,7 @@ export function hoursLines(unit: UnitHours, now: number): HoursRow[] {
     const hours =
       unit.alwaysOpen && line.closed.length === 0
         ? "aberta o dia todo"
-        : unit.alwaysOpen
+        : unit.alwaysOpen && line.open.length > 0
           ? `fechada das ${line.closed.map((p) => periods([p], unit.timeZone)).join(" e das ")}`
           : line.open.length > 0
             ? periods(line.open, unit.timeZone)

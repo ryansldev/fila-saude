@@ -76,12 +76,24 @@ describe("RN-HOR-07, 21 e tela 7: o cartão da unidade", () => {
       detail: "fecha seg, 11, às 17:00",
     });
   });
-  it("a unidade 24 h: 'aberta 24 horas', mesmo com uma data fechada em outro dia", () => {
-    expect(hoursCard(upaNorte, at("2027-01-14T10:00"))).toEqual({
+  it("a unidade 24 h: 'aberta 24 horas', mesmo com uma data fechada daqui a mais de 24 h", () => {
+    expect(hoursCard(upaNorte, at("2027-01-14T07:59"))).toEqual({
       openNow: true,
       status: "aberta agora",
       detail: "aberta 24 horas",
     });
+  });
+  it("2026-12-10: a unidade 24 h que fecha nas próximas 24 h diz quando, mesmo em outro dia", () => {
+    expect(hoursCard(upaNorte, at("2027-01-14T08:01"))).toEqual({
+      openNow: true,
+      status: "aberta agora",
+      detail: "fecha sex, 15, às 08:00",
+    });
+    const natal = {
+      ...upaNorte,
+      specialDates: [date({ name: "Natal", start: "2026-12-25T00:00", end: "2026-12-26T00:00" })],
+    };
+    expect(hoursCard(natal, at("2026-12-24T23:00")).detail).toBe("fecha sex, 25, às 00:00");
   });
   it("a unidade 24 h que fecha ainda hoje diz a hora", () => {
     expect(hoursCard(upaNorte, at("2027-01-15T07:00"))).toEqual({
@@ -147,6 +159,19 @@ describe("RN-HOR-07, 21, decisão 3, 3b e texto 8: os próximos 7 dias", () => {
       different: true,
     });
     expect(lines).toHaveLength(7);
+  });
+  it("2026-12-10: a unidade 24 h com o dia inteiro fechado diz só 'fechada'", () => {
+    const natal = {
+      ...upaNorte,
+      specialDates: [date({ name: "Natal", start: "2026-12-25T00:00", end: "2026-12-26T00:00" })],
+    };
+    expect(hoursLines(natal, at("2026-12-24T10:00"))[1]).toEqual({
+      label: "sex, 25",
+      hours: "fechada",
+      note: "Natal",
+      today: false,
+      different: true,
+    });
   });
   it("recesso: todos os dias 'fechada', com o nome", () => {
     const lines = hoursLines(ubsRural, at("2026-12-24T10:00"));
