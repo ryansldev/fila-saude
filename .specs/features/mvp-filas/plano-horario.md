@@ -140,8 +140,8 @@ Nas suas palavras, quando foram ditas, e com a data.
 - [x] **T8 · Seed**
   - Onde: `apps/api/infra/example/seed.ts`
   - Depende de: T6
-  - Regras: D5-a
-  - Pronto quando: a Unidade Mista abre seg a sex, das 07:00 às 19:00, com o plantão semanal; a sessão de pronto atendimento dispensa o pré-cadastro; a UBS Centro tem Natal e Ano-Novo; o `dev:seed` roda.
+  - Regras: Seed (2026-12-10)
+  - Pronto quando: os dados seguem o bloco "Seed (2026-12-10)" de "O que você decidiu"; o teste do seed passa (o `dev:seed` em si não rodou na execução, por conflito de porta do Docker na máquina).
   - Testes: integração
   - Portão: build
 
