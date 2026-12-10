@@ -7,6 +7,7 @@ import { FormField, Selection, Text } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import {
+  type DateLink,
   type Draft,
   draftProblems,
   monthlyWarning,
@@ -51,6 +52,11 @@ export function SpecialDateForm({
 }) {
   const [d, setD] = useState(initial);
   const [tried, setTried] = useState(false);
+  const [link, setLink] = useState<DateLink>(null);
+  const day = ([next, nextLink]: [Draft, DateLink]) => {
+    setD(next);
+    setLink(nextLink);
+  };
   const problems = draftProblems(d);
   const errors = tried ? problems : {};
   const ready = Object.keys(problems).length === 0;
@@ -71,7 +77,7 @@ export function SpecialDateForm({
               type="date"
               className="min-w-0 flex-1"
               value={d.startDate}
-              onChange={(v) => setD(setStartDate(d, v))}
+              onChange={(v) => day(setStartDate(d, v, link))}
             />
             <Text
               type="time"
@@ -84,7 +90,12 @@ export function SpecialDateForm({
         </FormField>
         <FormField label="Termina" error={errors.end}>
           <div className="flex gap-2">
-            <Text type="date" className="min-w-0 flex-1" value={d.endDate} onChange={(v) => setD(setEndDate(d, v))} />
+            <Text
+              type="date"
+              className="min-w-0 flex-1"
+              value={d.endDate}
+              onChange={(v) => day(setEndDate(d, v, link))}
+            />
             <Text
               type="time"
               aria-label="Hora do fim"

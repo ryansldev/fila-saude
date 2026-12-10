@@ -134,15 +134,20 @@ export function saveSpecialDate(dates: SpecialDate[], original: SpecialDate | nu
   return original === null ? [...dates, next] : dates.map((d) => (d === original ? next : d));
 }
 
-/** 2026-12-10: o dia do começo preenche o do término vazio, e vice-versa; depois, a gestora só ajusta o dia. */
-export const setStartDate = (d: Draft, startDate: string): Draft => ({
-  ...d,
-  startDate,
-  endDate: d.endDate === "" ? startDate : d.endDate,
-});
+/** Qual dia foi preenchido pelo outro e ainda o acompanha: o término ("end"), o começo ("start") ou nenhum. */
+export type DateLink = "start" | "end" | null;
 
-export const setEndDate = (d: Draft, endDate: string): Draft => ({
-  ...d,
-  endDate,
-  startDate: d.startDate === "" ? endDate : d.startDate,
-});
+/**
+ * 2026-12-10: o dia do começo preenche o término vazio, e vice-versa. O dia copiado acompanha o outro até a gestora
+ * mexer nele, porque o campo do navegador entrega o ano tecla a tecla (0002, 0020, 0202, 2026). Apagar não copia.
+ */
+export function setStartDate(d: Draft, startDate: string, link: DateLink): [Draft, DateLink] {
+  if (startDate !== "" && (link === "end" || d.endDate === "")) return [{ ...d, startDate, endDate: startDate }, "end"];
+  return [{ ...d, startDate }, link === "start" ? null : link];
+}
+
+export function setEndDate(d: Draft, endDate: string, link: DateLink): [Draft, DateLink] {
+  if (endDate !== "" && (link === "start" || d.startDate === ""))
+    return [{ ...d, endDate, startDate: endDate }, "start"];
+  return [{ ...d, endDate }, link === "end" ? null : link];
+}

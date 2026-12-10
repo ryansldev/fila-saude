@@ -1,6 +1,7 @@
 import type { SpecialDate } from "@fila-saude/domain";
 import { describe, expect, it } from "vitest";
 import {
+  type DateLink,
   draftFrom,
   draftProblems,
   EMPTY_DRAFT,
@@ -190,19 +191,41 @@ describe("RN-HOR-03: guardar a data do formulário na lista", () => {
 });
 
 describe("2026-12-10: um dia preenche o outro", () => {
-  it("o dia do começo vai para o término vazio, e o do término vai para o começo vazio", () => {
-    expect(setStartDate(EMPTY_DRAFT, "2026-12-25")).toMatchObject({ startDate: "2026-12-25", endDate: "2026-12-25" });
-    expect(setEndDate(EMPTY_DRAFT, "2026-12-26")).toMatchObject({ startDate: "2026-12-26", endDate: "2026-12-26" });
+  // O campo de data do navegador entrega o ano tecla a tecla: 0002, 0020, 0202, 2026.
+  const typeYear = (set: typeof setStartDate, from: DateLink) => {
+    let d = EMPTY_DRAFT;
+    let link = from;
+    for (const year of ["0002", "0020", "0202", "2026"]) [d, link] = set(d, `${year}-12-25`, link);
+    return { d, link };
+  };
+
+  it("o dia do começo vai para o término vazio e o acompanha enquanto se digita o ano", () => {
+    const { d, link } = typeYear(setStartDate, null);
+    expect(d).toMatchObject({ startDate: "2026-12-25", endDate: "2026-12-25" });
+    expect(link).toBe("end");
   });
 
-  it("o dia que já está preenchido no outro campo fica como está", () => {
+  it("o dia do término vai para o começo vazio e o acompanha da mesma forma", () => {
+    const { d } = typeYear(setEndDate, null);
+    expect(d).toMatchObject({ startDate: "2026-12-25", endDate: "2026-12-25" });
+  });
+
+  it("depois que a gestora mexe no término, o começo não muda mais o término", () => {
+    let [d, link] = setStartDate(EMPTY_DRAFT, "2026-12-25", null);
+    [d, link] = setEndDate(d, "2026-12-27", link);
+    expect(link).toBeNull();
+    [d, link] = setStartDate(d, "2026-12-24", link);
+    expect(d).toMatchObject({ startDate: "2026-12-24", endDate: "2026-12-27" });
+  });
+
+  it("um dia que já estava preenchido (ao editar uma data) nunca é trocado", () => {
     const both = { ...EMPTY_DRAFT, startDate: "2026-12-24", endDate: "2026-12-26" };
-    expect(setStartDate(both, "2026-12-25")).toMatchObject({ startDate: "2026-12-25", endDate: "2026-12-26" });
-    expect(setEndDate(both, "2026-12-27")).toMatchObject({ startDate: "2026-12-24", endDate: "2026-12-27" });
+    expect(setStartDate(both, "2026-12-25", null)[0]).toMatchObject({ endDate: "2026-12-26" });
+    expect(setEndDate(both, "2026-12-27", null)[0]).toMatchObject({ startDate: "2026-12-24" });
   });
 
   it("apagar um dia não apaga o outro", () => {
-    const both = { ...EMPTY_DRAFT, startDate: "2026-12-25", endDate: "2026-12-25" };
-    expect(setStartDate(both, "")).toMatchObject({ startDate: "", endDate: "2026-12-25" });
+    const [d] = setStartDate({ ...EMPTY_DRAFT, startDate: "2026-12-25", endDate: "2026-12-25" }, "", null);
+    expect(d).toMatchObject({ startDate: "", endDate: "2026-12-25" });
   });
 });
