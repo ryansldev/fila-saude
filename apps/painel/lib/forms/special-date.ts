@@ -125,3 +125,11 @@ export function overlapWarnings(fresh: SpecialDate, others: SpecialDate[], timeZ
   );
   return [...wins, ...loses];
 }
+
+/**
+ * "Pronto" guarda a data na lista: a nova (`original` nulo) entra no fim; a editada troca a própria data, achada
+ * pela referência, não pela posição (outra pode ter sido removida com o formulário aberto).
+ */
+export function saveSpecialDate(dates: SpecialDate[], original: SpecialDate | null, next: SpecialDate): SpecialDate[] {
+  return original === null ? [...dates, next] : dates.map((d) => (d === original ? next : d));
+}

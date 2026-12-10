@@ -7,6 +7,7 @@ import {
   monthlyWarning,
   overlapWarnings,
   repeatOptions,
+  saveSpecialDate,
   toSpecialDate,
 } from "@/lib/forms/special-date";
 
@@ -168,5 +169,20 @@ describe("RN-HOR-04, D4-b: o aviso de qual data vale (2026-12-10: a frase muda c
   });
   it("sem sobreposição, nenhum aviso", () => {
     expect(overlapWarnings(fresh({ start: "2027-03-10T08:00", end: "2027-03-10T12:00" }), [natal], TZ)).toEqual([]);
+  });
+});
+
+describe("RN-HOR-03: guardar a data do formulário na lista", () => {
+  const a = date({ name: "A" });
+  const b = date({ name: "B" });
+  const c = date({ name: "C" });
+  const d = date({ name: "D" });
+  it("a nova entra no fim", () => {
+    expect(saveSpecialDate([a, b], null, c)).toEqual([a, b, c]);
+  });
+  it("a editada troca a própria data, mesmo que outra tenha sido removida com o formulário aberto", () => {
+    const edited = { ...d, name: "D editada" };
+    // Abriu D (4ª), removeu B: D agora é a 3ª. A edição vale para D, e C fica.
+    expect(saveSpecialDate([a, c, d], d, edited)).toEqual([a, c, edited]);
   });
 });

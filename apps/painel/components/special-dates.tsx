@@ -5,7 +5,7 @@ import { PlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { SpecialDateForm } from "@/components/special-date-form";
 import { Button } from "@/components/ui/button";
-import { draftFrom, EMPTY_DRAFT } from "@/lib/forms/special-date";
+import { draftFrom, EMPTY_DRAFT, saveSpecialDate } from "@/lib/forms/special-date";
 import { specialDateRows, specialDatesCount } from "@/lib/forms/time";
 
 /** O estado da data especial como pílula: verde aberta, vermelha fechada (Q1: a linha não repete o estado). */
@@ -38,16 +38,16 @@ export function SpecialDates({
   const now = Date.now();
   const rows = specialDateRows(dates, now, timeZone);
   const count = specialDatesCount(dates, now, timeZone);
-  // A data aberta no formulário: a posição na lista guardada, ou "new" para uma nova.
-  const [editing, setEditing] = useState<number | "new" | null>(null);
-  const form = (index: number | "new") => (
+  // A data aberta no formulário: a própria data guardada (achada pela referência), ou "new" para uma nova.
+  const [editing, setEditing] = useState<SpecialDate | "new" | null>(null);
+  const form = (original: SpecialDate | "new") => (
     <SpecialDateForm
-      initial={index === "new" ? EMPTY_DRAFT : draftFrom(dates[index] as SpecialDate)}
-      others={dates.filter((_, i) => i !== index)}
+      initial={original === "new" ? EMPTY_DRAFT : draftFrom(original)}
+      others={dates.filter((d) => d !== original)}
       timeZone={timeZone}
       onCancel={() => setEditing(null)}
       onDone={(date) => {
-        change(index === "new" ? [...dates, date] : dates.map((d, i) => (i === index ? date : d)));
+        change(saveSpecialDate(dates, original === "new" ? null : original, date));
         setEditing(null);
       }}
     />
@@ -59,8 +59,8 @@ export function SpecialDates({
       {rows.length > 0 ? (
         <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
           {rows.map((r) =>
-            editing === r.index ? (
-              <li key={r.index}>{form(r.index)}</li>
+            editing !== null && editing === dates[r.index] ? (
+              <li key={r.index}>{form(editing)}</li>
             ) : (
               <li key={r.index} className="flex items-center gap-3 px-3.5 py-2.5">
                 <div className="flex flex-1 flex-col">
@@ -68,7 +68,7 @@ export function SpecialDates({
                   <span className="text-sm text-slate-600">{r.line}</span>
                 </div>
                 <OpenPill open={r.open} />
-                <Button type="button" variant="text" size="compact" onClick={() => setEditing(r.index)}>
+                <Button type="button" variant="text" size="compact" onClick={() => setEditing(dates[r.index] ?? null)}>
                   Editar
                 </Button>
                 <Button
