@@ -212,7 +212,7 @@ function NewUnit({
             value={v.kind}
             options={KINDS}
             onChange={(kind) => {
-              setHours(hoursForKind(hours, v.kind as UnitKind, kind as UnitKind, touched));
+              setHours(hoursForKind(hours, kind as UnitKind, { saved: false, touched }));
               setV({ ...v, kind });
             }}
           />
@@ -277,8 +277,8 @@ function NewUnit({
 function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => void; onSave: (name: string) => void }) {
   const api = useApi();
   const [kind, setKind] = useState(unit.kind as UnitKind);
+  // 9a: o horário salvo nunca vira o padrão de outro tipo; trocar o tipo aqui não mexe nele.
   const [hours, setHours] = useState<Hours>({ alwaysOpen: unit.alwaysOpen, time: unit.time });
-  const [touched, setTouched] = useState(false);
   const [specialDates, setSpecialDates] = useState(unit.specialDates);
   const [effective, setEffective] = useState<EffectiveConfig | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
@@ -351,7 +351,6 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
           value={kind}
           options={KINDS}
           onChange={(k) => {
-            setHours(hoursForKind(hours, kind, k as UnitKind, touched));
             setKind(k as UnitKind);
           }}
         />
@@ -360,14 +359,7 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
         title="Horário"
         description="Dias sem intervalo ficam fechados. As datas especiais (feriado, plantão, campanha) ficam logo abaixo."
       >
-        <HoursFields
-          hours={hours}
-          change={(h) => {
-            setHours(h);
-            setTouched(true);
-          }}
-          errors={errors.fields}
-        />
+        <HoursFields hours={hours} change={setHours} errors={errors.fields} />
       </Section>
       <Section title="Datas especiais" description={SPECIAL_DATES_TEXT}>
         <SpecialDates dates={specialDates} change={setSpecialDates} timeZone={unit.timeZone} />

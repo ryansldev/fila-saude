@@ -66,6 +66,7 @@ Nas suas palavras, quando foram ditas, e com a data.
 
 **Na verificação (2026-12-10), [protótipo](https://claude.ai/artifact/BkR2REHLEANnuUyiUdemGK):**
 - **"Mexeu é mexeu" ("A"):** o formulário lembra que alguém mexeu no horário (a semana ou a 24 h); depois disso, trocar o tipo não muda nada, mesmo que o horário tenha voltado ao padrão.
+- **O horário salvo nunca vira padrão (2026-12-10, no teste do roteiro):** "sempre que houver alteracao humana SALVA ele para de voltar pro default"; "ve qual o padrao de comportamento de formulários de criacao/edicao e replica". Como em qualquer formulário: na edição, trocar o tipo não mexe no horário salvo; no cadastro, o padrão do tipo só preenche enquanto ninguém mexeu. Antes, a edição trocava o horário salvo igual ao padrão.
 - **A 24 h com o dia inteiro fechado ("A"):** o app diz só "fechada", como nas outras unidades (não "fechada das 00:00 às 00:00").
 - **O cartão da 24 h ("A"):** diz quando fecha sempre que fecha nas próximas 24 horas ("fecha sex, 25, às 00:00"); fora disso, "aberta 24 horas". Muda o caso da UPA na seção 9 das telas: às 10:00 da quinta, com a dedetização na sexta às 08:00, o cartão diz "fecha sex, 15, às 08:00".
 

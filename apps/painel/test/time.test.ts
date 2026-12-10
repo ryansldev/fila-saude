@@ -217,25 +217,26 @@ describe("RN-HOR-01 e RN-HOR-02: tipo da unidade e horário", () => {
   };
   const H24 = { alwaysOpen: true, time: {} };
 
-  it("9a: enquanto ninguém mexeu, trocar o tipo traz o horário do novo tipo", () => {
-    expect(hoursForKind(UBS, "ubs", "mixed")).toEqual(H24);
-    expect(hoursForKind(H24, "mixed", "polyclinic")).toEqual(UBS);
-    expect(hoursForKind(H24, "upa", "mixed")).toEqual(H24);
+  it("9a: no cadastro, enquanto ninguém mexeu, trocar o tipo traz o horário do novo tipo", () => {
+    const fresh = { saved: false, touched: false };
+    expect(hoursForKind(UBS, "mixed", fresh)).toEqual(H24);
+    expect(hoursForKind(H24, "polyclinic", fresh)).toEqual(UBS);
+    expect(hoursForKind(H24, "upa", fresh)).toEqual(H24);
   });
 
-  it("9a (2026-12-10): depois de uma alteração humana, trocar o tipo não muda o horário", () => {
-    const typed = { alwaysOpen: false, time: WEEKDAYS };
-    expect(hoursForKind(typed, "ubs", "upa")).toBe(typed);
-    // A 24 h marcada à mão numa UBS também é alteração, e a grade digitada continua guardada.
+  it("9a (2026-12-10): no cadastro, quem mexeu no horário fica com ele, mesmo igual ao padrão", () => {
+    const touched = { saved: false, touched: true };
+    expect(hoursForKind(UBS, "upa", touched)).toBe(UBS);
     const manual24 = { alwaysOpen: true, time: UBS.time };
-    expect(hoursForKind(manual24, "ubs", "mixed")).toBe(manual24);
-    const mixedTyped = { alwaysOpen: true, time: WEEKDAYS };
-    expect(hoursForKind(mixedTyped, "mixed", "ubs")).toBe(mixedTyped);
+    expect(hoursForKind(manual24, "ubs", touched)).toBe(manual24);
   });
 
-  it("9a (2026-12-10, 'mexeu é mexeu'): quem mexeu no horário, mesmo voltando ao padrão, não ganha o do novo tipo", () => {
-    expect(hoursForKind(UBS, "ubs", "upa", true)).toBe(UBS);
-    expect(hoursForKind(UBS, "ubs", "upa", false)).toEqual(H24);
+  it("9a (2026-12-10): na edição, o horário salvo nunca vira o padrão do novo tipo", () => {
+    const saved = { saved: true, touched: false };
+    // A unidade salva com o padrão da UBS continua com ele ao virar UPA.
+    expect(hoursForKind(UBS, "upa", saved)).toBe(UBS);
+    const typed = { alwaysOpen: false, time: WEEKDAYS };
+    expect(hoursForKind(typed, "mixed", saved)).toBe(typed);
   });
 
   it("B4-a (2026-12-10): marcar 24 h guarda a grade, e desmarcar devolve a grade de antes", () => {
