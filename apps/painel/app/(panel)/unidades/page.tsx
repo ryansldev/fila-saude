@@ -277,7 +277,7 @@ function NewUnit({
 function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => void; onSave: (name: string) => void }) {
   const api = useApi();
   const [kind, setKind] = useState(unit.kind as UnitKind);
-  // 9a: o horário salvo nunca vira o padrão de outro tipo; trocar o tipo aqui não mexe nele.
+  // 9a: o horário salvo nunca vira o padrão de outro tipo (a regra fica em hoursForKind, com teste).
   const [hours, setHours] = useState<Hours>({ alwaysOpen: unit.alwaysOpen, time: unit.time });
   const [specialDates, setSpecialDates] = useState(unit.specialDates);
   const [effective, setEffective] = useState<EffectiveConfig | null>(null);
@@ -351,6 +351,7 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
           value={kind}
           options={KINDS}
           onChange={(k) => {
+            setHours(hoursForKind(hours, k as UnitKind, { saved: true, touched: false }));
             setKind(k as UnitKind);
           }}
         />
