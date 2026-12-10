@@ -1,6 +1,6 @@
 "use client";
 
-import { type Action, can, instantToLocal, type Profile } from "@fila-saude/domain";
+import { type Action, can, instantToLocal, type Profile, type SpecialDate, type WeekTime } from "@fila-saude/domain";
 import type { StaffMe } from "@fila-saude/schemas/auth";
 import {
   createContext,
@@ -21,8 +21,12 @@ export type UnitSummary = {
   id: string;
   name: string;
   timeZone: string;
-  kind?: "ubs" | "polyclinic" | "upa";
+  kind?: "ubs" | "polyclinic" | "mixed" | "upa";
   cnes?: string | null;
+  /** O horário (a lista do painel traz a unidade inteira), para o aviso de sessão fora dele. */
+  time?: WeekTime;
+  alwaysOpen?: boolean;
+  specialDates?: SpecialDate[];
   address?: { street: string; number: string; neighborhood: string; postalCode: string; complement?: string | null };
 };
 

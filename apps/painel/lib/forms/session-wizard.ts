@@ -1,4 +1,12 @@
-import { type Channel, instantToLocal, localToInstant, type QueueSetup, sessionMode } from "@fila-saude/domain";
+import {
+  type Channel,
+  instantToLocal,
+  localToInstant,
+  type QueueSetup,
+  sessionFit,
+  sessionMode,
+  type UnitHours,
+} from "@fila-saude/domain";
 import type { Session, SessionInput } from "@fila-saude/schemas/session";
 import { type BandInput, bandsForScreen, bandsForSending, bandsProblem, pathChoices, type Visibility } from "./session";
 
@@ -214,4 +222,27 @@ export function nextDayLike(
     return day;
   }
   return today;
+}
+
+/**
+ * Decisão 1 (textos 1 e 2, e o começo antes de abrir, 2026-12-10): o aviso do resumo quando a sessão fica fora do
+ * horário da unidade. Nulo dentro do horário, sem a unidade ou com as horas incompletas. Só avisa: nada bloqueia.
+ */
+export function sessionWarning(unit: UnitHours | null, day: string, bands: BandInput[]): string | null {
+  if (!unit) return null;
+  const time = bandsForSending(day, bands, unit.timeZone);
+  if (!time.ok) return null;
+  const fit = sessionFit(
+    unit,
+    time.bands.map((b) => ({ start: Date.parse(b.start), end: Date.parse(b.end) })),
+  );
+  const hour = (instant: number) => instantToLocal(instant, unit.timeZone).slice(11, 16);
+  if (fit.fit === "outside")
+    return "A unidade está fechada nesse horário. A sessão pode ser aberta mesmo assim, e os pacientes conseguem se inscrever.";
+  if (fit.fit === "inside") return null;
+  if (fit.closesAt !== null)
+    return `A unidade fecha às ${hour(fit.closesAt)}, antes do fim da sessão. A sessão pode ser aberta mesmo assim.`;
+  if (fit.opensAt !== null)
+    return `A unidade abre às ${hour(fit.opensAt)}, depois do começo da sessão. A sessão pode ser aberta mesmo assim.`;
+  return null;
 }

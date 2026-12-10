@@ -1,4 +1,4 @@
-import type { QueueSetup } from "@fila-saude/domain";
+import type { QueueSetup, UnitHours } from "@fila-saude/domain";
 import type { Session } from "@fila-saude/schemas/session";
 import { describe, expect, it } from "vitest";
 import {
@@ -11,6 +11,7 @@ import {
   sessionBody,
   sessionStepProblem,
   sessionSteps,
+  sessionWarning,
   slotChannels,
   totalSlots,
 } from "@/lib/forms/session-wizard";
@@ -227,5 +228,37 @@ describe("o dia da sessão preenchida", async () => {
     // A que vai até a meia-noite (18:00–00:00) ainda vale hoje às 10:00.
     const night = { start: "2026-11-27T21:00:00.000Z", end: "2026-11-28T03:00:00.000Z" };
     expect(nextDayLike(night, "2026-12-04", TZ, at("10:00"))).toBe("2026-12-04");
+  });
+});
+
+describe("decisão 1: o aviso ao abrir a sessão fora do horário da unidade", () => {
+  const TZ = "America/Sao_Paulo";
+  const ubs: UnitHours = {
+    timeZone: TZ,
+    alwaysOpen: false,
+    specialDates: [],
+    time: Object.fromEntries(["1", "2", "3", "4", "5"].map((d) => [d, [{ opens: "07:00", closes: "17:00" }]])),
+  };
+  const at = (bands: [string, string][]) => bands.map(([start, end]) => ({ start, end }));
+
+  it("texto 1: toda fora (a UBS não abre aos sábados)", () => {
+    expect(sessionWarning(ubs, "2027-01-09", at([["08:00", "12:00"]]))).toBe(
+      "A unidade está fechada nesse horário. A sessão pode ser aberta mesmo assim, e os pacientes conseguem se inscrever.",
+    );
+  });
+  it("texto 2: passa do fechamento", () => {
+    expect(sessionWarning(ubs, "2027-01-11", at([["16:00", "18:00"]]))).toBe(
+      "A unidade fecha às 17:00, antes do fim da sessão. A sessão pode ser aberta mesmo assim.",
+    );
+  });
+  it("2026-12-10: começa antes de a unidade abrir", () => {
+    expect(sessionWarning(ubs, "2027-01-11", at([["06:00", "10:00"]]))).toBe(
+      "A unidade abre às 07:00, depois do começo da sessão. A sessão pode ser aberta mesmo assim.",
+    );
+  });
+  it("dentro do horário, ou sem a unidade ou as horas, nada muda", () => {
+    expect(sessionWarning(ubs, "2027-01-11", at([["08:00", "17:00"]]))).toBeNull();
+    expect(sessionWarning(null, "2027-01-09", at([["08:00", "12:00"]]))).toBeNull();
+    expect(sessionWarning(ubs, "2027-01-09", at([["08:00", ""]]))).toBeNull();
   });
 });

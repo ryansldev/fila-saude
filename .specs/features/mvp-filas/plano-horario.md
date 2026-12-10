@@ -67,6 +67,7 @@ Nas suas palavras, quando foram ditas, e com a data.
 **Textos (2026-12-09, "tudo ok"), além dos das telas aprovadas**
 1. Sessão fora do horário: "A unidade está fechada nesse horário. A sessão pode ser aberta mesmo assim, e os pacientes conseguem se inscrever.", com os botões **Voltar** e **Abrir mesmo assim**.
 2. Sessão com só uma parte fora do horário: "A unidade fecha às 17:00, antes do fim da sessão. A sessão pode ser aberta mesmo assim."
+   - **Sessão que começa antes de a unidade abrir (2026-12-10, na execução da T13, "A · Espelho do texto 2"):** "A unidade abre às 07:00, depois do começo da sessão. A sessão pode ser aberta mesmo assim.", com o mesmo "Abrir mesmo assim". Se a sessão também passa do fechamento, vale o texto 2. [Protótipo](https://claude.ai/artifact/GKoodQ3DaXGzgHx8ovZnBc).
 3. "Ver horários" sem datas especiais: "Nenhuma data especial."
 4. App, sem abertura nos 7 dias: "não abre nos próximos 7 dias".
 5. Limite: o botão fica desligado, com "Chegou ao limite de 50 datas. Remova uma para cadastrar outra."
@@ -187,7 +188,7 @@ Nas suas palavras, quando foram ditas, e com a data.
   - Pronto quando: os campos e o botão "Pronto" seguem a tela 5; os erros e o aviso D4-b seguem a tela 6, letra por letra.
   - Testes: unitário (`lib/`)
   - Portão: rápido
-- [ ] **T13 · Aviso ao abrir a sessão fora do horário**
+- [x] **T13 · Aviso ao abrir a sessão fora do horário**
   - Onde: `apps/painel/components/session/session-wizard.tsx`
   - Depende de: T4
   - Regras: decisão 1, textos 1 e 2

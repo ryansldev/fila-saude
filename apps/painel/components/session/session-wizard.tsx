@@ -1,6 +1,6 @@
 "use client";
 
-import { type Channel, isInternal, type QueueSetup, sessionMode } from "@fila-saude/domain";
+import { type Channel, isInternal, type QueueSetup, sessionMode, type UnitHours } from "@fila-saude/domain";
 import type { Session, SessionInput } from "@fila-saude/schemas/session";
 import {
   CalendarIcon,
@@ -51,6 +51,7 @@ import {
   sessionBody,
   sessionStepProblem,
   sessionSteps,
+  sessionWarning,
   shortDay,
   slotChannels,
   totalSlots,
@@ -82,6 +83,7 @@ export function SessionWizard({
   loadError,
   day: initialDay,
   timeZone,
+  hours,
   onDay,
   onClose,
   save,
@@ -98,6 +100,8 @@ export function SessionWizard({
   loadError: string | null;
   day: string;
   timeZone: string;
+  /** O horário da unidade, para o aviso de sessão fora dele (decisão 1); nulo enquanto não chegou. */
+  hours: UnitHours | null;
   /** O dia mudou: a página busca as sessões dele. */
   onDay: (day: string) => void;
   onClose: () => void;
@@ -137,6 +141,8 @@ export function SessionWizard({
 
   const missing = sessionStepProblem(step, d, path);
   // No resumo, o primeiro problema de qualquer pergunta (ex.: a sala da última sessão está ocupada hoje).
+  // Decisão 1: fora do horário, só o aviso e o botão "Abrir mesmo assim"; nada bloqueia.
+  const warning = sessionWarning(hours, day, d.bands);
   const blocking = !ready.day
     ? "Carregando as salas do dia…"
     : (order.map((s) => sessionStepProblem(s, d, path)).find((p) => p !== null) ??
@@ -493,6 +499,11 @@ export function SessionWizard({
                 ]}
               />
             ) : null}
+            {step === "summary" && warning ? (
+              <p className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">
+                {warning}
+              </p>
+            ) : null}
           </Ask>
           {praise ? (
             <PraiseBar text={praise} />
@@ -510,7 +521,7 @@ export function SessionWizard({
                 {fromLast ? "Trocar a fila" : "Voltar"}
               </Button>
               <Button variant="success" disabled={blocking !== null} loading={sending} onClick={finish}>
-                {blocking ?? "Criar sessão"}
+                {blocking ?? (warning ? "Abrir mesmo assim" : "Criar sessão")}
               </Button>
             </div>
           ) : (

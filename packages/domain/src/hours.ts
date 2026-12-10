@@ -310,12 +310,16 @@ export function nextSevenDays(unit: UnitHours, now: number): HoursLine[] {
 }
 
 /** Como a sessão cabe no horário da unidade: toda dentro, toda fora ou com parte fora. */
-export type SessionFit = { fit: "inside" } | { fit: "outside" } | { fit: "partial"; closesAt: number | null };
+export type SessionFit =
+  | { fit: "inside" }
+  | { fit: "outside" }
+  | { fit: "partial"; closesAt: number | null; opensAt: number | null };
 
 /**
  * Decisão 1 (textos 1 e 2): as faixas da sessão contra o horário da unidade (grade, 24 h e datas especiais). Com parte
- * fora, `closesAt` é a primeira hora em que a unidade fecha durante uma faixa; nula se a sessão só começa antes de ela
- * abrir. Só informa: nada bloqueia nem é cadastrado.
+ * fora, `closesAt` é a primeira hora em que a unidade fecha durante uma faixa, e `opensAt` a hora em que ela abre
+ * numa faixa que começou com ela fechada; cada uma é nula quando não acontece. Só informa: nada bloqueia nem é
+ * cadastrado.
  */
 export function sessionFit(unit: UnitHours, bands: Period[]): SessionFit {
   const pieces = bands.map((b) => segments(unit, b.start, b.end));
@@ -328,7 +332,12 @@ export function sessionFit(unit: UnitHours, bands: Period[]): SessionFit {
       .filter((s, k) => !s.open && list[k]?.open)
       .map((s) => s.start),
   );
-  return { fit: "partial", closesAt: closings.length > 0 ? Math.min(...closings) : null };
+  // 2026-12-10: a faixa que começa com a unidade fechada diz quando ela abre (a volta do almoço não conta).
+  const openings = pieces
+    .flatMap((list) => (list[0]?.open ? [] : list.filter((p) => p.open).slice(0, 1)))
+    .map((p) => p.start);
+  const first = (list: number[]) => (list.length > 0 ? Math.min(...list) : null);
+  return { fit: "partial", closesAt: first(closings), opensAt: first(openings) };
 }
 
 const WEEKDAYS = ["1", "2", "3", "4", "5"] as const;
