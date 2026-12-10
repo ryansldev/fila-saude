@@ -127,21 +127,26 @@ describe("RN-HOR-04, D4-a: qual data vale quando duas se sobrepõem", () => {
   });
 });
 
+// "Agora" dos testes do D4-b: antes de todas as datas deles.
+const BEFORE = at("2026-12-01T00:00");
+
 describe("RN-HOR-04, D4-b: qual data a nova substitui", () => {
   const campaign = date({ name: "Campanha", start: "2026-12-25T08:00", end: "2026-12-25T12:00", repeat: "none" });
   it("a que não repete substitui o Natal no dia dela", () =>
-    expect(replacedSpecialDates(campaign, [christmas, date()], SP)).toEqual([{ date: christmas, day: "2026-12-25" }]));
+    expect(replacedSpecialDates(campaign, [christmas, date()], SP, BEFORE)).toEqual([
+      { date: christmas, day: "2026-12-25" },
+    ]));
   it("a nova que perde não substitui nada", () => {
     const openYearly = date({ ...campaign, name: "Mutirão", repeat: "yearly" });
-    expect(replacedSpecialDates(openYearly, [christmas], SP)).toEqual([]);
+    expect(replacedSpecialDates(openYearly, [christmas], SP, BEFORE)).toEqual([]);
   });
   it("as que só se encostam não se substituem", () => {
     const eve = date({ name: "Véspera", start: "2026-12-24T19:00", end: "2026-12-25T00:00", repeat: "none" });
-    expect(replacedSpecialDates(eve, [christmas], SP)).toEqual([]);
+    expect(replacedSpecialDates(eve, [christmas], SP, BEFORE)).toEqual([]);
   });
   it("entre duas que repetem, a fechada substitui a aberta no primeiro dia em que se encontram", () => {
     const closedWeekly = date({ name: "Reforma", start: "2027-01-02T08:00", end: "2027-01-02T12:00", open: false });
-    expect(replacedSpecialDates(closedWeekly, [date()], SP)).toEqual([{ date: date(), day: "2027-01-02" }]);
+    expect(replacedSpecialDates(closedWeekly, [date()], SP, BEFORE)).toEqual([{ date: date(), day: "2027-01-02" }]);
   });
 });
 
@@ -154,21 +159,43 @@ describe('RN-HOR-04, D4-b, a nova que perde (2026-12-10, "avisa também"): quais
     open: false,
   });
   it("o recesso vence o plantão no primeiro dia em que se encontram", () =>
-    expect(replacingSpecialDates(date(), [recess, christmas], SP)).toEqual([
+    expect(replacingSpecialDates(date(), [recess, christmas], SP, BEFORE)).toEqual([
       { date: recess, day: "2026-12-25" },
       { date: christmas, day: "2026-12-25" },
     ]));
   it("a nova que vence não é vencida", () => {
     const campaign = date({ name: "Campanha", start: "2026-12-25T08:00", end: "2026-12-25T12:00", repeat: "none" });
-    expect(replacingSpecialDates(campaign, [christmas], SP)).toEqual([]);
+    expect(replacingSpecialDates(campaign, [christmas], SP, BEFORE)).toEqual([]);
   });
   it("o Natal de anos atrás ainda vence a nova, olhando a partir do começo dela", () => {
     const party = date({ name: "Festa", start: "2030-12-25T08:00", end: "2030-12-25T12:00", repeat: "yearly" });
-    expect(replacingSpecialDates(party, [christmas], SP)).toEqual([{ date: christmas, day: "2030-12-25" }]);
+    expect(replacingSpecialDates(party, [christmas], SP, BEFORE)).toEqual([{ date: christmas, day: "2030-12-25" }]);
   });
   it("as que só se encostam não se vencem", () => {
     const eve = date({ name: "Véspera", start: "2026-12-24T19:00", end: "2026-12-25T00:00", repeat: "yearly" });
-    expect(replacingSpecialDates(eve, [christmas], SP)).toEqual([]);
+    expect(replacingSpecialDates(eve, [christmas], SP, BEFORE)).toEqual([]);
+  });
+});
+
+describe("RN-HOR-04, D4-b: o aviso olha a partir de hoje e só para as datas que ainda aparecem", () => {
+  const now = at("2026-12-10T10:00");
+  const oldPlantao = date({ name: "Plantão de sábado", start: "2025-01-04T08:00", end: "2025-01-04T12:00" });
+  const recess = date({
+    name: "Recesso",
+    start: "2026-12-26T00:00",
+    end: "2026-12-27T00:00",
+    repeat: "none",
+    open: false,
+  });
+  it("a data que repete desde mais de um ano atrás ainda acha a que a vence agora", () =>
+    expect(replacingSpecialDates(oldPlantao, [recess], SP, now)).toEqual([{ date: recess, day: "2026-12-26" }]));
+  it("a que não repete daqui a mais de um ano também conta", () => {
+    const far = date({ ...recess, start: "2028-06-03T00:00", end: "2028-06-04T00:00" });
+    expect(replacingSpecialDates(oldPlantao, [far], SP, now)).toEqual([{ date: far, day: "2028-06-03" }]);
+  });
+  it("a data que já sumiu da lista não avisa", () => {
+    const gone = date({ ...recess, start: "2025-03-01T00:00", end: "2025-03-02T00:00" });
+    expect(replacingSpecialDates(oldPlantao, [gone], SP, now)).toEqual([]);
   });
 });
 

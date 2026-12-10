@@ -81,19 +81,23 @@ export function specialDateAt(dates: SpecialDate[], instant: number, timeZone: s
 
 /**
  * As outras datas que se sobrepõem à nova e passam em `wins`, cada uma com o primeiro dia local em que se encontram.
- * Olha um ano a partir do começo da nova, o bastante para toda repetição se encontrar.
+ * Olha um ano a partir de hoje ou do começo da mais nova das duas, o bastante para toda repetição se encontrar.
  */
 function overlapping(
   fresh: SpecialDate,
   others: SpecialDate[],
   timeZone: string,
+  now: number,
   wins: (other: SpecialDate) => boolean,
 ): { date: SpecialDate; day: string }[] {
-  const from = localToInstant(fresh.start, timeZone);
-  const window = { de: from, until: from + YEAR_MS };
-  const mine = expandSpecialDate(fresh, window, timeZone);
   return others.flatMap((date) => {
     if (!wins(date)) return [];
+    // A data que já sumiu da lista não avisa (P1-a); a busca começa hoje, ou no começo da mais nova das duas.
+    const gone = specialDateGoneAt(date, timeZone);
+    if (gone !== null && gone <= now) return [];
+    const from = Math.max(now, localToInstant(fresh.start, timeZone), localToInstant(date.start, timeZone));
+    const window = { de: from, until: from + YEAR_MS };
+    const mine = expandSpecialDate(fresh, window, timeZone);
     const overlap = expandSpecialDate(date, window, timeZone)
       .flatMap((p) => mine.filter((m) => m.start < p.end && p.start < m.end).map((m) => Math.max(m.start, p.start)))
       .sort((a, b) => a - b)[0];
@@ -107,8 +111,9 @@ export function replacedSpecialDates(
   fresh: SpecialDate,
   others: SpecialDate[],
   timeZone: string,
+  now: number,
 ): { date: SpecialDate; day: string }[] {
-  return overlapping(fresh, others, timeZone, (d) => rank(fresh) < rank(d));
+  return overlapping(fresh, others, timeZone, now, (d) => rank(fresh) < rank(d));
 }
 
 /** D4-b, a nova que perde (2026-12-10): as datas que vencem a nova, cada uma com o primeiro dia em que vencem. */
@@ -116,8 +121,9 @@ export function replacingSpecialDates(
   fresh: SpecialDate,
   others: SpecialDate[],
   timeZone: string,
+  now: number,
 ): { date: SpecialDate; day: string }[] {
-  return overlapping(fresh, others, timeZone, (d) => rank(d) < rank(fresh));
+  return overlapping(fresh, others, timeZone, now, (d) => rank(d) < rank(fresh));
 }
 
 /**

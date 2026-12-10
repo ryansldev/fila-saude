@@ -128,13 +128,13 @@ const about = (d: SpecialDate) => `“${d.name}” (${REPEAT_TEXT[d.repeat]}, ${
  * D4-b (2026-12-10): o aviso amarelo de qual data vale onde a nova se sobrepõe a outra. A frase muda com a
  * repetição da outra, e o nome vai entre aspas, sem artigo; a nova que perde também avisa.
  */
-export function overlapWarnings(fresh: SpecialDate, others: SpecialDate[], timeZone: string): string[] {
-  const wins = replacedSpecialDates(fresh, others, timeZone).map(({ date, day }) =>
+export function overlapWarnings(fresh: SpecialDate, others: SpecialDate[], timeZone: string, now: number): string[] {
+  const wins = replacedSpecialDates(fresh, others, timeZone, now).map(({ date, day }) =>
     date.repeat === "none"
       ? `Em ${dmy(day)} esta data vale no lugar de ${about(date)}, onde as duas se encontram.`
       : `Em ${dmy(day)} esta data vale no lugar de ${about(date)}. ${OTHER_TIMES[date.repeat]}, “${date.name}” continua.`,
   );
-  const loses = replacingSpecialDates(fresh, others, timeZone).map(
+  const loses = replacingSpecialDates(fresh, others, timeZone, now).map(
     ({ date, day }) => `Em ${dmy(day)} ${about(date)} vale no lugar desta data.`,
   );
   return [...wins, ...loses];

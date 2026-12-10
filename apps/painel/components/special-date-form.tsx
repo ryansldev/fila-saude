@@ -61,7 +61,7 @@ export function SpecialDateForm({
   const errors = tried ? problems : {};
   const ready = Object.keys(problems).length === 0;
   const monthly = monthlyWarning(d);
-  const overlaps = ready ? overlapWarnings(toSpecialDate(d), others, timeZone) : [];
+  const overlaps = ready ? overlapWarnings(toSpecialDate(d), others, timeZone, Date.now()) : [];
   const set = (patch: Partial<Draft>) => setD({ ...d, ...patch });
 
   return (
