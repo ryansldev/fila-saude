@@ -23,6 +23,7 @@ import {
 } from "@/components/ui";
 import { sessionHours } from "@/lib/dates";
 import { dayKey, daysWithCare, monthGrid, monthYear, validDay } from "@/lib/days";
+import { hoursCard, hoursLines } from "@/lib/hours";
 import { useSession } from "@/lib/session";
 import { type QueueWithList, queuesWithList, SIGN_UP_PATH, signUpInSchedule } from "@/lib/sign-ups";
 import { errorNotice } from "@/lib/texts";
@@ -43,6 +44,47 @@ async function openDirections(u: PublicUnit) {
     // Sem app de mapas que entenda o geo: abre o Google Maps no navegador.
     await Linking.openURL(directionsLink(u, "web")).catch(() => undefined);
   }
+}
+
+/**
+ * 21, decisão 3 e tela 7: os próximos 7 dias a partir de hoje, dia a dia, sem seletor e sem o título "datas
+ * especiais": o dia fora do normal mostra o nome da data embaixo. O plantão que vira a noite ocupa uma linha só.
+ */
+function NextSevenDays({ unit, now }: { unit: PublicUnit; now: number }) {
+  return (
+    <Card style={{ gap: 2 }}>
+      <Text style={{ fontFamily: FONT.extra, fontSize: 18, lineHeight: 24, color: COLOR.ink, marginBottom: 4 }}>
+        próximos 7 dias
+      </Text>
+      {hoursLines(unit, now).map((l, i) => {
+        const color = l.today ? COLOR.action : l.different ? COLOR.warningInk : COLOR.ink;
+        return (
+          <View
+            key={`${l.label ?? "período"}-${l.hours}`}
+            style={{
+              flexDirection: "row",
+              gap: 10,
+              paddingVertical: 9,
+              borderTopWidth: i === 0 ? 0 : 1,
+              borderTopColor: COLOR.surfaceMuted,
+            }}
+          >
+            {l.label ? (
+              <Text
+                style={{ width: 72, fontFamily: FONT.extra, fontSize: 16, color: l.today ? COLOR.action : COLOR.ink }}
+              >
+                {l.label}
+              </Text>
+            ) : null}
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ fontFamily: FONT.bold, fontSize: 16, color }}>{l.hours}</Text>
+              {l.note ? <Small>{l.note.toLowerCase()}</Small> : null}
+            </View>
+          </View>
+        );
+      })}
+    </Card>
+  );
 }
 
 /** Uma sessão do dia escolhido: o serviço, a situação, o horário e o profissional, e o botão. */
@@ -185,6 +227,9 @@ export default function Unit() {
   const back = () => (router.canGoBack() ? router.back() : router.replace("/unidades"));
   // Datas e horas no fuso da unidade (AM, MT e AC não são o de Brasília).
   const timeZone = unit && unit !== "not_found" ? unit.timeZone : "America/Sao_Paulo";
+  // 21: "aberta agora" e o que vem, contados de quando a tela desenhou.
+  const now = Date.now();
+  const hours = unit && unit !== "not_found" ? hoursCard(unit, now) : null;
   // A faixa: só os dias com atendimento; o escolhido volta ao primeiro se o dia sumir.
   const days = useMemo(
     () =>
@@ -244,6 +289,13 @@ export default function Unit() {
               <Avatar Icon={Building2} tone={(sessions?.length ?? 0) > 0 ? "green" : "gray"} />
               <View style={{ flex: 1, gap: 4 }}>
                 <Title>{unit.name}</Title>
+                <View style={{ alignItems: "flex-start" }}>
+                  <Pill
+                    text={hours?.openNow ? "aberta agora" : "fechada agora"}
+                    tone={hours?.openNow ? "green" : "red"}
+                  />
+                </View>
+                {hours?.detail ? <BodyText style={{ fontFamily: FONT.bold }}>{hours.detail}</BodyText> : null}
               </View>
             </View>
             <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
@@ -267,6 +319,7 @@ export default function Unit() {
               />
             </View>
           </Card>
+          <NextSevenDays unit={unit} now={now} />
           {sessions?.length === 0 ? (
             <View style={{ gap: 4, paddingVertical: 16 }}>
               <BodyText style={{ fontFamily: FONT.bold, textAlign: "center" }}>

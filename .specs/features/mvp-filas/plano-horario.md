@@ -212,7 +212,7 @@ Nas suas palavras, quando foram ditas, e com a data.
   - Pronto quando: a lista mostra só o bairro (sem o tipo); a página da unidade não tem a pílula do tipo; `kindName` e os rótulos de tipo do app, sem uso, são apagados com os testes deles; o type check do app passa.
   - Testes: unitário (os testes de `lib/units` que sobram)
   - Portão: rápido
-- [ ] **T15 · App: a página da unidade**
+- [x] **T15 · App: a página da unidade**
   - Onde: `apps/mobile/src/app/unidade/[id].tsx`
   - Depende de: T7, T14
   - Regras: 21
