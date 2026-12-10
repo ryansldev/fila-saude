@@ -256,7 +256,7 @@ Antes: `npm run dev:seed`. No painel, como `gestor` (Unidades) e `gerente` (Sess
 | 5 | Gestor | O mesmo formulário | "+ intervalo" na segunda até o 4º | O botão some no 4º intervalo |
 | 6 | Gestor | Configurar a UBS Centro → Datas especiais | Olhar | "2 de 50"; Natal e Ano-Novo, "todo ano", com a pílula "fechada" |
 | 7 | Gestor | Configurar a UBS Centro | "+ Adicionar data especial" e "Pronto" em branco | O formulário abre em branco ("Não repete", sem "Até"); os erros embaixo de cada campo ("Escreva o nome.", "Escolha a data e a hora.", "Escolha aberta ou fechada.") |
-| 8 | Gestor | O mesmo formulário | "Campanha", 25/12/2026 das 08:00 às 12:00, Aberta | O aviso amarelo "Em 25/12/2026 esta data vale no lugar de “Natal” (todo ano, fechada). Nos outros anos, “Natal” continua." |
+| 8 | Gestor | O mesmo formulário | "Campanha", 25/12/2026 das 08:00 às 12:00, Aberta | Ao escolher o dia do começo, o término recebe o mesmo dia (e vice-versa, se o começo estiver vazio); as horas aparecem inteiras. O aviso amarelo "Em 25/12/2026 esta data vale no lugar de “Natal” (todo ano, fechada). Nos outros anos, “Natal” continua." |
 | 9 | Gestor | O mesmo formulário | Trocar para "Todo mês" com o começo num dia 31 | O aviso "Nem todo mês tem o dia 31. Em fevereiro, abril, junho, setembro e novembro, esta data não acontece." |
 | 10 | Gestor | O mesmo formulário | Fim antes do começo | "O fim precisa ser depois do começo." embaixo de Termina |
 | 11 | Gestor | Configurar a UBS Centro | "Pronto", remover a data com o ✕ e "Cancelar" | A data entra na lista e sai sem pergunta; Cancelar fecha sem gravar nada |

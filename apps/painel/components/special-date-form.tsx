@@ -12,6 +12,8 @@ import {
   monthlyWarning,
   overlapWarnings,
   repeatOptions,
+  setEndDate,
+  setStartDate,
   toSpecialDate,
 } from "@/lib/forms/special-date";
 
@@ -61,14 +63,20 @@ export function SpecialDateForm({
       <FormField label="Nome" error={errors.name} hint={`${d.name.length}/${SPECIAL_DATE_NAME_MAX}`}>
         <Text value={d.name} maxLength={SPECIAL_DATE_NAME_MAX} onChange={(name) => set({ name })} />
       </FormField>
-      <div className="grid gap-3 sm:grid-cols-2">
+      {/* Um campo por linha: lado a lado, a hora ficava cortada na largura do painel. */}
+      <div className="flex flex-col gap-3">
         <FormField label="Começa" error={errors.start}>
           <div className="flex gap-2">
-            <Text type="date" value={d.startDate} onChange={(startDate) => set({ startDate })} />
+            <Text
+              type="date"
+              className="min-w-0 flex-1"
+              value={d.startDate}
+              onChange={(v) => setD(setStartDate(d, v))}
+            />
             <Text
               type="time"
               aria-label="Hora do começo"
-              className="w-28"
+              className="w-32 shrink-0"
               value={d.startTime}
               onChange={(startTime) => set({ startTime })}
             />
@@ -76,11 +84,11 @@ export function SpecialDateForm({
         </FormField>
         <FormField label="Termina" error={errors.end}>
           <div className="flex gap-2">
-            <Text type="date" value={d.endDate} onChange={(endDate) => set({ endDate })} />
+            <Text type="date" className="min-w-0 flex-1" value={d.endDate} onChange={(v) => setD(setEndDate(d, v))} />
             <Text
               type="time"
               aria-label="Hora do fim"
-              className="w-28"
+              className="w-32 shrink-0"
               value={d.endTime}
               onChange={(endTime) => set({ endTime })}
             />

@@ -133,3 +133,16 @@ export function overlapWarnings(fresh: SpecialDate, others: SpecialDate[], timeZ
 export function saveSpecialDate(dates: SpecialDate[], original: SpecialDate | null, next: SpecialDate): SpecialDate[] {
   return original === null ? [...dates, next] : dates.map((d) => (d === original ? next : d));
 }
+
+/** 2026-12-10: o dia do começo preenche o do término vazio, e vice-versa; depois, a gestora só ajusta o dia. */
+export const setStartDate = (d: Draft, startDate: string): Draft => ({
+  ...d,
+  startDate,
+  endDate: d.endDate === "" ? startDate : d.endDate,
+});
+
+export const setEndDate = (d: Draft, endDate: string): Draft => ({
+  ...d,
+  endDate,
+  startDate: d.startDate === "" ? endDate : d.startDate,
+});

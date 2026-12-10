@@ -8,6 +8,8 @@ import {
   overlapWarnings,
   repeatOptions,
   saveSpecialDate,
+  setEndDate,
+  setStartDate,
   toSpecialDate,
 } from "@/lib/forms/special-date";
 
@@ -184,5 +186,23 @@ describe("RN-HOR-03: guardar a data do formulário na lista", () => {
     const edited = { ...d, name: "D editada" };
     // Abriu D (4ª), removeu B: D agora é a 3ª. A edição vale para D, e C fica.
     expect(saveSpecialDate([a, c, d], d, edited)).toEqual([a, c, edited]);
+  });
+});
+
+describe("2026-12-10: um dia preenche o outro", () => {
+  it("o dia do começo vai para o término vazio, e o do término vai para o começo vazio", () => {
+    expect(setStartDate(EMPTY_DRAFT, "2026-12-25")).toMatchObject({ startDate: "2026-12-25", endDate: "2026-12-25" });
+    expect(setEndDate(EMPTY_DRAFT, "2026-12-26")).toMatchObject({ startDate: "2026-12-26", endDate: "2026-12-26" });
+  });
+
+  it("o dia que já está preenchido no outro campo fica como está", () => {
+    const both = { ...EMPTY_DRAFT, startDate: "2026-12-24", endDate: "2026-12-26" };
+    expect(setStartDate(both, "2026-12-25")).toMatchObject({ startDate: "2026-12-25", endDate: "2026-12-26" });
+    expect(setEndDate(both, "2026-12-27")).toMatchObject({ startDate: "2026-12-24", endDate: "2026-12-27" });
+  });
+
+  it("apagar um dia não apaga o outro", () => {
+    const both = { ...EMPTY_DRAFT, startDate: "2026-12-25", endDate: "2026-12-25" };
+    expect(setStartDate(both, "")).toMatchObject({ startDate: "", endDate: "2026-12-25" });
   });
 });
