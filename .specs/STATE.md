@@ -7,7 +7,7 @@ Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha c
 - **v0.1 na `main`** (PR #33, fatias 0 a 4). Falta a fatia 5 (pré-cadastro).
 - **Docs públicas da API na `main`** (PR #34; AD-066 a AD-069): guias e a referência da API v1 em `/docs` do `apps/web`, gerada das rotas (`npm run docs:openapi`).
 - **Revisão de UI com o design system em andamento.** Feitas no painel: Agendamento, Atendimentos do dia, QR de entrada e unidade no menu, Estação (com "Compareceu"), TV. No app: página da unidade, entrar, criar conta, aba "hoje" (bilhete), mapa das unidades, inscrição (com a relação para outra pessoa). Designs em [features/design-system/](features/design-system/).
-- **Testes (2026-12-10):** API 618, domínio 704, painel 313, app 209, schemas 99, design 9, web 8; lint limpo. **Processo (AD-089):** cada task fecha com a `fechar-task` (portão e revisão própria) e vira um commit; no fim da fatia, a `verificar-spec`; o desenho passa pela `fechar-desenho`.
+- **Testes (2026-12-10):** API 618, domínio 704, painel 319, app 209, schemas 99, design 9, web 8; lint limpo. **Processo (AD-089):** cada task fecha com a `fechar-task` (portão e revisão própria) e vira um commit; no fim da fatia, a `verificar-spec`; o desenho passa pela `fechar-desenho`.
 
 ## Esperando você
 
