@@ -37,7 +37,8 @@ html:has(.home) {
     margin: 0;
     text-wrap: pretty;
   }
-  & a {
+  /* os botões do kit que são links ficam com a cor do kit */
+  & a:not(.ds-btn) {
     color: inherit;
     text-underline-offset: 3px;
   }
