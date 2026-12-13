@@ -52,7 +52,7 @@ export default function Notices() {
       }
     >
       <View
-        accessibilityElementsHidden
+        aria-hidden
         importantForAccessibility="no-hide-descendants"
         style={{ borderRadius: 28, backgroundColor: COLOR.surfaceMuted, padding: 20, gap: 12, alignItems: "center" }}
       >

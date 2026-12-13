@@ -52,7 +52,7 @@ export function Logo({
   core?: string;
 }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 64 64" accessibilityElementsHidden>
+    <Svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
       <Path
         fill={color}
         d="M5.127 23.609C6.564 36.242 20.52 48.093 29.33 54.212a4.673 4.673 0 0 0 5.34 0c8.81-6.119 22.767-17.97 24.203-30.603C60.863 6.099 38.967 3.972 32 13.977 25.033 3.972 3.137 6.1 5.127 23.61Z"
@@ -184,7 +184,7 @@ export function DoctorSpeech({ greeting, name, text }: { greeting: string; name?
   return (
     <View
       accessibilityRole="summary"
-      accessibilityLabel={`dr.: ${title} ${text}`}
+      accessibilityLabel={`dr. lino: ${title} ${text}`}
       style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 4 }}
     >
       <View style={{ width: 96, alignItems: "center" }}>
@@ -563,7 +563,7 @@ export function Field({
         <Text style={{ fontFamily: FONT.semi, fontSize: 15, lineHeight: 21, color: COLOR.inkMuted }}>{hint}</Text>
       ) : null}
       {error ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <CircleAlert size={18} color={COLOR.dangerInk} strokeWidth={2.4} />
           <Text style={{ flex: 1, fontFamily: FONT.bold, fontSize: 16, color: COLOR.dangerInk }}>{error}</Text>
         </View>
@@ -872,7 +872,7 @@ export function DateBlock({
   const today = top === "today";
   return (
     <View
-      accessibilityElementsHidden
+      aria-hidden
       importantForAccessibility="no-hide-descendants"
       style={{
         width: 68,

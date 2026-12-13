@@ -51,7 +51,7 @@ export default function Account() {
   return (
     <Screen back={false} footer={<PatientTabs current="account" />}>
       <View style={style.top}>
-        <View style={style.avatar} accessibilityElementsHidden importantForAccessibility="no">
+        <View style={style.avatar} aria-hidden importantForAccessibility="no">
           <Text style={style.initials}>{s.account ? initials(s.account.name) : ""}</Text>
         </View>
         <View style={{ flex: 1, gap: 2 }}>

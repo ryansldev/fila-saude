@@ -10,7 +10,7 @@ import { save } from "@/lib/storage";
 function Box({ children, background = COLOR.primary50 }: { children: ReactNode; background?: string }) {
   return (
     <View
-      accessibilityElementsHidden
+      aria-hidden
       importantForAccessibility="no-hide-descendants"
       style={{
         minHeight: 300,
