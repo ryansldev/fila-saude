@@ -1,3 +1,9 @@
+import { firstName, properName } from "@fila-saude/domain";
+import type { CheckIn, MyEntry } from "@fila-saude/schemas/queue";
+import { isToday } from "./dates";
+import { entrySituation, type Situation } from "./texts";
+import { rowFor } from "./today";
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type ReadQr = { municipality: string; unitId: string; tokens: string[] };
@@ -33,36 +39,87 @@ export function fromParameters(p: {
   return { municipality: p.m, unitId: p.u, tokens };
 }
 
-type Result = { person: string; ticket: string; result: "present" | "pending_check" | "already_in_unit" | "called" };
+export type CheckInView =
+  | { kind: "arrived"; title: string; lines: string[]; entryIds: string[] }
+  | { kind: "reception"; bring: string[]; others: boolean }
+  | { kind: "other_unit"; lines: string[]; entry: MyEntry }
+  | { kind: "none" };
 
-const RECEPTION = "passe na recepção para confirmar seus documentos. você ainda não entrou na fila da unidade.";
+const FINAL: Situation["kind"][] = ["cancelled", "left", "referred", "reassigned", "completed"];
 
-/** RN-PRES-01 / RN-FILA-05: o que o app diz depois de ler o QR. */
-export function checkInText(list: Result[]): {
-  kind: "present" | "reception" | "no_ticket";
-  rows: string[];
-  /** A faixa grande quando alguém precisa passar na recepção (só quem tem pendência). */
-  banner?: { title: string; text: string };
-} {
-  if (list.length === 0) return { kind: "no_ticket", rows: ["você não tem senha aberta nesta unidade agora."] };
-  const rows = list.map((r) => {
-    const forWhom = `${r.person} (${r.ticket})`;
-    if (r.result === "pending_check") return `${forWhom}: ${RECEPTION}`;
-    if (r.result === "already_in_unit") return `${forWhom}: você já está na fila da unidade.`;
-    if (r.result === "called") return `${forWhom}: você já foi chamado. vá para a sala indicada na TV.`;
-    return `${forWhom}: você está na unidade. fique de olho na TV e no celular.`;
-  });
-  const pending = list.filter((r) => r.result === "pending_check").length;
-  if (pending === 0) return { kind: "present", rows };
-  const banner =
-    pending === list.length
-      ? {
-          title: "passe na recepção",
-          text: "para confirmar seus documentos. você ainda não entrou na fila da unidade.",
-        }
-      : {
-          title: "passe na recepção com quem tem pendência",
-          text: "quem aparece abaixo com pendência ainda não entrou na fila da unidade; os outros já entraram.",
-        };
-  return { kind: "reception", rows, banner };
+/**
+ * RN-PRES-01 / RN-FILA-05 (design de 2026-11-26): o que a tela mostra depois de ler o QR. Quem tem pendência
+ * passa na recepção com o documento de quem vai ser atendido; sem senha aqui, a senha de hoje em outra unidade
+ * diz qual é a certa.
+ */
+export function checkInView(p: {
+  results: CheckIn;
+  mine: MyEntry[];
+  qrUnitId: string;
+  qrUnitName: string | null;
+  /** Nome de quem está com o celular (a conta). */
+  account: string | null;
+  now: number;
+}): CheckInView {
+  if (p.results.length === 0) {
+    const elsewhere = p.mine.find(
+      (e) =>
+        e.unitId !== p.qrUnitId &&
+        e.session !== null &&
+        isToday(e.session.start, p.now, e.timeZone) &&
+        !FINAL.includes(entrySituation(e, p.now).kind),
+    );
+    if (!elsewhere) return { kind: "none" };
+    return {
+      kind: "other_unit",
+      lines: [
+        p.qrUnitName ? `este QR é da ${p.qrUnitName}.` : "este QR é de outra unidade.",
+        `o seu atendimento é na ${elsewhere.unit}.`,
+      ],
+      entry: elsewhere,
+    };
+  }
+  const pending = p.results.filter((r) => r.result === "pending_check");
+  if (pending.length > 0) {
+    const tickets = pending.map((r) => r.ticket);
+    return {
+      kind: "reception",
+      bring: [
+        ...[...new Set(pending.map((r) => properName(r.person)))].map((n) => `um documento com foto de ${n}`),
+        tickets.length === 1
+          ? `a senha ${tickets[0]}`
+          : `as senhas ${tickets.slice(0, -1).join(", ")} e ${tickets.at(-1)}`,
+      ],
+      others: pending.length < p.results.length,
+    };
+  }
+  const entryIds = p.results.map((r) => r.entryId);
+  if (p.results.some((r) => r.result === "called"))
+    return { kind: "arrived", title: "já é a sua vez!", lines: ["vá para a sala que aparece na TV."], entryIds };
+  const others = [
+    ...new Set(
+      p.results
+        .filter((r) => p.mine.find((e) => e.entryId === r.entryId)?.forMe === false)
+        .map((r) => properName(r.person)),
+    ),
+  ];
+  const forWhom =
+    others.length === 0
+      ? []
+      : others.length === 1
+        ? [`o atendimento é para ${others[0]}.`]
+        : [`os atendimentos são para ${others.slice(0, -1).join(", ")} e ${others.at(-1)}.`];
+  return {
+    kind: "arrived",
+    title: p.account ? `você chegou, ${firstName(p.account)}!` : "você chegou!",
+    lines: [...forWhom, "agora é com a TV."],
+    entryIds,
+  };
+}
+
+/** A pílula do bilhete verde depois do QR: a posição e o tempo, como na linha de "também hoje". */
+export function arrivedPill(en: MyEntry, now: number): string {
+  const sit = entrySituation(en, now);
+  const sentence = rowFor(sit).sentence;
+  return sit.kind === "position" ? `${sit.position}º na fila, ${sentence}` : sentence;
 }

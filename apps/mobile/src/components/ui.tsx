@@ -151,11 +151,19 @@ const TopContext = createContext<ReactNode>(null);
 export const HeaderRight = TopContext.Provider;
 
 /** Topo das telas: seta à esquerda quando dá para voltar; depois o logo e "fila saúde"; à direita, o sininho. */
-export function Top({ back = false, onBack }: { back?: boolean; onBack?: (() => void) | undefined }) {
+export function Top({
+  back = false,
+  onBack,
+  seamless = false,
+}: {
+  back?: boolean;
+  onBack?: (() => void) | undefined;
+  seamless?: boolean;
+}) {
   const right = useContext(TopContext);
   const onPress = onBack ?? (back && router.canGoBack() ? () => router.back() : undefined);
   return (
-    <View style={e.top}>
+    <View style={[e.top, seamless && { borderBottomWidth: 0 }]}>
       {onPress ? (
         <Pressable
           accessibilityRole="button"
@@ -235,6 +243,7 @@ export function Screen({
   actions,
   progress,
   background = COLOR.surface,
+  seamless = false,
   onBack,
   onClose,
 }: {
@@ -251,6 +260,8 @@ export function Screen({
   /** Fluxos: barra de progresso no lugar do topo com a marca. */
   progress?: { current: number; total: number };
   background?: string;
+  /** Topo e rodapé na cor da tela, sem as linhas divisórias (o check-in: câmera escura e resultados). */
+  seamless?: boolean;
 }) {
   // Botão "voltar" do Android: com `onBack`, vai ao passo anterior em vez de sair da tela.
   const onBackRef = useRef(onBack);
@@ -275,13 +286,15 @@ export function Screen({
           onClose={onClose ?? onBack ?? (router.canGoBack() ? () => router.back() : undefined)}
         />
       ) : top ? (
-        <Top back={back} onBack={onBack} />
+        <Top back={back} onBack={onBack} seamless={seamless} />
       ) : null}
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={e.scr} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
           {children}
         </ScrollView>
-        {actions ? <View style={e.footer}>{actions}</View> : null}
+        {actions ? (
+          <View style={[e.footer, seamless && { backgroundColor: background, borderTopWidth: 0 }]}>{actions}</View>
+        ) : null}
         {footer}
       </KeyboardAvoidingView>
     </SafeAreaView>

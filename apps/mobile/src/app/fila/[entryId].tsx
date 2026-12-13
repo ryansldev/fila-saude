@@ -1,43 +1,24 @@
+import type { MyEntry } from "@fila-saude/schemas/queue";
 import { router, useLocalSearchParams } from "expo-router";
-import { Building2, Check, Clock, UserRound } from "lucide-react-native";
-import { useEffect, useState } from "react";
+import { Check, QrCode } from "lucide-react-native";
+import { useState } from "react";
 import { Text, View } from "react-native";
-import { NoticeBanner, useMyQueue, YourTurn } from "@/components/care";
-import {
-  Badge,
-  Banner,
-  Button,
-  CallButton,
-  COLOR,
-  FONT,
-  Loading,
-  Pill,
-  Screen,
-  Small,
-  SoftText,
-  Title,
-  toneColor,
-} from "@/components/ui";
+import { NoticeLine, QueueTicket, TicketCardOptions, useMyQueue, YourTurn } from "@/components/care";
+import { Banner, Button, COLOR, FONT, LinoBubble, Loading, Screen, SoftText, Title } from "@/components/ui";
 import { properName } from "@/lib/account";
-import { sessionHours } from "@/lib/dates";
-import { type QueueHighlight, queueHighlight, queueSteps, type Step, waitFigure } from "@/lib/queue";
-import { canCheckIn, entrySummary, nextStep, WORSENED_GUIDANCE } from "@/lib/texts";
+import { dayPath, queueFooter } from "@/lib/queue";
+import { entrySummary, nextStep, type Situation } from "@/lib/texts";
 
 /**
- * Tela da fila de um atendimento: a senha bem grande, a posição e o tempo, a linha do tempo do dia
- * e o que fazer agora. Consulta a cada ~3 s, como "hoje" (PD-33); a vez abre a tela verde.
+ * Tela da fila de um atendimento (A + C, design de 2026-11-26): o caminho do dia é a estrutura e a etapa de
+ * agora é o bilhete da aba "hoje", com a posição e o tempo. As ações raras ficam no "⋯" do bilhete. Consulta a
+ * cada ~3 s, como "hoje" (PD-33); a vez abre a tela verde.
  */
 export default function QueueScreen() {
   const { entryId } = useLocalSearchParams<{ entryId: string }>();
   const f = useMyQueue();
-  const [worsened, setWorsened] = useState(false);
+  const [options, setOptions] = useState<{ en: MyEntry; sit: Situation } | null>(null);
   const item = f.list.find((x) => x.en.entryId === entryId);
-  // "meus sintomas pioraram" vale para esta ida à unidade: some ao sair ou ao abrir outro atendimento.
-  const inUnit = item?.en.itemState === "present";
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `entryId` e `inUnit` são os gatilhos.
-  useEffect(() => {
-    setWorsened(false);
-  }, [entryId, inUnit]);
 
   if (f.turn && f.turn.entryId === entryId) {
     return <YourTurn ticket={f.turn.ticket} room={f.turn.room} close={f.turn.dismiss} />;
@@ -74,21 +55,19 @@ export default function QueueScreen() {
 
   const { en, sit } = item;
   const now = Date.now();
-  const r = entrySummary(en, sit, now);
-  const highlight = queueHighlight(en, sit);
-  const steps = queueSteps(en, sit);
-  const { onCancel, leaving } = f.actionsOf(en, sit);
-  const present = (sit.kind === "position" || sit.kind === "no_estimate") && sit.present;
-  const checkIn = canCheckIn(sit, en.itemState);
+  const path = dayPath(en, sit);
+  const actions = f.actionsOf(en, sit);
+  const footer = queueFooter(en, sit);
+  const readQr = () => router.push("/check-in");
 
   const primary =
-    sit.kind === "reception" ? (
-      <Button text="ler o QR de novo" variant="secondary" onPress={() => router.push("/check-in")} />
-    ) : checkIn ? (
-      <Button text="cheguei na unidade" onPress={() => router.push("/check-in")} />
-    ) : present ? (
-      leaving ? (
-        <Button text="vou sair um pouco" variant="secondary" onPress={leaving} />
+    footer === "qr" ? (
+      <Button text="cheguei: ler o QR" icon={QrCode} onPress={readQr} />
+    ) : footer === "qr_again" ? (
+      <Button text="ler o QR de novo" variant="secondary" icon={QrCode} onPress={readQr} />
+    ) : footer === "confirm" ? (
+      actions.answer ? (
+        <Button text="vou, confirmar" onPress={() => actions.answer?.("confirm")} />
       ) : (
         <Loading />
       )
@@ -96,153 +75,72 @@ export default function QueueScreen() {
 
   return (
     <Screen actions={primary}>
-      <View style={{ gap: 6 }}>
+      <View style={{ gap: 2 }}>
         <Title>{en.queue.toLowerCase()}</Title>
-        {/* Horário, unidade e para quem viram pílulas (nada de "Info · Info · Info"). */}
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {en.session ? <Pill text={sessionHours(en.session, en.timeZone)} Icon={Clock} tone="blue" /> : null}
-          <Pill text={en.unit} Icon={Building2} tone="blue" />
-          {en.forMe ? null : <Pill text={`para ${properName(en.person)}`} Icon={UserRound} tone="blue" />}
-        </View>
-        <Badge text={r.badge} tone={r.tone} />
+        <SoftText style={{ fontSize: 16, lineHeight: 22 }}>
+          {en.unit}
+          {en.forMe ? "" : `, para ${properName(en.person)}`}
+        </SoftText>
       </View>
 
-      <TicketBlock d={highlight} />
+      <View accessibilityRole="list" style={{ gap: 12 }}>
+        {path.done.map((t) => (
+          <View
+            key={t}
+            accessibilityLabel={`${t}: feito`}
+            style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
+          >
+            <View
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: 999,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: COLOR.action,
+              }}
+            >
+              <Check size={15} color="#ffffff" strokeWidth={3.5} />
+            </View>
+            <Text style={{ fontFamily: FONT.bold, fontSize: 17, lineHeight: 23, color: "#3f4647" }}>{t}</Text>
+          </View>
+        ))}
+        {/* O trilho azul liga a etapa de agora (o bilhete) ao caminho. */}
+        <View style={{ marginLeft: 12, paddingLeft: 18, borderLeftWidth: 4, borderLeftColor: COLOR.action }}>
+          <QueueTicket en={en} sit={sit} onMore={() => setOptions({ en, sit })} />
+        </View>
+        {path.next.map((p) => (
+          <View
+            key={p.title}
+            accessibilityLabel={`depois: ${p.title}, ${p.detail}`}
+            style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}
+          >
+            <View
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: 999,
+                borderWidth: 3,
+                borderStyle: "dashed",
+                borderColor: "#9aa3a5",
+              }}
+            />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: FONT.extra, fontSize: 17, lineHeight: 23, color: "#3f4647" }}>{p.title}</Text>
+              <SoftText style={{ fontSize: 15, lineHeight: 21 }}>{p.detail}</SoftText>
+            </View>
+          </View>
+        ))}
+      </View>
 
       {f.error ? <Banner kind="notice" title={f.error.title} text={f.error.text} /> : null}
 
-      <Text style={{ fontFamily: FONT.extra, fontSize: 20, lineHeight: 28, color: COLOR.ink }}>
-        {nextStep(en, sit, now)}
-      </Text>
+      <LinoBubble text={nextStep(en, sit, now)} />
 
-      {r.inQueue ? <NoticeBanner /> : null}
+      {entrySummary(en, sit, now).inQueue ? <NoticeLine /> : null}
 
-      {steps.length > 0 ? (
-        <View style={{ gap: 12 }}>
-          <Text style={{ fontFamily: FONT.extra, fontSize: 18, color: COLOR.ink }}>seu caminho hoje</Text>
-          <TimeRow steps={steps} />
-        </View>
-      ) : null}
-
-      {present && !worsened ? (
-        <Button variant="dangerText" text="meus sintomas pioraram" onPress={() => setWorsened(true)} />
-      ) : null}
-      {present && worsened ? (
-        <View style={{ gap: 10 }}>
-          <Banner kind="danger" title="seus sintomas pioraram?" text={WORSENED_GUIDANCE} />
-          <CallButton text="ligar para o SAMU (192)" number="192" variant="secondary" />
-        </View>
-      ) : null}
-      {onCancel ? <Button variant="dangerText" text="não vou poder ir" onPress={onCancel} /> : null}
+      <TicketCardOptions target={options} close={() => setOptions(null)} actions={f.actionsOf} onQueueScreen />
       {f.sheet}
     </Screen>
-  );
-}
-
-/** A senha bem grande, na cor da situação; na fila, a posição e o tempo ao lado um do outro. */
-function TicketBlock({ d }: { d: QueueHighlight }) {
-  const t = toneColor(d.tone);
-  const turn = d.tone === "green" && d.room !== undefined;
-  const background = turn ? COLOR.call : t.background;
-  const ink = turn ? "#ffffff" : t.text;
-  return (
-    <View
-      accessibilityLiveRegion="polite"
-      style={{ borderRadius: 24, padding: 20, gap: 14, backgroundColor: background, alignItems: "center" }}
-    >
-      <Text style={{ fontFamily: FONT.bold, fontSize: 17, color: ink }}>{d.label}</Text>
-      {d.ticket ? (
-        <Text
-          accessibilityLabel={`senha ${d.ticket}`}
-          adjustsFontSizeToFit
-          numberOfLines={1}
-          style={{
-            fontFamily: FONT.extra,
-            fontSize: 76,
-            lineHeight: 84,
-            letterSpacing: 2,
-            color: turn ? "#ffffff" : COLOR.ink,
-          }}
-        >
-          {d.ticket}
-        </Text>
-      ) : null}
-      {d.room ? (
-        <Text style={{ fontFamily: FONT.extra, fontSize: 26, lineHeight: 32, color: ink }}>{d.room}</Text>
-      ) : null}
-      {d.position !== undefined ? (
-        <View style={{ flexDirection: "row", gap: 10, alignSelf: "stretch" }}>
-          <Figure value={`${d.position}º`} legend="na fila" />
-          <Figure {...waitFigure(d)} />
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-function Figure({ value, legend }: { value: string; legend: string }) {
-  return (
-    <View
-      style={{ flex: 1, alignItems: "center", paddingVertical: 12, borderRadius: 16, backgroundColor: COLOR.surface }}
-    >
-      <Text style={{ fontFamily: FONT.extra, fontSize: 32, lineHeight: 38, color: COLOR.action }}>{value}</Text>
-      <Small>{legend}</Small>
-    </View>
-  );
-}
-
-/** Etapas do dia, de cima para baixo: feitas com ✓, a de agora em destaque, as próximas apagadas. */
-function TimeRow({ steps }: { steps: Step[] }) {
-  return (
-    <View accessibilityRole="list">
-      {steps.map((p, i) => {
-        const last = i === steps.length - 1;
-        const done = p.state === "done";
-        const now = p.state === "current" || p.state === "pending";
-        const color = done || p.state === "current" ? COLOR.action : p.state === "pending" ? "#9aa3a5" : COLOR.line;
-        return (
-          <View
-            key={p.id}
-            accessibilityLabel={`${p.title}: ${done ? "feito" : now ? "agora" : "depois"}`}
-            style={{ flexDirection: "row", gap: 14, minHeight: 52 }}
-          >
-            <View style={{ alignItems: "center", width: 30 }}>
-              <View
-                style={{
-                  width: now ? 30 : 24,
-                  height: now ? 30 : 24,
-                  borderRadius: 999,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: done ? COLOR.action : COLOR.surface,
-                  borderWidth: done ? 0 : now ? 4 : 3,
-                  borderColor: color,
-                  borderStyle: p.state === "pending" ? "dashed" : "solid",
-                }}
-              >
-                {done ? <Check size={14} color="#ffffff" strokeWidth={3.5} /> : null}
-              </View>
-              {last ? null : (
-                <View
-                  style={{ flex: 1, width: 4, marginVertical: 2, backgroundColor: done ? COLOR.action : COLOR.line }}
-                />
-              )}
-            </View>
-            <Text
-              style={{
-                flex: 1,
-                paddingTop: now ? 3 : 1,
-                fontFamily: now ? FONT.extra : FONT.semi,
-                fontSize: now ? 19 : 16,
-                color: p.state === "future" ? COLOR.inkMuted : COLOR.ink,
-              }}
-            >
-              {p.title}
-              {now ? (p.state === "pending" ? " · ainda não começou" : " · agora") : ""}
-            </Text>
-          </View>
-        );
-      })}
-    </View>
   );
 }

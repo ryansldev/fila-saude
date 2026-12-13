@@ -1,54 +1,68 @@
 import type { MyEntry } from "@fila-saude/schemas/queue";
 import type { Tone } from "@/components/ui";
-import type { Situation } from "./texts";
+import { canCheckIn, type Situation } from "./texts";
+import { ticketCardFor } from "./today";
 
-export type StepId = "sign_up" | "home" | "unit" | "triage" | "care";
-/** `pendente`: é a etapa de agora, mas ainda não começou (a fila não abriu). */
-export type StepState = "done" | "current" | "pending" | "future";
-export type Step = { id: StepId; title: string; state: StepState };
+export type DayPath = { done: string[]; next: { title: string; detail: string }[] };
 
-const TITLES: Record<StepId, string> = {
-  sign_up: "inscrição feita",
-  home: "esperando em casa",
-  unit: "na unidade",
-  triage: "triagem",
-  care: "atendimento",
-};
-
-const WITHOUT_ROW: Situation["kind"][] = ["cancelled", "left", "referred", "reassigned"];
-const BEFORE_QUEUE: Situation["kind"][] = ["confirmed", "waiting", "late", "allocated"];
+const WITHOUT_PATH: Situation["kind"][] = ["cancelled", "left", "referred", "reassigned"];
+const ON_TV = "quando chamarem a senha na TV";
 
 /**
- * Linha do tempo da tela da fila: as etapas pelas quais a pessoa passa hoje, com a de agora em
- * destaque. A triagem só aparece no serviço que tem triagem (RN-TRI-01); depois dela, a etapa de
- * agora é o atendimento, mesmo se a pessoa foi esperar em casa (RN-TRI-05). Quem terminou sem
- * atendimento não tem linha do tempo.
+ * O caminho do dia na tela da fila (A + C): as etapas feitas viram ✓ antes do bilhete e as próximas, uma frase
+ * curta depois dele. A triagem só existe no serviço que tem triagem (RN-TRI-01); depois dela vem a consulta,
+ * mesmo se a pessoa foi esperar em casa (RN-TRI-05). Quem terminou sem atendimento não tem caminho.
  */
-export function queueSteps(en: MyEntry, sit: Situation): Step[] {
-  if (WITHOUT_ROW.includes(sit.kind)) return [];
+export function dayPath(en: MyEntry, sit: Situation): DayPath {
+  if (WITHOUT_PATH.includes(sit.kind)) return { done: [], next: [] };
   const hasTriage = en.stage === "triage" || en.triaged;
-  const ids: StepId[] = ["sign_up", "home", "unit", ...(hasTriage ? ["triage" as const] : []), "care"];
-  const index = (id: StepId) => ids.indexOf(id);
+  const done = ["inscrição feita", ...(en.triaged ? ["triagem feita"] : [])];
+  if (sit.kind === "completed") return { done: [...done, "atendimento feito"], next: [] };
+  if (hasTriage && !en.triaged) return { done, next: [{ title: "consulta", detail: "depois da triagem" }] };
+  if (sit.kind === "turn") return { done, next: [] };
+  return { done, next: [{ title: hasTriage ? "consulta" : "atendimento", detail: ON_TV }] };
+}
 
-  let current: number;
-  let pending = false;
-  if (sit.kind === "completed") current = ids.length;
-  else if (sit.kind === "list" || sit.kind === "reserve") {
-    current = index("sign_up");
-    pending = true;
-  } else if (BEFORE_QUEUE.includes(sit.kind)) {
-    current = index("home");
-    pending = true;
-  } else if (sit.kind === "turn") current = index(en.stage === "triage" ? "triage" : "care");
-  else if (en.triaged) current = index("care");
-  else if ((sit.kind === "position" || sit.kind === "no_estimate") && sit.present) current = index("unit");
-  else current = index("home");
+export type TicketBand = { text: string; tone: Tone; icon: "home" | "unit" };
 
-  return ids.map((id, i) => ({
-    id,
-    title: TITLES[id],
-    state: i < current ? "done" : i === current ? (pending ? "pending" : "current") : "future",
-  }));
+/**
+ * A faixa do bilhete na tela da fila: a mesma frase da aba "hoje", com a triagem dita quando é ela, verde na
+ * unidade e na vez, e o fim de cada situação.
+ */
+export function ticketBand(en: MyEntry, sit: Situation): TicketBand {
+  switch (sit.kind) {
+    case "turn":
+      return {
+        text: sit.room ? `é a sua vez: ${sit.room.toLowerCase()}` : "é a sua vez!",
+        tone: "green",
+        icon: "unit",
+      };
+    case "completed":
+      return { text: "atendimento concluído", tone: "green", icon: "unit" };
+    case "referred":
+    case "left":
+    case "cancelled":
+    case "reassigned":
+      return { text: queueHighlight(en, sit).label, tone: "gray", icon: "home" };
+    default: {
+      const present = (sit.kind === "position" || sit.kind === "no_estimate") && sit.present;
+      const card = ticketCardFor(en, sit);
+      if (present) return { text: card.banner, tone: "green", icon: "unit" };
+      if (card.banner === "você está na fila" && en.stage === "triage")
+        return { text: "na fila da triagem", tone: "blue", icon: "home" };
+      return { text: card.banner, tone: "blue", icon: "home" };
+    }
+  }
+}
+
+/**
+ * O botão do rodapé da tela da fila: em casa, ler o QR; na recepção, ler de novo; com a data marcada, confirmar
+ * (RN-CONF-01); na unidade, nenhum.
+ */
+export function queueFooter(en: MyEntry, sit: Situation): "qr" | "qr_again" | "confirm" | null {
+  if (sit.kind === "reception") return "qr_again";
+  if (sit.kind === "allocated") return "confirm";
+  return canCheckIn(sit, en.itemState) ? "qr" : null;
 }
 
 export type QueueHighlight = {
