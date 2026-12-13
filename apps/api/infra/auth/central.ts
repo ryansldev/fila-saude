@@ -12,6 +12,7 @@ import { ApiError, errorBody, validate } from "infra/errors";
 import { bodyOf } from "./body";
 import { authAsError } from "./errors";
 import { loginLockout } from "./login-lockout";
+import { centralTrustedOrigins } from "./origins";
 
 // RN-ID-02: texto exato da orientação ao paciente quando o CPF já tem conta.
 export const CPF_IN_USE_MESSAGE = "Procure a recepção da sua unidade para contestar.";
@@ -102,6 +103,7 @@ const lockout = loginLockout((ctx) => normalizeCpf(String(bodyOf(ctx).username ?
 export const authCentral = betterAuth({
   basePath: "/v1/auth",
   baseURL: env.CENTRAL_URL,
+  trustedOrigins: centralTrustedOrigins(env.APP_WEB_ORIGIN),
   database: drizzleAdapter(database, { provider: "pg", schema: schemaCentral }),
   user: {
     modelName: "patient",
