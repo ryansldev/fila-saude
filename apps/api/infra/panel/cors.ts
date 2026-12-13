@@ -34,6 +34,19 @@ export function panelCors(app: FastifyInstance) {
       }
       return;
     }
+    // A rota registrada, e não o caminho cru, como no CSRF abaixo.
+    const appRoute = !isPanelRoute(req.routeOptions.url ?? req.url);
+    if (env.APP_WEB_ORIGIN && origin === env.APP_WEB_ORIGIN && appRoute) {
+      reply.header("access-control-allow-origin", origin);
+      reply.header("vary", "Origin");
+      if (req.method === "OPTIONS") {
+        reply.header("access-control-allow-methods", METHODS);
+        reply.header("access-control-allow-headers", req.headers["access-control-request-headers"] ?? "content-type");
+        reply.header("access-control-max-age", "600");
+        return reply.status(204).send();
+      }
+      return;
+    }
     const mutation = req.method !== "GET" && req.method !== "HEAD" && req.method !== "OPTIONS";
     // A rota registrada, e não o caminho cru: o roteador decodifica `%70anel` para `panel` (CSRF).
     const route = req.routeOptions.url ?? req.url;
