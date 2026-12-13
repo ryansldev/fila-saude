@@ -26,6 +26,7 @@ O código, os campos da API e do banco, os comentários e os testes são em ingl
 | item da fila | `queueItem` |
 | atendimentos do dia (a unidade inteira, para a recepção) | `todayList` |
 | lista de espera | `waitlist` |
+| lista de espera do site (quem decide pela saúde do município, à espera da implantação) | `siteWaitlist` |
 | reserva | `reserve` |
 | senha | `ticket` (o número: `ticketNumber` quando precisar distinguir) |
 | vaga | `slot` |
