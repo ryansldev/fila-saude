@@ -2,12 +2,12 @@
 
 Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha curto (ver "Limpeza" no `CLAUDE.md` da raiz).
 
-## Onde estamos (2026-12-01)
+## Onde estamos (2026-12-13)
 
 - **v0.1 na `main`** (PR #33, fatias 0 a 4). Falta a fatia 5 (pré-cadastro).
 - **Docs públicas da API na `main`** (PR #34; AD-066 a AD-069): guias e a referência da API v1 em `/docs` do `apps/web`, gerada das rotas (`npm run docs:openapi`).
 - **Revisão de UI com o design system em andamento.** Feitas no painel: Agendamento, Atendimentos do dia, QR de entrada e unidade no menu, Estação (com "Compareceu"), TV. No app: página da unidade, entrar, criar conta, aba "hoje" (bilhete), mapa das unidades, inscrição (com a relação para outra pessoa). Designs em [features/design-system/](features/design-system/).
-- **Testes (2026-12-08):** API 603, domínio 650, painel 271, app 196, schemas 88, design 9, web 8; lint limpo. **Processo (AD-089):** cada task fecha com a `fechar-task` (portão e revisão própria) e vira um commit; no fim da fatia, a `verificar-spec`; o desenho passa pela `fechar-desenho`.
+- **Testes (2026-12-10):** API 618, domínio 710, painel 321, app 209, schemas 100, design 9, web 8; lint limpo. **Processo (AD-092):** a IA decide com critério e lista o que decidiu ("Decidi sem perguntar") no relatório da entrega; perguntas só de produto, todas no começo; cada task fecha com a `fechar-task` e vira um commit; a `verificar-spec` roda no fim da feature.
 
 ## Esperando você
 
@@ -16,11 +16,20 @@ Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha c
 - **Turnstile:** widget criado (2026-11-18); as chaves estão no seu cofre. No deploy de produção, `TURNSTILE_SITE_KEY` e `TURNSTILE_SECRET_KEY` na API, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` no painel e `EXPO_PUBLIC_TURNSTILE_SITE_KEY` no app. Em dev seguem as chaves de teste.
 - **Push no Android na `main`** (PR #35; AD-071 a AD-074). **Na produção, a API só depois do app novo instalado** (o canal do push mudou para `avisos`). iOS pede o `bundleIdentifier` e a conta da Apple.
 - **RV7, perder a vez e queda percebida na `main`** (PRs #36 a #38; AD-075, AD-076). Confirmar a leitura da lei com o advogado (D5). Fonte do sinal e sinal parado julgado por fonte e no giro na `main` (PRs #39 e #40, QP7).
-- **Na `main`:** pausa e fechar a estação (PR #47; AD-077 a AD-080), aviso único (PR #48; AD-081) e tempo real (PR #49; AD-082 a AD-084).
+- **Na `main`:** pausa e fechar a estação (PR #47; AD-077 a AD-080), aviso único (PR #48; AD-081), tempo real (PR #49; AD-082 a AD-084) e salas genéricas, fatias 1 a 6 (PR #50; AD-085 a AD-090).
 
 ## Próximo passo
 
-Salas genéricas (AD-085), em `feat/rooms`: cada sala tem a sua fila, diz quem a opera e, se quiser, para onde manda quem sai dela; a estação escolhe a sala antes de ver a fila. [Plano](features/mvp-filas/plano-salas.md) aprovado (9 fatias). Fatias 1 a 6 feitas (decisões SL1 a SL34), com os ajustes do seu teste: seed como uma UBS de verdade, logout que limpa o navegador e tira da sala, avisos em toast e erro no lugar (AD-087), destino num campo com busca. Verificado duas vezes (AD-089). Roteiro das salas clicado por você (2026-12-08), tudo certo; PR das fatias 1 a 6 aberta para a `main`. Depois, a fatia 7 (transferência para outra sessão) e o encaminhar para fora da unidade (AD-088). Os achados de segurança da AD-086 vão para a fatia de segurança (pentest simulado, stress e correções). Depois, a urgência confirmada que não chega (PA5), a revisão de UI do app e o plano da fatia 5 (pré-cadastro).
+Ordem aprovada (você, 2026-12-09, pela matriz de Eisenhower; o critério de urgência é a demo do teste de acesso às prefeituras até 31/01/2027):
+
+1. **Horário da unidade** e o tipo "unidade mista", em `feat/unit-hours` (RN-HOR-01..08, AD-091): pronto, verificado e com o roteiro clicado por você (2026-12-13) ([plano arquivado](arquivo/planos/mvp-filas/plano-horario.md)). PR para a `main` aberta; falta o merge.
+2. **Encaminhar para fora da unidade** (AD-088).
+3. **Revisão de UI do app**, só nas telas da demo.
+4. **Duas chamadas** (substitui a PA5): todos recebem 2 "venha agora"; decisões fechadas em 2026-12-09, [protótipo dos textos](https://claude.ai/artifact/T7VwoouCGRycqSEFQzk1yw); falta o plano.
+5. **Salas:** a fatia 7 (transferência) e a limpeza do [plano](features/mvp-filas/plano-salas.md).
+6. **Segurança** (AD-086: pentest simulado, stress e correções). Vira urgente com um piloto assinado.
+7. **Pré-cadastro** (fatia 5). Vira urgente se a unidade do piloto exigir.
+8. **Canais de entrada** (fatia 8 das salas): espera a D6.
 
 ## Fora do código
 

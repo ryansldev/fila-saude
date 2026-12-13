@@ -55,3 +55,9 @@ export function timeZoneOptions(now = Date.now()): { timeZone: string; label: st
     .sort((a, b) => b.minutes - a.minutes || a.city.localeCompare(b.city, "pt-BR"))
     .map(({ timeZone }) => ({ timeZone, label: timeZoneLabel(timeZone, now) }));
 }
+
+/** Tela 2 ("Ver horários"): o fuso sem a cidade, "Fuso de Brasília"; fora do Brasil, o nome IANA. */
+export function timeZoneName(timeZone: string): string {
+  const known = BRAZIL_TIME_ZONES.find((f) => f.timeZone === timeZone);
+  return known ? known.time.replace(/^Horário/, "Fuso") : timeZone;
+}

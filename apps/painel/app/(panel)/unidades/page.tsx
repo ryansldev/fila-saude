@@ -1,11 +1,13 @@
 "use client";
 
+import { defaultHours, type SpecialDate } from "@fila-saude/domain";
 import { maskPostalCode, onlyDigits } from "@fila-saude/schemas/masks";
 import { type UnitKind, unitEditSchema, unitInputSchema } from "@fila-saude/schemas/unit";
 import { PlusIcon } from "lucide-react";
 import { type ComponentProps, Fragment, useEffect, useMemo, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import {
+  Box,
   Choice,
   DataTable,
   ErrorRow,
@@ -18,15 +20,27 @@ import {
   Text,
 } from "@/components/form";
 import { PageHeader, RowActions } from "@/components/page";
+import { OpenPill, SpecialDates } from "@/components/special-dates";
 import { TimeEditor } from "@/components/time-editor";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { useApi } from "@/lib/api-context";
 import { usePanelUnit } from "@/lib/current-unit";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
-import { DEFAULT_TIME, type Time, timeProblems, timeSummary } from "@/lib/forms/time";
-import { timeZoneOptions } from "@/lib/forms/time-zones";
+import {
+  type Hours,
+  hoursForKind,
+  hoursForSending,
+  hoursView,
+  setAlwaysOpen,
+  specialDatesCount,
+  type Time,
+  timeProblems,
+  timeSummary,
+} from "@/lib/forms/time";
+import { timeZoneName, timeZoneOptions } from "@/lib/forms/time-zones";
 import { CONFIG_FIELDS, configForSending, type EffectiveConfig, inheritedField } from "@/lib/forms/unit";
 import { useList } from "@/lib/use-list";
 
@@ -38,6 +52,8 @@ type Unit = {
   address: Address;
   timeZone: string;
   time: Time;
+  alwaysOpen: boolean;
+  specialDates: SpecialDate[];
   config: Record<string, unknown>;
 };
 
@@ -61,10 +77,12 @@ function textAddress(e: Address) {
 }
 
 const WITHOUT_ERRORS: SendingErrors = { general: null, fields: {} };
+// Tela 3: os 4 tipos, com a descrição curta aprovada.
 const KINDS: { value: UnitKind; label: string; description: string }[] = [
-  { value: "ubs", label: "UBS", description: "Atenção básica: consultas, vacinas e acompanhamento." },
-  { value: "polyclinic", label: "Policlínica", description: "Especialidades e exames, em geral com encaminhamento." },
-  { value: "upa", label: "UPA", description: "Urgência e emergência, aberta por mais horas." },
+  { value: "ubs", label: "UBS", description: "Atenção básica" },
+  { value: "polyclinic", label: "Policlínica", description: "Especialidades e exames" },
+  { value: "mixed", label: "Unidade mista", description: "Atenção básica e porta aberta" },
+  { value: "upa", label: "UPA", description: "Urgência e emergência" },
 ];
 const KIND_LABEL: Record<string, string> = Object.fromEntries(KINDS.map((t) => [t.value, t.label]));
 
@@ -75,7 +93,35 @@ const RULES: Record<(typeof CONFIG_FIELDS)[number]["field"], { label: string; su
   arrivalDeadlineMin: { label: 'Aviso "venha agora" e prazo de chegada', suffix: "min" },
   confirmationDeadlineHours: { label: "Prazo de confirmação", suffix: "h" },
 };
+const SPECIAL_DATES_TEXT = "Dias e períodos fora da semana: feriado, plantão, campanha, recesso.";
 const withUppercase = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/**
+ * Tela 3: "Aberta 24 horas" e a grade. Marcar esconde a grade; desmarcar devolve a grade como estava, porque ela
+ * fica guardada (B4-a, 2026-12-10: depois de uma alteração humana, nenhum padrão entra).
+ */
+function HoursFields({
+  hours,
+  change,
+  errors,
+}: {
+  hours: Hours;
+  change: (h: Hours) => void;
+  errors: Record<string, string>;
+}) {
+  return (
+    <>
+      <Box
+        label="Aberta 24 horas"
+        checked={hours.alwaysOpen}
+        onChange={(alwaysOpen) => change(setAlwaysOpen(hours, alwaysOpen))}
+      />
+      {hours.alwaysOpen ? null : (
+        <TimeEditor value={hours.time} change={(time) => change({ ...hours, time })} errors={errors} />
+      )}
+    </>
+  );
+}
 
 /** Cadastro de unidade num painel lateral: identificação, endereço, fuso e horário. */
 function NewUnit({
@@ -89,7 +135,11 @@ function NewUnit({
 }) {
   const api = useApi();
   const [v, setV] = useState(EMPTY);
-  const [time, setTime] = useState<Time>(DEFAULT_TIME);
+  const [hours, setHours] = useState<Hours>(defaultHours("ubs"));
+  // 9a: alguém mexeu no horário neste formulário (aí a troca de tipo não muda mais nada).
+  const [touched, setTouched] = useState(false);
+  // B5-a: a unidade nova nasce sem datas especiais.
+  const [specialDates, setSpecialDates] = useState<SpecialDate[]>([]);
   const timeZones = useMemo(() => timeZoneOptions(), []);
   const [errors, setErrors] = useState(WITHOUT_ERRORS);
   const [sending, setSending] = useState(false);
@@ -99,7 +149,7 @@ function NewUnit({
   }, [open]);
 
   async function send() {
-    const problems = timeProblems(time);
+    const problems = hours.alwaysOpen ? {} : timeProblems(hours.time);
     if (Object.keys(problems).length > 0) return setErrors({ general: null, fields: problems });
     const body = {
       name: v.name,
@@ -113,7 +163,8 @@ function NewUnit({
         neighborhood: v.neighborhood,
       },
       timeZone: v.timeZone,
-      time,
+      ...hoursForSending(hours),
+      specialDates,
     };
     const invalid = validateClient(unitInputSchema, body);
     if (invalid) return setErrors(invalid);
@@ -122,7 +173,9 @@ function NewUnit({
       await api.post("/v1/panel/units", body);
       setErrors(WITHOUT_ERRORS);
       setV({ ...EMPTY, kind: v.kind, timeZone: v.timeZone });
-      setTime(DEFAULT_TIME);
+      setHours(defaultHours(v.kind as UnitKind));
+      setTouched(false);
+      setSpecialDates([]);
       onCreate(v.name);
     } catch (err) {
       setErrors(sendingErrors(err));
@@ -155,7 +208,15 @@ function NewUnit({
           {text("name", { required: true, placeholder: "Ex.: UBS Centro" })}
         </FormField>
         <FormField label="Tipo" error={errors.fields.kind}>
-          <Choice columns={3} value={v.kind} options={KINDS} onChange={(kind) => setV({ ...v, kind })} />
+          <Choice
+            columns={4}
+            value={v.kind}
+            options={KINDS}
+            onChange={(kind) => {
+              setHours(hoursForKind(hours, kind as UnitKind, { saved: false, touched }));
+              setV({ ...v, kind });
+            }}
+          />
         </FormField>
         <FormField
           label="Código CNES (opcional)"
@@ -193,7 +254,21 @@ function NewUnit({
             onChange={(timeZone) => setV({ ...v, timeZone })}
           />
         </FormField>
-        <TimeEditor value={time} change={setTime} errors={errors.fields} />
+        <HoursFields
+          hours={hours}
+          change={(h) => {
+            setHours(h);
+            setTouched(true);
+          }}
+          errors={errors.fields}
+        />
+      </Section>
+      <Section
+        title="Datas especiais"
+        description={SPECIAL_DATES_TEXT}
+        aside={specialDatesCount(specialDates, Date.now(), v.timeZone).text}
+      >
+        <SpecialDates dates={specialDates} change={setSpecialDates} timeZone={v.timeZone} />
       </Section>
       <Notice text={errors.general} />
     </SidePanel>
@@ -206,7 +281,10 @@ function NewUnit({
  */
 function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => void; onSave: (name: string) => void }) {
   const api = useApi();
-  const [time, setTime] = useState<Time>(unit.time);
+  const [kind, setKind] = useState(unit.kind as UnitKind);
+  // 9a: o horário salvo nunca vira o padrão de outro tipo (a regra fica em hoursForKind, com teste).
+  const [hours, setHours] = useState<Hours>({ alwaysOpen: unit.alwaysOpen, time: unit.time });
+  const [specialDates, setSpecialDates] = useState(unit.specialDates);
   const [effective, setEffective] = useState<EffectiveConfig | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState(WITHOUT_ERRORS);
@@ -234,7 +312,7 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
   }, [api, unit.id]);
 
   async function save() {
-    const problems = timeProblems(time);
+    const problems = hours.alwaysOpen ? {} : timeProblems(hours.time);
     if (Object.keys(problems).length > 0) return setErrors({ general: null, fields: problems });
     // Só inteiros (ou vazio = herdar): "1,5" ou "dez" viraria NaN no envio.
     const notIntegers = Object.fromEntries(
@@ -246,7 +324,8 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
     // Sem a config lida, só o horário vai (não dá para saber o que é próprio da unidade).
     const own = effective ? CONFIG_FIELDS.map((c) => c.field).filter((c) => inheritedField(effective, c).own) : [];
     const config = effective ? configForSending(values, own) : {};
-    const body = Object.keys(config).length > 0 ? { time, config } : { time };
+    const edit = { kind, ...hoursForSending(hours), specialDates };
+    const body = Object.keys(config).length > 0 ? { ...edit, config } : edit;
     const invalid = validateClient(unitEditSchema, body);
     if (invalid) return setErrors(invalid);
     setSending(true);
@@ -271,8 +350,30 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
       action="Salvar"
       sending={sending}
     >
-      <Section title="Horário de funcionamento" description="Dias sem intervalo ficam fechados.">
-        <TimeEditor value={time} change={setTime} errors={errors.fields} />
+      <Section title="Tipo">
+        <Choice
+          columns={4}
+          value={kind}
+          options={KINDS}
+          onChange={(k) => {
+            setHours(hoursForKind(hours, k as UnitKind, { saved: true, touched: false }));
+            setKind(k as UnitKind);
+          }}
+        />
+      </Section>
+      <Section
+        title="Horário"
+        description="Dias sem intervalo ficam fechados. As datas especiais (feriado, plantão, campanha) ficam logo abaixo."
+      >
+        <HoursFields hours={hours} change={setHours} errors={errors.fields} />
+      </Section>
+      <Section
+        title="Datas especiais"
+        description={SPECIAL_DATES_TEXT}
+        aside={specialDatesCount(specialDates, Date.now(), unit.timeZone).text}
+      >
+        <SpecialDates dates={specialDates} change={setSpecialDates} timeZone={unit.timeZone} />
+        <Notice text={errors.fields.specialDates ?? null} />
       </Section>
       <Section title="Regras da fila" description="Deixe vazio para seguir o valor do município ou do padrão.">
         {readError ? <Notice text={readError} /> : null}
@@ -305,6 +406,47 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
   );
 }
 
+/** Tela 2 (P5-a): a semana e as datas especiais da unidade, só para ler. */
+function UnitHours({ unit, onClose }: { unit: Unit; onClose: () => void }) {
+  const { week, dates, empty } = hoursView(unit, Date.now());
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Horários da {unit.name}</DialogTitle>
+          <DialogDescription>{timeZoneName(unit.timeZone)}</DialogDescription>
+        </DialogHeader>
+        <section className="flex flex-col gap-1.5">
+          <h3 className="font-black text-slate-900">Semana</h3>
+          {week.map((r) => (
+            <p key={r.days} className="text-slate-700">
+              <b className="text-slate-900">{r.days}</b> {r.hours}
+            </p>
+          ))}
+        </section>
+        <section className="flex flex-col gap-1.5">
+          <h3 className="font-black text-slate-900">Datas especiais</h3>
+          {empty ? (
+            <p className="text-slate-500">{empty}</p>
+          ) : (
+            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+              {dates.map((d) => (
+                <li key={d.index} className="flex items-center gap-3 px-3.5 py-2.5">
+                  <div className="flex flex-1 flex-col">
+                    <b className="text-slate-900">{d.name}</b>
+                    <span className="text-slate-600">{d.line}</span>
+                  </div>
+                  <OpenPill open={d.open} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function Units() {
   const api = useApi();
   const { items, error, reload: reloadList } = useList<Unit>("/v1/panel/units");
@@ -317,6 +459,8 @@ export default function Units() {
   const [open, setOpen] = useState<string | null>(null);
   const selected = items.find((u) => u.id === open) ?? null;
   const [creating, setCreating] = useState(false);
+  const [viewing, setViewing] = useState<string | null>(null);
+  const viewed = items.find((u) => u.id === viewing) ?? null;
   const toast = useToast();
   // AD-087: o erro de remover fica na linha da unidade.
   const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
@@ -362,12 +506,17 @@ export default function Units() {
               <TableCell>{KIND_LABEL[u.kind] ?? u.kind}</TableCell>
               <TableCell>{u.cnes ?? "—"}</TableCell>
               <TableCell className="whitespace-normal">{textAddress(u.address)}</TableCell>
-              <TableCell className="whitespace-normal">{timeSummary(u.time)}</TableCell>
+              <TableCell className="whitespace-normal">{timeSummary(u.time, u.alwaysOpen)}</TableCell>
               <TableCell>
-                <RowActions
-                  exclude={{ label: `Remover ${u.name}`, onClick: () => remove(u) }}
-                  edit={{ label: `Configurar ${u.name}`, onClick: () => setOpen(u.id) }}
-                />
+                <div className="flex items-center justify-end gap-2">
+                  <Button variant="secondary" size="compact" onClick={() => setViewing(u.id)}>
+                    Ver horários
+                  </Button>
+                  <RowActions
+                    exclude={{ label: `Remover ${u.name}`, onClick: () => remove(u) }}
+                    edit={{ label: `Configurar ${u.name}`, onClick: () => setOpen(u.id) }}
+                  />
+                </div>
               </TableCell>
             </TableRow>
             <ErrorRow colSpan={6} text={rowError?.id === u.id ? rowError.text : null} />
@@ -381,6 +530,7 @@ export default function Units() {
           </TableRow>
         ) : null}
       </DataTable>
+      {viewed ? <UnitHours unit={viewed} onClose={() => setViewing(null)} /> : null}
       {selected ? (
         <ConfigureUnit
           key={selected.id}

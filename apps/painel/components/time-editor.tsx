@@ -3,7 +3,7 @@
 import { PlusIcon, XIcon } from "lucide-react";
 import { Text } from "@/components/form";
 import { Button } from "@/components/ui/button";
-import { addInterval, DAYS, type DayKey, intervalKey, type Time } from "@/lib/forms/time";
+import { addInterval, canAddInterval, DAYS, type DayKey, intervalKey, type Time } from "@/lib/forms/time";
 
 /**
  * Horário de funcionamento: uma linha por dia, com os intervalos daquele dia; dia sem intervalo = fechado.
@@ -76,17 +76,20 @@ export function TimeEditor({
                 );
               })}
             </div>
-            <Button
-              type="button"
-              variant="secondary"
-              size="compact"
-              className="self-start"
-              aria-label={`Adicionar intervalo em ${name}`}
-              onClick={() => change(addInterval(value, key))}
-            >
-              <PlusIcon data-icon="inline-start" />
-              Adicionar intervalo
-            </Button>
+            {/* B6-a: no 4º intervalo do dia, o botão some. */}
+            {canAddInterval(value, key) ? (
+              <Button
+                type="button"
+                variant="text"
+                size="compact"
+                className="self-start"
+                aria-label={`Adicionar intervalo em ${name}`}
+                onClick={() => change(addInterval(value, key))}
+              >
+                <PlusIcon data-icon="inline-start" />
+                intervalo
+              </Button>
+            ) : null}
           </div>
         );
       })}

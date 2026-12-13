@@ -25,7 +25,7 @@ Cada pessoa do painel tem **ocupações** (o que ela é em cada unidade, alinhad
 | Entidade | Pertence a | Atributos principais |
 | --- | --- | --- |
 | Município | — | nome, UF, regras municipais |
-| Unidade | Município | tipo (UBS, Policlínica, UPA), CNES, endereço (CEP, logradouro, número, complemento, bairro), coordenadas (opcionais), fuso, horário de funcionamento, configurações |
+| Unidade | Município | tipo (UBS, Policlínica, Unidade mista, UPA), CNES, endereço (CEP, logradouro, número, complemento, bairro), coordenadas (opcionais), fuso, horário de funcionamento (a semana, aberta 24 horas e as datas especiais, RN-HOR-01..05), configurações |
 | Serviço | Unidade | nome, prefixo de senha, exige triagem, como é marcado (livre, requisição pelo app, regulado), tempo médio inicial |
 | Série de sessões | Serviço | DTSTART/DTEND, RRULE, EXDATE, RDATE (RFC 5545), configuração padrão das ocorrências (vagas, visibilidade, profissional, estações) |
 | Sessão | Serviço (e opcionalmente uma série) | data, horário, vagas (opcional), visibilidade, dispensa pré-cadastro, profissional (texto), estações, estado |
@@ -58,7 +58,7 @@ Cada nível herda o padrão do nível acima quando não define o seu.
 | Município | Pergunta "ainda precisa?" na lista de espera: intervalo e prazo de resposta | 30 dias / 7 dias |
 | Município | Ordem entre risco e prioridade legal | Risco antes |
 | Unidade | Tipo | UBS |
-| Unidade | Endereço, coordenadas, fuso horário e horário de funcionamento | — (obrigatório) |
+| Unidade | Endereço, coordenadas, fuso horário e horário de funcionamento | — (obrigatório); o horário nasce do tipo (RN-HOR-02) |
 | Unidade | Exige pré-cadastro (com foto do documento e do Cartão SUS) | Ligado (AD-053) |
 | Unidade | Só atende pacientes com cadastro validado na unidade (vínculo) | Desligado |
 | Unidade | Prazo de chegada: o "venha agora" sai a esse tempo da vez e a pessoa tem esse prazo para chegar (AD-080) | 30 min |

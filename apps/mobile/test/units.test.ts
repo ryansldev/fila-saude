@@ -5,7 +5,6 @@ import {
   directionsLink,
   distanceKm,
   distanceText,
-  kindName,
   postalCode,
   sortUnits,
   walkingMinutes,
@@ -23,6 +22,9 @@ const unit = (name: string, lat: number | null, lng: number | null, extra: Parti
     lng,
     appointments: 0,
     timeZone: "America/Sao_Paulo",
+    time: {},
+    alwaysOpen: false,
+    specialDates: [],
     ...extra,
   }) satisfies PublicUnit;
 
@@ -115,13 +117,6 @@ describe("sortUnits", () => {
 });
 
 describe("textos da unidade", () => {
-  it("nome do tipo em linguagem simples", () => {
-    expect(kindName("ubs")).toBe("posto de saúde (UBS)");
-    expect(kindName("polyclinic")).toBe("policlínica");
-    expect(kindName("upa")).toBe("pronto atendimento (UPA)");
-    expect(kindName("outro")).toBe("unidade de saúde");
-  });
-
   it("quantos atendimentos abertos", () => {
     expect(appointmentsText(0)).toBe("sem vaga agora");
     expect(appointmentsText(1)).toBe("1 aberto");

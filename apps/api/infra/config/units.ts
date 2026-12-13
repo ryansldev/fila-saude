@@ -1,4 +1,14 @@
-import { countActive, effectiveConfig, type PartialConfig, sameDay, validateConfig } from "@fila-saude/domain";
+import {
+  countActive,
+  defaultHours,
+  effectiveConfig,
+  type PartialConfig,
+  SPECIAL_DATES_LIMIT,
+  type SpecialDate,
+  sameDay,
+  validateConfig,
+  visibleSpecialDates,
+} from "@fila-saude/domain";
 import type { Address, EffectiveConfigOutput, TodaySummary, Unit, UnitEdit, UnitInput } from "@fila-saude/schemas/unit";
 import { and, asc, eq, gt, inArray, isNull, lt } from "drizzle-orm";
 import { entry } from "infra/database/municipal/schema/entry";
@@ -29,6 +39,8 @@ export function forUnit(u: Row): Unit {
     lng: u.lng,
     timeZone: u.timeZone,
     time: u.time,
+    alwaysOpen: u.alwaysOpen,
+    specialDates: u.specialDates,
     config: u.config as Unit["config"],
   };
 }
@@ -62,15 +74,42 @@ function merge(current: PartialConfig, changes: Record<string, unknown>): Partia
   return fresh as PartialConfig;
 }
 
+// B6-a: no máximo 50 datas especiais ativas (as que já sumiram da lista não contam); a API não confia no painel.
+function checkSpecialDates(dates: SpecialDate[], now: number, timeZone: string) {
+  if (visibleSpecialDates(dates, now, timeZone).length > SPECIAL_DATES_LIMIT)
+    throw new ApiError(400, "invalid_input", {
+      specialDates: ["Chegou ao limite de 50 datas. Remova uma para cadastrar outra."],
+    });
+}
+
+// 9a: sem horário nem 24 h, a unidade nasce com o padrão do tipo; B5-a: sem datas especiais.
+function initialHours(data: UnitInput) {
+  if (data.time === undefined && data.alwaysOpen === undefined) return defaultHours(data.kind);
+  return { time: data.time ?? {}, alwaysOpen: data.alwaysOpen ?? false };
+}
+
+// 22-a: o que a edição mudou, antes e depois, para a auditoria.
+function changes(before: Unit, after: Unit) {
+  const keys = (Object.keys(after) as (keyof Unit)[]).filter(
+    (k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]),
+  );
+  return {
+    before: Object.fromEntries(keys.map((k) => [k, before[k]])),
+    after: Object.fromEntries(keys.map((k) => [k, after[k]])),
+  };
+}
+
 // T2.2: só o gestor cria e edita unidades.
 export async function createUnit(ctx: ActionContext, data: UnitInput): Promise<Unit> {
   const config = merge({}, data.config ?? {});
   validate(config);
+  const specialDates = data.specialDates ?? [];
+  checkSpecialDates(specialDates, ctx.now, data.timeZone);
   return runAction(ctx, { action: UNITS_AND_RULES, target: { kind: "unit", id: (u) => u.id } }, async (tx) => {
     const { address, ...rest } = data;
     const [u] = await tx
       .insert(unit)
-      .values({ ...rest, ...addressColumns(address), config })
+      .values({ ...rest, ...initialHours(data), specialDates, ...addressColumns(address), config })
       .returning();
     return forUnit(u as Row);
   });
@@ -80,8 +119,11 @@ export async function editUnit(ctx: ActionContext, id: string, data: UnitEdit): 
   const current = await requireUnit(ctx.db, id);
   const config = merge(current.config, data.config ?? {});
   validate(config);
+  if (data.specialDates) checkSpecialDates(data.specialDates, ctx.now, data.timeZone ?? current.timeZone);
   const { config: _c, address, ...rest } = data;
-  return runAction(ctx, { action: UNITS_AND_RULES, target: { kind: "unit", id }, unitId: id }, async (tx) => {
+  // 17-a: vale o último Salvar.
+  const meta = { action: UNITS_AND_RULES, target: { kind: "unit", id }, unitId: id };
+  return runAction(ctx, { ...meta, data: (after: Unit) => changes(forUnit(current), after) }, async (tx) => {
     const [u] = await tx
       .update(unit)
       .set({ ...rest, ...(address ? addressColumns(address) : {}), config })

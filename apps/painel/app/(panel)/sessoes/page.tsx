@@ -396,6 +396,11 @@ export default function Sessions() {
         loadError={recent.error ?? roomsList.error ?? queuesList.error ?? wizardSessions.error}
         day={wizardDay}
         timeZone={timeZone}
+        hours={
+          unit?.time
+            ? { time: unit.time, alwaysOpen: unit.alwaysOpen ?? false, specialDates: unit.specialDates ?? [], timeZone }
+            : null
+        }
         onDay={setWizardDay}
         onClose={() => {
           setCreating(false);

@@ -1383,9 +1383,60 @@
                       "lat": { "type": ["number", "null"] },
                       "lng": { "type": ["number", "null"] },
                       "appointments": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-                      "timeZone": { "type": "string" }
+                      "timeZone": { "type": "string" },
+                      "time": {
+                        "type": "object",
+                        "propertyNames": { "type": "string", "enum": ["0", "1", "2", "3", "4", "5", "6"] },
+                        "additionalProperties": {
+                          "maxItems": 4,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "opens": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+                              "closes": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" }
+                            },
+                            "required": ["opens", "closes"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "alwaysOpen": { "type": "boolean" },
+                      "specialDates": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+                            "start": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$"
+                            },
+                            "end": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$" },
+                            "open": { "type": "boolean" },
+                            "repeat": { "type": "string", "enum": ["none", "weekly", "biweekly", "monthly", "yearly"] },
+                            "until": {
+                              "anyOf": [{ "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }, { "type": "null" }]
+                            }
+                          },
+                          "required": ["name", "start", "end", "open", "repeat"],
+                          "additionalProperties": false
+                        }
+                      }
                     },
-                    "required": ["id", "name", "kind", "address", "lat", "lng", "appointments", "timeZone"],
+                    "required": [
+                      "id",
+                      "name",
+                      "kind",
+                      "address",
+                      "lat",
+                      "lng",
+                      "appointments",
+                      "timeZone",
+                      "time",
+                      "alwaysOpen",
+                      "specialDates"
+                    ],
                     "additionalProperties": false
                   }
                 }
@@ -9833,7 +9884,7 @@
                 "type": "object",
                 "properties": {
                   "name": { "type": "string", "minLength": 1 },
-                  "kind": { "type": "string", "enum": ["ubs", "polyclinic", "upa"] },
+                  "kind": { "type": "string", "enum": ["ubs", "polyclinic", "mixed", "upa"] },
                   "cnes": { "anyOf": [{ "type": "string", "pattern": "^\\d{7}$" }, { "type": "null" }] },
                   "address": {
                     "type": "object",
@@ -9853,6 +9904,7 @@
                     "type": "object",
                     "propertyNames": { "type": "string", "enum": ["0", "1", "2", "3", "4", "5", "6"] },
                     "additionalProperties": {
+                      "maxItems": 4,
                       "type": "array",
                       "items": {
                         "type": "object",
@@ -9862,6 +9914,25 @@
                         },
                         "required": ["opens", "closes"]
                       }
+                    }
+                  },
+                  "alwaysOpen": { "type": "boolean" },
+                  "specialDates": {
+                    "maxItems": 1000,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+                        "start": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$" },
+                        "end": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$" },
+                        "open": { "type": "boolean" },
+                        "repeat": { "type": "string", "enum": ["none", "weekly", "biweekly", "monthly", "yearly"] },
+                        "until": {
+                          "anyOf": [{ "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }, { "type": "null" }]
+                        }
+                      },
+                      "required": ["name", "start", "end", "open", "repeat"]
                     }
                   },
                   "config": {
@@ -9923,7 +9994,7 @@
                     }
                   }
                 },
-                "required": ["name", "kind", "address", "timeZone", "time"]
+                "required": ["name", "kind", "address", "timeZone"]
               }
             }
           }
@@ -9938,7 +10009,7 @@
                   "type": "object",
                   "properties": {
                     "name": { "type": "string", "minLength": 1 },
-                    "kind": { "type": "string", "enum": ["ubs", "polyclinic", "upa"] },
+                    "kind": { "type": "string", "enum": ["ubs", "polyclinic", "mixed", "upa"] },
                     "cnes": { "anyOf": [{ "type": "string", "pattern": "^\\d{7}$" }, { "type": "null" }] },
                     "address": {
                       "type": "object",
@@ -9959,6 +10030,7 @@
                       "type": "object",
                       "propertyNames": { "type": "string", "enum": ["0", "1", "2", "3", "4", "5", "6"] },
                       "additionalProperties": {
+                        "maxItems": 4,
                         "type": "array",
                         "items": {
                           "type": "object",
@@ -9969,6 +10041,25 @@
                           "required": ["opens", "closes"],
                           "additionalProperties": false
                         }
+                      }
+                    },
+                    "alwaysOpen": { "type": "boolean" },
+                    "specialDates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+                          "start": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$" },
+                          "end": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$" },
+                          "open": { "type": "boolean" },
+                          "repeat": { "type": "string", "enum": ["none", "weekly", "biweekly", "monthly", "yearly"] },
+                          "until": {
+                            "anyOf": [{ "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }, { "type": "null" }]
+                          }
+                        },
+                        "required": ["name", "start", "end", "open", "repeat"],
+                        "additionalProperties": false
                       }
                     },
                     "config": {
@@ -10053,7 +10144,17 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     }
                   },
-                  "required": ["name", "kind", "address", "timeZone", "time", "config", "id"],
+                  "required": [
+                    "name",
+                    "kind",
+                    "address",
+                    "timeZone",
+                    "time",
+                    "alwaysOpen",
+                    "specialDates",
+                    "config",
+                    "id"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -10092,7 +10193,7 @@
                     "type": "object",
                     "properties": {
                       "name": { "type": "string", "minLength": 1 },
-                      "kind": { "type": "string", "enum": ["ubs", "polyclinic", "upa"] },
+                      "kind": { "type": "string", "enum": ["ubs", "polyclinic", "mixed", "upa"] },
                       "cnes": { "anyOf": [{ "type": "string", "pattern": "^\\d{7}$" }, { "type": "null" }] },
                       "address": {
                         "type": "object",
@@ -10113,6 +10214,7 @@
                         "type": "object",
                         "propertyNames": { "type": "string", "enum": ["0", "1", "2", "3", "4", "5", "6"] },
                         "additionalProperties": {
+                          "maxItems": 4,
                           "type": "array",
                           "items": {
                             "type": "object",
@@ -10123,6 +10225,28 @@
                             "required": ["opens", "closes"],
                             "additionalProperties": false
                           }
+                        }
+                      },
+                      "alwaysOpen": { "type": "boolean" },
+                      "specialDates": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+                            "start": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$"
+                            },
+                            "end": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$" },
+                            "open": { "type": "boolean" },
+                            "repeat": { "type": "string", "enum": ["none", "weekly", "biweekly", "monthly", "yearly"] },
+                            "until": {
+                              "anyOf": [{ "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }, { "type": "null" }]
+                            }
+                          },
+                          "required": ["name", "start", "end", "open", "repeat"],
+                          "additionalProperties": false
                         }
                       },
                       "config": {
@@ -10207,7 +10331,17 @@
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                       }
                     },
-                    "required": ["name", "kind", "address", "timeZone", "time", "config", "id"],
+                    "required": [
+                      "name",
+                      "kind",
+                      "address",
+                      "timeZone",
+                      "time",
+                      "alwaysOpen",
+                      "specialDates",
+                      "config",
+                      "id"
+                    ],
                     "additionalProperties": false
                   }
                 }
@@ -10252,7 +10386,7 @@
                   "type": "object",
                   "properties": {
                     "name": { "type": "string", "minLength": 1 },
-                    "kind": { "type": "string", "enum": ["ubs", "polyclinic", "upa"] },
+                    "kind": { "type": "string", "enum": ["ubs", "polyclinic", "mixed", "upa"] },
                     "cnes": { "anyOf": [{ "type": "string", "pattern": "^\\d{7}$" }, { "type": "null" }] },
                     "address": {
                       "type": "object",
@@ -10273,6 +10407,7 @@
                       "type": "object",
                       "propertyNames": { "type": "string", "enum": ["0", "1", "2", "3", "4", "5", "6"] },
                       "additionalProperties": {
+                        "maxItems": 4,
                         "type": "array",
                         "items": {
                           "type": "object",
@@ -10283,6 +10418,25 @@
                           "required": ["opens", "closes"],
                           "additionalProperties": false
                         }
+                      }
+                    },
+                    "alwaysOpen": { "type": "boolean" },
+                    "specialDates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+                          "start": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$" },
+                          "end": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$" },
+                          "open": { "type": "boolean" },
+                          "repeat": { "type": "string", "enum": ["none", "weekly", "biweekly", "monthly", "yearly"] },
+                          "until": {
+                            "anyOf": [{ "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }, { "type": "null" }]
+                          }
+                        },
+                        "required": ["name", "start", "end", "open", "repeat"],
+                        "additionalProperties": false
                       }
                     },
                     "config": {
@@ -10367,7 +10521,17 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     }
                   },
-                  "required": ["name", "kind", "address", "timeZone", "time", "config", "id"],
+                  "required": [
+                    "name",
+                    "kind",
+                    "address",
+                    "timeZone",
+                    "time",
+                    "alwaysOpen",
+                    "specialDates",
+                    "config",
+                    "id"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -10398,7 +10562,7 @@
                 "type": "object",
                 "properties": {
                   "name": { "type": "string", "minLength": 1 },
-                  "kind": { "type": "string", "enum": ["ubs", "polyclinic", "upa"] },
+                  "kind": { "type": "string", "enum": ["ubs", "polyclinic", "mixed", "upa"] },
                   "cnes": { "anyOf": [{ "type": "string", "pattern": "^\\d{7}$" }, { "type": "null" }] },
                   "address": {
                     "type": "object",
@@ -10418,6 +10582,7 @@
                     "type": "object",
                     "propertyNames": { "type": "string", "enum": ["0", "1", "2", "3", "4", "5", "6"] },
                     "additionalProperties": {
+                      "maxItems": 4,
                       "type": "array",
                       "items": {
                         "type": "object",
@@ -10427,6 +10592,25 @@
                         },
                         "required": ["opens", "closes"]
                       }
+                    }
+                  },
+                  "alwaysOpen": { "type": "boolean" },
+                  "specialDates": {
+                    "maxItems": 1000,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+                        "start": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$" },
+                        "end": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$" },
+                        "open": { "type": "boolean" },
+                        "repeat": { "type": "string", "enum": ["none", "weekly", "biweekly", "monthly", "yearly"] },
+                        "until": {
+                          "anyOf": [{ "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }, { "type": "null" }]
+                        }
+                      },
+                      "required": ["name", "start", "end", "open", "repeat"]
                     }
                   },
                   "config": {
@@ -10511,7 +10695,7 @@
                   "type": "object",
                   "properties": {
                     "name": { "type": "string", "minLength": 1 },
-                    "kind": { "type": "string", "enum": ["ubs", "polyclinic", "upa"] },
+                    "kind": { "type": "string", "enum": ["ubs", "polyclinic", "mixed", "upa"] },
                     "cnes": { "anyOf": [{ "type": "string", "pattern": "^\\d{7}$" }, { "type": "null" }] },
                     "address": {
                       "type": "object",
@@ -10532,6 +10716,7 @@
                       "type": "object",
                       "propertyNames": { "type": "string", "enum": ["0", "1", "2", "3", "4", "5", "6"] },
                       "additionalProperties": {
+                        "maxItems": 4,
                         "type": "array",
                         "items": {
                           "type": "object",
@@ -10542,6 +10727,25 @@
                           "required": ["opens", "closes"],
                           "additionalProperties": false
                         }
+                      }
+                    },
+                    "alwaysOpen": { "type": "boolean" },
+                    "specialDates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+                          "start": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$" },
+                          "end": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$" },
+                          "open": { "type": "boolean" },
+                          "repeat": { "type": "string", "enum": ["none", "weekly", "biweekly", "monthly", "yearly"] },
+                          "until": {
+                            "anyOf": [{ "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }, { "type": "null" }]
+                          }
+                        },
+                        "required": ["name", "start", "end", "open", "repeat"],
+                        "additionalProperties": false
                       }
                     },
                     "config": {
@@ -10626,7 +10830,17 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     }
                   },
-                  "required": ["name", "kind", "address", "timeZone", "time", "config", "id"],
+                  "required": [
+                    "name",
+                    "kind",
+                    "address",
+                    "timeZone",
+                    "time",
+                    "alwaysOpen",
+                    "specialDates",
+                    "config",
+                    "id"
+                  ],
                   "additionalProperties": false
                 }
               }

@@ -52,21 +52,34 @@ export function Text({
   value,
   onChange,
   mask,
+  suffix,
   ...props
 }: Omit<React.ComponentProps<typeof Input>, "value" | "onChange"> & {
   value: string;
   onChange: (v: string) => void;
   mask?: (v: string) => string;
+  /** Um texto curto dentro do campo, à direita (ex.: o contador "8/40"). */
+  suffix?: string;
 }) {
   const field = useContext(CurrentField);
-  return (
+  const input = (
     <Input
       id={field?.id}
       aria-invalid={field?.invalid || undefined}
       value={value}
       onChange={(e) => onChange(mask ? mask(e.target.value) : e.target.value)}
       {...props}
+      className={suffix ? cn("pr-16", props.className) : props.className}
     />
+  );
+  if (!suffix) return input;
+  return (
+    <div className="relative w-full">
+      {input}
+      <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-slate-400">
+        {suffix}
+      </span>
+    </div>
   );
 }
 
@@ -209,16 +222,22 @@ export const SIDE_PANEL_WIDTH =
 export function Section({
   title,
   description,
+  aside,
   children,
 }: {
   title: string;
   description?: string;
+  /** Um texto curto à direita do título (ex.: "2 de 50"). */
+  aside?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <fieldset className="flex flex-col gap-5 border-b border-slate-100 pb-8 last:border-b-0 last:pb-0">
       <div className="flex flex-col gap-0.5">
-        <legend className="text-base font-bold text-slate-900">{title}</legend>
+        <div className="flex items-baseline justify-between gap-3">
+          <legend className="text-base font-bold text-slate-900">{title}</legend>
+          {aside ? <span className="text-xs text-slate-500">{aside}</span> : null}
+        </div>
         {description ? <p className="text-sm text-slate-500">{description}</p> : null}
       </div>
       {children}
@@ -238,10 +257,10 @@ export function Choice({
   value: string;
   onChange: (v: string) => void;
   options: OptionWithDescription[];
-  columns?: 1 | 2 | 3;
+  columns?: 1 | 2 | 3 | 4;
 }) {
   const field = useContext(CurrentField);
-  const grid = columns === 1 ? "" : columns === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3";
+  const grid = { 1: "", 2: "sm:grid-cols-2", 3: "sm:grid-cols-3", 4: "sm:grid-cols-2 lg:grid-cols-4" }[columns];
   return (
     <RadioGroup
       id={field?.id}

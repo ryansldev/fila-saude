@@ -76,6 +76,8 @@ describe("contratos da configuração da v0.1", () => {
         lng: 0,
         timeZone: "America/Sao_Paulo",
         time: {},
+        alwaysOpen: false,
+        specialDates: [],
         config: { windowK: 3 },
       }),
     ).toBe(true);

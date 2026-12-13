@@ -8,7 +8,7 @@ import { addressRows, summaryText, type UnitSummary, usePanelUnit } from "@/lib/
 import { useQuery } from "@/lib/use-query";
 import { cn } from "@/lib/utils";
 
-const KINDS: Record<UnitKind, string> = { ubs: "UBS", polyclinic: "Policlínica", upa: "UPA" };
+const KINDS: Record<UnitKind, string> = { ubs: "UBS", polyclinic: "Policlínica", mixed: "Unidade mista", upa: "UPA" };
 
 const hint = (u: UnitSummary) => [u.name, ...(u.address ? addressRows(u.address) : [])].join("\n");
 
