@@ -2,7 +2,7 @@
 
 Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha curto (ver "Limpeza" no `CLAUDE.md` da raiz).
 
-## Onde estamos (2026-12-10)
+## Onde estamos (2026-12-13)
 
 - **v0.1 na `main`** (PR #33, fatias 0 a 4). Falta a fatia 5 (pré-cadastro).
 - **Docs públicas da API na `main`** (PR #34; AD-066 a AD-069): guias e a referência da API v1 em `/docs` do `apps/web`, gerada das rotas (`npm run docs:openapi`).
@@ -22,7 +22,7 @@ Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha c
 
 Ordem aprovada (você, 2026-12-09, pela matriz de Eisenhower; o critério de urgência é a demo do teste de acesso às prefeituras até 31/01/2027):
 
-1. **Horário da unidade** e o tipo "unidade mista", em `feat/unit-hours` (RN-HOR-01..08, AD-091): pronto e verificado ([plano arquivado](arquivo/planos/mvp-filas/plano-horario.md)). Falta você clicar o roteiro "Horário da unidade" (telas contra o protótipo e o `dev:seed`) e a PR para a `main`.
+1. **Horário da unidade** e o tipo "unidade mista", em `feat/unit-hours` (RN-HOR-01..08, AD-091): pronto, verificado e com o roteiro clicado por você (2026-12-13) ([plano arquivado](arquivo/planos/mvp-filas/plano-horario.md)). PR para a `main` aberta; falta o merge.
 2. **Encaminhar para fora da unidade** (AD-088).
 3. **Revisão de UI do app**, só nas telas da demo.
 4. **Duas chamadas** (substitui a PA5): todos recebem 2 "venha agora"; decisões fechadas em 2026-12-09, [protótipo dos textos](https://claude.ai/artifact/T7VwoouCGRycqSEFQzk1yw); falta o plano.
