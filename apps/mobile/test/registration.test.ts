@@ -68,6 +68,12 @@ describe("cadastro, uma pergunta por tela", () => {
       { step: "email", label: "e-mail", value: "joana@exemplo.com" },
     ]);
   });
+
+  it("o confira mostra o nome com a primeira letra maiúscula, mesmo digitado em minúsculas", () => {
+    expect(registrationSummary({ ...ok, name: "maria aparecida dos santos" })[0].value).toBe(
+      "Maria Aparecida dos Santos",
+    );
+  });
 });
 
 describe("recusa do servidor no cadastro", () => {
