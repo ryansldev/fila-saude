@@ -7,7 +7,7 @@ Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha c
 - **v0.1 na `main`** (PR #33, fatias 0 a 4). Falta a fatia 5 (pré-cadastro).
 - **Docs públicas da API na `main`** (PR #34; AD-066 a AD-069): guias e a referência da API v1 em `/docs` do `apps/web`, gerada das rotas (`npm run docs:openapi`).
 - **Revisão de UI com o design system em andamento.** Feitas no painel: Agendamento, Atendimentos do dia, QR de entrada e unidade no menu, Estação (com "Compareceu"), TV. No app: página da unidade, entrar, criar conta, aba "hoje" (bilhete), mapa das unidades, inscrição (com a relação para outra pessoa). Designs em [features/design-system/](features/design-system/).
-- **Testes (2026-12-10):** API 618, domínio 710, painel 321, app 209, schemas 100, design 9, web 8; lint limpo. **Processo (AD-092):** a IA decide com critério e lista o que decidiu ("Decidi sem perguntar") no relatório da entrega; perguntas só de produto, todas no começo; cada task fecha com a `fechar-task` e vira um commit; a `verificar-spec` roda no fim da feature.
+- **Testes (2026-12-10):** API 618, domínio 710, painel 321, app 209, schemas 100, design 9, web 8; lint limpo. **Processo (AD-092, AD-093):** a IA decide com critério e lista o que decidiu ("Decidi sem perguntar") no relatório da entrega; perguntas só de produto, todas no começo; `/code-review` antes de cada commit.
 
 ## Esperando você
 
@@ -22,7 +22,7 @@ Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha c
 
 Ordem aprovada (você, 2026-12-09, pela matriz de Eisenhower; o critério de urgência é a demo do teste de acesso às prefeituras até 31/01/2027):
 
-1. **Horário da unidade** e o tipo "unidade mista", em `feat/unit-hours` (RN-HOR-01..08, AD-091): pronto, verificado e com o roteiro clicado por você (2026-12-13) ([plano arquivado](arquivo/planos/mvp-filas/plano-horario.md)). PR para a `main` aberta; falta o merge.
+1. **Horário da unidade** e o tipo "unidade mista", em `feat/unit-hours` (RN-HOR-01..08, AD-091): pronto, verificado e com o roteiro clicado por você (2026-12-13) ([plano arquivado](arquivo/planos/mvp-filas/plano-horario.md)). Na `main` (PR #51).
 2. **Encaminhar para fora da unidade** (AD-088).
 3. **Revisão de UI do app**, só nas telas da demo.
 4. **Duas chamadas** (substitui a PA5): todos recebem 2 "venha agora"; decisões fechadas em 2026-12-09, [protótipo dos textos](https://claude.ai/artifact/T7VwoouCGRycqSEFQzk1yw); falta o plano.
