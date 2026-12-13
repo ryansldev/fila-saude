@@ -35,6 +35,7 @@ const base: MyEntry = {
   turnLost: false,
   confirmationDeadline: null,
   queueId: DRESSINGS,
+  unitId: "00000000-0000-4000-8000-0000000000bb",
   forMe: true,
   birthDate: "1990-05-05",
   refusalEnds: false,

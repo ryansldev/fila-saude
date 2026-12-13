@@ -31,4 +31,8 @@ describe("design system do app", () => {
   it("LinkBotao não existe mais: é Botao variante texto ou textoPerigo", () => {
     expect(rowsWith(/\bLinkBotao\b/, [])).toEqual([]);
   });
+
+  it("decorativo se esconde com aria-hidden: accessibilityElementsHidden só vale no iOS (o Android lê, a web avisa)", () => {
+    expect(rowsWith(/\baccessibilityElementsHidden\b/, [])).toEqual([]);
+  });
 });

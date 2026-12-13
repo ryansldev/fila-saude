@@ -1,4 +1,5 @@
 import { allowedOrigin, panelOrigin } from "infra/panel/origin";
+import webserver from "infra/webserver";
 import orchestrator from "tests/orchestrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -53,6 +54,27 @@ describe("CORS do painel", () => {
       headers: { origin: "http://evil.com" },
     });
     expect(outside.headers.get("access-control-allow-origin")).toBeNull();
+  });
+
+  it("prévia web do app (dev): CORS sem credenciais nas rotas do app, nunca nas do painel", async () => {
+    const app = "http://localhost:8081";
+    const status = await fetch(`${webserver.origin}/v1/status`, { headers: { origin: app } });
+    expect(status.headers.get("access-control-allow-origin")).toBe(app);
+    expect(status.headers.get("access-control-allow-credentials")).toBeNull();
+    const pre = await fetch(`${webserver.origin}/v1/status`, {
+      method: "OPTIONS",
+      headers: {
+        origin: app,
+        "access-control-request-method": "GET",
+        "access-control-request-headers": "authorization",
+      },
+    });
+    expect(pre.status).toBe(204);
+    expect(pre.headers.get("access-control-allow-headers")).toBe("authorization");
+    const panel = await fetch(`${orchestrator.tenantOrigin(a)}/v1/panel/me`, { headers: { origin: app } });
+    expect(panel.headers.get("access-control-allow-origin")).toBeNull();
+    const other = await fetch(`${webserver.origin}/v1/status`, { headers: { origin: "http://localhost:9999" } });
+    expect(other.headers.get("access-control-allow-origin")).toBeNull();
   });
 
   it("CSRF: mutação do painel vinda de outra origem é recusada, mesmo com o caminho codificado", async () => {

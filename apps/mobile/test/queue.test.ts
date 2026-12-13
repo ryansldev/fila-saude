@@ -1,6 +1,6 @@
 import type { MyEntry } from "@fila-saude/schemas/queue";
 import { describe, expect, it } from "vitest";
-import { queueHighlight, queueSteps, waitFigure } from "@/lib/queue";
+import { dayPath, queueFooter, queueHighlight, ticketBand, waitFigure } from "@/lib/queue";
 import { entrySituation } from "@/lib/texts";
 
 const base: MyEntry = {
@@ -25,6 +25,7 @@ const base: MyEntry = {
   turnLost: false,
   confirmationDeadline: null,
   queueId: "00000000-0000-4000-8000-0000000000aa",
+  unitId: "00000000-0000-4000-8000-0000000000bb",
   forMe: true,
   birthDate: "1992-08-15",
   refusalEnds: false,
@@ -42,43 +43,40 @@ const SESSION_PLANNED = {
   state: "planned",
 };
 const NOW = Date.parse("2026-11-14T12:00:00.000Z");
-const steps = (en: MyEntry) => queueSteps(en, entrySituation(en, NOW)).map((p) => `${p.id}:${p.state}`);
+const path = (en: MyEntry) => dayPath(en, entrySituation(en, NOW));
+const band = (en: MyEntry) => ticketBand(en, entrySituation(en, NOW));
+const footer = (en: MyEntry) => queueFooter(en, entrySituation(en, NOW));
 const highlight = (en: MyEntry) => queueHighlight(en, entrySituation(en, NOW));
 
-describe("tela da fila: linha do tempo", () => {
-  it("sem triagem: inscrição, em casa, na unidade, atendimento; em casa é a etapa de agora", () => {
-    expect(steps(base)).toEqual(["sign_up:done", "home:current", "unit:future", "care:future"]);
+describe("tela da fila: o caminho do dia (A + C)", () => {
+  const ATTENDANCE = { title: "atendimento", detail: "quando chamarem a senha na TV" };
+  it("sem triagem: a inscrição feita e, depois do bilhete, o atendimento", () => {
+    expect(path(base)).toEqual({ done: ["inscrição feita"], next: [ATTENDANCE] });
+    // Na unidade, o caminho é o mesmo: a faixa do bilhete é que muda.
+    expect(path({ ...base, itemState: "present" })).toEqual({ done: ["inscrição feita"], next: [ATTENDANCE] });
   });
 
-  it("na unidade e chamado na sala", () => {
-    const present = {
-      ...base,
-      itemState: "present" as const,
-      estimate: { kind: "position" as const, position: 1, minutes: 0 },
-    };
-    expect(steps(present)).toEqual(["sign_up:done", "home:done", "unit:current", "care:future"]);
-    const turn = {
-      ...base,
-      itemState: "called" as const,
-      call: { room: "Sala 1", at: base.session?.start ?? "" },
-    };
-    expect(steps(turn)).toEqual(["sign_up:done", "home:done", "unit:done", "care:current"]);
+  it("com triagem: na triagem, a consulta vem depois; triada, a consulta é quando chamarem", () => {
+    const inTriage = { ...base, stage: "triage" as const };
+    expect(path(inTriage)).toEqual({
+      done: ["inscrição feita"],
+      next: [{ title: "consulta", detail: "depois da triagem" }],
+    });
+    expect(path({ ...base, triaged: true })).toEqual({
+      done: ["inscrição feita", "triagem feita"],
+      next: [{ title: "consulta", detail: "quando chamarem a senha na TV" }],
+    });
   });
 
-  it("com triagem: a triagem aparece; depois dela, o atendimento é a etapa de agora (mesmo em casa)", () => {
-    const inTriage = { ...base, stage: "triage" as const, itemState: "present" as const };
-    expect(steps(inTriage)).toEqual(["sign_up:done", "home:done", "unit:current", "triage:future", "care:future"]);
-    const calledInTriage = {
-      ...inTriage,
-      itemState: "called" as const,
-      call: { room: "Triagem 1", at: "" },
-    };
-    expect(steps(calledInTriage)[3]).toBe("triage:current");
-    const homeTriaged = { ...base, triaged: true };
-    expect(steps(homeTriaged)).toEqual(["sign_up:done", "home:done", "unit:done", "triage:done", "care:current"]);
+  it("na vez do atendimento não há próxima etapa; na vez da triagem, a consulta continua", () => {
+    const turn = { ...base, itemState: "called" as const, call: { room: "Sala 1", at: "" } };
+    expect(path(turn)).toEqual({ done: ["inscrição feita"], next: [] });
+    expect(path({ ...turn, stage: "triage" as const }).next).toEqual([
+      { title: "consulta", detail: "depois da triagem" },
+    ]);
   });
 
-  it("antes da fila abrir, 'em casa' é a de agora mas ainda não começou; atendido completa tudo", () => {
+  it("antes da fila abrir, o atendimento é a próxima; atendido, tudo feito", () => {
     const signedUp = {
       ...base,
       state: "confirmed",
@@ -87,14 +85,64 @@ describe("tela da fila: linha do tempo", () => {
       estimate: null,
       session: SESSION_PLANNED,
     };
-    expect(steps(signedUp)).toEqual(["sign_up:done", "home:pending", "unit:future", "care:future"]);
+    expect(path(signedUp)).toEqual({ done: ["inscrição feita"], next: [ATTENDANCE] });
     const attended = { ...base, state: "completed", itemState: "done_in_queue" as const };
-    expect(steps(attended).every((p) => p.endsWith(":done"))).toBe(true);
+    expect(path(attended)).toEqual({ done: ["inscrição feita", "atendimento feito"], next: [] });
   });
 
-  it("encerrado sem atendimento (cancelado, saiu, encaminhado) não tem linha do tempo", () => {
-    expect(steps({ ...base, state: "cancelled", itemState: null })).toEqual([]);
-    expect(steps({ ...base, state: "completed", itemState: "done_in_queue", referred: true })).toEqual([]);
+  it("encerrado sem atendimento (cancelado, encaminhado) não tem caminho", () => {
+    expect(path({ ...base, state: "cancelled", itemState: null })).toEqual({ done: [], next: [] });
+    expect(path({ ...base, state: "completed", itemState: "done_in_queue", referred: true })).toEqual({
+      done: [],
+      next: [],
+    });
+  });
+});
+
+describe("tela da fila: a faixa do bilhete e o botão do rodapé", () => {
+  it("em casa, azul; na triagem, diz a triagem; na unidade, verde", () => {
+    expect(band(base)).toEqual({ text: "você está na fila", tone: "blue", icon: "home" });
+    expect(band({ ...base, stage: "triage" })).toEqual({ text: "na fila da triagem", tone: "blue", icon: "home" });
+    expect(band({ ...base, itemState: "present" })).toEqual({
+      text: "você está na unidade",
+      tone: "green",
+      icon: "unit",
+    });
+  });
+
+  it("a vez, o fim e o venha agora", () => {
+    const turn = { ...base, itemState: "called" as const, call: { room: "Sala 1", at: "" } };
+    expect(band(turn)).toEqual({ text: "é a sua vez: sala 1", tone: "green", icon: "unit" });
+    expect(band({ ...base, state: "completed", itemState: "done_in_queue" })).toMatchObject({
+      text: "atendimento concluído",
+      tone: "green",
+    });
+    expect(band({ ...base, estimate: { kind: "come_now" } })).toMatchObject({ text: "venha agora!", tone: "blue" });
+    expect(band({ ...base, state: "cancelled", itemState: null })).toMatchObject({
+      text: "inscrição cancelada",
+      tone: "gray",
+    });
+  });
+
+  it("o rodapé: em casa ler o QR; na recepção ler de novo; na unidade, nada", () => {
+    expect(footer(base)).toBe("qr");
+    expect(footer({ ...base, pendingChecks: ["account"] })).toBe("qr_again");
+    expect(footer({ ...base, itemState: "present" })).toBeNull();
+    // Data marcada esperando a resposta: confirmar, como no bilhete da aba "hoje".
+    expect(
+      footer({
+        ...base,
+        state: "allocated",
+        ticket: null,
+        itemState: null,
+        estimate: null,
+        session: SESSION_PLANNED,
+        confirmationDeadline: "2026-11-14T12:30:00.000Z",
+      }),
+    ).toBe("confirm");
+    expect(
+      footer({ ...base, state: "confirmed", ticket: null, itemState: null, estimate: null, session: SESSION_PLANNED }),
+    ).toBeNull();
   });
 });
 

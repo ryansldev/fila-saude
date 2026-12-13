@@ -53,6 +53,9 @@ const envFields = z.object({
   BETTER_AUTH_SECRET: z.string().min(1),
   // PD-39 / PD-24: origem do painel de cada município (`{slug}` trocado pelo slug), para CORS e trustedOrigins.
   PANEL_ORIGIN_TEMPLATE: z.string().includes("{slug}").default("http://{slug}.localhost:3000"),
+  // Origem da prévia web do app (Expo, tecla w), só em desenvolvimento: recebe CORS sem credenciais nas
+  // rotas do app, nunca nas do painel. Em produção e staging é recusada.
+  APP_WEB_ORIGIN: z.string().url().optional(),
   // AD-062: chaves do Cloudflare Turnstile (painel da Cloudflare). O padrão são as de teste, que sempre
   // passam; em produção são recusadas.
   TURNSTILE_SITE_KEY: z.string().min(1).default("1x00000000000000000000AA"),
@@ -89,6 +92,13 @@ export const envSchema = envFields.superRefine((values, ctx) => {
           message: `${key} de teste não vale em produção nem em staging (AD-062)`,
         });
     }
+  }
+  if ((values.NODE_ENV === "production" || values.NODE_ENV === "staging") && values.APP_WEB_ORIGIN) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["APP_WEB_ORIGIN"],
+      message: "APP_WEB_ORIGIN é só para a prévia web do app em desenvolvimento",
+    });
   }
   if (values.TENANT_MODE !== "single") {
     // No modo multi um TENANT_SLUG esquecido no ambiente faria a varredura atender só esse município.

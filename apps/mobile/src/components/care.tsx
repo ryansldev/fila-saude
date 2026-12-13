@@ -1,7 +1,16 @@
 import { LiveClient, type LiveSocket } from "@fila-saude/schemas/live";
 import type { MyEntry } from "@fila-saude/schemas/queue";
 import { router, useFocusEffect } from "expo-router";
-import { ChevronRight, Ellipsis, Hourglass, QrCode } from "lucide-react-native";
+import {
+  BellOff,
+  Building2,
+  ChevronRight,
+  Ellipsis,
+  Hourglass,
+  House,
+  type LucideIcon,
+  QrCode,
+} from "lucide-react-native";
 import { useCallback, useRef, useState } from "react";
 import { Alert, AppState, Text, View, type ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -25,12 +34,15 @@ import {
   Tabs,
   TappableArea,
   Title,
+  type Tone,
   Track,
 } from "@/components/ui";
 import { properName } from "@/lib/account";
 import { liveUrl } from "@/lib/api";
+import { arrivedPill } from "@/lib/check-in";
 import { API_URL, QUERY_INTERVAL_MS } from "@/lib/config";
 import { dayParts, isToday, sessionHours, shortDay } from "@/lib/dates";
+import { queueHighlight, ticketBand, waitFigure } from "@/lib/queue";
 import { useSession } from "@/lib/session";
 import { canRedo, SIGN_UP_PATH } from "@/lib/sign-ups";
 import {
@@ -717,28 +729,7 @@ export function DayTicketCard({
   const b = ticketCardFor(en, sit);
   return (
     <View style={[{ backgroundColor: COLOR.surface, borderRadius: 22, overflow: "hidden" }, SHADOW]}>
-      <View
-        style={{
-          backgroundColor: COLOR.action,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 8,
-          paddingLeft: 18,
-          paddingRight: 8,
-          paddingVertical: 6,
-        }}
-      >
-        <Text style={{ flex: 1, fontFamily: FONT.extra, fontSize: 18, lineHeight: 24, color: "#ffffff" }}>
-          {b.banner}
-        </Text>
-        <TappableArea
-          label="mais opções"
-          onPress={onMore}
-          style={(pressed) => ({ padding: 10, borderRadius: 999, opacity: pressed ? 0.6 : 1 })}
-        >
-          <Ellipsis size={24} color="#cfe2f6" strokeWidth={2.6} />
-        </TappableArea>
-      </View>
+      <TicketBandRow text={b.banner} background={COLOR.action} onMore={onMore} />
       <Tappable onOpen={onOpen} en={en} style={{ paddingHorizontal: 18, paddingTop: 14, paddingBottom: 16, gap: 2 }}>
         <Text style={{ fontFamily: FONT.extra, fontSize: 21, lineHeight: 27, color: COLOR.ink }}>
           {en.queue.toLowerCase()}
@@ -783,6 +774,200 @@ export function DayTicketCard({
 
 const shortWindow = (s: { start: string; end: string; breaks: { start: string; end: string }[] }, timeZone: string) =>
   `${isToday(s.start, Date.now(), timeZone) ? "hoje" : shortDay(s.start, timeZone)}, das ${sessionHours(s, timeZone)}`;
+
+/** A faixa do bilhete: o que fazer agora, com o "⋯" das ações raras. */
+function TicketBandRow({
+  text,
+  background,
+  Icon,
+  onMore,
+}: {
+  text: string;
+  background: string;
+  Icon?: LucideIcon;
+  /** Sem `onMore`, a faixa não tem o "⋯" (o bilhete do check-in). */
+  onMore?: () => void;
+}) {
+  return (
+    <View
+      style={{
+        backgroundColor: background,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        paddingLeft: 18,
+        paddingRight: 8,
+        paddingVertical: 6,
+      }}
+    >
+      {Icon ? <Icon size={20} color="#ffffff" strokeWidth={2.4} /> : null}
+      <Text style={{ flex: 1, fontFamily: FONT.extra, fontSize: 18, lineHeight: 24, color: "#ffffff" }}>{text}</Text>
+      {onMore ? (
+        <TappableArea
+          label="mais opções"
+          onPress={onMore}
+          style={(pressed) => ({ padding: 10, borderRadius: 999, opacity: pressed ? 0.6 : 1 })}
+        >
+          <Ellipsis size={24} color="#ffffff" strokeWidth={2.6} />
+        </TappableArea>
+      ) : (
+        <View style={{ height: 44 }} />
+      )}
+    </View>
+  );
+}
+
+/** Cartão branco com borda e relevo, para não se misturar com o cinza-claro (resultados do check-in). */
+export const RAISED: ViewStyle = {
+  backgroundColor: COLOR.surface,
+  borderRadius: 22,
+  borderWidth: 2,
+  borderBottomWidth: 5,
+  borderColor: "#dbe3e6",
+  overflow: "hidden",
+};
+
+/** O bilhete verde depois do QR: "você está na unidade", o serviço, o picote, a senha e a posição numa pílula. */
+export function ArrivedTicket({ en, now }: { en: MyEntry; now: number }) {
+  return (
+    <View style={RAISED}>
+      <TicketBandRow text="você está na unidade" background={COLOR.call} Icon={Building2} />
+      <View style={{ paddingHorizontal: 18, paddingTop: 14, paddingBottom: 16, gap: 2 }}>
+        <Text style={{ fontFamily: FONT.extra, fontSize: 20, lineHeight: 26, color: COLOR.ink }}>
+          {en.queue.toLowerCase()}
+        </Text>
+        <SoftText style={{ fontSize: 16, lineHeight: 22 }}>
+          {en.unit}
+          {en.forMe ? "" : `, para ${properName(en.person)}`}
+        </SoftText>
+      </View>
+      <Perforation />
+      <View style={{ alignItems: "center", gap: 10, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 18 }}>
+        <Text style={{ fontFamily: FONT.extra, fontSize: 14, letterSpacing: 1.2, color: COLOR.inkMuted }}>
+          SUA SENHA
+        </Text>
+        <Text style={{ fontFamily: FONT.extra, fontSize: 56, lineHeight: 62, color: COLOR.primary900 }}>
+          {en.ticket}
+        </Text>
+        <View
+          style={{ paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999, backgroundColor: COLOR.successBg }}
+        >
+          <Text style={{ fontFamily: FONT.extra, fontSize: 16, lineHeight: 22, color: COLOR.successInk }}>
+            {arrivedPill(en, now)}
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const BAND_BACKGROUND: Record<Tone, string> = {
+  blue: COLOR.action,
+  green: COLOR.call,
+  yellow: COLOR.warningInk,
+  red: COLOR.dangerInk,
+  gray: COLOR.inkMuted,
+};
+
+/**
+ * O bilhete da tela da fila (A + C): a faixa da situação com o "⋯", "SUA SENHA", a senha enorme e, na fila, a
+ * posição e o tempo em dois quadros. O serviço e a unidade ficam no topo da tela, não aqui.
+ */
+export function QueueTicket({ en, sit, onMore }: { en: MyEntry; sit: Situation; onMore: () => void }) {
+  const band = ticketBand(en, sit);
+  const h = queueHighlight(en, sit);
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      style={[{ backgroundColor: COLOR.surface, borderRadius: 22, overflow: "hidden" }, SHADOW]}
+    >
+      <TicketBandRow
+        text={band.text}
+        background={BAND_BACKGROUND[band.tone]}
+        Icon={band.icon === "unit" ? Building2 : House}
+        onMore={onMore}
+      />
+      <View style={{ alignItems: "center", gap: 10, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16 }}>
+        {h.ticket ? (
+          <>
+            <Text style={{ fontFamily: FONT.extra, fontSize: 14, letterSpacing: 1.2, color: COLOR.inkMuted }}>
+              SUA SENHA
+            </Text>
+            <Text
+              accessibilityLabel={`senha ${h.ticket}`}
+              adjustsFontSizeToFit
+              numberOfLines={1}
+              style={{ fontFamily: FONT.extra, fontSize: 52, lineHeight: 60, color: COLOR.primary900 }}
+            >
+              {h.ticket}
+            </Text>
+          </>
+        ) : (
+          <SoftText style={{ textAlign: "center" }}>a senha sai quando a fila abrir.</SoftText>
+        )}
+        {h.position !== undefined ? (
+          <View style={{ flexDirection: "row", gap: 10, alignSelf: "stretch" }}>
+            <TicketFigure value={`${h.position}º`} legend="na fila" />
+            <TicketFigure {...waitFigure(h)} />
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+function TicketFigure({ value, legend }: { value: string; legend: string }) {
+  return (
+    <View
+      style={{
+        flex: 1,
+        alignItems: "center",
+        paddingVertical: 10,
+        paddingHorizontal: 6,
+        borderRadius: 16,
+        backgroundColor: COLOR.primary50,
+      }}
+    >
+      <Text style={{ fontFamily: FONT.extra, fontSize: 24, lineHeight: 30, color: COLOR.actionPressed }}>{value}</Text>
+      <Text
+        style={{ fontFamily: FONT.bold, fontSize: 13, lineHeight: 17, color: COLOR.actionPressed, textAlign: "center" }}
+      >
+        {legend}
+      </Text>
+    </View>
+  );
+}
+
+/** Avisos desligados, na tela da fila: uma linha amarela curta com "ligar". */
+export function NoticeLine() {
+  const s = useSession();
+  if (!s.notices || s.notices.kind === "on") return null;
+  const settings = s.notices.kind === "off" && !s.notices.canRequest;
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+        paddingLeft: 14,
+        paddingRight: 4,
+        borderRadius: 14,
+        backgroundColor: COLOR.warningBg,
+      }}
+    >
+      <BellOff size={18} color={COLOR.warningInk} strokeWidth={2.4} />
+      <Text style={{ flex: 1, fontFamily: FONT.extra, fontSize: 15, lineHeight: 20, color: COLOR.warningInk }}>
+        avisos desligados
+      </Text>
+      <Button
+        variant="text"
+        size="medium"
+        text={settings ? "abrir os ajustes" : "ligar"}
+        onPress={() => void s.turnOnNotices()}
+      />
+    </View>
+  );
+}
 
 /** O corte do bilhete: linha tracejada com dois meios-círculos na cor do fundo. */
 function Perforation() {
@@ -852,9 +1037,12 @@ export function TicketCardOptions({
   target,
   close,
   actions,
+  onQueueScreen = false,
 }: {
   target: { en: MyEntry; sit: Situation } | null;
   close: () => void;
+  /** Na própria tela da fila, sem "ver o caminho do dia". */
+  onQueueScreen?: boolean;
   actions: (
     en: MyEntry,
     sit: Situation,
@@ -886,11 +1074,13 @@ export function TicketCardOptions({
           <Text style={{ fontFamily: FONT.extra, fontSize: 20, lineHeight: 26, color: COLOR.ink }}>
             {target.en.queue.toLowerCase()}
           </Text>
-          <Button
-            text="ver o caminho do dia"
-            variant="secondary"
-            onPress={doIt(() => router.push({ pathname: "/fila/[entryId]", params: { entryId: target.en.entryId } }))}
-          />
+          {onQueueScreen ? null : (
+            <Button
+              text="ver o caminho do dia"
+              variant="secondary"
+              onPress={doIt(() => router.push({ pathname: "/fila/[entryId]", params: { entryId: target.en.entryId } }))}
+            />
+          )}
           {present && a.leaving ? (
             <Button text="vou sair um pouco" variant="secondary" onPress={doIt(a.leaving)} />
           ) : null}

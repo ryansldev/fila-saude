@@ -52,7 +52,7 @@ export function Logo({
   core?: string;
 }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 64 64" accessibilityElementsHidden>
+    <Svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
       <Path
         fill={color}
         d="M5.127 23.609C6.564 36.242 20.52 48.093 29.33 54.212a4.673 4.673 0 0 0 5.34 0c8.81-6.119 22.767-17.97 24.203-30.603C60.863 6.099 38.967 3.972 32 13.977 25.033 3.972 3.137 6.1 5.127 23.61Z"
@@ -151,11 +151,19 @@ const TopContext = createContext<ReactNode>(null);
 export const HeaderRight = TopContext.Provider;
 
 /** Topo das telas: seta à esquerda quando dá para voltar; depois o logo e "fila saúde"; à direita, o sininho. */
-export function Top({ back = false, onBack }: { back?: boolean; onBack?: (() => void) | undefined }) {
+export function Top({
+  back = false,
+  onBack,
+  seamless = false,
+}: {
+  back?: boolean;
+  onBack?: (() => void) | undefined;
+  seamless?: boolean;
+}) {
   const right = useContext(TopContext);
   const onPress = onBack ?? (back && router.canGoBack() ? () => router.back() : undefined);
   return (
-    <View style={e.top}>
+    <View style={[e.top, seamless && { borderBottomWidth: 0 }]}>
       {onPress ? (
         <Pressable
           accessibilityRole="button"
@@ -184,7 +192,7 @@ export function DoctorSpeech({ greeting, name, text }: { greeting: string; name?
   return (
     <View
       accessibilityRole="summary"
-      accessibilityLabel={`dr.: ${title} ${text}`}
+      accessibilityLabel={`dr. lino: ${title} ${text}`}
       style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 4 }}
     >
       <View style={{ width: 96, alignItems: "center" }}>
@@ -235,6 +243,7 @@ export function Screen({
   actions,
   progress,
   background = COLOR.surface,
+  seamless = false,
   onBack,
   onClose,
 }: {
@@ -251,6 +260,8 @@ export function Screen({
   /** Fluxos: barra de progresso no lugar do topo com a marca. */
   progress?: { current: number; total: number };
   background?: string;
+  /** Topo e rodapé na cor da tela, sem as linhas divisórias (o check-in: câmera escura e resultados). */
+  seamless?: boolean;
 }) {
   // Botão "voltar" do Android: com `onBack`, vai ao passo anterior em vez de sair da tela.
   const onBackRef = useRef(onBack);
@@ -275,13 +286,15 @@ export function Screen({
           onClose={onClose ?? onBack ?? (router.canGoBack() ? () => router.back() : undefined)}
         />
       ) : top ? (
-        <Top back={back} onBack={onBack} />
+        <Top back={back} onBack={onBack} seamless={seamless} />
       ) : null}
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={e.scr} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
           {children}
         </ScrollView>
-        {actions ? <View style={e.footer}>{actions}</View> : null}
+        {actions ? (
+          <View style={[e.footer, seamless && { backgroundColor: background, borderTopWidth: 0 }]}>{actions}</View>
+        ) : null}
         {footer}
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -563,7 +576,7 @@ export function Field({
         <Text style={{ fontFamily: FONT.semi, fontSize: 15, lineHeight: 21, color: COLOR.inkMuted }}>{hint}</Text>
       ) : null}
       {error ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <CircleAlert size={18} color={COLOR.dangerInk} strokeWidth={2.4} />
           <Text style={{ flex: 1, fontFamily: FONT.bold, fontSize: 16, color: COLOR.dangerInk }}>{error}</Text>
         </View>
@@ -872,7 +885,7 @@ export function DateBlock({
   const today = top === "today";
   return (
     <View
-      accessibilityElementsHidden
+      aria-hidden
       importantForAccessibility="no-hide-descendants"
       style={{
         width: 68,

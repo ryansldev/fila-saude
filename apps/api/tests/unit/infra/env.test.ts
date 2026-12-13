@@ -102,6 +102,18 @@ describe("envSchema", () => {
     expect(envSchema.safeParse({ ...base, NODE_ENV: "production", ...real }).success).toBe(true);
   });
 
+  it("APP_WEB_ORIGIN (prévia web do app) só vale fora de produção e staging", () => {
+    const real = { TURNSTILE_SITE_KEY: "0x4AAAAAAAreal", TURNSTILE_SECRET_KEY: "0x4AAAAAAArealsecret" };
+    const origin = { APP_WEB_ORIGIN: "http://localhost:8081" };
+    expect(envSchema.parse({ ...base, ...origin }).APP_WEB_ORIGIN).toBe("http://localhost:8081");
+    expect(envSchema.parse(base).APP_WEB_ORIGIN).toBeUndefined();
+    for (const NODE_ENV of ["production", "staging"]) {
+      const result = envSchema.safeParse({ ...base, ...real, ...origin, NODE_ENV });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues.map((i) => i.path.join("."))).toContain("APP_WEB_ORIGIN");
+    }
+  });
+
   it("AD-062: em staging, as chaves de teste do Turnstile também são recusadas", () => {
     expect(envSchema.safeParse({ ...base, NODE_ENV: "staging" }).success).toBe(false);
   });

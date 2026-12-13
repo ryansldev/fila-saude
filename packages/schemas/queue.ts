@@ -414,6 +414,8 @@ export const myEntrySchema = z.object({
   timeZone: z.string(),
   /** Serviço da inscrição: uma pessoa só tem uma inscrição ativa por serviço (AD-032). */
   queueId: z.uuid(),
+  /** Unidade do serviço: o app leva até ela quando o QR lido é de outra unidade. */
+  unitId: z.uuid(),
   /** A pessoa atendida é o dono da conta (e não alguém que ele inscreveu). */
   forMe: z.boolean(),
   /** Nascimento da pessoa atendida: "mesma pessoa" é CPF ou nome + nascimento (RN-LE-02). */

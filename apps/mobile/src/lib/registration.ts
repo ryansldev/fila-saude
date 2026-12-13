@@ -1,3 +1,4 @@
+import { properName } from "@fila-saude/domain";
 import { registrationError } from "@/lib/validation";
 import { dataIso } from "./validation";
 
@@ -51,7 +52,7 @@ export function registrationSummary(v: RegistrationData) {
   return (["name", "cpf", "birthDate", "phone", "email"] as const).map((step) => ({
     step,
     label: LABELS[step],
-    value: v[step].trim(),
+    value: step === "name" ? properName(v.name) : v[step].trim(),
   }));
 }
 
