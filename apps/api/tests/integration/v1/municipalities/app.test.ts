@@ -174,10 +174,11 @@ describe("app do paciente na API (T3.2, T3.3, T3.4)", () => {
     let r = await app("GET", `${m()}/mine`, ana.cookie);
     expect(r.body.map((e: { person: string }) => e.person).sort()).toEqual(["Ana Paciente", "Bia Paciente"]);
     expect(r.body[0]).toMatchObject({ ticket: null, estimate: { kind: "awaiting_start" } });
-    // O app precisa saber o serviço e se a inscrição é da própria conta, para não oferecer de novo (AD-032).
+    // O app precisa saber o serviço e se a inscrição é da própria conta, para não oferecer de novo (AD-032), e a
+    // unidade, para levar até ela quando o QR lido é de outra.
     const fromAna = r.body.find((e: { person: string }) => e.person === "Ana Paciente");
     const fromBia = r.body.find((e: { person: string }) => e.person === "Bia Paciente");
-    expect(fromAna).toMatchObject({ queueId: c.queueId, forMe: true, timeZone: "America/Sao_Paulo" });
+    expect(fromAna).toMatchObject({ queueId: c.queueId, unitId: c.unitId, forMe: true, timeZone: "America/Sao_Paulo" });
     expect(fromBia).toMatchObject({ queueId: c.queueId, forMe: false });
 
     await c.request("POST", `/v1/panel/sessions/${c.sessionId}/open`, c.admin);

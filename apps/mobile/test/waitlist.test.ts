@@ -20,6 +20,7 @@ const my = (x: Partial<MyEntry>): MyEntry => ({
   turnLost: false,
   confirmationDeadline: null,
   queueId: SRV,
+  unitId: "00000000-0000-4000-8000-0000000000bb",
   forMe: true,
   birthDate: "1990-01-01",
   refusalEnds: false,

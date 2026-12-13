@@ -732,6 +732,11 @@
                         "format": "uuid",
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                       },
+                      "unitId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
                       "forMe": { "type": "boolean" },
                       "birthDate": { "type": "string" },
                       "refusalEnds": { "type": "boolean" },
@@ -757,6 +762,7 @@
                       "confirmationDeadline",
                       "timeZone",
                       "queueId",
+                      "unitId",
                       "forMe",
                       "birthDate",
                       "refusalEnds",

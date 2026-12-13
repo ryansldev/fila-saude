@@ -281,6 +281,7 @@ export async function mine(
           : null,
       pendingChecks: item?.state === "remote" ? item.pendingChecks : [],
       queueId: srv.id,
+      unitId: u.id,
       timeZone: u.timeZone,
       forMe: p.patientId === patientId,
       birthDate: p.birthDate,
