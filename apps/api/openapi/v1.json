@@ -13509,6 +13509,56 @@
         }
       }
     },
+    "/v1/site-waitlist": {
+      "post": {
+        "summary": "Lista de espera do site",
+        "tags": ["Sistema"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+                  "role": {
+                    "type": "string",
+                    "enum": ["health_secretary", "primary_care_coordination", "unit_management", "other_management"]
+                  },
+                  "city": { "type": "string", "minLength": 1, "maxLength": 120 },
+                  "email": { "type": "string", "maxLength": 254 },
+                  "phone": { "type": "string", "maxLength": 30 }
+                },
+                "required": ["name", "role", "city", "email"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "status": { "type": "string", "enum": ["ok"] } },
+                  "required": ["status"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_input",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          },
+          "429": {
+            "description": "site_waitlist_limit",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          }
+        }
+      }
+    },
     "/v1/status": {
       "get": {
         "summary": "Saúde da API",

@@ -47,6 +47,18 @@ export function panelCors(app: FastifyInstance) {
       }
       return;
     }
+    // AD-094: o site público só envia a inscrição da lista de espera (sem credenciais).
+    if (env.SITE_ORIGIN && origin === env.SITE_ORIGIN && req.url.split("?")[0] === "/v1/site-waitlist") {
+      reply.header("access-control-allow-origin", origin);
+      reply.header("vary", "Origin");
+      if (req.method === "OPTIONS") {
+        reply.header("access-control-allow-methods", "POST");
+        reply.header("access-control-allow-headers", "content-type");
+        reply.header("access-control-max-age", "600");
+        return reply.status(204).send();
+      }
+      return;
+    }
     const mutation = req.method !== "GET" && req.method !== "HEAD" && req.method !== "OPTIONS";
     // A rota registrada, e não o caminho cru: o roteador decodifica `%70anel` para `panel` (CSRF).
     const route = req.routeOptions.url ?? req.url;
