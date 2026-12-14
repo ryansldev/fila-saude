@@ -100,6 +100,7 @@ Registro curto de cada decisão: o que, por quê e quais regras muda. A regra em
 | AD-095 | Resumo do dia da unidade para o gestor, calculado do dia das sessões | ativa |
 | AD-096 | Trunk-based com flags por município; indicadores por período calculados na hora | ativa (as fatias: substituídas pela AD-097) |
 | AD-097 | XP: a Feature vira Stories de ponta a ponta, e cada Story é uma PR | ativa |
+| AD-098 | TDD só no back; no front, a regra em `lib/` com teste, sem test-first | ativa |
 | PD-01..PD-31 | Arquitetura do MVP | ativas (ver [plan](features/mvp-filas/plan.md); PD-14..PD-31 detalhadas nos planos das fases 1B e 2) |
 
 ## Produto
@@ -509,6 +510,14 @@ Você, 2026-12-14: "abandonar o modelo atual de desenvolvimento, que não está 
 **Por quê:** as fatias por camada (as PRs #57 e #58) entraram na `main` sem nada que se pudesse mostrar; Stories de ponta a ponta dão uma entrega verificável a cada PR.
 
 **Descartado:** fatias por camada (domínio, rota, tela em PRs separadas); uma branch por Feature.
+
+### AD-098 · TDD só no back; no front, a regra em `lib/` com teste, sem test-first
+2026-12-14 · ativa · Muda: a regra "TDD sempre" do `CLAUDE.md` e o TDD da AD-097
+Você, 2026-12-14: "tdd pra front é bullshit". **Fica:**
+- **Back** (domínio, schemas, API): TDD, o teste falha antes do código.
+- **Front** (painel, app, site): sem test-first. A regra visível continua em `lib/` com teste (escrito junto do código), para o comportamento ficar coberto; tela e componente não pedem teste próprio. Os testes que já existem ficam (nenhum teste é apagado ou enfraquecido por esta regra), e os do design system (`design-system.test.ts`) seguem valendo.
+
+**Por quê:** no front, o teste escrito antes trava o desenho da tela enquanto ele ainda muda; o que importa testar ali é a regra, que já mora em `lib/`.
 
 ## Arquitetura
 
