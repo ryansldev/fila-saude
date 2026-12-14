@@ -88,7 +88,16 @@ describe("banco central", () => {
 
     expect(result.rows[0]?.database).toBe("fila_central");
     const tables = result.rows.map((row) => row.table_name);
-    expect(tables).toEqual(["account", "attempt", "municipality", "patient", "push_device", "session", "site_waitlist_signup", "verification"]);
+    expect(tables).toEqual([
+      "account",
+      "attempt",
+      "municipality",
+      "patient",
+      "push_device",
+      "session",
+      "site_waitlist_signup",
+      "verification",
+    ]);
   });
 
   it("INV-11: o central só tem colunas permitidas", async () => {
