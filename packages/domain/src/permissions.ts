@@ -45,6 +45,7 @@ export type Action =
   | "register_staff"
   | "view_adjustments_report"
   | "export_metrics_csv"
+  | "view_unit_metrics"
   | "configure_queues_sessions_rooms_tv"
   | "open_cancel_close_session"
   | "print_day_list"
@@ -96,6 +97,11 @@ const ROWS: MatrixRow[] = [
     action: "export_metrics_csv",
     text: "Exportar CSV das métricas do piloto (RNF-MET-01)",
     profiles: { sms_management: true },
+  },
+  {
+    action: "view_unit_metrics",
+    text: "Ver o resumo do dia da unidade: espera, atendidos, faltas (AD-095)",
+    profiles: { sms_management: true, unit_manager: true },
   },
   {
     action: "configure_queues_sessions_rooms_tv",

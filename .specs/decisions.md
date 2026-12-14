@@ -97,6 +97,7 @@ Registro curto de cada decisão: o que, por quê e quais regras muda. A regra em
 | AD-089 | Quem escreve não verifica: a fatia é conferida contra a spec, com prova por regra | parcial (a verificação passa para o fim da feature, AD-092) |
 | AD-090 | A IA não decide sozinha: tudo o que decidir vai ao usuário antes de executar | substituída por AD-092 |
 | AD-092 | A IA decide com critério e conta no fim; perguntas só de produto, no começo | ativa |
+| AD-095 | Resumo do dia da unidade para o gestor, calculado do dia das sessões | ativa |
 | PD-01..PD-31 | Arquitetura do MVP | ativas (ver [plan](features/mvp-filas/plan.md); PD-14..PD-31 detalhadas nos planos das fases 1B e 2) |
 
 ## Produto
@@ -470,6 +471,10 @@ Você, 2026-12-13: "so quero reverter essas paradas que adicionamos com base na 
 ### AD-094 · Site público: a lista de espera é só de quem decide, e a inscrição vai para o banco central
 2026-12-13 · ativa · Muda: o site (`apps/web`) e a rota pública `POST /v1/site-waitlist`; nenhuma RN da fila
 Você, 2026-12-13, no redesenho da página inicial: "fila de espera é só pra quem é decisor de compra"; a página aprovada é o protótipo 5 ("prefiro o primeiro… pode seguir e implemente"); os dados vão para o "Banco da API" e a frase "Usamos esses dados só para falar com você sobre a Fila Saúde." fica. **Fica:** o formulário pede nome, cargo (secretário(a) de saúde, coordenação da atenção básica, direção ou coordenação de unidade, outro cargo na gestão), município e UF, e-mail e WhatsApp opcional; grava na tabela `site_waitlist_signup` do banco central, uma linha por e-mail (a mesma pessoa de novo atualiza os dados); até 10 inscrições por IP em uma hora; CORS só para a origem do site (`SITE_ORIGIN`). A lista é consultada pelo banco, sem tela no painel. O paciente tem a sua seção na página e não entra na lista. O site não afirma nada que as specs não sustentem (você: "de onde voce tirou que se espera na calcada?"). **Por quê:** quem compra é a gestão municipal; misturar pacientes enche a lista de gente que não decide. **Descartado:** e-mail para a equipe a cada inscrição (precisa de serviço de envio e perde a inscrição se o envio falhar); só a tela, sem enviar.
+
+### AD-095 · Resumo do dia da unidade para o gestor, calculado do dia das sessões
+2026-12-14 · ativa · Muda: RNF-MET-01 (sai "Sem dashboard no MVP"), RNF-MET-02 (nova), a matriz de permissões (linha nova); o plano está em [features/painel-do-gestor/plano.md](features/painel-do-gestor/plano.md)
+Você, 2026-12-14, nas revisões do painel do gestor: quem compra é a gestão, e a demo não tinha tela para ela; o código segue pelo critério do decisor. **Fica:** uma tela "Resumo do dia" por unidade e dia, **calculada do dia das sessões já gravado** ("A) Cálculo do dia", depois de reabrir a escolha do registro de eventos), sem tabela nova; a chegada a cada fila passa a ser anotada no item do dia ("A) Anotar as chegadas"); a espera é **por pessoa** ("A) Por pessoa"); os remanejados aparecem e a soma fecha ("A) Mostrar"); veem a **gestão da SMS e o gerente da própria unidade** ("A) SMS e diretor"); sem sessão hoje, abre no **último dia com dados** ("A) Último dia com dados"); no dia aberto, quem espera agora ("A) Mostrar quem espera"); um grupo "Gestão" no topo do menu ("A) Grupo Gestão, abre nele"); o exemplo (`dev:seed`) simula um dia já atendido ontem ("A) Simular o dia"); o desenho é a direção A, "Manchete". **Por quê:** a hipótese da reunião com a secretaria é que o gestor quer ver a própria unidade; a tela é a pergunta. **Descartado:** o registro de eventos agora (a hora gravada seria a do commit, e o dia simulado sairia com espera perto de zero); o CSV, que segue como a T8.8; só um protótipo publicado.
 
 ## Arquitetura
 

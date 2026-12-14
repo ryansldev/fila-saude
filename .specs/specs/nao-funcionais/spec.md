@@ -42,5 +42,6 @@ A prefeitura é a **dona dos dados (controladora)** e a empresa é a **operadora
 
 ## Métricas
 
-- **RNF-MET-01:** os eventos de fila (check-in, "Vou sair", chamada, atendido, pulo, falta) são gravados com horário, sem dado clínico, e o gestor exporta em CSV, por sessão: espera dentro da unidade, % de pacientes pelo app e faltas. Sem dashboard no MVP.
-  *Decisões: AD-029, AD-042.*
+- **RNF-MET-01:** os eventos de fila (check-in, "Vou sair", chamada, atendido, pulo, falta) são gravados com horário, sem dado clínico, e o gestor exporta em CSV, por sessão: espera dentro da unidade, % de pacientes pelo app e faltas.
+- **RNF-MET-02:** o painel mostra à gestão da SMS (todas as unidades) e ao gerente da unidade (a dele) o **resumo do dia** de uma unidade, calculado dos dias das sessões que começaram naquela data local: a espera média dentro da unidade por pessoa (a de cada fila vai da última chegada nela até a última chamada nela; quem foi chamado antes de chegar fica fora da média, contado à parte), a maior espera e a fila dela, a espera por fila, quem entrou e como saiu (atendidos, faltas, desistências, remanejados, outras saídas e ainda na fila, somando quem entrou), a % pelo app e, no dia aberto, quantos esperam agora e há quanto tempo o mais antigo. Sem sessão hoje, abre no último dia com dados. Só números agregados, sem nome nem dado clínico.
+  *Decisões: AD-029, AD-042, AD-095.*

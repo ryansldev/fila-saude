@@ -120,3 +120,12 @@ export function eve(startSession: number, timeZone: string): number {
     timeZone,
   );
 }
+
+/** A data local `AAAA-MM-DD` do instante no fuso. */
+export const localDate = (instant: number, timeZone: string): string => instantToLocal(instant, timeZone).slice(0, 10);
+
+/** De 00:00 da data local `AAAA-MM-DD` até 00:00 do dia seguinte, no fuso. */
+export function dayWindow(date: string, timeZone: string): { start: number; end: number } {
+  const [year = 0, month = 0, day = 0] = date.split("-").map(Number);
+  return { start: midnight({ year, month, day }, timeZone), end: midnight({ year, month, day: day + 1 }, timeZone) };
+}
