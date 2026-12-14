@@ -66,11 +66,11 @@ function outcome(x: QueueItem): keyof Omit<DayMetrics["people"], "entered" | "vi
   return "otherExits";
 }
 
-/**
- * O resumo do dia de uma unidade (AD-029: espera dentro da unidade), a partir dos dias das sessões que começaram
- * nessa data local. `viaApp`: as entradas feitas pelo app. `now` só vale para quem espera agora, no dia aberto.
- */
-export function unitDayMetrics(days: SessionDay[], viaApp: ReadonlySet<string>, now: number): DayMetrics {
+/** As pessoas e a espera de um conjunto de entradas: a regra única do Resumo do dia e dos Indicadores. */
+export type Tally = { people: DayMetrics["people"]; wait: { averageMin: number | null; calledFromHome: number } };
+
+/** Acumulador de `Tally`; `add` devolve as esperas por fila da pessoa (ou `null` sem medida). */
+export function tally() {
   const people: DayMetrics["people"] = {
     entered: 0,
     attended: 0,
@@ -82,34 +82,43 @@ export function unitDayMetrics(days: SessionDay[], viaApp: ReadonlySet<string>, 
     viaApp: 0,
   };
   const perPerson: number[] = [];
-  const perQueue = new Map<string, number[]>();
   let calledFromHome = 0;
+  return {
+    add(day: SessionDay, x: QueueItem, viaApp: ReadonlySet<string>): Map<string, number | null> | null {
+      people.entered++;
+      people[outcome(x)]++;
+      if (viaApp.has(x.entryId)) people.viaApp++;
+      const waits = waitsOf(day, x);
+      if (waits === null || waits.size === 0) return waits;
+      const measured = [...waits.values()];
+      if (measured.includes(null)) calledFromHome++;
+      else perPerson.push((measured as number[]).reduce((a, b) => a + b, 0));
+      return waits;
+    },
+    result: (): Tally => ({ people: { ...people }, wait: { averageMin: mean(perPerson), calledFromHome } }),
+  };
+}
+
+/**
+ * O resumo do dia de uma unidade (AD-029: espera dentro da unidade), a partir dos dias das sessões que começaram
+ * nessa data local. `viaApp`: as entradas feitas pelo app. `now` só vale para quem espera agora, no dia aberto.
+ */
+export function unitDayMetrics(days: SessionDay[], viaApp: ReadonlySet<string>, now: number): DayMetrics {
+  const t = tally();
+  const perQueue = new Map<string, number[]>();
   let longest: DayMetrics["wait"]["longest"] = null;
   const waitingSince: number[] = [];
 
   for (const day of days) {
     for (const q of day.path) if (!perQueue.has(q.id)) perQueue.set(q.id, []);
     for (const x of day.items) {
-      people.entered++;
-      people[outcome(x)]++;
-      if (viaApp.has(x.entryId)) people.viaApp++;
       if (day.state === "open" && x.state === "present" && x.presentSince != null) waitingSince.push(x.presentSince);
-
-      const waits = waitsOf(day, x);
-      if (waits === null || waits.size === 0) continue;
-      let total = 0;
-      let fromHome = false;
-      for (const [queueId, ms] of waits) {
-        if (ms === null) {
-          fromHome = true;
-          continue;
-        }
-        total += ms;
+      const waits = t.add(day, x, viaApp);
+      for (const [queueId, ms] of waits ?? []) {
+        if (ms === null) continue;
         perQueue.set(queueId, [...(perQueue.get(queueId) ?? []), ms]);
         if (longest === null || minutes(ms) > longest.min) longest = { queueId, min: minutes(ms) };
       }
-      if (fromHome) calledFromHome++;
-      else perPerson.push(total);
     }
   }
 
@@ -120,11 +129,12 @@ export function unitDayMetrics(days: SessionDay[], viaApp: ReadonlySet<string>, 
   }));
   byQueue.sort((a, b) => (b.averageMin ?? -1) - (a.averageMin ?? -1));
   const oldest = waitingSince.length === 0 ? null : minutes(now - Math.min(...waitingSince));
+  const { people, wait } = t.result();
 
   return {
     empty: people.entered === 0,
     open: days.some((d) => d.state === "open"),
-    wait: { averageMin: mean(perPerson), longest, calledFromHome },
+    wait: { averageMin: wait.averageMin, longest, calledFromHome: wait.calledFromHome },
     byQueue,
     people,
     waitingNow: { count: waitingSince.length, oldestMin: oldest },

@@ -48,7 +48,7 @@ export {
   SESSION_TRANSITIONS,
   singleTransition,
 } from "./contracts.ts";
-export { type DayMetrics, unitDayMetrics } from "./day-metrics.ts";
+export { type DayMetrics, type Tally, unitDayMetrics } from "./day-metrics.ts";
 export type { Estimate } from "./estimate.ts";
 export { averageTime, comeNowNotices, estimate, turnLostNotices } from "./estimate.ts";
 export type { HoursLine, Period, Repeat, SessionFit, SpecialDate, UnitHours, WeekTime } from "./hours.ts";
@@ -127,6 +127,16 @@ export {
   serveBeforePause,
   waitingBeforePause,
 } from "./pause.ts";
+export {
+  MAX_PERIOD_DAYS,
+  type PeriodBucket,
+  type PeriodDay,
+  type PeriodStats,
+  periodBucket,
+  periodDays,
+  periodStats,
+  previousPeriod,
+} from "./period-stats.ts";
 export type { Action, Cell, MatrixRow, Profile } from "./permissions.ts";
 export { can, cellText, conditions, MATRIX, OPERATE_CAVEAT, PROFILES } from "./permissions.ts";
 export type { GivePriorityContext, Group, LegalPriority } from "./priority.ts";
