@@ -1,3 +1,4 @@
+import { indicatorsQuerySchema } from "@fila-saude/schemas/unit";
 import { shiftDay } from "@/lib/metrics";
 
 /** Os atalhos do seletor de período (IND-01), na ordem do menu; o `id` vai no endereço (`?periodo=`). */
@@ -15,10 +16,41 @@ export type Preset = (typeof PRESETS)[number]["id"];
 export type Period = { from: string; to: string };
 
 export const DEFAULT_PRESET: Preset = "ultimos-7-dias";
+/** "Personalizado" (IND-02): as datas vão no endereço, em `de` e `ate`. */
+export const CUSTOM = "personalizado";
+export type Choice = Preset | typeof CUSTOM;
 
-/** O atalho do endereço; sem atalho ou com um que não existe, o padrão. */
-export function periodFromQuery(value: string | null): Preset {
-  return PRESETS.find((p) => p.id === value)?.id ?? DEFAULT_PRESET;
+/**
+ * Os erros de um período escolhido à mão, por campo: a regra da API (até 366 dias, início antes do fim) e, na tela,
+ * nada depois de hoje.
+ */
+export function periodErrors(p: Period, today: string): { from?: string; to?: string } {
+  const r = indicatorsQuerySchema.safeParse(p);
+  const errors: { from?: string; to?: string } = {};
+  for (const issue of r.success ? [] : r.error.issues) {
+    const field = issue.path[0] === "from" ? "from" : "to";
+    errors[field] ??= issue.message;
+  }
+  if (!errors.from && p.from > today) errors.from = "Escolha até hoje";
+  if (!errors.to && p.to > today) errors.to = "Escolha até hoje";
+  return errors;
+}
+
+/**
+ * O período do endereço: um atalho (`?periodo=`), ou "personalizado" com `de` e `ate` válidos. Sem nada, com um
+ * atalho que não existe ou com datas inválidas, os últimos 7 dias.
+ */
+export function periodFromQuery(
+  get: (key: string) => string | null,
+  today: string,
+): { choice: Choice; period: Period } {
+  const value = get("periodo");
+  if (value === CUSTOM) {
+    const period = { from: get("de") ?? "", to: get("ate") ?? "" };
+    if (Object.keys(periodErrors(period, today)).length === 0) return { choice: CUSTOM, period };
+  }
+  const preset = PRESETS.find((p) => p.id === value)?.id ?? DEFAULT_PRESET;
+  return { choice: preset, period: presetRange(preset, today) };
 }
 
 /** As datas do atalho, com `today` (a data local da unidade) no fim. A semana começa na segunda. */

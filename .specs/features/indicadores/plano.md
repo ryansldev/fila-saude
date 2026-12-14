@@ -31,7 +31,7 @@ Feature: **Indicadores do gestor**, o painel do gestor por período (AD-095, AD-
 
 **Ordem:** do que a SMS decide na demo de Areial (período, os números, a rede) para o detalhe ("Operação" no fim). As Stories IND-01 a IND-04 estão detalhadas; as seguintes ganham o detalhe completo (contexto, descrição, testes) quando chegarem à vez, com o que tiver sido aprendido nas anteriores.
 
-### IND-01 · O gestor vê como a unidade foi num período
+### ✅ IND-01 · O gestor vê como a unidade foi num período
 
 - **Contexto:** o Resumo do dia mostra um dia só; a gestão quer olhar uma semana, um mês, um ano.
 - **Objetivo:** o gerente da unidade e a gestão da SMS escolhem um período pronto e veem os 4 números principais, comparados com o período anterior.
@@ -47,7 +47,7 @@ Feature: **Indicadores do gestor**, o painel do gestor por período (AD-095, AD-
 - **Dependências:** nenhuma aberta (usa as PRs #57 e #58).
 - **Testes:** integração da rota (flag 404, permissões 403, período inválido 400, totais e o anterior); `lib/` do painel (atalho → datas, porcentagens, variação e cor); tela (menu com e sem a flag, cartões e estados).
 
-### IND-02 · O gestor escolhe um período qualquer
+### ✅ IND-02 · O gestor escolhe um período qualquer
 
 - **Contexto:** os atalhos não cobrem tudo (a semana da campanha, o mês de um surto).
 - **Objetivo:** escolher qualquer período de até 366 dias.
@@ -105,6 +105,13 @@ Indicador sem dado no período mostra "sem medida", nunca zero. "Por que desiste
 - PR #58 (cálculo): qualquer período de um dia (Hoje, Ontem, um dia escolhido) compara com o mesmo dia da semana anterior, não só "Hoje".
 - PR #58 (cálculo): o domínio devolve contagens e médias; as porcentagens (desistência, faltas, app) e a cor da variação ficam no `lib/` do painel, na IND-01, onde também têm teste.
 - PR #58 (cálculo): a série traz todas as faixas do período, as vazias também (sem medida na espera), para o gráfico não pular dias.
+
+- IND-01 (PR #60): o seletor é a lista de escolha do kit, com as datas em texto ao lado (não um botão único com nome e datas).
+- IND-01: a variação da espera é em minutos, a de atendidos em %, a de desistência e faltas em pontos percentuais ("+3 p.p.").
+- IND-01: com a flag desligada, a página diz "Página não encontrada", diferente do "Sem acesso" de quem não tem permissão.
+- IND-01: as inscrições são lidas pelos ids que estão nos dias (quem foi remanejado conta no dia em que entrou), num parâmetro só.
+- IND-02: "Personalizado" é a última opção da lista; ela abre De e Até já preenchidos com o período da tela, e "Ver período" só muda a tela com o período válido. As mensagens são as da API (o mesmo schema), e nada depois de hoje é aceito, nem nos campos nem no endereço.
+- IND-02: no endereço, `?periodo=personalizado&de=…&ate=…`.
 
 ## Revisão
 
