@@ -54,7 +54,8 @@ describe("periodOperations (IND-11, IND-12, IND-13)", () => {
     // 7h: chegaram a, b (dia 1) e d (dia 2) = 3 em 2 dias; salas e1 e e2 (dia 1) e e1 (dia 2) = 3 em 2 dias.
     expect(o.team.arrivals).toEqual([1.5, 0.5]);
     expect(o.team.rooms).toEqual([1.5, 0.5]);
-    expect(o.team.breakMin).toBe(60);
+    // Uma pausa de 60 min em 2 dias com sessão: 30 min por dia, na média.
+    expect(o.team.breakMin).toBe(30);
   });
 
   it("o sistema: venha agora a tempo, perdeu a vez, rechamadas, pulos e minutos em modo manual", () => {
@@ -63,5 +64,38 @@ describe("periodOperations (IND-11, IND-12, IND-13)", () => {
 
   it("vagas: oferecidas e ocupadas nas sessões do período", () => {
     expect(o.slots).toEqual({ offered: 15, taken: 4 });
+  });
+});
+
+describe("periodOperations: sessões em paralelo (review)", () => {
+  const D = "2026-12-07";
+  const base = (sessionId: string): SessionDay => ({
+    ...dayWith([], { sessionId, state: "closed" }),
+    breaks: [{ start: at(D, "09:00"), end: at(D, "09:30") }],
+    contingencies: [{ start: at(D, "10:00"), end: at(D, "10:10") }],
+    calls: [{ itemId: "x", queueId: "care", roomId: "sala-1", at: at(D, "08:10") }],
+  });
+  const o = periodOperations({
+    from: D,
+    to: D,
+    timeZone: TZ,
+    days: [
+      { date: D, day: base("s1"), slots: 20, taken: 10, unitId: "u1" },
+      { date: D, day: base("s2"), slots: null, taken: 30, unitId: "u1" },
+      { date: D, day: base("s3"), slots: 10, taken: 5, unitId: "u1" },
+    ],
+  });
+
+  it("a mesma sala chamando por duas sessões na mesma hora conta uma vez", () => {
+    expect(o.team.rooms).toEqual([1]);
+  });
+
+  it("pausa e modo manual iguais em sessões paralelas contam uma vez; a pausa é por dia", () => {
+    expect(o.team.breakMin).toBe(30);
+    expect(o.system.manualMin).toBe(10);
+  });
+
+  it("sessão sem limite de vagas fica fora das vagas (oferecidas e ocupadas)", () => {
+    expect(o.slots).toEqual({ offered: 30, taken: 15 });
   });
 });

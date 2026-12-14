@@ -74,6 +74,12 @@ export async function simulateHistory(
 
       const items: QueueItem[] = [];
       const calls: Call[] = [];
+      const comeNow: { itemId: string; queueId: string; at: number; turnLostAt?: number }[] = [];
+      // De vez em quando a internet cai: 15 a 40 min em modo manual.
+      const contingencies =
+        rnd() < 0.05
+          ? [{ start: start + 60 * MIN, end: start + (75 + Math.floor(rnd() * 25)) * MIN, reason: "sem internet" }]
+          : [];
       const entries: (typeof entry.$inferInsert)[] = [];
       for (let i = 0; i < count; i++) {
         const id = randomUUID();
@@ -117,7 +123,7 @@ export async function simulateHistory(
           confirmedUrgency: risk === "urgent",
           risk,
           priority,
-          skips: 0,
+          skips: rnd() < 0.05 ? 1 : 0,
           lockedBehind: [],
           leftAt: null,
           presentSince: null,
@@ -125,14 +131,29 @@ export async function simulateHistory(
           attendedIn: outcome === "attended" ? [q.id] : [],
           exitReason: outcome === "attended" ? null : outcome,
         });
-        if (outcome === "attended")
-          calls.push({ itemId: `h${i}`, queueId: q.id, roomId: "", at: arrived + wait * MIN });
+        // Quem entrou pelo app esperou em casa: recebeu o "venha agora" antes de chegar (quase todos a tempo).
+        if (app && outcome !== "cancelled") {
+          const late = rnd() < 0.08;
+          const notice = arrived - (late ? 25 + Math.floor(rnd() * 15) : 5 + Math.floor(rnd() * 14)) * MIN;
+          comeNow.push({
+            itemId: `h${i}`,
+            queueId: q.id,
+            at: notice,
+            ...(late ? { turnLostAt: notice + 20 * MIN } : {}),
+          });
+        }
+        if (outcome === "attended") {
+          const at = arrived + wait * MIN;
+          const recalls = rnd() < 0.08 ? { recalls: [at + 2 * MIN] } : {};
+          calls.push({ itemId: `h${i}`, queueId: q.id, roomId: `sala-${i % 3}`, at, ...recalls });
+        }
       }
       await db.insert(entry).values(entries);
       const day = await buildDay(db, sessionId);
-      await db
-        .insert(sessionDay)
-        .values({ sessionId, day: { ...day, state: "closed", items, calls, nextNumber: count + 1 } });
+      await db.insert(sessionDay).values({
+        sessionId,
+        day: { ...day, state: "closed", items, calls, comeNow, contingencies, nextNumber: count + 1 },
+      });
     }
   }
 }

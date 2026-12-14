@@ -120,7 +120,8 @@ async function read(ctx: ActionContext, units: { id: string; timeZone: string }[
       date: localDate((a.allocatedAt as Date).getTime(), zone.get(a.unitId) ?? "UTC"),
       queueId: a.queueId,
       name: a.name,
-      days: ((a.allocatedAt as Date).getTime() - a.since.getTime()) / 86_400_000,
+      // A data original da inscrição pode vir depois da vaga (remanejada para trás): conta como zero dia.
+      days: Math.max(0, ((a.allocatedAt as Date).getTime() - a.since.getTime()) / 86_400_000),
       refusals: a.refusals,
     })),
     asked: asked.map((a) => ({

@@ -72,11 +72,13 @@ export function IndicatorsView() {
   const period = selected?.period ?? null;
   const range = period ? `from=${period.from}&to=${period.to}` : null;
   const onNetwork = canNetwork && params.get("escopo") === NETWORK;
+  // Só um período que chega a hoje muda sozinho: o passado recarrega de hora em hora, não a cada minuto.
+  const every = period && today && period.to < today ? 3_600_000 : 60_000;
   const unitQ = useQuery<Indicators>(
     current && range && !onNetwork ? `/v1/panel/units/${current}/indicators?${range}` : null,
-    60_000,
+    every,
   );
-  const netQ = useQuery<NetworkIndicators>(canNetwork && range ? `/v1/panel/indicators?${range}` : null, 60_000);
+  const netQ = useQuery<NetworkIndicators>(canNetwork && range ? `/v1/panel/indicators?${range}` : null, every);
   const q = onNetwork ? netQ : unitQ;
   const [open, setOpen] = useState(false);
   // Mudou o endereço (voltar do navegador, outro atalho): a janela do período fecha.

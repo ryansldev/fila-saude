@@ -17,8 +17,8 @@ const minutes = (ms: number) => Math.round(ms / 60_000);
 
 export function unitNow(days: SessionDay[], now: number): UnitNow {
   const since: number[] = [];
-  let roomsCalling = 0;
-  let roomsOpen = 0;
+  const open = new Set<string>();
+  const calling = new Set<string>();
   let calledToday = 0;
   for (const day of days) {
     calledToday += day.calls.length;
@@ -26,10 +26,13 @@ export function unitNow(days: SessionDay[], now: number): UnitNow {
     for (const x of day.items) if (x.state === "present" && x.presentSince != null) since.push(x.presentSince);
     for (const r of day.rooms) {
       if (!r.open) continue;
-      roomsOpen++;
-      if (r.pause?.state !== "paused") roomsCalling++;
+      open.add(r.id);
+      if (r.pause?.state !== "paused") calling.add(r.id);
     }
   }
+  // A mesma sala aberta em duas sessões conta uma vez.
+  const roomsOpen = open.size;
+  const roomsCalling = calling.size;
   const waits = since.map((t) => now - t);
   return {
     waiting: since.length,

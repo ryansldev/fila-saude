@@ -59,3 +59,12 @@ describe("unitNow (IND-06)", () => {
     });
   });
 });
+
+describe("unitNow: a mesma sala em duas sessões abertas (review)", () => {
+  it("conta a sala uma vez", () => {
+    const room = { id: "sala-1", queueId: "care", open: true, calledItemId: null };
+    const a: SessionDay = { ...dayWith([]), rooms: [room] };
+    const b: SessionDay = { ...dayWith([], { sessionId: "s2" }), rooms: [room] };
+    expect(unitNow([a, b], NOW)).toMatchObject({ roomsCalling: 1, roomsOpen: 1 });
+  });
+});
