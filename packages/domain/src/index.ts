@@ -48,6 +48,7 @@ export {
   SESSION_TRANSITIONS,
   singleTransition,
 } from "./contracts.ts";
+export { type DayMetrics, unitDayMetrics } from "./day-metrics.ts";
 export type { Estimate } from "./estimate.ts";
 export { averageTime, comeNowNotices, estimate, turnLostNotices } from "./estimate.ts";
 export type { HoursLine, Period, Repeat, SessionFit, SpecialDate, UnitHours, WeekTime } from "./hours.ts";
