@@ -275,8 +275,8 @@ Depois do `npm run dev:seed`: a UBS Centro tem uma manhã de **ontem** já atend
 | # | Quem | Onde | O que fazer | O que se vê |
 | --- | --- | --- | --- | --- |
 | 1 | Gerente | Login | Entrar | O painel abre em "Resumo do dia", no grupo "Gestão" no topo do menu |
-| 2 | Gerente | Resumo do dia | Olhar | "UBS Centro (troca no menu)", "ontem, …" entre as setas; "Hoje ainda não teve atendimento: mostrando o último dia com dados."; a espera média por pessoa em destaque, a mais longa e a fila dela; as barras por serviço (Acolhimento, Consulta médica, Consulta de enfermagem) |
-| 3 | Gerente | O mesmo cartão à direita | Olhar | "As 14 pessoas que entraram"; a barra colorida e a legenda (atendidos, faltas, 1 desistência) somando 14; "…% entraram pelo app" |
+| 2 | Gerente | Resumo do dia | Olhar | "UBS Centro (troca no menu)", "ontem, …" entre as setas; "Hoje ainda não teve atendimento: mostrando o último dia com dados."; a espera média por pessoa em destaque, a mais longa e a fila dela; as barras por serviço (Consulta médica, Consulta de enfermagem, Acolhimento; Medicação "sem medida") |
+| 3 | Gerente | O mesmo cartão à direita | Olhar | "As 14 pessoas que entraram"; a barra colorida e a legenda (12 atendidos, 1 desistência, 1 remanejado: o Manoel, que não veio, sai como remanejado no encerramento) somando 14; "43% entraram pelo app" |
 | 4 | Gerente | As setas | "‹" duas vezes e "›" até hoje | "Nenhum atendimento neste dia." com "Ver o último dia com dados", que volta para ontem; em "hoje", a seta "›" fica desligada |
 | 5 | Gestor (SMS) | Trocar de unidade no menu | Escolher uma unidade sem fila | "Os números aparecem depois do primeiro dia de fila.", sem as setas |
 | 6 | Recepção | Login | Entrar | Sem o grupo "Gestão" no menu |
