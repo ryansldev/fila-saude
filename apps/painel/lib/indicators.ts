@@ -165,3 +165,34 @@ export function reading(
   const unit = card === "wait" ? " min" : card === "attended" ? "%" : " pontos";
   return `${subject} ${verb} ${Math.abs(diff)}${unit} ${against}.`;
 }
+
+/** Com o que a variação compara (ao lado da pílula): "que no mesmo dia da semana passada" ou "que em 1 a 14 de nov.". */
+export function versus(m: Pick<Indicators, "from" | "to" | "previousFrom" | "previousTo">): string {
+  if (m.from === m.to) return "que no mesmo dia da semana passada";
+  return `que em ${periodLabel({ from: m.previousFrom, to: m.previousTo })}`;
+}
+
+type People = Tally["people"];
+const OUTCOMES: { key: keyof Omit<People, "entered" | "viaApp">; label: string }[] = [
+  { key: "attended", label: "Atendidos" },
+  { key: "inQueue", label: "Ainda na fila" },
+  { key: "noShows", label: "Faltas" },
+  { key: "cancelled", label: "Desistências" },
+  { key: "reassigned", label: "Remanejados" },
+  { key: "otherExits", label: "Outras saídas" },
+];
+
+/**
+ * IND-05: o que aconteceu com quem entrou, na ordem do protótipo e só o que teve alguém. `share` é a parte exata
+ * (para a barra somar 100%); `pct`, o texto com uma casa.
+ */
+export function outcomes(p: People): { key: string; label: string; count: number; share: number; pct: string }[] {
+  if (p.entered === 0) return [];
+  return OUTCOMES.filter((o) => p[o.key] > 0).map((o) => ({
+    key: o.key,
+    label: o.label,
+    count: p[o.key],
+    share: p[o.key] / p.entered,
+    pct: `${(Math.round((p[o.key] / p.entered) * 1000) / 10).toLocaleString("pt-BR")}%`,
+  }));
+}
