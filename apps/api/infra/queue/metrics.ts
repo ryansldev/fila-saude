@@ -15,7 +15,7 @@ const withData = (unitId: string, now: number) =>
 
 /**
  * RNF-MET-02 (AD-095): o resumo de um dia da unidade, pelas sessões que começaram nessa data local. Sem `date`, hoje;
- * sem sessão hoje, o último dia com dados. A permissão (`view_unit_metrics`) já foi conferida pela rota.
+ * sem ninguém hoje, o último dia em que alguém entrou. A permissão (`view_unit_metrics`) já foi conferida pela rota.
  */
 export async function unitMetrics(ctx: ActionContext, unitId: string, date?: string): Promise<UnitMetrics> {
   const u = await requireUnit(ctx.db, unitId);
@@ -24,6 +24,8 @@ export async function unitMetrics(ctx: ActionContext, unitId: string, date?: str
     .select({ start: max(session.start) })
     .from(session)
     .innerJoin(queue, eq(session.queueId, queue.id))
+    // Dia com dados é dia em que alguém entrou: a sessão aberta e vazia de hoje não segura o resumo num dia vazio.
+    .innerJoin(entry, eq(entry.sessionId, session.id))
     .where(withData(unitId, ctx.now));
   const lastDay = last?.start ? localDate(last.start.getTime(), u.timeZone) : null;
   const fallback = date === undefined && lastDay !== null && lastDay < today;

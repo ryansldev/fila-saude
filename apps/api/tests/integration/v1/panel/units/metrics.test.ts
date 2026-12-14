@@ -67,3 +67,12 @@ describe("resumo do dia da unidade (RNF-MET-02, AD-095)", () => {
     expect(list.body.sessions[0].counts.attended).toBe(r.body.people.attended);
   });
 });
+
+describe("resumo do dia: o último dia com dados é o último em que alguém entrou (AD-095)", () => {
+  it("unidade com a sessão de hoje aberta e ninguém inscrito ainda: sem dia com dados, sem botão para outro dia", async () => {
+    const e = await queueScenario();
+    await e.request("POST", `/v1/panel/sessions/${e.sessionId}/open`, e.admin);
+    const r = await e.request("GET", `/v1/panel/units/${e.unitId}/metrics`, e.admin);
+    expect(r.body).toMatchObject({ fallback: false, hasHistory: false, empty: true, open: true });
+  });
+});

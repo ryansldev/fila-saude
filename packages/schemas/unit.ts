@@ -184,7 +184,7 @@ export const unitMetricsQuerySchema = z.object({ date: localDate.optional() });
 const minutes = z.number().int().nonnegative();
 /**
  * RNF-MET-02: o resumo do dia de uma unidade, só agregados. `date`: o dia mostrado; `fallback`: aberto no último dia
- * com dados porque hoje não teve sessão; `hasHistory`: a unidade já teve algum dia de fila. Tempos em minutos.
+ * com dados porque hoje ninguém entrou; `hasHistory`: alguém já entrou numa fila da unidade. Tempos em minutos.
  */
 export const unitMetricsSchema = z.object({
   date: localDate,
