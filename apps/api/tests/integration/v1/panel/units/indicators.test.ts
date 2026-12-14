@@ -105,3 +105,14 @@ describe("IND-07 a IND-10: as seções do período", () => {
     expect(r.body.sections.demand).toEqual({ hours: [], cells: [], peak: null });
   });
 });
+
+describe("IND-06: agora", () => {
+  it("com hoje no período, o que acontece agora na unidade; sem hoje, nada", async () => {
+    const r = await unitIndicators(management);
+    expect(r.body.now).toMatchObject({ waiting: 0, oldestMin: null, calledToday: 0 });
+    expect(r.body.now.roomsOpen).toBeGreaterThanOrEqual(r.body.now.roomsCalling);
+    const past = await unitIndicators(management, "?from=2026-01-05&to=2026-01-11");
+    expect(past.body.now).toBeNull();
+    expect((await network(management)).body.now).toBeNull();
+  });
+});

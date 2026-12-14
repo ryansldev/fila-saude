@@ -1,4 +1,12 @@
-import { dayWindow, localDate, type PeriodDay, periodSections, periodStats, previousPeriod } from "@fila-saude/domain";
+import {
+  dayWindow,
+  localDate,
+  type PeriodDay,
+  periodSections,
+  periodStats,
+  previousPeriod,
+  unitNow,
+} from "@fila-saude/domain";
 import type { Indicators, NetworkIndicators } from "@fila-saude/schemas/unit";
 import { and, asc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { requireUnit } from "infra/config/common";
@@ -95,6 +103,7 @@ function stats(r: Read, p: Period, timeZone: string, unitId?: string): Indicator
     previousFrom: prev.from,
     previousTo: prev.to,
     ...s,
+    now: null,
     sections: {
       ...sections,
       services: sections.services.map((x) => ({ ...x, name: r.queueNames.get(x.queueId) ?? "" })),
@@ -105,7 +114,10 @@ function stats(r: Read, p: Period, timeZone: string, unitId?: string): Indicator
 /** AD-096: os Indicadores de uma unidade no período. A permissão e a flag já foram conferidas pela rota. */
 export async function unitIndicators(ctx: ActionContext, unitId: string, p: Period): Promise<Indicators> {
   const u = await requireUnit(ctx.db, unitId);
-  return stats(await read(ctx, [u], { from: previousPeriod(p.from, p.to).from, to: p.to }), p, u.timeZone);
+  const r = await read(ctx, [u], { from: previousPeriod(p.from, p.to).from, to: p.to });
+  const today = localDate(ctx.now, u.timeZone);
+  const days = r.days.filter((d) => d.date === today).map((d) => d.day);
+  return { ...stats(r, p, u.timeZone), now: p.to === today ? unitNow(days, ctx.now) : null };
 }
 
 /** AD-096: a rede (só a gestão da SMS): as unidades ativas somadas, no fuso do município, e cada uma. */

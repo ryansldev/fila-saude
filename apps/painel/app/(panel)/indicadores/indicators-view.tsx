@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { PeriodPicker } from "@/components/ui/period-picker";
 import { PickCard } from "@/components/ui/pick-card";
+import { Segmented } from "@/components/ui/segmented";
 import { useCurrentUnit, userUnits } from "@/lib/current-unit";
 import {
   advanceRows,
@@ -285,7 +286,7 @@ function Body({ q }: { q: { detail: Indicators | null; error: string | null; rel
             );
           })}
         </div>
-        <InPeriod people={m.current.people} />
+        <Aside m={m} />
       </div>
       <Demand m={m} />
       <div className="grid gap-4 lg:grid-cols-2">
@@ -710,12 +711,67 @@ const OUTCOME_COLORS: Record<string, string> = {
   otherExits: "#3d4445",
 };
 
-/** IND-05: a coluna "No período": o que aconteceu com quem entrou, somando o total, e quantos entraram pelo app. */
+/** A coluna ao lado dos cartões: "No período" e, com hoje no período e uma unidade, "Agora" (IND-05, IND-06). */
+function Aside({ m }: { m: Indicators }) {
+  const [tab, setTab] = useState<"period" | "now">("period");
+  const now = m.now;
+  return (
+    <aside className="overflow-hidden rounded-2xl border border-slate-200 bg-white" aria-label="Resumo do período">
+      <div className="p-3">
+        {now ? (
+          <Segmented
+            label="O que ver"
+            options={[
+              { id: "period", label: "No período" },
+              { id: "now", label: "Agora" },
+            ]}
+            current={tab}
+            change={setTab}
+          />
+        ) : (
+          <h2 className="px-1 pt-1 text-base font-extrabold text-slate-900">No período</h2>
+        )}
+      </div>
+      {now && tab === "now" ? <Now now={now} /> : <InPeriod people={m.current.people} />}
+    </aside>
+  );
+}
+
+/** IND-06: o que acontece agora na unidade (a tela busca de novo a cada minuto). */
+function Now({ now }: { now: NonNullable<Indicators["now"]> }) {
+  const row = "flex justify-between border-t border-slate-200 pt-2.5 text-sm";
+  return (
+    <div className="flex flex-col gap-3 px-4 pt-1 pb-4">
+      <div className="rounded-xl bg-emerald-50 px-3.5 py-3 text-emerald-900">
+        <b className="text-[26px]">{now.waiting}</b> esperando agora
+        {now.oldestMin !== null ? (
+          <span className="block text-[13px]">a mais antiga há {now.oldestMin} min</span>
+        ) : null}
+      </div>
+      <p className={row}>
+        <span>Salas chamando</span>
+        <b>
+          {now.roomsCalling} de {now.roomsOpen}
+        </b>
+      </p>
+      <p className={row}>
+        <span>Chamados hoje</span>
+        <b>{now.calledToday}</b>
+      </p>
+      <p className={row}>
+        <span>Espera agora, na média</span>
+        <b>{now.averageMin === null ? "sem medida" : `${now.averageMin} min`}</b>
+      </p>
+      <p className="text-xs text-slate-500">Atualiza a cada minuto. Só aparece com o dia de hoje no período.</p>
+    </div>
+  );
+}
+
+/** IND-05: "No período": o que aconteceu com quem entrou, somando o total, e quantos entraram pelo app. */
 function InPeriod({ people }: { people: Indicators["current"]["people"] }) {
   const list = outcomes(people);
   return (
-    <aside className="overflow-hidden rounded-2xl border border-slate-200 bg-white" aria-label="No período">
-      <h2 className="px-4 pt-4 text-base font-extrabold text-slate-900">No período</h2>
+    <div>
       {people.entered === 0 ? (
         <p className="p-4 text-sm text-slate-500">Ninguém entrou numa fila no período.</p>
       ) : (
@@ -749,7 +805,7 @@ function InPeriod({ people }: { people: Indicators["current"]["people"] }) {
           </p>
         </>
       )}
-    </aside>
+    </div>
   );
 }
 

@@ -250,6 +250,17 @@ export const indicatorsSchema = z.object({
   current: tallySchema,
   previous: tallySchema,
   series: z.array(tallySchema.extend({ key: z.string() })),
+  /** IND-06: o que acontece agora na unidade; só com hoje no período e uma unidade (na rede, nulo). */
+  now: z
+    .object({
+      waiting: count,
+      oldestMin: minutes.nullable(),
+      averageMin: minutes.nullable(),
+      roomsCalling: count,
+      roomsOpen: count,
+      calledToday: count,
+    })
+    .nullable(),
   /** IND-07 a IND-10: as seções abaixo dos cartões, do mesmo período. */
   sections: z.object({
     demand: z.object({

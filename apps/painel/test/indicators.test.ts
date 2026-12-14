@@ -212,6 +212,7 @@ describe("a rede (IND-04)", () => {
     current: tally(60, 70, 20, 4),
     previous: tally(50, 60, 22),
     series: [],
+    now: null,
     sections: {
       demand: { hours: [], cells: [], peak: null },
       services: [],

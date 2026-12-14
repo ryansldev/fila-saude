@@ -69,6 +69,7 @@ const base = {
   to: "2026-12-16",
   previousFrom: "2026-12-03",
   previousTo: "2026-12-09",
+  now: null,
   sections: {
     demand: { hours: [], cells: [], peak: null },
     services: [],
