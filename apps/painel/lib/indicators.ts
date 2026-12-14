@@ -272,3 +272,68 @@ export function networkReading(net: NetworkIndicators): string | null {
     ? `${first} e tem a maior espera (${slow.current.wait.averageMin} min).`
     : `${first}; ${slow.name} tem a maior espera (${slow.current.wait.averageMin} min).`;
 }
+
+type Sections = Indicators["sections"];
+const WEEKDAY_NAMES = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+export const WEEKDAY_SHORT = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const one = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+/**
+ * IND-07: o mapa de calor em linhas (segunda a domingo, só os dias da semana com alguém) e o tom de cada célula (0 a
+ * 4), em quartos do pico.
+ */
+export function heatRows(
+  d: Sections["demand"],
+): { weekday: number; cells: { hour: number; perDay: number; level: number }[] }[] {
+  const peak = d.peak?.perDay ?? 0;
+  const at = new Map(d.cells.map((c) => [`${c.weekday}:${c.hour}`, c.perDay]));
+  const days = [1, 2, 3, 4, 5, 6, 0].filter((w) => d.cells.some((c) => c.weekday === w));
+  return days.map((weekday) => ({
+    weekday,
+    cells: d.hours.map((hour) => {
+      const perDay = at.get(`${weekday}:${hour}`) ?? 0;
+      return { hour, perDay, level: perDay === 0 || peak === 0 ? 0 : Math.min(4, Math.ceil((perDay / peak) * 4)) };
+    }),
+  }));
+}
+
+/** IND-07: a frase do pico. */
+export function demandReading(d: Sections["demand"]): string | null {
+  if (!d.peak) return null;
+  const { weekday, hour, perDay } = d.peak;
+  return `${capital(WEEKDAY_NAMES[weekday])} às ${hour}h é quando mais gente chega: ${one(perDay)} por dia, em média.`;
+}
+
+/** IND-08: a frase da procura por serviço: quanto o mais procurado leva. */
+export function servicesReading(s: Sections["services"]): string | null {
+  const total = s.reduce((n, x) => n + x.entered, 0);
+  if (s.length < 2 || total === 0) return null;
+  return `${s[0].name} leva ${Math.round((s[0].entered / total) * 100)}% das pessoas.`;
+}
+
+/** IND-09: a frase de quem atendemos: os idosos (de quem tem idade) e a urgência confirmada. */
+export function whoReading(w: Sections["who"]): string | null {
+  const aged = Object.values(w.ages).reduce((a, b) => a + b, 0);
+  const total = Object.values(w.risk).reduce((a, b) => a + b, 0);
+  if (aged === 0 || total === 0) return null;
+  const old = Math.round((w.ages["60+"] / aged) * 10);
+  const urgent = Math.round((w.urgencyConfirmed / total) * 100);
+  return `${old} em cada 10 têm 60 anos ou mais; ${urgent}% tiveram a urgência confirmada.`;
+}
+
+/** IND-10: as faixas de antecedência, na ordem, com a % de quem tem a hora da inscrição. */
+export function advanceRows(a: Sections["advance"]): { label: string; count: number; pct: number }[] {
+  const total = a.sameDay + a.oneDay + a.twoToThree + a.fourOrMore;
+  const row = (label: string, count: number) => ({
+    label,
+    count,
+    pct: total === 0 ? 0 : Math.round((count / total) * 100),
+  });
+  return [
+    row("No mesmo dia", a.sameDay),
+    row("1 dia antes", a.oneDay),
+    row("2 a 3 dias", a.twoToThree),
+    row("4 dias ou mais", a.fourOrMore),
+  ];
+}

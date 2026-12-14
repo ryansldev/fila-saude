@@ -1,8 +1,9 @@
-import { dayWindow, localDate, type PeriodDay, periodStats, previousPeriod } from "@fila-saude/domain";
+import { dayWindow, localDate, type PeriodDay, periodSections, periodStats, previousPeriod } from "@fila-saude/domain";
 import type { Indicators, NetworkIndicators } from "@fila-saude/schemas/unit";
-import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { requireUnit } from "infra/config/common";
 import { entry } from "infra/database/municipal/schema/entry";
+import { localPerson } from "infra/database/municipal/schema/local-person";
 import { queue } from "infra/database/municipal/schema/queue";
 import { session } from "infra/database/municipal/schema/session";
 import { sessionDay } from "infra/database/municipal/schema/session-day";
@@ -11,20 +12,22 @@ import type { ActionContext } from "infra/panel/action";
 import { storedDay } from "infra/queue/day";
 
 type Period = { from: string; to: string };
-type Read = { days: (PeriodDay & { unitId: string })[]; viaApp: Set<string>; enteredAt: Map<string, number> };
+type Read = {
+  days: (PeriodDay & { unitId: string })[];
+  viaApp: Set<string>;
+  enteredAt: Map<string, number>;
+  people: Map<string, { personId: string; birthDate: string | null }>;
+  queueNames: Map<string, string>;
+};
 
 /**
  * Os dias de sessão (abertas ou encerradas) e as inscrições de `from` a `to`, cada dia com a data local da sua
  * unidade, numa consulta para os dias e outra para as inscrições que estão neles. A janela vai da primeira meia-noite à última entre
- * os fusos das unidades; o `periodStats` descarta o que cair fora das datas. `hourly`: traz a hora de cada inscrição.
+ * os fusos das unidades; o `periodStats` descarta o que cair fora das datas.
  */
-async function read(
-  ctx: ActionContext,
-  units: { id: string; timeZone: string }[],
-  p: Period,
-  hourly: boolean,
-): Promise<Read> {
-  if (units.length === 0) return { days: [], viaApp: new Set(), enteredAt: new Map() };
+async function read(ctx: ActionContext, units: { id: string; timeZone: string }[], p: Period): Promise<Read> {
+  if (units.length === 0)
+    return { days: [], viaApp: new Set(), enteredAt: new Map(), people: new Map(), queueNames: new Map() };
   const start = Math.min(...units.map((u) => dayWindow(p.from, u.timeZone).start));
   const end = Math.max(...units.map((u) => dayWindow(p.to, u.timeZone).end));
   const where = and(
@@ -38,7 +41,7 @@ async function read(
   );
   const zone = new Map(units.map((u) => [u.id, u.timeZone]));
   const rows = await ctx.db
-    .select({ day: storedDay, start: session.start, unitId: queue.unitId })
+    .select({ day: storedDay, start: session.start, unitId: queue.unitId, queueId: queue.id, queueName: queue.name })
     .from(sessionDay)
     .innerJoin(session, eq(sessionDay.sessionId, session.id))
     .innerJoin(queue, eq(session.queueId, queue.id))
@@ -49,16 +52,17 @@ async function read(
     ids.length === 0
       ? []
       : await ctx.db
-          .select({ id: entry.id, createdAt: entry.createdAt, guardian: entry.guardianPatientId })
+          .select({
+            id: entry.id,
+            createdAt: entry.createdAt,
+            guardian: entry.guardianPatientId,
+            personId: entry.localPersonId,
+            birthDate: localPerson.birthDate,
+          })
           .from(entry)
-          // Um parâmetro só (um array), por maior que seja o período. A hora da inscrição só serve à série por hora
-          // (um dia); nos períodos longos, só as entradas pelo app.
-          .where(
-            and(
-              sql`${entry.id} = any(${`{${ids.join(",")}}`}::uuid[])`,
-              hourly ? undefined : isNotNull(entry.guardianPatientId),
-            ),
-          );
+          .leftJoin(localPerson, eq(entry.localPersonId, localPerson.id))
+          // Um parâmetro só (um array), por maior que seja o período.
+          .where(sql`${entry.id} = any(${`{${ids.join(",")}}`}::uuid[])`);
   return {
     days: rows.map((r) => ({
       unitId: r.unitId,
@@ -67,6 +71,10 @@ async function read(
     })),
     viaApp: new Set(entries.filter((e) => e.guardian !== null).map((e) => e.id)),
     enteredAt: new Map(entries.map((e) => [e.id, e.createdAt.getTime()])),
+    people: new Map(
+      entries.flatMap((e) => (e.personId ? [[e.id, { personId: e.personId, birthDate: e.birthDate }] as const] : [])),
+    ),
+    queueNames: new Map(rows.map((r) => [r.queueId, r.queueName])),
   };
 }
 
@@ -81,17 +89,23 @@ function stats(r: Read, p: Period, timeZone: string, unitId?: string): Indicator
     viaApp: r.viaApp,
     enteredAt: r.enteredAt,
   });
-  return { ...p, previousFrom: prev.from, previousTo: prev.to, ...s };
+  const sections = periodSections({ ...p, timeZone, days, enteredAt: r.enteredAt, people: r.people });
+  return {
+    ...p,
+    previousFrom: prev.from,
+    previousTo: prev.to,
+    ...s,
+    sections: {
+      ...sections,
+      services: sections.services.map((x) => ({ ...x, name: r.queueNames.get(x.queueId) ?? "" })),
+    },
+  };
 }
 
 /** AD-096: os Indicadores de uma unidade no período. A permissão e a flag já foram conferidas pela rota. */
 export async function unitIndicators(ctx: ActionContext, unitId: string, p: Period): Promise<Indicators> {
   const u = await requireUnit(ctx.db, unitId);
-  return stats(
-    await read(ctx, [u], { from: previousPeriod(p.from, p.to).from, to: p.to }, p.from === p.to),
-    p,
-    u.timeZone,
-  );
+  return stats(await read(ctx, [u], { from: previousPeriod(p.from, p.to).from, to: p.to }), p, u.timeZone);
 }
 
 /** AD-096: a rede (só a gestão da SMS): as unidades ativas somadas, no fuso do município, e cada uma. */
@@ -101,7 +115,7 @@ export async function networkIndicators(ctx: ActionContext, p: Period, timeZone:
     .from(unit)
     .where(isNull(unit.archivedAt))
     .orderBy(asc(unit.name));
-  const r = await read(ctx, units, { from: previousPeriod(p.from, p.to).from, to: p.to }, p.from === p.to);
+  const r = await read(ctx, units, { from: previousPeriod(p.from, p.to).from, to: p.to });
   return {
     ...stats(r, p, timeZone),
     units: units.map((u) => ({ id: u.id, name: u.name, current: stats(r, p, u.timeZone, u.id).current })),

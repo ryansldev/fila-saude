@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  advanceRows,
   bucketLabel,
   cardValue,
   change,
+  demandReading,
+  heatRows,
   networkCards,
   networkReading,
   outcomes,
@@ -13,7 +16,9 @@ import {
   presetRange,
   rate,
   reading,
+  servicesReading,
   versus,
+  whoReading,
 } from "@/lib/indicators";
 
 const TODAY = "2026-12-16"; // quarta-feira
@@ -207,6 +212,19 @@ describe("a rede (IND-04)", () => {
     current: tally(60, 70, 20, 4),
     previous: tally(50, 60, 22),
     series: [],
+    sections: {
+      demand: { hours: [], cells: [], peak: null },
+      services: [],
+      who: {
+        risk: { emergency: 0, very_urgent: 0, urgent: 0, attention: 0, routine: 0 },
+        legalPriority: 0,
+        urgencyConfirmed: 0,
+        withPerson: 0,
+        ages: { "0–11": 0, "12–17": 0, "18–39": 0, "40–59": 0, "60+": 0 },
+        returning: 0,
+      },
+      advance: { sameDay: 0, oneDay: 0, twoToThree: 0, fourOrMore: 0 },
+    },
     units: [
       { id: "b", name: "UBS Bela Vista", current: tally(20, 22, 30, 3) },
       { id: "a", name: "UBS Centro", current: tally(40, 48, 15, 1) },
@@ -238,5 +256,50 @@ describe("a rede (IND-04)", () => {
   it("a frase diz quem atende mais e quem espera mais", () => {
     expect(networkReading(net)).toBe("UBS Centro atende mais gente; UBS Bela Vista tem a maior espera (30 min).");
     expect(networkReading({ ...net, units: net.units.slice(1) })).toBeNull();
+  });
+});
+
+describe("seções (IND-07 a IND-10)", () => {
+  const demand = {
+    hours: [7, 8],
+    cells: [
+      { weekday: 1, hour: 7, perDay: 4 },
+      { weekday: 1, hour: 8, perDay: 1 },
+      { weekday: 0, hour: 8, perDay: 2 },
+    ],
+    peak: { weekday: 1, hour: 7, perDay: 4 },
+  };
+
+  it("mapa de calor de segunda a domingo, só com os dias que tiveram alguém, tom em quartos do pico", () => {
+    const rows = heatRows(demand);
+    expect(rows.map((r) => r.weekday)).toEqual([1, 0]);
+    expect(rows[0].cells).toEqual([
+      { hour: 7, perDay: 4, level: 4 },
+      { hour: 8, perDay: 1, level: 1 },
+    ]);
+    expect(rows[1].cells[0]).toEqual({ hour: 7, perDay: 0, level: 0 });
+    expect(demandReading(demand)).toBe("Segunda às 7h é quando mais gente chega: 4 por dia, em média.");
+    expect(demandReading({ hours: [], cells: [], peak: null })).toBeNull();
+  });
+
+  it("frases de serviço e de quem atendemos; antecedência em %", () => {
+    const services = [
+      { queueId: "a", name: "Consulta médica", entered: 3, attended: 3, waitMin: 20 },
+      { queueId: "b", name: "Odontologia", entered: 1, attended: 1, waitMin: 5 },
+    ];
+    expect(servicesReading(services)).toBe("Consulta médica leva 75% das pessoas.");
+    expect(servicesReading(services.slice(0, 1))).toBeNull();
+    const who = {
+      risk: { emergency: 0, very_urgent: 0, urgent: 1, attention: 0, routine: 9 },
+      legalPriority: 2,
+      urgencyConfirmed: 1,
+      withPerson: 10,
+      ages: { "0–11": 1, "12–17": 1, "18–39": 3, "40–59": 2, "60+": 3 },
+      returning: 0,
+    };
+    expect(whoReading(who)).toBe("3 em cada 10 têm 60 anos ou mais; 10% tiveram a urgência confirmada.");
+    expect(advanceRows({ sameDay: 2, oneDay: 1, twoToThree: 1, fourOrMore: 0 }).map((r) => r.pct)).toEqual([
+      50, 25, 25, 0,
+    ]);
   });
 });

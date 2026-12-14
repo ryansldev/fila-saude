@@ -1,6 +1,6 @@
 "use client";
 
-import { localDate } from "@fila-saude/domain";
+import { AGE_BANDS, localDate } from "@fila-saude/domain";
 import type { Indicators, NetworkIndicators } from "@fila-saude/schemas/unit";
 import { SmartphoneIcon } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -12,6 +12,7 @@ import { PeriodPicker } from "@/components/ui/period-picker";
 import { PickCard } from "@/components/ui/pick-card";
 import { useCurrentUnit, userUnits } from "@/lib/current-unit";
 import {
+  advanceRows,
   bucketLabel,
   type Change,
   type ChangeKind,
@@ -19,6 +20,8 @@ import {
   CUSTOM,
   cardValue,
   change,
+  demandReading,
+  heatRows,
   NETWORK,
   type NetworkCard,
   networkCards,
@@ -30,7 +33,10 @@ import {
   periodFromQuery,
   periodLabel,
   reading,
+  servicesReading,
   versus,
+  WEEKDAY_SHORT,
+  whoReading,
 } from "@/lib/indicators";
 import { useMe } from "@/lib/session";
 import { useQuery } from "@/lib/use-query";
@@ -258,28 +264,269 @@ function Body({ q }: { q: { detail: Indicators | null; error: string | null; rel
   const m = q.detail;
   if (!m) return <Skeleton />;
   return (
-    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="grid gap-4 md:grid-cols-2">
-        {CARDS.map((c) => {
-          const value = cardValue(m.current, c.card);
-          const before = cardValue(m.previous, c.card);
-          return (
-            <Card
-              key={c.card}
-              label={c.label}
-              value={value}
-              unit={c.unit}
-              delta={change(value, before, c.kind)}
-              against={versus(m)}
-              phrase={reading(c.card, value, before, m.from === m.to)}
-              shape={c.shape}
-              trend={m.series.map((b) => ({ label: bucketLabel(b.key, m.bucket), value: cardValue(b, c.card) }))}
-            />
-          );
-        })}
+    <>
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid gap-4 md:grid-cols-2">
+          {CARDS.map((c) => {
+            const value = cardValue(m.current, c.card);
+            const before = cardValue(m.previous, c.card);
+            return (
+              <Card
+                key={c.card}
+                label={c.label}
+                value={value}
+                unit={c.unit}
+                delta={change(value, before, c.kind)}
+                against={versus(m)}
+                phrase={reading(c.card, value, before, m.from === m.to)}
+                shape={c.shape}
+                trend={m.series.map((b) => ({ label: bucketLabel(b.key, m.bucket), value: cardValue(b, c.card) }))}
+              />
+            );
+          })}
+        </div>
+        <InPeriod people={m.current.people} />
       </div>
-      <InPeriod people={m.current.people} />
+      <Demand m={m} />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Services s={m.sections.services} />
+        <Who w={m.sections.who} />
+        <Advance a={m.sections.advance} />
+      </div>
+    </>
+  );
+}
+
+function Section({
+  title,
+  note,
+  phrase,
+  children,
+}: {
+  title: string;
+  note?: string;
+  phrase?: string | null;
+  children: ReactNode;
+}) {
+  return (
+    <Box className="px-5 py-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-[17px] font-extrabold text-slate-900">{title}</h2>
+        {note ? <span className="text-[13px] text-slate-500">{note}</span> : null}
+      </div>
+      {phrase ? <p className="mt-1 text-sm text-slate-700">{phrase}</p> : null}
+      <div className="mt-3">{children}</div>
+    </Box>
+  );
+}
+
+const HEAT = [
+  "bg-slate-50 text-slate-400",
+  "bg-[#e8f1fb] text-slate-700",
+  "bg-[#8cb9e6] text-[#0b2f52]",
+  "bg-[#1a73c8] text-white",
+  "bg-[#0f4a82] text-white",
+];
+
+/** IND-07: quando a procura aperta. Num período, o mapa dia × hora; num dia só, as chegadas hora a hora. */
+function Demand({ m }: { m: Indicators }) {
+  const d = m.sections.demand;
+  const rows = heatRows(d);
+  // Num dia só, o mapa seria uma linha: as chegadas hora a hora em barras.
+  if (m.from === m.to)
+    return (
+      <Section title="Quando a procura aperta" note="chegadas à unidade, hora a hora" phrase={demandReading(d)}>
+        {rows.length === 0 ? (
+          <p className="text-sm text-slate-500">Ninguém chegou à unidade no dia.</p>
+        ) : (
+          <Trend
+            points={(rows[0]?.cells ?? []).map((c) => ({ label: `${c.hour}h`, value: c.perDay }))}
+            unit=""
+            label="Chegadas à unidade"
+            shape="bars"
+          />
+        )}
+      </Section>
+    );
+  return (
+    <Section
+      title="Quando a procura aperta"
+      note="chegadas por hora, média por dia no período"
+      phrase={demandReading(d)}
+    >
+      {rows.length === 0 ? (
+        <p className="text-sm text-slate-500">Ninguém chegou à unidade no período.</p>
+      ) : (
+        <>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[480px] border-separate border-spacing-1 text-xs text-slate-500">
+              <caption className="sr-only">Chegadas por dia da semana e hora, média por dia</caption>
+              <thead>
+                <tr>
+                  <td />
+                  {d.hours.map((h) => (
+                    <th key={h} scope="col" className="font-normal">
+                      {h}h
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.weekday}>
+                    <th scope="row" className="w-11 text-left font-bold">
+                      {WEEKDAY_SHORT[r.weekday]}
+                    </th>
+                    {r.cells.map((c) => (
+                      <td key={c.hour} className={`h-[30px] rounded-md text-center font-extrabold ${HEAT[c.level]}`}>
+                        {c.perDay === 0 ? "" : c.perDay.toLocaleString("pt-BR")}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-2.5 flex items-center gap-2 text-xs text-slate-500" aria-hidden>
+            menos
+            {HEAT.slice(1).map((c) => (
+              <span key={c} className={`h-2.5 w-[18px] rounded-[3px] ${c}`} />
+            ))}
+            mais
+          </div>
+        </>
+      )}
+    </Section>
+  );
+}
+
+function Bar({ share, tone = "bg-primary" }: { share: number; tone?: string }) {
+  return (
+    <div className="h-3 overflow-hidden rounded-md bg-slate-100" aria-hidden>
+      <i className={`block h-full rounded-md ${tone}`} style={{ width: `${Math.max(0, Math.min(1, share)) * 100}%` }} />
     </div>
+  );
+}
+
+/** IND-08: procura por serviço: pessoas e espera média de cada fila de entrada. */
+function Services({ s }: { s: Indicators["sections"]["services"] }) {
+  const max = Math.max(1, ...s.map((x) => x.entered));
+  return (
+    <Section title="Procura por serviço" phrase={servicesReading(s)}>
+      {s.length === 0 ? (
+        <p className="text-sm text-slate-500">Ninguém entrou numa fila no período.</p>
+      ) : (
+        <ul className="flex flex-col">
+          {s.map((x) => (
+            <li
+              key={x.queueId}
+              className="grid grid-cols-[150px_minmax(0,1fr)_auto] items-center gap-2.5 py-1.5 text-sm"
+            >
+              <span>{x.name}</span>
+              <Bar share={x.entered / max} />
+              <span className="text-right font-extrabold">
+                {x.entered.toLocaleString("pt-BR")}{" "}
+                <span className="rounded-full bg-[#e8f1fb] px-2 py-px text-xs font-bold text-[#145a9b]">
+                  {x.waitMin === null ? "espera sem medida" : `espera ${x.waitMin} min`}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-2 text-xs text-slate-500">Pessoas e espera média de cada serviço.</p>
+    </Section>
+  );
+}
+
+/** IND-09: quem atendemos: classificação de risco, prioridade, urgência, retorno e idade. */
+function Who({ w }: { w: Indicators["sections"]["who"] }) {
+  const total = Object.values(w.risk).reduce((a, b) => a + b, 0);
+  const urgent = w.risk.urgent + w.risk.very_urgent + w.risk.emergency;
+  const risk = [
+    { label: "rotina", n: w.risk.routine, tone: "bg-[#e8f1fb] text-[#145a9b]" },
+    { label: "atenção", n: w.risk.attention, tone: "bg-[#fffae8] text-[#66520a]" },
+    { label: "urgente", n: urgent, tone: "bg-[#fef2f1] text-[#993029]" },
+  ].filter((r) => r.n > 0);
+  const aged = Object.values(w.ages).reduce((a, b) => a + b, 0);
+  const maxAge = Math.max(1, ...Object.values(w.ages));
+  const pct = (n: number, of: number) => `${of === 0 ? 0 : Math.round((n / of) * 100)}%`;
+  if (total === 0)
+    return (
+      <Section title="Quem atendemos">
+        <p className="text-sm text-slate-500">Ninguém entrou numa fila no período.</p>
+      </Section>
+    );
+  return (
+    <Section title="Quem atendemos" phrase={whoReading(w)}>
+      <p className="mb-1.5 text-[13px] font-bold text-slate-500">Classificação de risco</p>
+      <div className="flex h-[26px] gap-0.5 overflow-hidden rounded-lg text-xs font-extrabold">
+        {risk.map((r) => (
+          <span
+            key={r.label}
+            className={`flex items-center overflow-hidden px-2 whitespace-nowrap ${r.tone}`}
+            style={{ width: `${(r.n / total) * 100}%` }}
+          >
+            {r.label} {pct(r.n, total)}
+          </span>
+        ))}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2 text-[13px]">
+        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">
+          <b>{w.legalPriority.toLocaleString("pt-BR")}</b> com prioridade legal
+        </span>
+        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">
+          <b>{w.urgencyConfirmed.toLocaleString("pt-BR")}</b> com urgência confirmada
+        </span>
+        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">
+          <b>{w.returning.toLocaleString("pt-BR")}</b> voltaram no período
+        </span>
+      </div>
+      {aged > 0 ? (
+        <>
+          <p className="mt-3.5 mb-1.5 text-[13px] font-bold text-slate-500">Idade</p>
+          <div className="flex h-24 items-end gap-2.5">
+            {AGE_BANDS.map((b) => (
+              <div key={b} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                <span className="text-xs font-extrabold">{pct(w.ages[b], aged)}</span>
+                <i
+                  className={`block w-full max-w-12 rounded-t-lg rounded-b-sm ${b === "60+" ? "bg-primary" : "bg-primary/35"}`}
+                  style={{ height: `${(w.ages[b] / maxAge) * 56}px` }}
+                />
+                <span className="text-xs text-slate-500">{b}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      ) : null}
+    </Section>
+  );
+}
+
+/** IND-10: com quanto tempo se inscrevem antes do dia. */
+function Advance({ a }: { a: Indicators["sections"]["advance"] }) {
+  const rows = advanceRows(a);
+  const max = Math.max(1, ...rows.map((r) => r.pct));
+  const total = rows.reduce((n, r) => n + r.count, 0);
+  return (
+    <Section
+      title="Com quanto tempo se inscrevem"
+      phrase={total === 0 ? null : `${rows[0].pct}% se inscrevem no próprio dia.`}
+    >
+      {total === 0 ? (
+        <p className="text-sm text-slate-500">Ninguém entrou numa fila no período.</p>
+      ) : (
+        <ul>
+          {rows.map((r) => (
+            <li key={r.label} className="grid grid-cols-[130px_minmax(0,1fr)_46px] items-center gap-2.5 py-1.5 text-sm">
+              <span>{r.label}</span>
+              <Bar share={r.pct / max} />
+              <b className="text-right">{r.pct}%</b>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
   );
 }
 

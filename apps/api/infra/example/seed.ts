@@ -367,7 +367,12 @@ export async function seedExample(deps: {
       mostCommon: medical.id,
       averageTimeMin: 5,
     });
-    await queueOf({ name: "Vacina", prefix: "VA", occupations: ["nurse", "nursing_technician"], averageTimeMin: 5 });
+    const vaccine = await queueOf({
+      name: "Vacina",
+      prefix: "VA",
+      occupations: ["nurse", "nursing_technician"],
+      averageTimeMin: 5,
+    });
     const dental = await queueOf({ name: "Odontologia", prefix: "O", occupations: ["dentist"], averageTimeMin: 20 });
     const room = (name: string) => createRoom(asAdmin, ubs.id, { name });
     const reception1 = await room("Sala de acolhimento 1");
@@ -496,9 +501,14 @@ export async function seedExample(deps: {
       staff: { nurse: idOf("enfermeira"), physician: idOf("medica"), nurse2: idOf("enfermeiro") },
       accounts: PATIENTS.map((p) => accounts.get(p.cpf) as string),
     });
-    // IND-03: uns 6 meses de manhãs atendidas no Acolhimento, para os Indicadores abrirem com histórico.
+    // IND-03: uns 6 meses de manhãs atendidas, para os Indicadores abrirem com histórico: as filas de entrada da UBS Centro
+    // e o pronto atendimento da Mista São José (a rede com mais de uma unidade).
     await simulateHistory(db, {
-      queueId: general.id,
+      queues: [
+        { id: general.id, min: 12, spread: 9, waitFrom: 36, waitTo: 20 },
+        { id: vaccine.id, min: 4, spread: 6, waitFrom: 12, waitTo: 8 },
+        { id: urgent.id, min: 8, spread: 8, waitFrom: 30, waitTo: 34 },
+      ],
       timeZone: TIME_ZONE,
       now,
       accounts: PATIENTS.map((p) => accounts.get(p.cpf) as string),

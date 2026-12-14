@@ -21,15 +21,18 @@ function random(seed: number) {
   };
 }
 
+/** Uma fila do histórico: quantas pessoas por manhã (`min` a `min + spread`) e a espera do começo ao fim. */
+export type HistoryQueue = { id: string; min: number; spread: number; waitFrom: number; waitTo: number };
+
 /**
- * IND-03: uns 6 meses de manhãs já atendidas numa fila, de segunda a sexta, para os Indicadores abrirem com histórico.
- * Os dias são montados direto no banco (sessão encerrada, inscrições e o dia da sessão), sem passar por cada clique:
- * a espera cai devagar ao longo dos meses, e há desistências, faltas e entradas pelo app. Ontem e hoje ficam de fora
- * (ontem é o `simulateYesterday`).
+ * IND-03: uns 6 meses de manhãs já atendidas nas filas dadas, de segunda a sexta, para os Indicadores abrirem com
+ * histórico. Os dias são montados direto no banco (sessão encerrada, inscrições e o dia da sessão), sem passar por cada
+ * clique: a espera cai devagar ao longo dos meses; há desistências, faltas, entradas pelo app, inscrições de dias
+ * antes, risco e prioridade legal. Ontem e hoje ficam de fora (ontem é o `simulateYesterday`).
  */
 export async function simulateHistory(
   db: TenantDb,
-  s: { queueId: string; timeZone: string; now: number; accounts: string[]; days?: number },
+  s: { queues: HistoryQueue[]; timeZone: string; now: number; accounts: string[]; days?: number },
 ): Promise<void> {
   const rnd = random(96);
   const pick = <T>(xs: T[]) => xs[Math.floor(rnd() * xs.length)] as T;
@@ -50,71 +53,86 @@ export async function simulateHistory(
     const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
     if (weekday === 0 || weekday === 6) continue;
     const progress = 1 - back / total; // 0 no começo do histórico, 1 ontem
-    const start = localToInstant(`${date}T07:00`, s.timeZone);
-    const count = 10 + Math.floor(rnd() * 10) + Math.round(progress * 4);
-    const [row] = await db
-      .insert(session)
-      .values({
-        queueId: s.queueId,
-        start: new Date(start),
-        end: new Date(start + 5 * 60 * MIN),
-        slots: count + 5,
-        taken: count,
-        visibility: "public",
-        state: "closed",
-      })
-      .returning({ id: session.id });
-    const sessionId = row?.id as string;
+    // A segunda recebe mais gente (o fim de semana acumula).
+    const monday = weekday === 1 ? 1.4 : 1;
+    for (const q of s.queues) {
+      const start = localToInstant(`${date}T07:00`, s.timeZone);
+      const count = Math.round((q.min + Math.floor(rnd() * q.spread) + Math.round(progress * 3)) * monday);
+      const [row] = await db
+        .insert(session)
+        .values({
+          queueId: q.id,
+          start: new Date(start),
+          end: new Date(start + 5 * 60 * MIN),
+          slots: count + 5,
+          taken: count,
+          visibility: "public",
+          state: "closed",
+        })
+        .returning({ id: session.id });
+      const sessionId = row?.id as string;
 
-    const items: QueueItem[] = [];
-    const calls: Call[] = [];
-    const entries: (typeof entry.$inferInsert)[] = [];
-    for (let i = 0; i < count; i++) {
-      const id = randomUUID();
-      const arrived = start + Math.floor(i * (240 / count) + rnd() * 10) * MIN;
-      const signedUp = arrived - Math.floor(rnd() * 90) * MIN;
-      const roll = rnd();
-      const outcome = roll < 0.07 ? "cancelled" : roll < 0.15 ? "no_show" : "attended";
-      const wait = Math.max(3, Math.round(35 - progress * 17 + (rnd() - 0.5) * 20));
-      const app = rnd() < 0.4;
-      entries.push({
-        id,
-        queueId: s.queueId,
-        localPersonId: (people[(i + back) % people.length] as { id: string }).id,
-        guardianPatientId: app ? pick(s.accounts) : null,
-        state: outcome === "attended" ? "completed" : outcome === "cancelled" ? "cancelled" : "closed_without_care",
-        originalEntryDate: new Date(signedUp),
-        classification: { level: "routine", rule: "rotina", support: false },
-        priority: { groups: [], verified: false, verifiedAt: null },
-        sessionId,
-        createdAt: new Date(signedUp),
-      });
-      items.push({
-        id: `h${i}`,
-        entryId: id,
-        ticket: `A${String(i + 1).padStart(3, "0")}`,
-        number: i + 1,
-        queueId: s.queueId,
-        state: outcome === "attended" ? "done_in_queue" : "left_queue",
-        pendingChecks: [],
-        confirmedUrgency: false,
-        risk: "routine",
-        priority: { groups: [], verified: false, verifiedAt: null },
-        skips: 0,
-        lockedBehind: [],
-        leftAt: null,
-        presentSince: null,
-        arrivals: outcome === "cancelled" ? [] : [{ queueId: s.queueId, at: arrived }],
-        attendedIn: outcome === "attended" ? [s.queueId] : [],
-        exitReason: outcome === "attended" ? null : outcome,
-      });
-      if (outcome === "attended")
-        calls.push({ itemId: `h${i}`, queueId: s.queueId, roomId: "", at: arrived + wait * MIN });
+      const items: QueueItem[] = [];
+      const calls: Call[] = [];
+      const entries: (typeof entry.$inferInsert)[] = [];
+      for (let i = 0; i < count; i++) {
+        const id = randomUUID();
+        // Mais gente cedo: o horário de chegada se concentra nas primeiras horas.
+        const arrived = start + Math.floor((i / count) ** 1.6 * 240 + rnd() * 10) * MIN;
+        const ahead = rnd();
+        const daysBefore =
+          ahead < 0.4 ? 0 : ahead < 0.72 ? 1 : ahead < 0.9 ? 2 + Math.floor(rnd() * 2) : 4 + Math.floor(rnd() * 4);
+        const signedUp = arrived - daysBefore * DAY - Math.floor(rnd() * 90) * MIN;
+        const roll = rnd();
+        // Quem se inscreve no próprio dia desiste mais.
+        const outcome = roll < (daysBefore === 0 ? 0.11 : 0.05) ? "cancelled" : roll < 0.15 ? "no_show" : "attended";
+        const wait = Math.max(3, Math.round(q.waitFrom + (q.waitTo - q.waitFrom) * progress + (rnd() - 0.5) * 16));
+        const app = rnd() < 0.3 + progress * 0.3;
+        const r = rnd();
+        const risk = r < 0.03 ? "urgent" : r < 0.2 ? "attention" : "routine";
+        const priority =
+          rnd() < 0.12
+            ? { groups: ["elderly" as const], verified: true, verifiedAt: signedUp }
+            : { groups: [], verified: false, verifiedAt: null };
+        entries.push({
+          id,
+          queueId: q.id,
+          localPersonId: (people[(i + back) % people.length] as { id: string }).id,
+          guardianPatientId: app ? pick(s.accounts) : null,
+          state: outcome === "attended" ? "completed" : outcome === "cancelled" ? "cancelled" : "closed_without_care",
+          originalEntryDate: new Date(signedUp),
+          classification: { level: risk, rule: risk === "routine" ? "rotina" : risk, support: false },
+          priority,
+          sessionId,
+          createdAt: new Date(signedUp),
+        });
+        items.push({
+          id: `h${i}`,
+          entryId: id,
+          ticket: `A${String(i + 1).padStart(3, "0")}`,
+          number: i + 1,
+          queueId: q.id,
+          state: outcome === "attended" ? "done_in_queue" : "left_queue",
+          pendingChecks: [],
+          confirmedUrgency: risk === "urgent",
+          risk,
+          priority,
+          skips: 0,
+          lockedBehind: [],
+          leftAt: null,
+          presentSince: null,
+          arrivals: outcome === "cancelled" ? [] : [{ queueId: q.id, at: arrived }],
+          attendedIn: outcome === "attended" ? [q.id] : [],
+          exitReason: outcome === "attended" ? null : outcome,
+        });
+        if (outcome === "attended")
+          calls.push({ itemId: `h${i}`, queueId: q.id, roomId: "", at: arrived + wait * MIN });
+      }
+      await db.insert(entry).values(entries);
+      const day = await buildDay(db, sessionId);
+      await db
+        .insert(sessionDay)
+        .values({ sessionId, day: { ...day, state: "closed", items, calls, nextNumber: count + 1 } });
     }
-    await db.insert(entry).values(entries);
-    const day = await buildDay(db, sessionId);
-    await db
-      .insert(sessionDay)
-      .values({ sessionId, day: { ...day, state: "closed", items, calls, nextNumber: count + 1 } });
   }
 }

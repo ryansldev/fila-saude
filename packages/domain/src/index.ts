@@ -127,6 +127,7 @@ export {
   serveBeforePause,
   waitingBeforePause,
 } from "./pause.ts";
+export { AGE_BANDS, type AgeBand, type PeriodSections, periodSections } from "./period-sections.ts";
 export {
   type PeriodBucket,
   type PeriodDay,

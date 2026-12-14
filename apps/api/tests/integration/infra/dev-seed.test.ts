@@ -343,10 +343,17 @@ describe("dev:seed: o dia de ontem para o resumo do gestor (AD-095)", () => {
     expect(r.current.people.viaApp).toBeGreaterThan(0);
     expect(r.current.people.cancelled).toBeGreaterThan(0);
     expect(r.current.people.noShows).toBeGreaterThan(0);
-    // Um dia antigo (quarta-feira), por hora: a série soma o total do dia.
+    // Um dia antigo (quarta-feira), por hora: a série tem quem se inscreveu no próprio dia (há quem se inscreveu dias
+    // antes); a procura do dia soma quem chegou à unidade (todos menos quem desistiu de casa).
     const day = await unitIndicators(ctx, ubs?.id as string, { from: "2026-10-14", to: "2026-10-14" });
     expect(day.current.people.entered).toBeGreaterThan(0);
-    expect(day.series.reduce((n, b) => n + b.people.entered, 0)).toBe(day.current.people.entered);
+    const sameDay = day.series.reduce((n, b) => n + b.people.entered, 0);
+    expect(sameDay).toBeGreaterThan(0);
+    expect(sameDay).toBe(day.sections.advance.sameDay);
+    const arrived = day.sections.demand?.cells.reduce((n, c) => n + c.perDay, 0);
+    expect(arrived).toBe(day.current.people.entered - day.current.people.cancelled);
+    expect(day.sections.services.length).toBeGreaterThan(1);
+    expect(day.sections.who.risk.attention).toBeGreaterThan(0);
     // Fim de semana, sem sessão.
     const sunday = await unitIndicators(ctx, ubs?.id as string, { from: "2026-10-11", to: "2026-10-11" });
     expect(sunday.current.people.entered).toBe(0);

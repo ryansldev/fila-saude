@@ -93,3 +93,15 @@ describe("IND-04: a rede", () => {
     expect(byId.get(otherUnit)).toMatchObject({ name: "UBS Norte", current: { people: { entered: 0 } } });
   });
 });
+
+describe("IND-07 a IND-10: as seções do período", () => {
+  it("serviço com o nome da fila, antecedência e quem atendemos vêm junto", async () => {
+    const r = await unitIndicators(management);
+    expect(r.body.sections.services).toEqual([
+      expect.objectContaining({ name: expect.any(String), entered: 2, attended: 0 }),
+    ]);
+    expect(r.body.sections.advance).toEqual({ sameDay: 2, oneDay: 0, twoToThree: 0, fourOrMore: 0 });
+    expect(r.body.sections.who).toMatchObject({ withPerson: 2, returning: 0 });
+    expect(r.body.sections.demand).toEqual({ hours: [], cells: [], peak: null });
+  });
+});

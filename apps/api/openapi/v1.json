@@ -1750,6 +1750,134 @@
                         "additionalProperties": false
                       }
                     },
+                    "sections": {
+                      "type": "object",
+                      "properties": {
+                        "demand": {
+                          "type": "object",
+                          "properties": {
+                            "hours": {
+                              "type": "array",
+                              "items": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
+                            },
+                            "cells": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "weekday": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "hour": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "perDay": { "type": "number" }
+                                },
+                                "required": ["weekday", "hour", "perDay"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "peak": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "weekday": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "hour": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "perDay": { "type": "number" }
+                                  },
+                                  "required": ["weekday", "hour", "perDay"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": ["hours", "cells", "peak"],
+                          "additionalProperties": false
+                        },
+                        "services": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "queueId": { "type": "string" },
+                              "name": { "type": "string" },
+                              "entered": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                              "attended": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                              "waitMin": {
+                                "anyOf": [
+                                  { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  { "type": "null" }
+                                ]
+                              }
+                            },
+                            "required": ["queueId", "name", "entered", "attended", "waitMin"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "who": {
+                          "type": "object",
+                          "properties": {
+                            "risk": {
+                              "type": "object",
+                              "properties": {
+                                "emergency": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "very_urgent": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "urgent": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "attention": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "routine": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                              },
+                              "required": ["emergency", "very_urgent", "urgent", "attention", "routine"],
+                              "additionalProperties": false
+                            },
+                            "legalPriority": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "urgencyConfirmed": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "withPerson": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "ages": {
+                              "type": "object",
+                              "properties": {
+                                "0–11": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "12–17": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "18–39": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "40–59": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "60+": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                              },
+                              "required": ["0–11", "12–17", "18–39", "40–59", "60+"],
+                              "additionalProperties": false
+                            },
+                            "returning": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["risk", "legalPriority", "urgencyConfirmed", "withPerson", "ages", "returning"],
+                          "additionalProperties": false
+                        },
+                        "advance": {
+                          "type": "object",
+                          "properties": {
+                            "sameDay": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "oneDay": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "twoToThree": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "fourOrMore": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["sameDay", "oneDay", "twoToThree", "fourOrMore"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["demand", "services", "who", "advance"],
+                      "additionalProperties": false
+                    },
                     "units": {
                       "type": "array",
                       "items": {
@@ -1817,6 +1945,7 @@
                     "current",
                     "previous",
                     "series",
+                    "sections",
                     "units"
                   ],
                   "additionalProperties": false
@@ -11498,9 +11627,147 @@
                         "required": ["people", "wait", "key"],
                         "additionalProperties": false
                       }
+                    },
+                    "sections": {
+                      "type": "object",
+                      "properties": {
+                        "demand": {
+                          "type": "object",
+                          "properties": {
+                            "hours": {
+                              "type": "array",
+                              "items": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
+                            },
+                            "cells": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "weekday": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "hour": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "perDay": { "type": "number" }
+                                },
+                                "required": ["weekday", "hour", "perDay"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "peak": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "weekday": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "hour": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "perDay": { "type": "number" }
+                                  },
+                                  "required": ["weekday", "hour", "perDay"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": ["hours", "cells", "peak"],
+                          "additionalProperties": false
+                        },
+                        "services": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "queueId": { "type": "string" },
+                              "name": { "type": "string" },
+                              "entered": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                              "attended": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                              "waitMin": {
+                                "anyOf": [
+                                  { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  { "type": "null" }
+                                ]
+                              }
+                            },
+                            "required": ["queueId", "name", "entered", "attended", "waitMin"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "who": {
+                          "type": "object",
+                          "properties": {
+                            "risk": {
+                              "type": "object",
+                              "properties": {
+                                "emergency": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "very_urgent": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "urgent": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "attention": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "routine": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                              },
+                              "required": ["emergency", "very_urgent", "urgent", "attention", "routine"],
+                              "additionalProperties": false
+                            },
+                            "legalPriority": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "urgencyConfirmed": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "withPerson": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "ages": {
+                              "type": "object",
+                              "properties": {
+                                "0–11": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "12–17": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "18–39": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "40–59": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "60+": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                              },
+                              "required": ["0–11", "12–17", "18–39", "40–59", "60+"],
+                              "additionalProperties": false
+                            },
+                            "returning": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["risk", "legalPriority", "urgencyConfirmed", "withPerson", "ages", "returning"],
+                          "additionalProperties": false
+                        },
+                        "advance": {
+                          "type": "object",
+                          "properties": {
+                            "sameDay": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "oneDay": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "twoToThree": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "fourOrMore": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["sameDay", "oneDay", "twoToThree", "fourOrMore"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["demand", "services", "who", "advance"],
+                      "additionalProperties": false
                     }
                   },
-                  "required": ["from", "to", "previousFrom", "previousTo", "bucket", "current", "previous", "series"],
+                  "required": [
+                    "from",
+                    "to",
+                    "previousFrom",
+                    "previousTo",
+                    "bucket",
+                    "current",
+                    "previous",
+                    "series",
+                    "sections"
+                  ],
                   "additionalProperties": false
                 }
               }

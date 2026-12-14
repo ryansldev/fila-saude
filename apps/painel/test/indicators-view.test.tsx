@@ -64,7 +64,25 @@ function show(indicators: unknown, units: unknown = [UNIT]) {
   return paths;
 }
 
-const base = { from: "2026-12-10", to: "2026-12-16", previousFrom: "2026-12-03", previousTo: "2026-12-09" };
+const base = {
+  from: "2026-12-10",
+  to: "2026-12-16",
+  previousFrom: "2026-12-03",
+  previousTo: "2026-12-09",
+  sections: {
+    demand: { hours: [], cells: [], peak: null },
+    services: [],
+    who: {
+      risk: { emergency: 0, very_urgent: 0, urgent: 0, attention: 0, routine: 0 },
+      legalPriority: 0,
+      urgencyConfirmed: 0,
+      withPerson: 0,
+      ages: { "0–11": 0, "12–17": 0, "18–39": 0, "40–59": 0, "60+": 0 },
+      returning: 0,
+    },
+    advance: { sameDay: 0, oneDay: 0, twoToThree: 0, fourOrMore: 0 },
+  },
+};
 
 describe("Indicadores da unidade num período (IND-01)", () => {
   it("abre nos últimos 7 dias da unidade e mostra os 4 números com a variação no sentido certo", async () => {
@@ -87,7 +105,14 @@ describe("Indicadores da unidade num período (IND-01)", () => {
   });
 
   it("período sem ninguém: atendidos 0 e o resto sem medida, sem variação", async () => {
-    show({ ...base, bucket: "day", current: tally({}, null), previous: tally({}, null), series: [] });
+    show({
+      ...base,
+      bucket: "day",
+      current: tally({}, null),
+      previous: tally({}, null),
+      series: [],
+      sections: base.sections,
+    });
     expect(await screen.findAllByText("sem medida")).toHaveLength(3);
     expect(screen.getByText("0")).toBeDefined();
     expect(screen.queryByText(/min$|%$|p\.p\.$/)).toBeNull();
@@ -95,7 +120,14 @@ describe("Indicadores da unidade num período (IND-01)", () => {
 
   it("o atalho do endereço vale: 'Hoje' pede um dia só", async () => {
     search.value = "periodo=hoje";
-    const paths = show({ ...base, bucket: "hour", current: tally({}, null), previous: tally({}, null), series: [] });
+    const paths = show({
+      ...base,
+      bucket: "hour",
+      current: tally({}, null),
+      previous: tally({}, null),
+      series: [],
+      sections: base.sections,
+    });
     await screen.findByText("Mostrando: UBS Centro.");
     await screen.findAllByText("sem medida");
     const asked = paths.find((p) => p.includes("/indicators?"));

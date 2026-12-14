@@ -250,6 +250,26 @@ export const indicatorsSchema = z.object({
   current: tallySchema,
   previous: tallySchema,
   series: z.array(tallySchema.extend({ key: z.string() })),
+  /** IND-07 a IND-10: as seções abaixo dos cartões, do mesmo período. */
+  sections: z.object({
+    demand: z.object({
+      hours: z.array(z.number().int()),
+      cells: z.array(z.object({ weekday: z.number().int(), hour: z.number().int(), perDay: z.number() })),
+      peak: z.object({ weekday: z.number().int(), hour: z.number().int(), perDay: z.number() }).nullable(),
+    }),
+    services: z.array(
+      z.object({ queueId: z.string(), name: z.string(), entered: count, attended: count, waitMin: minutes.nullable() }),
+    ),
+    who: z.object({
+      risk: z.object({ emergency: count, very_urgent: count, urgent: count, attention: count, routine: count }),
+      legalPriority: count,
+      urgencyConfirmed: count,
+      withPerson: count,
+      ages: z.object({ "0–11": count, "12–17": count, "18–39": count, "40–59": count, "60+": count }),
+      returning: count,
+    }),
+    advance: z.object({ sameDay: count, oneDay: count, twoToThree: count, fourOrMore: count }),
+  }),
 });
 export type Indicators = z.infer<typeof indicatorsSchema>;
 
