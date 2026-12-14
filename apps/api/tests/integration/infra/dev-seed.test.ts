@@ -10,6 +10,8 @@ import { session, sessionRoom } from "infra/database/municipal/schema/session";
 import { unit } from "infra/database/municipal/schema/unit";
 import env from "infra/env";
 import { EXAMPLE_CPFS, type ExampleSummary, seedExample } from "infra/example/seed";
+import { userContext } from "infra/panel/action";
+import { unitMetrics } from "infra/queue/metrics";
 import webserver from "infra/webserver";
 import orchestrator from "tests/orchestrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -40,8 +42,8 @@ async function counts() {
 }
 
 describe("dev:seed", () => {
-  it("exemplo: a UBS com o acolhimento que classifica e encaminha, dez salas e seis sessões", async () => {
-    expect(await counts()).toEqual({ units: 6, queues: 8, rooms: 10, sessions: 6, entries: 12 });
+  it("exemplo: a UBS com o acolhimento que classifica e encaminha, dez salas e sete sessões (uma de ontem)", async () => {
+    expect(await counts()).toEqual({ units: 6, queues: 8, rooms: 10, sessions: 7, entries: 26 });
     const queues = await db().select().from(queue);
     const byName = (n: string) => queues.find((q) => q.name === n);
     const reception = byName("Acolhimento");
@@ -274,11 +276,11 @@ describe("dev:seed", () => {
     expect(by("gerente")).toEqual([
       ...Array(8).fill("queue"),
       ...Array(10).fill("room"),
-      ...Array(6).fill("session"),
+      ...Array(9).fill("session"), // + criar, abrir e encerrar a de ontem (AD-095)
       ...Array(7).fill("user"),
     ]);
-    expect(by("recepcao")).toEqual(["entry", "entry"]);
-    expect(rows).toHaveLength(41); // + 3 unidades vizinhas (tela 5), as 2 mistas, a triagem, a fatia 4 e o pronto atendimento
+    expect(by("recepcao")).toEqual(Array(14).fill("entry")); // + as 12 chegadas de ontem
+    expect(rows).toHaveLength(134); // 41 da configuração (vizinhas, mistas, triagem, fatia 4, pronto atendimento) + 93 do dia de ontem (sessão, chegadas, salas)
   });
 
   it("PD-40: rodar de novo apaga e recria — mesmas contagens, ids novos, sessão antiga inválida", async () => {
@@ -288,7 +290,7 @@ describe("dev:seed", () => {
     summary = await seedExample(deps());
     const [after] = await db().select().from(unit);
     expect(after?.id).not.toBe(before?.id);
-    expect(await counts()).toEqual({ units: 6, queues: 8, rooms: 10, sessions: 6, entries: 12 });
+    expect(await counts()).toEqual({ units: 6, queues: 8, rooms: 10, sessions: 7, entries: 26 });
     expect((await orchestrator.panelRequest(slug, "GET", "/v1/panel/me", { cookie })).status).toBe(401);
     const fresh = await orchestrator.loginStaff(slug, "gestor", "exemplo123");
     expect((await orchestrator.panelRequest(slug, "GET", "/v1/panel/me", { cookie: fresh })).status).toBe(200);
@@ -302,8 +304,25 @@ describe("dev:seed", () => {
     summary = await seedExample(deps());
     const [row] = await database.select().from(municipality).where(eq(municipality.slug, slug));
     expect(row?.status).toBe("active");
-    expect(await counts()).toEqual({ units: 6, queues: 8, rooms: 10, sessions: 6, entries: 12 });
+    expect(await counts()).toEqual({ units: 6, queues: 8, rooms: 10, sessions: 7, entries: 26 });
     const r = await database.execute<{ n: number }>(sql`select count(*)::int as n from patient where email_verified`);
     expect(r.rows[0]?.n).toBeGreaterThanOrEqual(6);
   }, 60_000);
+});
+
+describe("dev:seed: o dia de ontem para o resumo do gestor (AD-095)", () => {
+  it("ontem fica encerrado, e o resumo abre nele, com espera e a soma das pessoas fechando", async () => {
+    const gestor = summary.users.find((u) => u.login === "gestor")?.id as string;
+    const [ubs] = await db().select().from(unit).where(eq(unit.name, "UBS Centro"));
+    const m = await unitMetrics(await userContext(db(), gestor, NOW), ubs?.id as string);
+    expect(m).toMatchObject({ date: "2026-11-10", fallback: true, open: false, empty: false });
+    expect(m.wait.averageMin).toBeGreaterThan(0);
+    const { entered, viaApp, ...outcomes } = m.people;
+    expect(Object.values(outcomes).reduce((a, b) => a + b, 0)).toBe(entered);
+    expect(viaApp).toBeGreaterThan(0);
+    expect(m.people).toMatchObject({ entered: 14, cancelled: 1, inQueue: 0 });
+    expect(m.people.attended).toBeGreaterThan(8);
+    const yesterday = (await db().select().from(session)).filter((s) => s.state === "closed");
+    expect(yesterday).toHaveLength(1);
+  });
 });

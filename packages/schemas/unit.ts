@@ -177,3 +177,39 @@ export const signalAlertSchema = z.object({
   since: z.iso.datetime(),
 });
 export type SignalAlertOutput = z.infer<typeof signalAlertSchema>;
+
+/** Resumo do dia (AD-095): `date` ausente abre em hoje ou, sem sessão hoje, no último dia com dados. */
+export const unitMetricsQuerySchema = z.object({ date: localDate.optional() });
+
+const minutes = z.number().int().nonnegative();
+/**
+ * RNF-MET-02: o resumo do dia de uma unidade, só agregados. `date`: o dia mostrado; `fallback`: aberto no último dia
+ * com dados porque hoje ninguém entrou; `hasHistory`: alguém já entrou numa fila da unidade. Tempos em minutos.
+ */
+export const unitMetricsSchema = z.object({
+  date: localDate,
+  today: localDate,
+  fallback: z.boolean(),
+  hasHistory: z.boolean(),
+  now: z.iso.datetime(),
+  empty: z.boolean(),
+  open: z.boolean(),
+  wait: z.object({
+    averageMin: minutes.nullable(),
+    longest: z.object({ queue: z.string(), min: minutes }).nullable(),
+    calledFromHome: z.number().int().nonnegative(),
+  }),
+  byQueue: z.array(z.object({ queue: z.string(), averageMin: minutes.nullable(), longestMin: minutes.nullable() })),
+  people: z.object({
+    entered: z.number().int().nonnegative(),
+    attended: z.number().int().nonnegative(),
+    noShows: z.number().int().nonnegative(),
+    cancelled: z.number().int().nonnegative(),
+    reassigned: z.number().int().nonnegative(),
+    otherExits: z.number().int().nonnegative(),
+    inQueue: z.number().int().nonnegative(),
+    viaApp: z.number().int().nonnegative(),
+  }),
+  waitingNow: z.object({ count: z.number().int().nonnegative(), oldestMin: minutes.nullable() }),
+});
+export type UnitMetrics = z.infer<typeof unitMetricsSchema>;

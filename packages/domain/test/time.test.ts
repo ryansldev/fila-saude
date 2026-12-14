@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageAt, eve, sameDay } from "../src/time.ts";
+import { ageAt, dayWindow, eve, localDate, sameDay } from "../src/time.ts";
 
 const SP = "America/Sao_Paulo";
 // America/Sao_Paulo é UTC-3 o ano todo (sem horário de verão desde 2019).
@@ -48,5 +48,22 @@ describe("vespera", () => {
 
   it("vira o mês e o ano", () => {
     expect(eve(atSp(2027, 1, 1, 8), SP)).toBe(atSp(2026, 12, 31, 0));
+  });
+});
+
+describe("dia local da unidade (resumo do dia)", () => {
+  const SP = "America/Sao_Paulo";
+  it("23h30 em Brasília ainda é o dia local, mesmo já sendo o dia seguinte em UTC", () => {
+    const t = Date.UTC(2026, 11, 14, 2, 30); // 13/12, 23h30 em Brasília
+    expect(localDate(t, SP)).toBe("2026-12-13");
+    const w = dayWindow("2026-12-13", SP);
+    expect(t >= w.start && t < w.end).toBe(true);
+  });
+
+  it("a janela vai da meia-noite local à meia-noite do dia seguinte, inclusive na virada de mês", () => {
+    expect(dayWindow("2026-12-31", SP)).toEqual({
+      start: Date.UTC(2026, 11, 31, 3, 0),
+      end: Date.UTC(2027, 0, 1, 3, 0),
+    });
   });
 });

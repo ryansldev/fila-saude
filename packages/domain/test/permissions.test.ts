@@ -33,6 +33,14 @@ describe("permissoes (RN-PERF)", () => {
     expect(can(["reception"], "verify_or_remove_priority")).toBe(true);
   });
 
+  it("resumo do dia: a gestão da SMS e o gerente da unidade; a equipe da fila, não", () => {
+    expect(can(["sms_management"], "view_unit_metrics")).toBe(true);
+    expect(conditions(["unit_manager"], "view_unit_metrics")).toBe("free");
+    for (const p of ["reception", "nurse", "care", "scheduler", "sms_regulation"] as const) {
+      expect(can([p], "view_unit_metrics")).toBe(false);
+    }
+  });
+
   it("RN-PERF-01: perfil acumulado soma permissões", () => {
     const actions = (profiles: Profile[]) => MATRIX.filter((l) => can(profiles, l.action)).map((l) => l.action);
     const sum = new Set<Action>([...actions(["scheduler"]), ...actions(["nurse"])]);

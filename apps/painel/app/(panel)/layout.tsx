@@ -19,6 +19,7 @@ import { useUntilNextAction } from "@/lib/next-action";
 import { leave, MeProvider, useMe } from "@/lib/session";
 
 const GROUPS: { id: MenuGroup; title: string }[] = [
+  { id: "manager", title: "Gestão" },
   { id: "care", title: "Atendimento" },
   { id: "configuration", title: "Configuração" },
 ];

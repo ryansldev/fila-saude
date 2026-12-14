@@ -28,6 +28,7 @@ A classificação de risco é ato privativo do enfermeiro (Resolução Cofen 661
 | Cadastrar a equipe no painel: ocupação, funções e permissões (RN-PERF-04) |  | ✓ |  | ✓ (da própria unidade, sem função de gestão) |  |  |  |  |  |
 | Ver relatório de ajustes por usuário (RN-PERF-03) |  | ✓ |  |  |  |  |  |  |  |
 | Exportar CSV das métricas do piloto (RNF-MET-01) |  | ✓ |  |  |  |  |  |  |  |
+| Ver o resumo do dia da unidade: espera, atendidos, faltas (AD-095) |  | ✓ |  | ✓ |  |  |  |  |  |
 | Configurar serviços, sessões, estações; parear e revogar TV |  |  |  | ✓ |  |  |  |  |  |
 | Abrir, cancelar, encerrar sessão; mudar visibilidade |  |  |  | ✓ |  |  |  |  |  |
 | Imprimir a lista do dia, uso interno (RN-CONT-01) |  |  |  | ✓ |  | ✓ |  |  |  |

@@ -3,6 +3,7 @@ import {
   Building2Icon,
   CalendarCheckIcon,
   CalendarDaysIcon,
+  ChartColumnIcon,
   ClockIcon,
   DoorOpenIcon,
   type LucideIcon,
@@ -14,8 +15,8 @@ import {
   UsersRoundIcon,
 } from "lucide-react";
 
-/** Seções da barra lateral: o dia a dia na unidade e a configuração. */
-export type MenuGroup = "care" | "configuration";
+/** Seções da barra lateral: a gestão (AD-095), o dia a dia na unidade e a configuração. */
+export type MenuGroup = "manager" | "care" | "configuration";
 export type MenuItem = { label: string; href: string; group: MenuGroup };
 export type UserProfile = { profile: Profile; unitId: string | null };
 
@@ -29,8 +30,11 @@ const SESSION: Action = "open_cancel_close_session";
 const ATTENDANCE: Action = "verify_and_mark_attendance";
 const OPERATE: Action = "operate_calls";
 const SCHEDULE: Action = "allocate_confirm_refuse_for_patient";
+const METRICS: Action = "view_unit_metrics";
 
+// O primeiro item que a pessoa pode é onde o login cai: o resumo do dia abre o painel da gestão (AD-095).
 export const MENU_ITEMS: Candidate[] = [
+  { label: "Resumo do dia", href: "/resumo", group: "manager", actions: [METRICS] },
   { label: "Unidades", href: "/unidades", group: "configuration", actions: [UNITS] },
   { label: "Equipe", href: "/equipe", group: "configuration", actions: [STAFF] },
   { label: "Filas", href: "/filas", group: "configuration", actions: [CONFIGURE] },
@@ -45,6 +49,7 @@ export const MENU_ITEMS: Candidate[] = [
 
 /** O ícone de cada item do menu (e do "Em breve"); todo item tem um. */
 export const MENU_ICONS: Record<string, LucideIcon> = {
+  "/resumo": ChartColumnIcon,
   "/atendimentos": UsersRoundIcon,
   "/estacao": MegaphoneIcon,
   "/agendamento": CalendarCheckIcon,

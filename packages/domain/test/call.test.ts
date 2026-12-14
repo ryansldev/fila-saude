@@ -598,6 +598,15 @@ describe("presenteDesde nas chamadas", () => {
     d = skip(d, "e1", T + 3 * MIN);
     expect(item(d, "ana")).toMatchObject({ state: "present", presentSince: T + 3 * MIN });
   });
+
+  it("anota a chegada em cada fila do caminho (resumo do dia do gestor)", () => {
+    let d = dayWithTriage(["ana", "joao"]);
+    d = enter(d, "ana");
+    d = call(d, "t1", T + MIN);
+    d = apply(finish(inRoom(d, "t1"), { roomId: "t1" }, T + 5 * MIN));
+    expect(item(d, "ana").arrivals?.map((a) => a.queueId)).toEqual(["triage", "care"]);
+    expect(item(d, "ana").arrivals?.at(-1)).toEqual({ queueId: "care", at: T + 5 * MIN });
+  });
 });
 
 describe("Compareceu: a pessoa entrou na sala", () => {

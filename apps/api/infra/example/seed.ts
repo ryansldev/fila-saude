@@ -32,6 +32,7 @@ import { createTenant } from "infra/tenant/create";
 import { dropTenant } from "infra/tenant/drop";
 import { databaseForSlug } from "infra/tenant/slug";
 import { Pool } from "pg";
+import { simulateYesterday } from "./yesterday";
 
 export const EXAMPLE_PASSWORD = "exemplo123";
 const TIME_ZONE = "America/Sao_Paulo";
@@ -482,6 +483,18 @@ export async function seedExample(deps: {
     const accounts = new Map<string, string>();
     let brunoInDental = "";
     for (const p of PATIENTS) accounts.set(p.cpf, await registerPatient(central, p));
+
+    // AD-095: ontem de manhã já atendido e encerrado, para o resumo do dia abrir com números.
+    await simulateYesterday(db, {
+      unitId: ubs.id,
+      start: tomorrow(now, "07:00", -1).instant,
+      admin: unitManagerId,
+      reception: idOf("recepcao"),
+      queues: { general: general.id, medical: medical.id, nursing: nursing.id, medication: medication.id },
+      rooms: { triage: reception1.id, medical: office1.id, nursing: office3.id, medication: procedures.id },
+      staff: { nurse: idOf("enfermeira"), physician: idOf("medica"), nurse2: idOf("enfermeiro") },
+      accounts: PATIENTS.map((p) => accounts.get(p.cpf) as string),
+    });
     for (const p of PATIENTS.slice(0, 3)) {
       const patientId = accounts.get(p.cpf) as string;
       const person: InformedPerson = { name: p.name, birthDate: p.birthDate, cpf: p.cpf, patientId };

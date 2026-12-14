@@ -444,6 +444,7 @@ describe("balcão (RN-FILA-03, RN-ENC-05)", () => {
     expect([item?.state, item?.number, item?.ticket]).toEqual(["present", 3, "C-003"]);
     // Fila do dia: quem entra pelo balcão já está na unidade; quem entra na abertura, em casa.
     expect(item?.presentSince).toBe(START + MIN);
+    expect(item?.arrivals).toEqual([{ queueId: item?.queueId, at: START + MIN }]);
     expect(d2.items.filter((i) => i.id !== item?.id).map((i) => i.presentSince)).toEqual([null, null]);
     expect(ze.state).toBe("in_queue");
     expect(ze.guardianId).toBeNull(); // pessoa local

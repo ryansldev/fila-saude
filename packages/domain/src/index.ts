@@ -48,6 +48,7 @@ export {
   SESSION_TRANSITIONS,
   singleTransition,
 } from "./contracts.ts";
+export { type DayMetrics, unitDayMetrics } from "./day-metrics.ts";
 export type { Estimate } from "./estimate.ts";
 export { averageTime, comeNowNotices, estimate, turnLostNotices } from "./estimate.ts";
 export type { HoursLine, Period, Repeat, SessionFit, SpecialDate, UnitHours, WeekTime } from "./hours.ts";
@@ -190,4 +191,4 @@ export {
 } from "./signal-alerts.ts";
 export type { Assignments, Occupation, Role, ScopedProfile, ScopedRole, UnitLink } from "./staff.ts";
 export { assignmentUnitKey, canRegister, OCCUPATIONS, ROLES, rolesOf, staffProblems } from "./staff.ts";
-export { ageAt, eve, instantToLocal, localToInstant, sameDay } from "./time.ts";
+export { ageAt, dayWindow, eve, instantToLocal, localDate, localToInstant, sameDay } from "./time.ts";

@@ -78,7 +78,7 @@ describe("login", () => {
     });
     const navigateOk = build(ok);
     fillAndSend();
-    await waitFor(() => expect(navigateOk).toHaveBeenCalledWith("/equipe"));
+    await waitFor(() => expect(navigateOk).toHaveBeenCalledWith("/resumo"));
   });
 
   it("login com formato inválido (a API responde 400 no campo login) é credencial errada, não falha de rede", async () => {
@@ -143,7 +143,7 @@ describe("login", () => {
     const button = await screen.findByRole("button", { name: /entrando/i });
     expect((button as HTMLButtonElement).disabled).toBe(true);
     release({});
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/unidades"));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/resumo"));
   });
 
   it("AD-064: passado o teto do login, mostra o captcha e, resolvido, tenta de novo com o token", async () => {
@@ -167,7 +167,7 @@ describe("login", () => {
     const navigate = build(api);
     fillAndSend();
     expect(await screen.findByText("Confirme que você não é um robô para tentar de novo.")).toBeDefined();
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/unidades"));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/resumo"));
     expect(sent[1]).toEqual({ "x-captcha-token": "token-da-cloudflare" });
   });
 

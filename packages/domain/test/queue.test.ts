@@ -425,6 +425,16 @@ describe("presenteDesde (Fila do dia: há quanto tempo está na unidade)", () =>
     d = apply(markAttendanceWithoutApp(d, { itemId: "ana" }, T + 120_000));
     expect(item(d, "ana").presentSince).toBe(T + 120_000);
   });
+
+  it("anota cada chegada na fila, sem apagar as de antes (resumo do dia do gestor)", () => {
+    let d = enter(dayWith(["ana"]), "ana", T);
+    d = leave(d, "ana", T + 60_000);
+    d = apply(markAttendanceWithoutApp(d, { itemId: "ana" }, T + 120_000));
+    expect(item(d, "ana").arrivals).toEqual([
+      { queueId: "care", at: T },
+      { queueId: "care", at: T + 120_000 },
+    ]);
+  });
 });
 
 describe("RV7: 80+ antes dos demais idosos na fila de verdade (Lei 10.741, art. 3º, § 2º)", () => {

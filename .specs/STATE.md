@@ -2,7 +2,7 @@
 
 Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha curto (ver "Limpeza" no `CLAUDE.md` da raiz).
 
-## Onde estamos (2026-12-13)
+## Onde estamos (2026-12-14)
 
 - **v0.1 na `main`** (PR #33, fatias 0 a 4). Falta a fatia 5 (pré-cadastro).
 - **Docs públicas da API na `main`** (PR #34; AD-066 a AD-069): guias e a referência da API v1 em `/docs` do `apps/web`, gerada das rotas (`npm run docs:openapi`).
@@ -10,6 +10,8 @@ Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha c
 - **Testes (2026-12-10):** API 618, domínio 710, painel 321, app 209, schemas 100, design 9, web 8; lint limpo. **Processo (AD-092, AD-093):** a IA decide com critério e lista o que decidiu ("Decidi sem perguntar") no relatório da entrega; perguntas só de produto, todas no começo; `/code-review` antes de cada commit.
 
 ## Esperando você
+
+- **Resumo do dia para o gestor** (AD-095, discovery de Areial) em `feat/manager-summary`, pronto: clicar o [roteiro](features/mvp-filas/roteiro-v01.md#resumo-do-dia-para-o-gestor-rnf-met-02-ad-095) depois do `npm run dev:seed` e abrir a PR ([plano arquivado](arquivo/planos/painel-do-gestor/plano.md)).
 
 - Clicar no [roteiro](features/mvp-filas/roteiro-v01.md) os formulários com erro por campo (cadastro, login, unidade, sessão), porque todas as rotas mudaram por dentro; revisar DA1 a DA12 em [decisoes-para-revisar](features/mvp-filas/decisoes-para-revisar.md).
 - Revisar as decisões provisórias em [decisoes-para-revisar](features/mvp-filas/decisoes-para-revisar.md) (I1–I8, I10, DS, QU, ES, TV, AU, EN, CA, HO, IN, NC, CP). Tentativas de login e captcha prontos (AD-062 a AD-065; valores de partida, a reajustar com o piloto). Alinhamento de 2026-11-19: aprovadas na AD-070; as que você comentou (G9/G10, H4, I10, E3, P1, DA1…) estão anotadas no topo do arquivo, sem mudança no código.

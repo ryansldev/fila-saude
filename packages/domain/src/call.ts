@@ -2,6 +2,7 @@ import { applyTransition, ITEM_TRANSITIONS, type ItemState } from "./contracts.t
 import { isUrgent, type RiskLevel } from "./kinds.ts";
 import { advance, closeNotices, dropWaiting, inBreak, leavePause, pausedAt, withHeld } from "./pause-time.ts";
 import {
+  arrived,
   type Call,
   closesAlone,
   eligible,
@@ -235,6 +236,7 @@ function closeCalled(
     number: free.nextNumber,
     lockedBehind: [],
     presentSince: now,
+    arrivals: arrived(confirmed, nextQueueId, now),
   };
   return { day: { ...withItem(free, forwarded), nextNumber: free.nextNumber + 1 }, events };
 }

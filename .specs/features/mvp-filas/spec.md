@@ -20,7 +20,7 @@ Trocar a fila física de UBS e policlínicas por uma fila remota: o paciente esp
 | --- | --- |
 | WhatsApp | Custo e burocracia; depois, com API oficial da própria prefeitura |
 | SMS e segundo fator de login | Custo; login é CPF + senha |
-| Dashboard de métricas | Fase seguinte; no MVP, CSV (RNF-MET-01) |
+| Comparar dias e semanas; visão da rede inteira | Fase seguinte; no MVP, o resumo de um dia por unidade (RNF-MET-02, AD-095) e o CSV (RNF-MET-01) |
 | Estimativa de tempo com IA | Fase seguinte; MVP usa tempo médio |
 | Voz lendo a chamada na TV | Só som de aviso |
 | Botão físico USB | Descartado |
