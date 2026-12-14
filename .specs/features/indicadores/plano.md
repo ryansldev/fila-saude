@@ -28,17 +28,15 @@ Origem: o "Resumo do dia" (AD-095, PR #55) e a conversa de 2026-12-14 sobre leva
 Cada fatia é uma PR pequena na `main`: squash, CI obrigatório, `/code-review` antes, TDD, título em inglês no formato de commit. Até a fatia 11, tudo que o usuário veria fica atrás da flag `indicators` do município. A ordem saiu da revisão: período, números e rede primeiro (o que a SMS decide na demo), "Operação" no fim.
 
 0. **Docs:** a AD-096 (trunk-based com flags por município; indicadores calculados na hora), a regra no `CLAUDE.md`, a RNF-MET-03 e este plano.
-1. **Flag por município:**
+1. ✅ **Flag por município:**
    - a coluna `features text[]` no `municipality` (banco central), lida com o tenant;
    - o `GET /v1/panel/me` devolve `features`;
-   - um helper que responde 404 nas rotas novas quando a flag está desligada;
-   - o painel esconde o item do menu e a página;
    - `npm run feature -- <slug> indicators on|off` (sem argumentos, lista o que está ligado);
    - o `dev:seed` liga `indicators` no exemplo.
 2. **Cálculo por período (domínio):** `periodStats` soma os dias de sessão de um período e agrupa por hora, dia, semana ou mês, com o período anterior para a variação. O `unitDayMetrics` passa a usar a mesma regra. Testes com dias montados à mão.
 3. **Rotas por período:** `GET /v1/panel/units/:unitId/indicators?from&to` e `GET /v1/panel/indicators?from&to` (a rede, só SMS).
    - Lê o `session_day` do período numa consulta só e chama `periodStats`.
-   - Limite de 400 dias.
+   - Limite de 400 dias; o helper que responde 404 com a flag desligada nasce aqui, na primeira rota que o usa.
    - Testes de 403 (gerente pedindo outra unidade) e de 404 (flag desligada).
    - Schemas zod em `packages/schemas`; `docs:openapi`.
 4. **Exemplo com meses:** o `dev:seed` grava ~6 meses de dias de sessão para as unidades de exemplo, montados com as funções do domínio, sem simular cada clique. Usa os números do protótipo como referência.
@@ -46,17 +44,25 @@ Cada fatia é uma PR pequena na `main`: squash, CI obrigatório, `/code-review` 
    - `/indicadores` (`apps/painel/app/(panel)/indicadores/page.tsx`) e o item "Indicadores" no grupo Gestão;
    - o seletor de período, com atalhos e De/Até, guardado na URL;
    - os 4 cartões com variação (a cor segue o sentido), tendência e frase de leitura (regras em `lib/`);
-   - estados por seção.
+   - estados por seção;
+   - o item do menu e a página só aparecem com `indicators` no `features` do `/me`.
 6. **Rede:** os cartões "Toda a rede" e de cada unidade, com a unidade do menu já escolhida; o gerente vê só a dele.
 7. **Coluna lateral:** "No período" e "Agora".
 8. **Procura por dia e hora:** o mapa de calor, que vira barras por hora quando o período é um dia, e a frase do pico.
 9. **Serviços e pessoas:** procura por serviço, quem atendemos, antecedência, tempo de sala.
 10. **Operação:** equipe e salas, o sistema funcionando, vagas e agenda (2 ou 3 PRs). Indicador sem dado no período mostra "sem medida".
 11. **Ligar de vez:**
-    - sai a flag: a coluna, o helper, o comando e os testes dela;
+    - sai a flag `indicators`: o nome em `FEATURES` e os pontos que a checam (o compilador aponta cada um); o mecanismo fica para as próximas (AD-096);
     - sai o "Resumo do dia" (página, rota `metrics`, schema, testes, `unitMetrics`);
     - o login do gestor cai em "Indicadores";
     - specs e STATE atualizados; o plano vai para o arquivo.
+
+## Decidido na execução
+
+- Fatia 1: o helper do 404 e o esconder no painel foram para as fatias da primeira rota (3) e da primeira tela (5), para nenhum código entrar sem uso.
+- Fatia 1: no modo single (a VPS de um município só, que não lê o central) nenhuma flag liga; fica anotado no código para ler de uma variável se um município single precisar.
+- Fatia 1: a flag vale depois do cache do catálogo (60 s em dev; na hora nos testes).
+- O mecanismo de flags fica depois da fatia 11 (você, 2026-12-14, AD-096): só sai o nome `indicators`.
 
 ## Revisão
 

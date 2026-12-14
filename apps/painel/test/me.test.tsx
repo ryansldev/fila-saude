@@ -35,6 +35,7 @@ describe("useMe", () => {
           unitLinks: [],
           roles: [],
           profiles: [{ profile: "sms_management", unitId: null }],
+          features: [],
         })}
       >
         <Shows />

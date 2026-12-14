@@ -75,6 +75,7 @@ describe("login", () => {
       unitLinks: [],
       roles: [{ role: "unit_manager", unitId: "6f1c1f0e-8f0a-4b5e-9d0e-1c2b3a4d5e6f" }],
       profiles: [{ profile: "unit_manager", unitId: "6f1c1f0e-8f0a-4b5e-9d0e-1c2b3a4d5e6f" }],
+      features: [],
     });
     const navigateOk = build(ok);
     fillAndSend();
@@ -137,6 +138,7 @@ describe("login", () => {
       unitLinks: [],
       roles: [{ role: "sms_management", unitId: null }],
       profiles: [{ profile: "sms_management", unitId: null }],
+      features: [],
     });
     const navigate = build(api);
     fillAndSend();
@@ -155,6 +157,7 @@ describe("login", () => {
       unitLinks: [],
       roles: [{ role: "sms_management", unitId: null }],
       profiles: [{ profile: "sms_management", unitId: null }],
+      features: [],
     };
     const api = apiWithLogin(async () => ({}), me);
     const post = api.post;

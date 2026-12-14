@@ -483,6 +483,8 @@ Você, 2026-12-14: "pequenas mudanças com FF e escopo controlado pra evitarmos 
 - cada fatia é uma PR pequena saída da `main`, com squash e o CI obrigatório na `main` ("CI obrigatório + squash"); a branch é apagada no merge, e o título da PR é o commit (em inglês, Conventional Commits);
 - o que não está pronto entra desligado por uma **flag por município** ("Por município");
 - toda flag tem a fatia que a remove, junto com o código que a feature substitui.
+- o mecanismo é fixo (a lista `features` do município, o `npm run feature`, a checagem na API e no painel): cada feature nova só acrescenta o nome da flag, e a fatia final tira esse nome e os pontos que o usam (você, 2026-12-14: "vamos ter várias no decorrer da jornada");
+- ligar e desligar é pelo terminal; uma tela de administração da plataforma entra quando houver 3 ou mais municípios em produção com liberações diferentes, ou alguém que não é dev precisar ligar algo para um cliente. Ligar vários de uma vez (`--all`) entra com o segundo município em produção.
 
 A primeira feature nesse fluxo é o painel **"Indicadores"** do gestor ("Indicadores"). Os números do período são **calculados na hora**, a partir dos dias de sessão já gravados, sem resumo guardado ("seguimos com a A, por enquanto"). Uma tabela de cache entra só se ficar lento.
 
