@@ -182,6 +182,18 @@ export type SignalAlertOutput = z.infer<typeof signalAlertSchema>;
 export const unitMetricsQuerySchema = z.object({ date: localDate.optional() });
 
 const minutes = z.number().int().nonnegative();
+const count = z.number().int().nonnegative();
+/** Cada pessoa num desfecho só: a soma dos desfechos e de `inQueue` é `entered`. */
+const peopleSchema = z.object({
+  entered: count,
+  attended: count,
+  noShows: count,
+  cancelled: count,
+  reassigned: count,
+  otherExits: count,
+  inQueue: count,
+  viaApp: count,
+});
 /**
  * RNF-MET-02: o resumo do dia de uma unidade, só agregados. `date`: o dia mostrado; `fallback`: aberto no último dia
  * com dados porque hoje ninguém entrou; `hasHistory`: alguém já entrou numa fila da unidade. Tempos em minutos.
@@ -200,16 +212,43 @@ export const unitMetricsSchema = z.object({
     calledFromHome: z.number().int().nonnegative(),
   }),
   byQueue: z.array(z.object({ queue: z.string(), averageMin: minutes.nullable(), longestMin: minutes.nullable() })),
-  people: z.object({
-    entered: z.number().int().nonnegative(),
-    attended: z.number().int().nonnegative(),
-    noShows: z.number().int().nonnegative(),
-    cancelled: z.number().int().nonnegative(),
-    reassigned: z.number().int().nonnegative(),
-    otherExits: z.number().int().nonnegative(),
-    inQueue: z.number().int().nonnegative(),
-    viaApp: z.number().int().nonnegative(),
-  }),
+  people: peopleSchema,
   waitingNow: z.object({ count: z.number().int().nonnegative(), oldestMin: minutes.nullable() }),
 });
 export type UnitMetrics = z.infer<typeof unitMetricsSchema>;
+
+/** Maior período dos Indicadores, em dias (AD-096): protege o banco, que soma os dias na hora. */
+export const MAX_PERIOD_DAYS = 366;
+const daysBetween = (from: string, to: string) =>
+  (Date.parse(`${to}T00:00Z`) - Date.parse(`${from}T00:00Z`)) / 86_400_000 + 1;
+
+/** Indicadores (AD-096): o período em datas locais da unidade, com as duas pontas. */
+export const indicatorsQuerySchema = z
+  .object({ from: localDate, to: localDate })
+  .refine((q) => q.from <= q.to, { message: "O início vem depois do fim", path: ["to"] })
+  .refine((q) => daysBetween(q.from, q.to) <= MAX_PERIOD_DAYS, {
+    message: `Escolha até ${MAX_PERIOD_DAYS} dias`,
+    path: ["to"],
+  });
+
+/** As pessoas e a espera de um período ou de uma faixa dele; `averageMin` nulo sem medida. */
+const tallySchema = z.object({
+  people: peopleSchema,
+  wait: z.object({ averageMin: minutes.nullable(), calledFromHome: count }),
+});
+
+/**
+ * Indicadores de uma unidade (ou da rede somada): o período, o anterior (mesmo dia da semana passada para um dia
+ * só; senão os mesmos tantos dias logo antes) e a série por hora (`HH`), dia, semana (a segunda) ou mês (`AAAA-MM`).
+ */
+export const indicatorsSchema = z.object({
+  from: localDate,
+  to: localDate,
+  previousFrom: localDate,
+  previousTo: localDate,
+  bucket: z.enum(["hour", "day", "week", "month"]),
+  current: tallySchema,
+  previous: tallySchema,
+  series: z.array(tallySchema.extend({ key: z.string() })),
+});
+export type Indicators = z.infer<typeof indicatorsSchema>;

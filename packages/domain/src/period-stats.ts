@@ -2,9 +2,6 @@ import { type Tally, tally } from "./day-metrics.ts";
 import type { SessionDay } from "./queue.ts";
 import { instantToLocal } from "./time.ts";
 
-/** Maior período dos Indicadores, em dias (protege o banco; a API aceita até 400 com folga de borda). */
-export const MAX_PERIOD_DAYS = 366;
-
 export type PeriodBucket = "hour" | "day" | "week" | "month";
 
 /** Um dia de sessão com a data local em que a sessão começou (`AAAA-MM-DD`). */

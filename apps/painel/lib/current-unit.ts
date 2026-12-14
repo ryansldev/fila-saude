@@ -153,7 +153,7 @@ export function usePanelUnit(): UnitState & { unit: UnitSummary | null } {
  */
 export function useCurrentUnit(actions?: Action[]) {
   const me = useMe();
-  const { all, current: chosen, choose, error } = usePanelUnit();
+  const { all, current: chosen, choose, error, loaded, reload } = usePanelUnit();
   const actionKey = actions?.join(",") ?? "";
   // biome-ignore lint/correctness/useExhaustiveDependencies: `actionKey` representa `actions`.
   const units = useMemo(() => {
@@ -162,7 +162,7 @@ export function useCurrentUnit(actions?: Action[]) {
     return unitsForAction(all, me.me.profiles, actions);
   }, [all, me, actionKey]);
   const current = chosen && units.some((u) => u.id === chosen) ? chosen : null;
-  return { units, current, choose, error, unit: units.find((u) => u.id === current) ?? null };
+  return { units, current, choose, error, loaded, reload, unit: units.find((u) => u.id === current) ?? null };
 }
 
 /** O que acontece hoje na unidade, em palavras (troca de unidade); sem resumo ainda, nada. */
