@@ -33,7 +33,7 @@ Cada fatia é uma PR pequena na `main`: squash, CI obrigatório, `/code-review` 
    - o `GET /v1/panel/me` devolve `features`;
    - `npm run feature -- <slug> indicators on|off` (sem argumentos, lista o que está ligado);
    - o `dev:seed` liga `indicators` no exemplo.
-2. **Cálculo por período (domínio):** `periodStats` soma os dias de sessão de um período e agrupa por hora, dia, semana ou mês, com o período anterior para a variação. O `unitDayMetrics` passa a usar a mesma regra. Testes com dias montados à mão.
+2. ✅ **Cálculo por período (domínio):** `periodStats` soma os dias de sessão de um período e agrupa por hora, dia, semana ou mês, com o período anterior para a variação. O `unitDayMetrics` passa a usar a mesma regra. Testes com dias montados à mão.
 3. **Rotas por período:** `GET /v1/panel/units/:unitId/indicators?from&to` e `GET /v1/panel/indicators?from&to` (a rede, só SMS).
    - Lê o `session_day` do período numa consulta só e chama `periodStats`.
    - Limite de 400 dias; o helper que responde 404 com a flag desligada nasce aqui, na primeira rota que o usa.
@@ -63,6 +63,11 @@ Cada fatia é uma PR pequena na `main`: squash, CI obrigatório, `/code-review` 
 - Fatia 1: no modo single (a VPS de um município só, que não lê o central) nenhuma flag liga; fica anotado no código para ler de uma variável se um município single precisar.
 - Fatia 1: a flag vale depois do cache do catálogo (60 s em dev; na hora nos testes).
 - O mecanismo de flags fica depois da fatia 11 (você, 2026-12-14, AD-096): só sai o nome `indicators`.
+- Fatia 2: a semana começa na segunda-feira (a chave da faixa é a data da segunda).
+- Fatia 2: no agrupamento por hora, cada pessoa conta na hora local em que se inscreveu (a criação da inscrição, que nunca muda; o check-in apaga a hora de casa no dia da sessão). Quem se inscreveu em outro dia (na véspera) conta só no total. Nos outros agrupamentos, pela data local em que a sessão começou.
+- Fatia 2: qualquer período de um dia (Hoje, Ontem, um dia escolhido) compara com o mesmo dia da semana anterior, não só "Hoje".
+- Fatia 2: o domínio devolve contagens e médias; as porcentagens (desistência, faltas, app) e a cor da variação ficam no `lib/` do painel, na fatia 5, onde também têm teste.
+- Fatia 2: a série traz todas as faixas do período, as vazias também (sem medida na espera), para o gráfico não pular dias.
 
 ## Revisão
 
@@ -99,7 +104,7 @@ Revisão de 2026-12-14 (CEO, design, DX e engenharia), feita à mão sobre o pla
 
 - **Ligar a flag:** `npm run feature -- exemplo indicators on`, com a lista do que está ligado ao rodar sem argumentos. O `dev:seed` liga `indicators` no município de exemplo enquanto a flag existir, para quem roda o projeto ver a tela.
 - **Um nome só:** `indicators` na flag, na rota (`/indicators`), no schema e no tipo; "Indicadores" só no texto da tela.
-- **Remover a flag é uma fatia com lista:** a coluna sai numa migration, e o helper, o comando, os testes da flag desligada, o "Resumo do dia" (página, rota `metrics`, schema e testes) e o `unitMetrics` saem juntos. O `specs:check` e o `tsc` acusam o que sobrar.
+- **Remover a flag é uma fatia com lista:** sai o nome `indicators` e os pontos que o checam (o mecanismo fica, AD-096), e o "Resumo do dia" (página, rota `metrics`, schema e testes) e o `unitMetrics` saem juntos. O `specs:check` e o `tsc` acusam o que sobrar.
 
 - Rede antes das seções detalhadas; "Operação" no fim; seed com meses logo após a rota.
 - Indicador sem dado no período mostra "sem medida", nunca zero.
