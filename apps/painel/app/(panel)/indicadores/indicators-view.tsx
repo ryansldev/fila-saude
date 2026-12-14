@@ -3,19 +3,21 @@
 import { localDate } from "@fila-saude/domain";
 import type { Indicators } from "@fila-saude/schemas/unit";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import type { ReactNode } from "react";
-import { Notice, Selection } from "@/components/form";
+import { type ReactNode, useEffect, useState } from "react";
+import { FormField, Notice, Selection, Text } from "@/components/form";
 import { PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { useCurrentUnit } from "@/lib/current-unit";
 import {
   type Change,
   type ChangeKind,
+  CUSTOM,
   change,
+  type Period,
   PRESETS,
+  periodErrors,
   periodFromQuery,
   periodLabel,
-  presetRange,
   rate,
 } from "@/lib/indicators";
 import { useQuery } from "@/lib/use-query";
@@ -31,18 +33,26 @@ function Box({ children, className = "" }: { children: ReactNode; className?: st
 }
 
 /**
- * Indicadores (IND-01, AD-096): a unidade do menu num período escolhido por atalho, com os 4 números principais e a
- * variação em relação ao período anterior. O atalho fica no endereço (`?periodo=`), para o voltar do navegador.
+ * Indicadores (IND-01, IND-02, AD-096): a unidade do menu num período (um atalho ou De/Até), com os 4 números
+ * principais e a variação em relação ao período anterior. O período fica no endereço, para o voltar do navegador.
  */
 export function IndicatorsView() {
   const { units, current, unit, error, loaded, reload } = useCurrentUnit(["view_unit_metrics"]);
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const preset = periodFromQuery(params.get("periodo"));
-  const period = unit ? presetRange(preset, localDate(Date.now(), unit.timeZone)) : null;
+  const today = unit ? localDate(Date.now(), unit.timeZone) : null;
+  const selected = today ? periodFromQuery((k) => params.get(k), today) : null;
+  const period = selected?.period ?? null;
   const path = current && period ? `/v1/panel/units/${current}/indicators?from=${period.from}&to=${period.to}` : null;
   const q = useQuery<Indicators>(path, 60_000);
+  // "Personalizado" escolhido na lista abre os campos antes de mudar o endereço.
+  const [custom, setCustom] = useState(false);
+  // Mudou o endereço (voltar do navegador, outro atalho): o formulário aberto à mão fecha.
+  const search = params.toString();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `search` é o gatilho.
+  useEffect(() => setCustom(false), [search]);
+  const showCustom = custom || selected?.choice === CUSTOM;
 
   return (
     <div className="flex flex-col gap-6">
@@ -50,19 +60,37 @@ export function IndicatorsView() {
         title="Indicadores"
         description={unit ? `Mostrando: ${unit.name}.` : undefined}
         actions={
-          period ? (
+          period && selected ? (
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-sm font-bold text-slate-600">{periodLabel(period)}</span>
               <Selection
-                value={preset}
-                onChange={(v) => router.push(`${pathname}?periodo=${v}`)}
-                options={PRESETS.map((p) => ({ value: p.id, label: p.label }))}
+                value={showCustom ? CUSTOM : selected.choice}
+                onChange={(v) => {
+                  if (v === CUSTOM) return setCustom(true);
+                  setCustom(false);
+                  router.push(`${pathname}?periodo=${v}`);
+                }}
+                options={[
+                  ...PRESETS.map((p) => ({ value: p.id, label: p.label })),
+                  { value: CUSTOM, label: "Personalizado" },
+                ]}
                 className="w-48"
               />
             </div>
           ) : null
         }
       />
+      {showCustom && period && today ? (
+        <CustomPeriod
+          key={`${period.from}${period.to}`}
+          initial={period}
+          today={today}
+          onApply={(p) => {
+            setCustom(false);
+            router.push(`${pathname}?periodo=${CUSTOM}&de=${p.from}&ate=${p.to}`);
+          }}
+        />
+      ) : null}
       {unit ? (
         <Body q={q} />
       ) : error ? (
@@ -76,6 +104,33 @@ export function IndicatorsView() {
         <Skeleton />
       )}
     </div>
+  );
+}
+
+/** IND-02: De e Até, com o erro no campo; a tela só muda com um período válido. */
+function CustomPeriod({ initial, today, onApply }: { initial: Period; today: string; onApply: (p: Period) => void }) {
+  const [draft, setDraft] = useState(initial);
+  const [errors, setErrors] = useState<{ from?: string; to?: string }>({});
+  return (
+    <form
+      className="flex flex-wrap items-start gap-4 rounded-2xl border border-slate-200 bg-white p-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const found = periodErrors(draft, today);
+        setErrors(found);
+        if (Object.keys(found).length === 0) onApply(draft);
+      }}
+    >
+      <FormField label="De" error={errors.from} className="sm:w-48">
+        <Text type="date" max={today} value={draft.from} onChange={(from) => setDraft({ ...draft, from })} />
+      </FormField>
+      <FormField label="Até" error={errors.to} className="sm:w-48">
+        <Text type="date" max={today} value={draft.to} onChange={(to) => setDraft({ ...draft, to })} />
+      </FormField>
+      <Button type="submit" className="sm:mt-7">
+        Ver período
+      </Button>
+    </form>
   );
 }
 

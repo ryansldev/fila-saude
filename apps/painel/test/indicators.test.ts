@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { change, type PRESETS, periodFromQuery, periodLabel, presetRange, rate } from "@/lib/indicators";
+import { change, type PRESETS, periodErrors, periodFromQuery, periodLabel, presetRange, rate } from "@/lib/indicators";
 
 const TODAY = "2026-12-16"; // quarta-feira
 
@@ -22,9 +22,36 @@ describe("atalhos de período", () => {
   });
 
   it("o endereço sem atalho, ou com um que não existe, abre nos últimos 7 dias", () => {
-    expect(periodFromQuery(null)).toBe("ultimos-7-dias");
-    expect(periodFromQuery("semana-que-vem")).toBe("ultimos-7-dias");
-    expect(periodFromQuery("este-mes")).toBe("este-mes");
+    const q = (search: string) => {
+      const params = new URLSearchParams(search);
+      return periodFromQuery((k) => params.get(k), TODAY);
+    };
+    expect(q("")).toEqual({ choice: "ultimos-7-dias", period: { from: "2026-12-10", to: TODAY } });
+    expect(q("periodo=semana-que-vem").choice).toBe("ultimos-7-dias");
+    expect(q("periodo=este-mes")).toEqual({ choice: "este-mes", period: { from: "2026-12-01", to: TODAY } });
+  });
+
+  it("personalizado vem com as datas do endereço; datas inválidas abrem nos últimos 7 dias", () => {
+    const q = (search: string) => {
+      const params = new URLSearchParams(search);
+      return periodFromQuery((k) => params.get(k), TODAY);
+    };
+    expect(q("periodo=personalizado&de=2026-03-01&ate=2026-03-15")).toEqual({
+      choice: "personalizado",
+      period: { from: "2026-03-01", to: "2026-03-15" },
+    });
+    expect(q("periodo=personalizado&de=2026-03-15&ate=2026-03-01").choice).toBe("ultimos-7-dias");
+    expect(q("periodo=personalizado&de=2026-02-30&ate=2026-03-01").choice).toBe("ultimos-7-dias");
+    expect(q("periodo=personalizado").choice).toBe("ultimos-7-dias");
+    expect(q("periodo=personalizado&de=2027-01-01&ate=2027-03-01").choice).toBe("ultimos-7-dias");
+  });
+
+  it("os erros do período à mão ficam no campo certo", () => {
+    expect(periodErrors({ from: "2026-03-01", to: "2026-03-15" }, TODAY)).toEqual({});
+    expect(periodErrors({ from: "2026-03-02", to: "2026-03-01" }, TODAY)).toEqual({ to: "O início vem depois do fim" });
+    expect(periodErrors({ from: "2024-01-01", to: "2025-01-01" }, TODAY)).toEqual({ to: "Escolha até 366 dias" });
+    expect(periodErrors({ from: "", to: "2026-03-01" }, TODAY).from).toBeDefined();
+    expect(periodErrors({ from: "2026-12-10", to: "2026-12-20" }, TODAY)).toEqual({ to: "Escolha até hoje" });
   });
 
   it("o rótulo das datas: um dia só ou o intervalo, com o ano só quando muda", () => {
