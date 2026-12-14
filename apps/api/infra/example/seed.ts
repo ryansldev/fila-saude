@@ -490,7 +490,7 @@ export async function seedExample(deps: {
     let brunoInDental = "";
     for (const p of PATIENTS) accounts.set(p.cpf, await registerPatient(central, p));
 
-    // AD-095: ontem de manhã já atendido e encerrado, para o resumo do dia abrir com números.
+    // AD-095: ontem de manhã já atendido e encerrado, para os Indicadores abrirem com o dia de ontem.
     await simulateYesterday(db, {
       unitId: ubs.id,
       start: tomorrow(now, "07:00", -1).instant,

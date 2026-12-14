@@ -194,28 +194,6 @@ const peopleSchema = z.object({
   inQueue: count,
   viaApp: count,
 });
-/**
- * RNF-MET-02: o resumo do dia de uma unidade, só agregados. `date`: o dia mostrado; `fallback`: aberto no último dia
- * com dados porque hoje ninguém entrou; `hasHistory`: alguém já entrou numa fila da unidade. Tempos em minutos.
- */
-export const unitMetricsSchema = z.object({
-  date: localDate,
-  today: localDate,
-  fallback: z.boolean(),
-  hasHistory: z.boolean(),
-  now: z.iso.datetime(),
-  empty: z.boolean(),
-  open: z.boolean(),
-  wait: z.object({
-    averageMin: minutes.nullable(),
-    longest: z.object({ queue: z.string(), min: minutes }).nullable(),
-    calledFromHome: z.number().int().nonnegative(),
-  }),
-  byQueue: z.array(z.object({ queue: z.string(), averageMin: minutes.nullable(), longestMin: minutes.nullable() })),
-  people: peopleSchema,
-  waitingNow: z.object({ count: z.number().int().nonnegative(), oldestMin: minutes.nullable() }),
-});
-export type UnitMetrics = z.infer<typeof unitMetricsSchema>;
 
 /** Maior período dos Indicadores, em dias (AD-096): protege o banco, que soma os dias na hora. */
 export const MAX_PERIOD_DAYS = 366;

@@ -42,7 +42,7 @@ const RISKS: RiskLevel[] = ["routine", "attention", "routine", "urgent", "routin
 type Station = { roomId: string; userId: string; minutes: number; triage: boolean };
 
 /**
- * Exemplo do resumo do dia (AD-095): uma manhã de ontem no Acolhimento, das 7h às 12h, já encerrada. Cada passo vai
+ * Exemplo de ontem para os Indicadores (AD-095): uma manhã de ontem no Acolhimento, das 7h às 12h, já encerrada. Cada passo vai
  * pela função da rota, com o relógio no passado (`at`); os avisos e a auditoria saem com a data de hoje.
  */
 export async function simulateYesterday(

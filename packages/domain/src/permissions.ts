@@ -100,7 +100,7 @@ const ROWS: MatrixRow[] = [
   },
   {
     action: "view_unit_metrics",
-    text: "Ver o resumo do dia da unidade: espera, atendidos, faltas (AD-095)",
+    text: "Ver os Indicadores da unidade num período: espera, atendidos, faltas e as seções (AD-095, AD-096)",
     profiles: { sms_management: true, unit_manager: true },
   },
   {

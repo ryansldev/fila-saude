@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { unitDayMetrics } from "../src/day-metrics.ts";
+import { tally } from "../src/day-metrics.ts";
 import type { Call, QueueItem, SessionDay } from "../src/queue.ts";
 import { dayWith, queueItem, triagePath } from "./fixtures.ts";
 
@@ -28,35 +28,42 @@ const day = (items: QueueItem[], calls: Call[], partial: Partial<SessionDay> = {
   ...partial,
 });
 
-describe("unitDayMetrics: espera dentro da unidade", () => {
+/** Soma os dias com o acumulador dos Indicadores. */
+function sum(days: SessionDay[], viaApp: ReadonlySet<string> = NONE) {
+  const t = tally();
+  for (const d of days) for (const x of d.items) t.add(d, x, viaApp);
+  return t.result();
+}
+
+describe("tally: espera dentro da unidade", () => {
   it("acolhimento → consultório: a espera de cada fila conta pela chegada nela; a da pessoa é a soma", () => {
     const ana = person("ana", [
       ["triage", 0],
       ["care", 15],
     ]);
-    const m = unitDayMetrics([day([ana], [called("ana", "triage", 10), called("ana", "care", 35)])], NONE, T);
-    expect(m.wait.averageMin).toBe(30);
-    expect(m.wait.longest).toEqual({ queueId: "care", min: 20 });
-    expect(m.byQueue).toEqual([
-      { queueId: "care", averageMin: 20, longestMin: 20 },
-      { queueId: "triage", averageMin: 10, longestMin: 10 },
-    ]);
+    const d = day([ana], [called("ana", "triage", 10), called("ana", "care", 35)]);
+    const waits = tally().add(d, ana, NONE);
+    expect(new Map([...(waits ?? [])].map(([q, ms]) => [q, (ms ?? 0) / MIN]))).toEqual(
+      new Map([
+        ["triage", 10],
+        ["care", 20],
+      ]),
+    );
+    expect(sum([d]).wait.averageMin).toBe(30);
   });
 
   it("a média é por pessoa", () => {
     const ana = person("ana", [["triage", 0]], { queueId: "triage" });
     const bia = person("bia", [["triage", 0]], { queueId: "triage" });
     const d = day([ana, bia], [called("ana", "triage", 10), called("bia", "triage", 30)]);
-    expect(unitDayMetrics([d], NONE, T).wait.averageMin).toBe(20);
+    expect(sum([d]).wait.averageMin).toBe(20);
   });
 
   it("chamado ainda em casa (sem chegada antes da chamada): fora da média, contado à parte", () => {
     const ana = person("ana", [["triage", 0]]);
     const bia = person("bia", [["triage", 20]]);
     const d = day([ana, bia], [called("ana", "triage", 10), called("bia", "triage", 5)]);
-    const m = unitDayMetrics([d], NONE, T);
-    expect(m.wait.averageMin).toBe(10);
-    expect(m.wait.calledFromHome).toBe(1);
+    expect(sum([d]).wait).toEqual({ averageMin: 10, calledFromHome: 1 });
   });
 
   it("pulou e voltou: da última chegada até a chamada que encerrou", () => {
@@ -65,30 +72,27 @@ describe("unitDayMetrics: espera dentro da unidade", () => {
       ["triage", 12],
     ]);
     const d = day([ana], [called("ana", "triage", 10, { noShow: true }), called("ana", "triage", 20)]);
-    expect(unitDayMetrics([d], NONE, T).wait.averageMin).toBe(8);
+    expect(sum([d]).wait.averageMin).toBe(8);
   });
 
   it("rechamar não é chamada nova", () => {
     const ana = person("ana", [["triage", 0]]);
     const d = day([ana], [called("ana", "triage", 10, { recalls: [T + 14 * MIN] })]);
-    expect(unitDayMetrics([d], NONE, T).wait.averageMin).toBe(10);
+    expect(sum([d]).wait.averageMin).toBe(10);
   });
 
   it("quem nunca foi chamado não entra na média; sem medida, a média é nula (não zero)", () => {
     const ana = person("ana", [["triage", 0]], { state: "left_queue", exitReason: "cancelled" });
-    const m = unitDayMetrics([day([ana], [])], NONE, T);
-    expect(m.wait).toEqual({ averageMin: null, longest: null, calledFromHome: 0 });
-    expect(m.byQueue.map((q) => q.averageMin)).toEqual([null, null]);
+    expect(sum([day([ana], [])]).wait).toEqual({ averageMin: null, calledFromHome: 0 });
   });
 
   it("dia gravado antes das chegadas: sem medida, e ninguém conta como chamado em casa", () => {
     const ana = queueItem("ana", 1, { state: "done_in_queue" });
-    const m = unitDayMetrics([day([ana], [called("ana", "care", 10)])], NONE, T);
-    expect(m.wait).toEqual({ averageMin: null, longest: null, calledFromHome: 0 });
+    expect(sum([day([ana], [called("ana", "care", 10)])]).wait).toEqual({ averageMin: null, calledFromHome: 0 });
   });
 });
 
-describe("unitDayMetrics: quem entrou e como saiu", () => {
+describe("tally: quem entrou e como saiu", () => {
   it("cada pessoa cai num só desfecho, e a soma fecha com quem entrou", () => {
     const items = [
       person("a", [], { state: "done_in_queue" }),
@@ -101,8 +105,7 @@ describe("unitDayMetrics: quem entrou e como saiu", () => {
       person("h", [], { state: "present" }),
       person("i", [], { state: "remote" }),
     ];
-    const m = unitDayMetrics([day(items, [], { state: "open" })], new Set(["ent-a", "ent-b", "ent-c"]), T);
-    expect(m.people).toEqual({
+    expect(sum([day(items, [], { state: "open" })], new Set(["ent-a", "ent-b", "ent-c"])).people).toEqual({
       entered: 9,
       attended: 2,
       noShows: 2,
@@ -115,36 +118,13 @@ describe("unitDayMetrics: quem entrou e como saiu", () => {
   });
 
   it("soma as sessões do dia da unidade", () => {
-    const m = unitDayMetrics(
-      [day([person("a", [])], [], { sessionId: "s1" }), day([person("b", [])], [], { sessionId: "s2" })],
-      NONE,
-      T,
-    );
+    const m = sum([day([person("a", [])], [], { sessionId: "s1" }), day([person("b", [])], [], { sessionId: "s2" })]);
     expect(m.people.attended).toBe(2);
   });
 
-  it("dia vazio: zeros e `empty`", () => {
-    const m = unitDayMetrics([], NONE, T);
-    expect(m.empty).toBe(true);
-    expect(m.open).toBe(false);
+  it("sem dias: zeros e espera sem medida", () => {
+    const m = sum([]);
     expect(m.people.entered).toBe(0);
-    expect(m.byQueue).toEqual([]);
-  });
-});
-
-describe("unitDayMetrics: dia aberto", () => {
-  it("quem espera agora e há quanto tempo está a mais antiga", () => {
-    const items = [
-      person("a", [["triage", 0]], { state: "present", presentSince: T }),
-      person("b", [["triage", 30]], { state: "present", presentSince: T + 30 * MIN }),
-      person("c", [], { state: "remote" }),
-    ];
-    const m = unitDayMetrics([day(items, [], { state: "open" })], NONE, T + 40 * MIN);
-    expect(m.open).toBe(true);
-    expect(m.waitingNow).toEqual({ count: 2, oldestMin: 40 });
-  });
-
-  it("dia encerrado não tem quem espere agora", () => {
-    expect(unitDayMetrics([day([person("a", [])], [])], NONE, T).waitingNow).toEqual({ count: 0, oldestMin: null });
+    expect(m.wait).toEqual({ averageMin: null, calledFromHome: 0 });
   });
 });

@@ -1,5 +1,11 @@
 import { type Indicators, indicatorsQuerySchema, type NetworkIndicators } from "@fila-saude/schemas/unit";
-import { shiftDay } from "@/lib/metrics";
+
+/** Um dia (`AAAA-MM-DD`) andando `n` dias. */
+export function shiftDay(date: string, n: number): string {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
 
 /** Os atalhos do seletor de período (IND-01), na ordem do menu; o `id` vai no endereço (`?periodo=`). */
 export const PRESETS = [

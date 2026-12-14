@@ -270,7 +270,7 @@ function Body({ q }: { q: { detail: Indicators | null; error: string | null; rel
   return (
     <>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="grid gap-4 md:grid-cols-2" role="group" aria-label="Números do período">
+        <section className="grid gap-4 md:grid-cols-2" aria-label="Números do período">
           {CARDS.map((c) => {
             const value = cardValue(m.current, c.card);
             const before = cardValue(m.previous, c.card);
@@ -288,7 +288,7 @@ function Body({ q }: { q: { detail: Indicators | null; error: string | null; rel
               />
             );
           })}
-        </div>
+        </section>
         <Aside m={m} />
       </div>
       <Demand m={m} />

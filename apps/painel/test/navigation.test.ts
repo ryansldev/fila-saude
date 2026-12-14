@@ -5,15 +5,9 @@ import { MENU_ITEMS, panelMenu, unitForPath } from "@/lib/navigation";
 const labels = (profiles: Parameters<typeof panelMenu>[0]) => panelMenu(profiles).map((i) => i.label);
 
 describe("panelMenu", () => {
-  it("menu da SMS tem o resumo, os indicadores, unidades e equipe; do gerente da UBS, o resumo, os indicadores, equipe, filas, salas e sessões", () => {
-    expect(labels([{ profile: "sms_management", unitId: null }])).toEqual([
-      "Resumo do dia",
-      "Indicadores",
-      "Unidades",
-      "Equipe",
-    ]);
+  it("menu da SMS tem os indicadores, unidades e equipe; do gerente da UBS, os indicadores, equipe, filas, salas e sessões", () => {
+    expect(labels([{ profile: "sms_management", unitId: null }])).toEqual(["Indicadores", "Unidades", "Equipe"]);
     expect(labels([{ profile: "unit_manager", unitId: "u1" }])).toEqual([
-      "Resumo do dia",
       "Indicadores",
       "Equipe",
       "Filas",
@@ -34,7 +28,6 @@ describe("panelMenu", () => {
       { profile: "nurse", unitId: "u1" },
     ]);
     expect(menu.map((i) => i.label)).toEqual([
-      "Resumo do dia",
       "Indicadores",
       "Unidades",
       "Equipe",
@@ -59,7 +52,7 @@ describe("panelMenu", () => {
 
   it("AD-095: o resumo do dia abre o menu da gestão, no grupo Gestão (o login cai nele)", () => {
     const [first] = panelMenu([{ profile: "unit_manager", unitId: "u1" }]);
-    expect(first).toEqual({ label: "Resumo do dia", href: "/resumo", group: "manager" });
+    expect(first).toEqual({ label: "Indicadores", href: "/indicadores", group: "manager" });
   });
 
   it("paciente não tem menu do painel", () => {

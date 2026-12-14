@@ -120,7 +120,7 @@ describe("Indicadores da unidade num período (IND-01)", () => {
       series: [],
       sections: base.sections,
     });
-    const cards = within(await screen.findByRole("group", { name: "Números do período" }));
+    const cards = within(await screen.findByRole("region", { name: "Números do período" }));
     expect(cards.getAllByText("sem medida")).toHaveLength(3);
     expect(cards.getByText("0")).toBeDefined();
     expect(cards.queryByText(/min$|%$|p\.p\.$/)).toBeNull();

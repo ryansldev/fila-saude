@@ -18,6 +18,7 @@ import {
   rate,
   reading,
   servicesReading,
+  shiftDay,
   systemRows,
   teamReading,
   versus,
@@ -334,5 +335,12 @@ describe("operação (IND-11 a IND-13)", () => {
   it("vagas ociosas em %", () => {
     expect(idleSlots({ offered: 20, taken: 15 })).toBe(25);
     expect(idleSlots({ offered: 0, taken: 0 })).toBeNull();
+  });
+});
+
+describe("datas", () => {
+  it("anda dias atravessando mês e ano", () => {
+    expect(shiftDay("2026-12-01", -1)).toBe("2026-11-30");
+    expect(shiftDay("2026-12-31", 1)).toBe("2027-01-01");
   });
 });

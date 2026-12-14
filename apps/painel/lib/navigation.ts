@@ -33,9 +33,8 @@ const OPERATE: Action = "operate_calls";
 const SCHEDULE: Action = "allocate_confirm_refuse_for_patient";
 const METRICS: Action = "view_unit_metrics";
 
-// O primeiro item que a pessoa pode é onde o login cai: o resumo do dia abre o painel da gestão (AD-095).
+// O primeiro item que a pessoa pode é onde o login cai: os Indicadores abrem o painel da gestão (AD-095).
 export const MENU_ITEMS: Candidate[] = [
-  { label: "Resumo do dia", href: "/resumo", group: "manager", actions: [METRICS] },
   { label: "Indicadores", href: "/indicadores", group: "manager", actions: [METRICS] },
   { label: "Unidades", href: "/unidades", group: "configuration", actions: [UNITS] },
   { label: "Equipe", href: "/equipe", group: "configuration", actions: [STAFF] },

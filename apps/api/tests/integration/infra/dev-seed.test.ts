@@ -12,7 +12,6 @@ import env from "infra/env";
 import { EXAMPLE_CPFS, type ExampleSummary, seedExample } from "infra/example/seed";
 import { userContext } from "infra/panel/action";
 import { unitIndicators } from "infra/queue/indicators";
-import { unitMetrics } from "infra/queue/metrics";
 import webserver from "infra/webserver";
 import orchestrator from "tests/orchestrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -313,12 +312,16 @@ describe("dev:seed", () => {
   }, 60_000);
 });
 
-describe("dev:seed: o dia de ontem para o resumo do gestor (AD-095)", () => {
-  it("ontem fica encerrado, e o resumo abre nele, com espera e a soma das pessoas fechando", async () => {
+describe("dev:seed: o dia de ontem para os Indicadores do gestor (AD-095)", () => {
+  it("ontem fica encerrado, com espera e a soma das pessoas fechando", async () => {
     const gestor = summary.users.find((u) => u.login === "gestor")?.id as string;
     const [ubs] = await db().select().from(unit).where(eq(unit.name, "UBS Centro"));
-    const m = await unitMetrics(await userContext(db(), gestor, NOW), ubs?.id as string);
-    expect(m).toMatchObject({ date: "2026-11-10", fallback: true, open: false, empty: false });
+    const m = (
+      await unitIndicators(await userContext(db(), gestor, NOW), ubs?.id as string, {
+        from: "2026-11-10",
+        to: "2026-11-10",
+      })
+    ).current;
     expect(m.wait.averageMin).toBeGreaterThan(0);
     const { entered, viaApp, ...outcomes } = m.people;
     expect(Object.values(outcomes).reduce((a, b) => a + b, 0)).toBe(entered);

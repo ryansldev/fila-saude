@@ -67,7 +67,7 @@ Feature: **Indicadores do gestor**, o painel do gestor por período (AD-095, AD-
 - **Dependências:** IND-01.
 - **Testes:** `lib/` (a frase, o rótulo das faixas); seed (integração: 6 meses gravados); tela (gráfico por tipo de faixa).
 
-### IND-04 · A SMS compara as unidades da rede
+### ✅ IND-04 · A SMS compara as unidades da rede
 
 - **Contexto:** quem decide na SMS quer saber qual unidade atende mais e como cada uma está.
 - **Objetivo:** ver a rede inteira e cada unidade lado a lado, e trocar a tela toda para uma delas.
@@ -81,16 +81,16 @@ Feature: **Indicadores do gestor**, o painel do gestor por período (AD-095, AD-
 
 | ID | Story | Critério principal | Depende de |
 |---|---|---|---|
-| IND-05 | O gestor vê o desfecho de quem entrou no período | A coluna "No período": atendidas, faltas, desistências, remanejadas, outras saídas e ainda na fila, somando o total, e % pelo app | IND-01 |
-| IND-06 | O gestor vê o que acontece agora | A coluna "Agora" (quem espera, a mais antiga, salas chamando), só com hoje no período e uma unidade escolhida | IND-01 |
-| IND-07 | O gestor vê quando a procura aperta | Mapa de calor dia × hora (barras por hora num dia) e a frase do pico | IND-03 |
-| IND-08 | O gestor vê a procura por serviço | Pessoas e espera por serviço no período | IND-01 |
-| IND-09 | O gestor vê quem a unidade atende | Risco, idade, prioridade legal, inscrição por familiar, encaminhados à urgência, recorrentes | IND-01 |
-| IND-10 | O gestor vê a antecedência e o tempo de sala | Com quanto tempo se inscrevem e o tempo de atendimento na sala | IND-01 |
-| IND-11 | O gestor vê a equipe e as salas | Chegadas × salas chamando por hora, pausas, sala ociosa, sessões fora do horário | IND-01 |
-| IND-12 | O gestor vê se o sistema funcionou | "Venha agora" a tempo, QR × balcão, chamados em casa, rechamadas, pulos, modo manual, TV desligada | IND-01 |
-| IND-13 | O gestor vê as vagas e a agenda | Usadas, liberadas, ociosas; dias até a vaga, recusas, "ainda precisa?", remanejados | IND-01 |
-| IND-14 | Os Indicadores substituem o Resumo do dia | Sai o Resumo do dia; o login do gestor abre os Indicadores | todas as anteriores que entrarem na versão |
+| ✅ IND-05 | O gestor vê o desfecho de quem entrou no período | A coluna "No período": atendidas, faltas, desistências, remanejadas, outras saídas e ainda na fila, somando o total, e % pelo app | IND-01 |
+| ✅ IND-06 | O gestor vê o que acontece agora | A coluna "Agora" (quem espera, a mais antiga, salas chamando), só com hoje no período e uma unidade escolhida | IND-01 |
+| ✅ IND-07 | O gestor vê quando a procura aperta | Mapa de calor dia × hora (barras por hora num dia) e a frase do pico | IND-03 |
+| ✅ IND-08 | O gestor vê a procura por serviço | Pessoas e espera por serviço no período | IND-01 |
+| ✅ IND-09 | O gestor vê quem a unidade atende | Risco, idade, prioridade legal, inscrição por familiar, encaminhados à urgência, recorrentes | IND-01 |
+| ✅ IND-10 | O gestor vê a antecedência e o tempo de sala | Com quanto tempo se inscrevem e o tempo de atendimento na sala | IND-01 |
+| ✅ IND-11 | O gestor vê a equipe e as salas | Chegadas × salas chamando por hora, pausas, sala ociosa, sessões fora do horário | IND-01 |
+| ✅ IND-12 | O gestor vê se o sistema funcionou | "Venha agora" a tempo, QR × balcão, chamados em casa, rechamadas, pulos, modo manual, TV desligada | IND-01 |
+| ✅ IND-13 | O gestor vê as vagas e a agenda | Usadas, liberadas, ociosas; dias até a vaga, recusas, "ainda precisa?", remanejados | IND-01 |
+| ✅ IND-14 | Os Indicadores substituem o Resumo do dia | Sai o Resumo do dia; o login do gestor abre os Indicadores | todas as anteriores que entrarem na versão |
 
 Indicador sem dado no período mostra "sem medida", nunca zero. "Por que desistem" e "satisfação" ficam como cartões de próximo passo, numa das Stories acima, quando o fluxo do app existir.
 
@@ -116,6 +116,19 @@ Indicador sem dado no período mostra "sem medida", nunca zero. "Por que desiste
 - IND-03: o gráfico é de barras finas numa cor só (uma série, sem legenda), com a dica ao passar o mouse e uma tabela escondida para o leitor de tela; a faixa sem medida fica sem barra. Embaixo, o nome da primeira e da última faixa.
 - IND-03: a frase compara com "o período anterior" (ou "o mesmo dia da semana passada" num dia só), em minutos na espera, em % nos atendimentos e em pontos na desistência e nas faltas; sem base, sem frase.
 - IND-03: o histórico do exemplo são uns 6 meses de manhãs (7h às 12h) no Acolhimento da UBS Centro, de segunda a sexta, montados direto no banco com sorteio de semente fixa (sai igual a cada `dev:seed`): 10 a 23 pessoas por dia, ~7% de desistência, ~8% de falta, ~40% pelo app e a espera caindo de ~35 para ~18 min.
+
+- Igual ao protótipo: o seletor virou o botão com o nome e as datas que abre os atalhos e o De/Até (com "Comparado com"); os cartões ficam 2 × 2, espera e desistência em linha com área, atendidos e faltas em barras.
+- IND-04: escolher uma unidade nos cartões da rede troca a unidade do menu; "Toda a rede" fica no endereço (`?escopo=rede`). A espera de uma unidade fica amarela acima da média da rede e vermelha 25% acima; faltas 50% acima da rede, vermelhas.
+- IND-06: "Salas chamando" são as abertas sem pausa, das abertas; "Chamados hoje" conta cada chamada uma vez (rechamada não conta de novo).
+- IND-07: a procura conta a 1ª chegada à unidade (não a inscrição), na média por dia daquele dia da semana; num dia só, vira barras hora a hora. A série por hora dos cartões continua pela hora da inscrição no próprio dia.
+- IND-08: o serviço é a fila de entrada da sessão (Acolhimento, Vacina, Pronto atendimento…), não as filas internas do caminho.
+- IND-09: "inscrição por familiar" ficou de fora (o dado não separa o familiar do próprio paciente); a idade é a do dia, de quem tem cadastro.
+- IND-10: "Tempo de atendimento na sala" virou cartão de próximo passo: o sistema não guarda a hora do "Finalizar".
+- IND-11: chegadas e salas chamando por hora em dois gráficos, cada um na sua escala (o protótipo multiplicava as salas por 5 num gráfico só). Sala ociosa e sessões fora do horário ficaram de fora (o histórico não guarda o estado das salas nem a hora marcada no dia).
+- IND-12: "QR × balcão" e "TV desligada" ficaram de fora (o dia não guarda o canal do check-in nem o histórico da TV); entraram "perderam a vez" e os minutos em modo manual (contingência e quedas).
+- IND-13: vagas ociosas pelas vagas e ocupadas de cada sessão; "liberadas e usadas de novo" ficou de fora (não é registrado). Da agenda: dias até a vaga por fila, recusas e o "ainda precisa?".
+- IND-14: saíram a página, a rota `metrics`, o schema e o `unitDayMetrics`; os testes da regra de espera passaram para o acumulador (`tally`). O login do gestor abre os Indicadores.
+- O exemplo do `dev:seed` ganhou Acolhimento, Vacina e o Pronto atendimento da Mista São José, com inscrição de dias antes, risco, prioridade e segundas mais cheias.
 
 ## Revisão
 
