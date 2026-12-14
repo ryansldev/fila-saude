@@ -37,6 +37,7 @@ export default function Home() {
       </div>
 
       <main className="wrap hero">
+        <p className="for kick">Para secretarias municipais de saúde e direções de unidade.</p>
         <h1>
           o paciente espera em casa.
           <br /> a unidade chama na hora certa.
@@ -53,7 +54,20 @@ export default function Home() {
             ver o antes e depois
           </a>
         </div>
-        <p className="for">Para secretarias municipais de saúde e direções de unidade.</p>
+        <div className="pills hero-pills">
+          <span>
+            <Check />
+            app grátis para o paciente
+          </span>
+          <span>
+            <Check />
+            código aberto
+          </span>
+          <span>
+            <Check />
+            roda na TV que a unidade já tem
+          </span>
+        </div>
         <p className="for pat">
           <a href="#paciente">é paciente? veja o que muda para você</a>
         </p>

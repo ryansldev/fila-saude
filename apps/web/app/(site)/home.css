@@ -187,8 +187,15 @@ html:has(.home) {
     font-size: 15px;
     font-weight: 700;
   }
+  .for.kick {
+    margin: 0 0 14px;
+  }
   .for.pat {
-    margin-top: 0;
+    margin-top: 8px;
+  }
+  /* as provas ficam junto dos botões da abertura (cro: uma prova na primeira tela) */
+  .hero-pills {
+    margin-top: 22px;
   }
   .for a {
     display: inline-block;
