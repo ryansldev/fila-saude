@@ -1,0 +1,86 @@
+import { shiftDay } from "@/lib/metrics";
+
+/** Os atalhos do seletor de período (IND-01), na ordem do menu; o `id` vai no endereço (`?periodo=`). */
+export const PRESETS = [
+  { id: "hoje", label: "Hoje" },
+  { id: "ontem", label: "Ontem" },
+  { id: "esta-semana", label: "Esta semana" },
+  { id: "ultimos-7-dias", label: "Últimos 7 dias" },
+  { id: "este-mes", label: "Este mês" },
+  { id: "mes-passado", label: "Mês passado" },
+  { id: "ultimos-90-dias", label: "Últimos 90 dias" },
+  { id: "este-ano", label: "Este ano" },
+] as const;
+export type Preset = (typeof PRESETS)[number]["id"];
+export type Period = { from: string; to: string };
+
+export const DEFAULT_PRESET: Preset = "ultimos-7-dias";
+
+/** O atalho do endereço; sem atalho ou com um que não existe, o padrão. */
+export function periodFromQuery(value: string | null): Preset {
+  return PRESETS.find((p) => p.id === value)?.id ?? DEFAULT_PRESET;
+}
+
+/** As datas do atalho, com `today` (a data local da unidade) no fim. A semana começa na segunda. */
+export function presetRange(preset: Preset, today: string): Period {
+  const weekday = new Date(`${today}T12:00:00Z`).getUTCDay();
+  const month = today.slice(0, 7);
+  switch (preset) {
+    case "hoje":
+      return { from: today, to: today };
+    case "ontem": {
+      const d = shiftDay(today, -1);
+      return { from: d, to: d };
+    }
+    case "esta-semana":
+      return { from: shiftDay(today, -((weekday + 6) % 7)), to: today };
+    case "ultimos-7-dias":
+      return { from: shiftDay(today, -6), to: today };
+    case "este-mes":
+      return { from: `${month}-01`, to: today };
+    case "mes-passado": {
+      const last = shiftDay(`${month}-01`, -1);
+      return { from: `${last.slice(0, 7)}-01`, to: last };
+    }
+    case "ultimos-90-dias":
+      return { from: shiftDay(today, -89), to: today };
+    case "este-ano":
+      return { from: `${today.slice(0, 4)}-01-01`, to: today };
+  }
+}
+
+const short = (date: string, year: boolean) =>
+  new Date(`${date}T12:00:00Z`).toLocaleDateString("pt-BR", {
+    day: "numeric",
+    month: "short",
+    ...(year ? { year: "numeric" } : {}),
+    timeZone: "UTC",
+  });
+
+/** "16 de dez." ou "10 de dez. a 16 de dez."; o ano aparece quando as pontas estão em anos diferentes. */
+export function periodLabel({ from, to }: Period): string {
+  const year = from.slice(0, 4) !== to.slice(0, 4);
+  return from === to ? short(from, year) : `${short(from, year)} a ${short(to, year)}`;
+}
+
+/** A parte de quem entrou, em % inteiros; sem ninguém, sem medida. */
+export function rate(part: number, entered: number): number | null {
+  return entered === 0 ? null : Math.round((part / entered) * 100);
+}
+
+/** `wait`: minutos, subir é ruim; `count`: atendidos, em %, subir é bom; `rate`: % de quem entrou, em pontos, subir é ruim. */
+export type ChangeKind = "wait" | "count" | "rate";
+export type Change = { text: string; tone: "good" | "bad" | "neutral" };
+
+const signed = (n: number, unit: string) => `${n > 0 ? "+" : "−"}${Math.abs(n)}${unit}`;
+
+/** A variação em relação ao período anterior, com a cor do sentido; sem base para comparar, nada. */
+export function change(current: number | null, previous: number | null, kind: ChangeKind): Change | null {
+  if (current === null || previous === null) return null;
+  if (kind === "count" && previous === 0) return null;
+  const diff = kind === "count" ? Math.round(((current - previous) / previous) * 100) : current - previous;
+  if (diff === 0) return { text: "igual", tone: "neutral" };
+  const up = diff > 0;
+  const tone = kind === "count" ? (up ? "good" : "bad") : up ? "bad" : "good";
+  return { text: signed(diff, kind === "wait" ? " min" : kind === "count" ? "%" : " p.p."), tone };
+}

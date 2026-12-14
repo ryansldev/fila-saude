@@ -1,5 +1,6 @@
 import type { Feature } from "@fila-saude/schemas/auth";
 import { asc, eq, sql } from "drizzle-orm";
+import type { FastifyRequest } from "fastify";
 import type { Db } from "infra/database";
 import { municipality } from "infra/database/central/schema/municipality";
 import { ApiError } from "infra/errors";
@@ -22,4 +23,12 @@ export function listFeatures(central: Db): Promise<{ slug: string; features: str
     .select({ slug: municipality.slug, features: municipality.features })
     .from(municipality)
     .orderBy(asc(municipality.slug));
+}
+
+/** AD-096: preHandler da rota atrás de flag; desligada no município, a rota "não existe" (404). */
+export function requireFeature(feature: Feature) {
+  return async (req: FastifyRequest) => {
+    if (!req.tenant) await req.server.requireTenant(req);
+    if (!req.tenant?.features.includes(feature)) throw new ApiError(404, "not_found");
+  };
 }

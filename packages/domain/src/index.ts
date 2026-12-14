@@ -128,7 +128,6 @@ export {
   waitingBeforePause,
 } from "./pause.ts";
 export {
-  MAX_PERIOD_DAYS,
   type PeriodBucket,
   type PeriodDay,
   type PeriodStats,
