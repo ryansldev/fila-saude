@@ -56,6 +56,8 @@ const envFields = z.object({
   // Origem da prévia web do app (Expo, tecla w), só em desenvolvimento: recebe CORS sem credenciais nas
   // rotas do app, nunca nas do painel. Em produção e staging é recusada.
   APP_WEB_ORIGIN: z.string().url().optional(),
+  // AD-094: origem do site público (`apps/web`): recebe CORS sem credenciais só na lista de espera do site.
+  SITE_ORIGIN: z.string().url().optional(),
   // AD-062: chaves do Cloudflare Turnstile (painel da Cloudflare). O padrão são as de teste, que sempre
   // passam; em produção são recusadas.
   TURNSTILE_SITE_KEY: z.string().min(1).default("1x00000000000000000000AA"),

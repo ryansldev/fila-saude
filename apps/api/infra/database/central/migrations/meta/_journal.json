@@ -15,6 +15,13 @@
       "when": 1795001826162,
       "tag": "0001_attempt",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797187779952,
+      "tag": "0002_site_waitlist",
+      "breakpoints": true
     }
   ]
 }

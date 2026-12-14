@@ -3,13 +3,13 @@ import type { Metadata } from "next";
 export const SITE_URL = "https://filasaude.com.br";
 
 const description =
-  "Você entra na fila de atendimento de casa. A gente te avisa quando estiver perto da sua vez. Simples assim. Um projeto open source pra tornar o SUS mais transparente.";
+  "O paciente pega a senha pelo celular e espera em casa; a TV da unidade chama pela senha na hora certa. Para secretarias municipais de saúde e direções de unidade.";
 
 // Metadados do site (landing e docs, que têm layouts raiz separados).
 export const siteMetadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Fila Saúde — Acompanhe sua vez sem sair de casa",
+    default: "Fila Saúde: o paciente espera em casa, a unidade chama na hora certa",
     template: "%s | Fila Saúde",
   },
   description,
@@ -42,12 +42,12 @@ export const siteMetadata: Metadata = {
     locale: "pt_BR",
     url: SITE_URL,
     siteName: "Fila Saúde",
-    title: "Fila Saúde — Acompanhe sua vez sem sair de casa",
+    title: "Fila Saúde: o paciente espera em casa, a unidade chama na hora certa",
     description,
   },
   twitter: {
     card: "summary",
-    title: "Fila Saúde — Acompanhe sua vez sem sair de casa",
+    title: "Fila Saúde: o paciente espera em casa, a unidade chama na hora certa",
     description,
   },
   robots: {
