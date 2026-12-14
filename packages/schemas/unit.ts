@@ -252,3 +252,9 @@ export const indicatorsSchema = z.object({
   series: z.array(tallySchema.extend({ key: z.string() })),
 });
 export type Indicators = z.infer<typeof indicatorsSchema>;
+
+/** A rede (só a gestão da SMS): os indicadores somados e o período de cada unidade, as sem ninguém também. */
+export const networkIndicatorsSchema = indicatorsSchema.extend({
+  units: z.array(z.object({ id: z.string(), name: z.string(), current: tallySchema })),
+});
+export type NetworkIndicators = z.infer<typeof networkIndicatorsSchema>;

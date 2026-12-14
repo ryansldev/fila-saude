@@ -23,6 +23,8 @@ beforeAll(async () => {
 });
 afterAll(() => orchestrator.dropMunicipalities());
 
+const network = (cookie: string, query = `?from=${today}&to=${today}`) =>
+  c.request("GET", `/v1/panel/indicators${query}`, cookie);
 const unitIndicators = (cookie: string, query = `?from=${today}&to=${today}`, unitId = c.unitId) =>
   c.request("GET", `/v1/panel/units/${unitId}/indicators${query}`, cookie);
 
@@ -74,5 +76,20 @@ describe("quem foi remanejado continua contando no dia em que entrou", () => {
     const r = await e.request("GET", `/v1/panel/units/${e.unitId}/indicators?from=${today}&to=${today}`, e.admin);
     expect(r.body.current.people).toMatchObject({ entered: 2, reassigned: 2, viaApp: 1 });
     expect(r.body.series.reduce((n: number, b: { people: { entered: number } }) => n + b.people.entered, 0)).toBe(2);
+  });
+});
+
+describe("IND-04: a rede", () => {
+  it("só a gestão da SMS vê a rede", async () => {
+    expect((await network(management)).status).toBe(200);
+    expect((await network(c.admin)).status).toBe(403);
+  });
+
+  it("a rede soma as unidades e traz cada uma, mesmo sem ninguém", async () => {
+    const r = await network(management);
+    expect(r.body.current.people.entered).toBe(2);
+    const byId = new Map(r.body.units.map((u: { id: string }) => [u.id, u]));
+    expect(byId.get(c.unitId)).toMatchObject({ name: "UBS Centro", current: { people: { entered: 2 } } });
+    expect(byId.get(otherUnit)).toMatchObject({ name: "UBS Norte", current: { people: { entered: 0 } } });
   });
 });

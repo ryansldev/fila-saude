@@ -1,4 +1,4 @@
-import { type Indicators, indicatorsQuerySchema } from "@fila-saude/schemas/unit";
+import { type Indicators, indicatorsQuerySchema, type NetworkIndicators } from "@fila-saude/schemas/unit";
 import { shiftDay } from "@/lib/metrics";
 
 /** Os atalhos do seletor de período (IND-01), na ordem do menu; o `id` vai no endereço (`?periodo=`). */
@@ -195,4 +195,80 @@ export function outcomes(p: People): { key: string; label: string; count: number
     share: p[o.key] / p.entered,
     pct: `${(Math.round((p[o.key] / p.entered) * 1000) / 10).toLocaleString("pt-BR")}%`,
   }));
+}
+
+export type NetworkCard = {
+  id: string;
+  name: string;
+  /** "6 unidades" na rede; "1º", "2º"… nas unidades. */
+  position: string;
+  attended: number;
+  /** A barra de atendimentos, em fração da unidade que mais atende (a rede enche a barra). */
+  bar: number;
+  wait: number | null;
+  waitTone: "good" | "warn" | "bad" | "neutral";
+  noShows: number | null;
+  noShowsTone: "bad" | "neutral";
+  app: number | null;
+};
+
+/**
+ * IND-04: os cartões da rede, "Toda a rede" primeiro e as unidades da que mais atende para a que menos. A espera é
+ * comparada com a da rede: acima, atenção; 25% acima, ruim. Faltas 50% acima da rede, ruim. `average`: a média de
+ * atendimentos por unidade, em fração da barra (o traço).
+ */
+export function networkCards(net: NetworkIndicators): { cards: NetworkCard[]; average: number } {
+  const total = net.current;
+  const units = [...net.units].sort((a, b) => b.current.people.attended - a.current.people.attended);
+  const max = Math.max(1, ...units.map((u) => u.current.people.attended));
+  const netWait = total.wait.averageMin;
+  const netNoShows = rate(total.people.noShows, total.people.entered);
+  const card = (id: string, name: string, position: string, t: Tally, bar: number, own: boolean): NetworkCard => {
+    const wait = t.wait.averageMin;
+    const noShows = rate(t.people.noShows, t.people.entered);
+    return {
+      id,
+      name,
+      position,
+      attended: t.people.attended,
+      bar,
+      wait,
+      waitTone:
+        own || wait === null || netWait === null
+          ? "neutral"
+          : wait > netWait * 1.25
+            ? "bad"
+            : wait > netWait
+              ? "warn"
+              : "good",
+      noShows,
+      noShowsTone: !own && noShows !== null && netNoShows !== null && noShows > netNoShows * 1.5 ? "bad" : "neutral",
+      app: rate(t.people.viaApp, t.people.entered),
+    };
+  };
+  const n = units.length;
+  return {
+    cards: [
+      card(NETWORK, "Toda a rede", n === 1 ? "1 unidade" : `${n} unidades`, total, 1, true),
+      ...units.map((u, i) => card(u.id, u.name, `${i + 1}º`, u.current, u.current.people.attended / max, false)),
+    ],
+    average: n === 0 ? 0 : units.reduce((a, u) => a + u.current.people.attended, 0) / n / max,
+  };
+}
+
+/** O escopo "Toda a rede" no endereço (`?escopo=rede`). */
+export const NETWORK = "rede";
+
+/** IND-04: a frase da rede: quem atende mais e quem espera mais (com mais de uma unidade com gente). */
+export function networkReading(net: NetworkIndicators): string | null {
+  const busy = net.units.filter((u) => u.current.people.entered > 0);
+  if (busy.length < 2) return null;
+  const most = [...busy].sort((a, b) => b.current.people.attended - a.current.people.attended)[0];
+  const waits = busy.filter((u) => u.current.wait.averageMin !== null);
+  const slow = [...waits].sort((a, b) => (b.current.wait.averageMin ?? 0) - (a.current.wait.averageMin ?? 0))[0];
+  const first = `${most.name} atende mais gente`;
+  if (!slow) return `${first}.`;
+  return slow.id === most.id
+    ? `${first} e tem a maior espera (${slow.current.wait.averageMin} min).`
+    : `${first}; ${slow.name} tem a maior espera (${slow.current.wait.averageMin} min).`;
 }

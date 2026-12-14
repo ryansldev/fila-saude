@@ -1,11 +1,12 @@
 import { dayWindow, localDate, type PeriodDay, periodStats, previousPeriod } from "@fila-saude/domain";
-import type { Indicators } from "@fila-saude/schemas/unit";
-import { and, eq, gte, inArray, isNotNull, lt, sql } from "drizzle-orm";
+import type { Indicators, NetworkIndicators } from "@fila-saude/schemas/unit";
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { requireUnit } from "infra/config/common";
 import { entry } from "infra/database/municipal/schema/entry";
 import { queue } from "infra/database/municipal/schema/queue";
 import { session } from "infra/database/municipal/schema/session";
 import { sessionDay } from "infra/database/municipal/schema/session-day";
+import { unit } from "infra/database/municipal/schema/unit";
 import type { ActionContext } from "infra/panel/action";
 import { storedDay } from "infra/queue/day";
 
@@ -91,4 +92,18 @@ export async function unitIndicators(ctx: ActionContext, unitId: string, p: Peri
     p,
     u.timeZone,
   );
+}
+
+/** AD-096: a rede (só a gestão da SMS): as unidades ativas somadas, no fuso do município, e cada uma. */
+export async function networkIndicators(ctx: ActionContext, p: Period, timeZone: string): Promise<NetworkIndicators> {
+  const units = await ctx.db
+    .select({ id: unit.id, name: unit.name, timeZone: unit.timeZone })
+    .from(unit)
+    .where(isNull(unit.archivedAt))
+    .orderBy(asc(unit.name));
+  const r = await read(ctx, units, { from: previousPeriod(p.from, p.to).from, to: p.to }, p.from === p.to);
+  return {
+    ...stats(r, p, timeZone),
+    units: units.map((u) => ({ id: u.id, name: u.name, current: stats(r, p, u.timeZone, u.id).current })),
+  };
 }

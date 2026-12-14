@@ -3,6 +3,8 @@ import {
   bucketLabel,
   cardValue,
   change,
+  networkCards,
+  networkReading,
   outcomes,
   type PRESETS,
   periodErrors,
@@ -178,5 +180,63 @@ describe("comparação e desfecho (IND-03, IND-05)", () => {
     expect(list.reduce((n, o) => n + o.count, 0)).toBe(8);
     expect(list[0]).toMatchObject({ count: 5, pct: "62,5%" });
     expect(outcomes({ ...p, entered: 0, attended: 0, noShows: 0, cancelled: 0 })).toEqual([]);
+  });
+});
+
+describe("a rede (IND-04)", () => {
+  const people = (attended: number, entered: number, noShows = 0, viaApp = 0) => ({
+    entered,
+    attended,
+    noShows,
+    cancelled: 0,
+    reassigned: 0,
+    otherExits: 0,
+    inQueue: entered - attended - noShows,
+    viaApp,
+  });
+  const tally = (attended: number, entered: number, wait: number | null, noShows = 0) => ({
+    people: people(attended, entered, noShows),
+    wait: { averageMin: wait, calledFromHome: 0 },
+  });
+  const net = {
+    from: "2026-12-08",
+    to: "2026-12-14",
+    previousFrom: "2026-12-01",
+    previousTo: "2026-12-07",
+    bucket: "day" as const,
+    current: tally(60, 70, 20, 4),
+    previous: tally(50, 60, 22),
+    series: [],
+    units: [
+      { id: "b", name: "UBS Bela Vista", current: tally(20, 22, 30, 3) },
+      { id: "a", name: "UBS Centro", current: tally(40, 48, 15, 1) },
+      { id: "c", name: "UBS Nova", current: tally(0, 0, null) },
+    ],
+  };
+
+  it("rede primeiro; unidades da que mais atende para a que menos, as sem ninguém também", () => {
+    const { cards, average } = networkCards(net);
+    expect(cards.map((c) => [c.name, c.position])).toEqual([
+      ["Toda a rede", "3 unidades"],
+      ["UBS Centro", "1º"],
+      ["UBS Bela Vista", "2º"],
+      ["UBS Nova", "3º"],
+    ]);
+    expect(cards[1].bar).toBe(1);
+    expect(cards[2].bar).toBe(0.5);
+    expect(average).toBe(0.5);
+  });
+
+  it("espera e faltas comparadas com a rede", () => {
+    const { cards } = networkCards(net);
+    expect(cards[0]).toMatchObject({ waitTone: "neutral", noShowsTone: "neutral" });
+    expect(cards[1]).toMatchObject({ wait: 15, waitTone: "good" });
+    expect(cards[2]).toMatchObject({ wait: 30, waitTone: "bad", noShows: 14, noShowsTone: "bad" });
+    expect(cards[3]).toMatchObject({ wait: null, waitTone: "neutral", noShows: null, app: null });
+  });
+
+  it("a frase diz quem atende mais e quem espera mais", () => {
+    expect(networkReading(net)).toBe("UBS Centro atende mais gente; UBS Bela Vista tem a maior espera (30 min).");
+    expect(networkReading({ ...net, units: net.units.slice(1) })).toBeNull();
   });
 });

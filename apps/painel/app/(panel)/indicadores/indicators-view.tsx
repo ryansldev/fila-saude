@@ -1,7 +1,7 @@
 "use client";
 
 import { localDate } from "@fila-saude/domain";
-import type { Indicators } from "@fila-saude/schemas/unit";
+import type { Indicators, NetworkIndicators } from "@fila-saude/schemas/unit";
 import { SmartphoneIcon } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
@@ -9,7 +9,8 @@ import { FormField, Notice, Text } from "@/components/form";
 import { PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { PeriodPicker } from "@/components/ui/period-picker";
-import { useCurrentUnit } from "@/lib/current-unit";
+import { PickCard } from "@/components/ui/pick-card";
+import { useCurrentUnit, userUnits } from "@/lib/current-unit";
 import {
   bucketLabel,
   type Change,
@@ -18,6 +19,10 @@ import {
   CUSTOM,
   cardValue,
   change,
+  NETWORK,
+  type NetworkCard,
+  networkCards,
+  networkReading,
   outcomes,
   type Period,
   PRESETS,
@@ -27,6 +32,7 @@ import {
   reading,
   versus,
 } from "@/lib/indicators";
+import { useMe } from "@/lib/session";
 import { useQuery } from "@/lib/use-query";
 
 const TONES: Record<Change["tone"], string> = {
@@ -44,23 +50,38 @@ function Box({ children, className = "" }: { children: ReactNode; className?: st
  * principais, a variação em relação ao período anterior e a tendência. O período fica no endereço.
  */
 export function IndicatorsView() {
-  const { units, current, unit, error, loaded, reload } = useCurrentUnit(["view_unit_metrics"]);
+  const { units, current, unit, choose, error, loaded, reload } = useCurrentUnit(["view_unit_metrics"]);
+  const me = useMe();
+  // IND-04: a rede é da gestão da SMS (perfil no município); o gerente vê só a unidade dele.
+  const canNetwork = me.state === "authenticated" && userUnits(me.me).all;
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
   const today = unit ? localDate(Date.now(), unit.timeZone) : null;
   const selected = today ? periodFromQuery((k) => params.get(k), today) : null;
   const period = selected?.period ?? null;
-  const path = current && period ? `/v1/panel/units/${current}/indicators?from=${period.from}&to=${period.to}` : null;
-  const q = useQuery<Indicators>(path, 60_000);
+  const range = period ? `from=${period.from}&to=${period.to}` : null;
+  const onNetwork = canNetwork && params.get("escopo") === NETWORK;
+  const unitQ = useQuery<Indicators>(
+    current && range && !onNetwork ? `/v1/panel/units/${current}/indicators?${range}` : null,
+    60_000,
+  );
+  const netQ = useQuery<NetworkIndicators>(canNetwork && range ? `/v1/panel/indicators?${range}` : null, 60_000);
+  const q = onNetwork ? netQ : unitQ;
   const [open, setOpen] = useState(false);
   // Mudou o endereço (voltar do navegador, outro atalho): a janela do período fecha.
   const search = params.toString();
   // biome-ignore lint/correctness/useExhaustiveDependencies: `search` é o gatilho.
   useEffect(() => setOpen(false), [search]);
-  const go = (query: string) => {
+  // Troca parte do endereço e mantém o resto (o período ao trocar a unidade, a unidade ao trocar o período).
+  const go = (change: Record<string, string | null>) => {
     setOpen(false);
-    router.push(`${pathname}?${query}`);
+    const next = new URLSearchParams(search);
+    for (const [k, v] of Object.entries(change)) {
+      if (v === null) next.delete(k);
+      else next.set(k, v);
+    }
+    router.push(`${pathname}?${next.toString()}`);
   };
   const choices = [
     ...PRESETS.map((p) => ({ id: p.id as Choice, label: p.label })),
@@ -71,7 +92,7 @@ export function IndicatorsView() {
     <div className="flex flex-col gap-4">
       <PageHeader
         title="Indicadores"
-        description={unit ? `Mostrando: ${unit.name}.` : undefined}
+        description={onNetwork ? "Mostrando: toda a rede." : unit ? `Mostrando: ${unit.name}.` : undefined}
         actions={
           period && selected && today ? (
             <PeriodPicker
@@ -79,7 +100,7 @@ export function IndicatorsView() {
               range={periodLabel(period)}
               options={choices}
               current={selected.choice}
-              pick={(id) => (id === CUSTOM ? undefined : go(`periodo=${id}`))}
+              pick={(id) => (id === CUSTOM ? undefined : go({ periodo: id, de: null, ate: null }))}
               open={open}
               onOpenChange={setOpen}
             >
@@ -88,13 +109,24 @@ export function IndicatorsView() {
                 initial={period}
                 today={today}
                 compared={q.detail ? periodLabel({ from: q.detail.previousFrom, to: q.detail.previousTo }) : null}
-                onApply={(p) => go(`periodo=${CUSTOM}&de=${p.from}&ate=${p.to}`)}
+                onApply={(p) => go({ periodo: CUSTOM, de: p.from, ate: p.to })}
               />
             </PeriodPicker>
           ) : null
         }
       />
-      {unit ? (
+      {canNetwork && netQ.detail ? (
+        <Network
+          net={netQ.detail}
+          chosen={onNetwork ? NETWORK : current}
+          pick={(id) => {
+            if (id === NETWORK) return go({ escopo: NETWORK });
+            choose(id);
+            go({ escopo: null });
+          }}
+        />
+      ) : null}
+      {unit || onNetwork ? (
         <Body q={q} />
       ) : error ? (
         <Box className="flex flex-col items-start gap-3">
@@ -143,6 +175,75 @@ function CustomPeriod({
       {compared ? <p className="text-sm text-slate-500">Comparado com {compared}.</p> : null}
       <Button type="submit">Aplicar</Button>
     </form>
+  );
+}
+
+const PILL: Record<NetworkCard["waitTone"], string> = {
+  good: "bg-emerald-50 text-emerald-800",
+  warn: "bg-amber-50 text-amber-900",
+  bad: "bg-red-50 text-red-800",
+  neutral: "bg-slate-100 text-slate-700",
+};
+
+/** IND-04: os cartões da rede (só a gestão da SMS). Escolher um muda a tela toda; o traço é a média da rede. */
+function Network({ net, chosen, pick }: { net: NetworkIndicators; chosen: string | null; pick: (id: string) => void }) {
+  const { cards, average } = networkCards(net);
+  const phrase = networkReading(net);
+  return (
+    <Box className="px-5 py-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-[17px] font-extrabold text-slate-900">Unidades da rede, por atendimento</h2>
+        <span className="rounded-full bg-[#e8f1fb] px-2.5 py-0.5 text-xs font-extrabold text-[#145a9b]">
+          só a gestão da SMS vê
+        </span>
+      </div>
+      <p className="mt-1.5 mb-3.5 text-sm text-slate-700">
+        {phrase ? `${phrase} ` : ""}Escolha uma unidade, ou a rede inteira, e a tela toda mostra os números dela. O
+        traço é a média da rede.
+      </p>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
+        {cards.map((c) => (
+          <PickCard
+            key={c.id}
+            selected={c.id === chosen}
+            onClick={() => pick(c.id)}
+            className="flex flex-col gap-2 p-3.5"
+          >
+            <span className="flex items-center justify-between gap-1.5">
+              <b className="text-[15px]">{c.name}</b>
+              <span className="text-xs text-slate-500">{c.position}</span>
+            </span>
+            <span className="flex items-baseline gap-1.5">
+              <span className="text-[26px] font-extrabold">{c.attended.toLocaleString("pt-BR")}</span>
+              <span className="text-[13px] text-slate-500">atendidos</span>
+            </span>
+            <span className="relative block h-2.5 rounded-[5px] bg-slate-100" aria-hidden>
+              <i
+                className={`absolute inset-y-0 left-0 block rounded-[5px] ${c.id === NETWORK ? "bg-blue-900" : "bg-primary"}`}
+                style={{ width: `${c.bar * 100}%` }}
+              />
+              {c.id === NETWORK ? null : (
+                <i
+                  className="absolute -inset-y-1 block border-l-2 border-dashed border-slate-900"
+                  style={{ left: `${average * 100}%` }}
+                />
+              )}
+            </span>
+            <span className="flex flex-wrap gap-1.5 text-[13px]">
+              <span className={`rounded-full px-2.5 py-1 ${PILL[c.waitTone]}`}>
+                espera {c.wait === null ? "sem medida" : `${c.wait} min`}
+              </span>
+              <span className={`rounded-full px-2.5 py-1 ${PILL[c.noShowsTone]}`}>
+                faltas {c.noShows === null ? "sem medida" : `${c.noShows}%`}
+              </span>
+              <span className={`rounded-full px-2.5 py-1 ${PILL.neutral}`}>
+                app {c.app === null ? "sem medida" : `${c.app}%`}
+              </span>
+            </span>
+          </PickCard>
+        ))}
+      </div>
+    </Box>
   );
 }
 
