@@ -52,7 +52,7 @@ Cada fatia é uma PR pequena na `main`: squash, CI obrigatório, `/code-review` 
 9. **Serviços e pessoas:** procura por serviço, quem atendemos, antecedência, tempo de sala.
 10. **Operação:** equipe e salas, o sistema funcionando, vagas e agenda (2 ou 3 PRs). Indicador sem dado no período mostra "sem medida".
 11. **Ligar de vez:**
-    - sai a flag: a coluna, o helper, o comando e os testes dela;
+    - sai a flag `indicators`: o nome em `FEATURES` e os pontos que a checam (o compilador aponta cada um); o mecanismo fica para as próximas (AD-096);
     - sai o "Resumo do dia" (página, rota `metrics`, schema, testes, `unitMetrics`);
     - o login do gestor cai em "Indicadores";
     - specs e STATE atualizados; o plano vai para o arquivo.
@@ -62,6 +62,7 @@ Cada fatia é uma PR pequena na `main`: squash, CI obrigatório, `/code-review` 
 - Fatia 1: o helper do 404 e o esconder no painel foram para as fatias da primeira rota (3) e da primeira tela (5), para nenhum código entrar sem uso.
 - Fatia 1: no modo single (a VPS de um município só, que não lê o central) nenhuma flag liga; fica anotado no código para ler de uma variável se um município single precisar.
 - Fatia 1: a flag vale depois do cache do catálogo (60 s em dev; na hora nos testes).
+- O mecanismo de flags fica depois da fatia 11 (você, 2026-12-14, AD-096): só sai o nome `indicators`.
 
 ## Revisão
 
