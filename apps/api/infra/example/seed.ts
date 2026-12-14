@@ -33,6 +33,7 @@ import { dropTenant } from "infra/tenant/drop";
 import { setFeature } from "infra/tenant/features";
 import { databaseForSlug } from "infra/tenant/slug";
 import { Pool } from "pg";
+import { simulateHistory } from "./history";
 import { simulateYesterday } from "./yesterday";
 
 export const EXAMPLE_PASSWORD = "exemplo123";
@@ -496,6 +497,13 @@ export async function seedExample(deps: {
       queues: { general: general.id, medical: medical.id, nursing: nursing.id, medication: medication.id },
       rooms: { triage: reception1.id, medical: office1.id, nursing: office3.id, medication: procedures.id },
       staff: { nurse: idOf("enfermeira"), physician: idOf("medica"), nurse2: idOf("enfermeiro") },
+      accounts: PATIENTS.map((p) => accounts.get(p.cpf) as string),
+    });
+    // IND-03: uns 6 meses de manhãs atendidas no Acolhimento, para os Indicadores abrirem com histórico.
+    await simulateHistory(db, {
+      queueId: general.id,
+      timeZone: TIME_ZONE,
+      now,
       accounts: PATIENTS.map((p) => accounts.get(p.cpf) as string),
     });
     for (const p of PATIENTS.slice(0, 3)) {

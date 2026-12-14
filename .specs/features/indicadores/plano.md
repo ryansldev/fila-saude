@@ -57,7 +57,7 @@ Feature: **Indicadores do gestor**, o painel do gestor por período (AD-095, AD-
 - **Dependências:** IND-01.
 - **Testes:** `lib/` (validação das datas, endereço → período); tela (o erro no campo).
 
-### IND-03 · O gestor vê a tendência de cada número
+### ✅ IND-03 · O gestor vê a tendência de cada número
 
 - **Contexto:** um número sozinho não diz se a unidade está melhorando ao longo do período.
 - **Objetivo:** ver a evolução de cada número dentro do período e uma frase que a resume.
@@ -112,6 +112,10 @@ Indicador sem dado no período mostra "sem medida", nunca zero. "Por que desiste
 - IND-01: as inscrições são lidas pelos ids que estão nos dias (quem foi remanejado conta no dia em que entrou), num parâmetro só.
 - IND-02: "Personalizado" é a última opção da lista; ela abre De e Até já preenchidos com o período da tela, e "Ver período" só muda a tela com o período válido. As mensagens são as da API (o mesmo schema), e nada depois de hoje é aceito, nem nos campos nem no endereço.
 - IND-02: no endereço, `?periodo=personalizado&de=…&ate=…`.
+
+- IND-03: o gráfico é de barras finas numa cor só (uma série, sem legenda), com a dica ao passar o mouse e uma tabela escondida para o leitor de tela; a faixa sem medida fica sem barra. Embaixo, o nome da primeira e da última faixa.
+- IND-03: a frase compara com "o período anterior" (ou "o mesmo dia da semana passada" num dia só), em minutos na espera, em % nos atendimentos e em pontos na desistência e nas faltas; sem base, sem frase.
+- IND-03: o histórico do exemplo são uns 6 meses de manhãs (7h às 12h) no Acolhimento da UBS Centro, de segunda a sexta, montados direto no banco com sorteio de semente fixa (sai igual a cada `dev:seed`): 10 a 23 pessoas por dia, ~7% de desistência, ~8% de falta, ~40% pelo app e a espera caindo de ~35 para ~18 min.
 
 ## Revisão
 

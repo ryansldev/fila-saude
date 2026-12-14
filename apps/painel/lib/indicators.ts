@@ -1,4 +1,4 @@
-import { indicatorsQuerySchema } from "@fila-saude/schemas/unit";
+import { type Indicators, indicatorsQuerySchema } from "@fila-saude/schemas/unit";
 import { shiftDay } from "@/lib/metrics";
 
 /** Os atalhos do seletor de período (IND-01), na ordem do menu; o `id` vai no endereço (`?periodo=`). */
@@ -115,4 +115,53 @@ export function change(current: number | null, previous: number | null, kind: Ch
   const up = diff > 0;
   const tone = kind === "count" ? (up ? "good" : "bad") : up ? "bad" : "good";
   return { text: signed(diff, kind === "wait" ? " min" : kind === "count" ? "%" : " p.p."), tone };
+}
+
+type Tally = Indicators["current"];
+type Bucket = Indicators["bucket"];
+
+/** O número de cada cartão numa faixa: espera em minutos, atendidos, ou a % de quem entrou. */
+export function cardValue(t: Tally, card: "wait" | "attended" | "cancelled" | "noShows"): number | null {
+  if (card === "wait") return t.wait.averageMin;
+  if (card === "attended") return t.people.attended;
+  return rate(t.people[card], t.people.entered);
+}
+
+const MONTHS = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
+
+/** O nome de uma faixa da série: "07h", "14/12", "semana de 7/12", "dez. de 2026". */
+export function bucketLabel(key: string, bucket: Bucket): string {
+  if (bucket === "hour") return `${key}h`;
+  if (bucket === "month") return `${MONTHS[Number(key.slice(5, 7)) - 1]} de ${key.slice(0, 4)}`;
+  const day = `${Number(key.slice(8, 10))}/${Number(key.slice(5, 7))}`;
+  return bucket === "week" ? `semana de ${day}` : day;
+}
+
+const SUBJECTS: Record<"wait" | "attended" | "cancelled" | "noShows", string> = {
+  wait: "A espera",
+  attended: "Os atendimentos",
+  cancelled: "A desistência",
+  noShows: "As faltas",
+};
+
+/**
+ * A frase de leitura do cartão (IND-03): para onde o número foi em relação ao período anterior. Um dia só compara
+ * com o mesmo dia da semana anterior. Sem base para comparar, nada.
+ */
+export function reading(
+  card: "wait" | "attended" | "cancelled" | "noShows",
+  current: number | null,
+  previous: number | null,
+  oneDay: boolean,
+): string | null {
+  if (current === null || previous === null) return null;
+  if (card === "attended" && previous === 0) return null;
+  const subject = SUBJECTS[card];
+  const plural = card === "attended" || card === "noShows";
+  const against = oneDay ? "em relação ao mesmo dia da semana passada" : "em relação ao período anterior";
+  const diff = card === "attended" ? Math.round(((current - previous) / previous) * 100) : current - previous;
+  if (diff === 0) return `${subject} não ${plural ? "mudaram" : "mudou"} ${against}.`;
+  const verb = diff > 0 ? (plural ? "subiram" : "subiu") : plural ? "caíram" : "caiu";
+  const unit = card === "wait" ? " min" : card === "attended" ? "%" : " pontos";
+  return `${subject} ${verb} ${Math.abs(diff)}${unit} ${against}.`;
 }

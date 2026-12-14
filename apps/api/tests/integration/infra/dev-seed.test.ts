@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import database from "infra/database";
 import { patient } from "infra/database/central/schema/auth";
 import { municipality } from "infra/database/central/schema/municipality";
@@ -11,6 +11,7 @@ import { unit } from "infra/database/municipal/schema/unit";
 import env from "infra/env";
 import { EXAMPLE_CPFS, type ExampleSummary, seedExample } from "infra/example/seed";
 import { userContext } from "infra/panel/action";
+import { unitIndicators } from "infra/queue/indicators";
 import { unitMetrics } from "infra/queue/metrics";
 import webserver from "infra/webserver";
 import orchestrator from "tests/orchestrator";
@@ -31,13 +32,15 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => orchestrator.dropMunicipalities());
 
+// O histórico dos Indicadores (IND-03) fica fora: só as sessões e entradas de ontem em diante.
+const SINCE = new Date(NOW - 2 * 86_400_000);
 async function counts() {
   return {
     units: (await db().select().from(unit)).length,
     queues: (await db().select().from(queue)).length,
     rooms: (await db().select().from(room)).length,
-    sessions: (await db().select().from(session)).length,
-    entries: (await db().select().from(entry)).length,
+    sessions: (await db().select().from(session).where(gte(session.start, SINCE))).length,
+    entries: (await db().select().from(entry).where(gte(entry.createdAt, SINCE))).length,
   };
 }
 
@@ -330,7 +333,30 @@ describe("dev:seed: o dia de ontem para o resumo do gestor (AD-095)", () => {
     expect(viaApp).toBeGreaterThan(0);
     expect(m.people).toMatchObject({ entered: 14, cancelled: 1, inQueue: 0 });
     expect(m.people.attended).toBeGreaterThan(8);
-    const yesterday = (await db().select().from(session)).filter((s) => s.state === "closed");
+    const yesterday = (await db().select().from(session).where(gte(session.start, SINCE))).filter(
+      (s) => s.state === "closed",
+    );
     expect(yesterday).toHaveLength(1);
+  });
+
+  it("IND-03: uns 6 meses de manhãs atendidas na UBS Centro; os últimos 90 dias têm gente em toda semana", async () => {
+    const gestor = summary.users.find((u) => u.login === "gestor")?.id as string;
+    const [ubs] = await db().select().from(unit).where(eq(unit.name, "UBS Centro"));
+    const ctx = await userContext(db(), gestor, NOW);
+    const r = await unitIndicators(ctx, ubs?.id as string, { from: "2026-08-14", to: "2026-11-11" });
+    expect(r.bucket).toBe("week");
+    expect(r.series.every((b) => b.people.entered > 0)).toBe(true);
+    expect(r.previous.people.entered).toBeGreaterThan(0);
+    expect(r.current.wait.averageMin).toBeGreaterThan(0);
+    expect(r.current.people.viaApp).toBeGreaterThan(0);
+    expect(r.current.people.cancelled).toBeGreaterThan(0);
+    expect(r.current.people.noShows).toBeGreaterThan(0);
+    // Um dia antigo (quarta-feira), por hora: a série soma o total do dia.
+    const day = await unitIndicators(ctx, ubs?.id as string, { from: "2026-10-14", to: "2026-10-14" });
+    expect(day.current.people.entered).toBeGreaterThan(0);
+    expect(day.series.reduce((n, b) => n + b.people.entered, 0)).toBe(day.current.people.entered);
+    // Fim de semana, sem sessão.
+    const sunday = await unitIndicators(ctx, ubs?.id as string, { from: "2026-10-11", to: "2026-10-11" });
+    expect(sunday.current.people.entered).toBe(0);
   });
 });

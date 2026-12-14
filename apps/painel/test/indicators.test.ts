@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { change, type PRESETS, periodErrors, periodFromQuery, periodLabel, presetRange, rate } from "@/lib/indicators";
+import {
+  bucketLabel,
+  cardValue,
+  change,
+  type PRESETS,
+  periodErrors,
+  periodFromQuery,
+  periodLabel,
+  presetRange,
+  rate,
+  reading,
+} from "@/lib/indicators";
 
 const TODAY = "2026-12-16"; // quarta-feira
 
@@ -86,5 +97,55 @@ describe("porcentagens e variação", () => {
     expect(change(null, 14, "wait")).toBeNull();
     expect(change(14, null, "rate")).toBeNull();
     expect(change(5, 0, "count")).toBeNull();
+  });
+});
+
+describe("tendência e frase de leitura (IND-03)", () => {
+  const t = (p: Partial<Record<string, number>>, averageMin: number | null) => ({
+    people: {
+      entered: 0,
+      attended: 0,
+      noShows: 0,
+      cancelled: 0,
+      reassigned: 0,
+      otherExits: 0,
+      inQueue: 0,
+      viaApp: 0,
+      ...p,
+    },
+    wait: { averageMin, calledFromHome: 0 },
+  });
+
+  it("o número de cada cartão numa faixa; a faixa sem ninguém fica sem medida", () => {
+    const busy = t({ entered: 10, attended: 8, cancelled: 1, noShows: 2 }, 22);
+    expect([
+      cardValue(busy, "wait"),
+      cardValue(busy, "attended"),
+      cardValue(busy, "cancelled"),
+      cardValue(busy, "noShows"),
+    ]).toEqual([22, 8, 10, 20]);
+    expect(cardValue(t({}, null), "cancelled")).toBeNull();
+    expect(cardValue(t({}, null), "attended")).toBe(0);
+  });
+
+  it("o nome de cada faixa", () => {
+    expect(bucketLabel("07", "hour")).toBe("07h");
+    expect(bucketLabel("2026-12-04", "day")).toBe("4/12");
+    expect(bucketLabel("2026-12-07", "week")).toBe("semana de 7/12");
+    expect(bucketLabel("2026-03", "month")).toBe("mar. de 2026");
+  });
+
+  it("a frase diz para onde o número foi, com a medida de cada cartão", () => {
+    expect(reading("wait", 14, 20, false)).toBe("A espera caiu 6 min em relação ao período anterior.");
+    expect(reading("attended", 120, 100, false)).toBe("Os atendimentos subiram 20% em relação ao período anterior.");
+    expect(reading("cancelled", 9, 12, true)).toBe(
+      "A desistência caiu 3 pontos em relação ao mesmo dia da semana passada.",
+    );
+    expect(reading("noShows", 5, 5, false)).toBe("As faltas não mudaram em relação ao período anterior.");
+  });
+
+  it("sem base para comparar, sem frase", () => {
+    expect(reading("wait", null, 10, false)).toBeNull();
+    expect(reading("attended", 5, 0, false)).toBeNull();
   });
 });

@@ -9,16 +9,18 @@ import { PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { useCurrentUnit } from "@/lib/current-unit";
 import {
+  bucketLabel,
   type Change,
   type ChangeKind,
   CUSTOM,
+  cardValue,
   change,
   type Period,
   PRESETS,
   periodErrors,
   periodFromQuery,
   periodLabel,
-  rate,
+  reading,
 } from "@/lib/indicators";
 import { useQuery } from "@/lib/use-query";
 
@@ -144,58 +146,53 @@ function Body({ q }: { q: { detail: Indicators | null; error: string | null; rel
     );
   const m = q.detail;
   if (!m) return <Skeleton />;
-  const now = m.current;
-  const before = m.previous;
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <Card
-        label="Espera média por pessoa"
-        value={now.wait.averageMin}
-        unit=" min"
-        delta={change(now.wait.averageMin, before.wait.averageMin, "wait")}
-      />
-      <Card
-        label="Atendidos"
-        value={now.people.attended}
-        delta={change(now.people.attended, before.people.attended, "count")}
-      />
-      <RateCard label="Desistência" kind="rate" part={(p) => p.cancelled} m={m} />
-      <RateCard label="Faltas" kind="rate" part={(p) => p.noShows} m={m} />
+      {CARDS.map((c) => {
+        const value = cardValue(m.current, c.card);
+        const before = cardValue(m.previous, c.card);
+        return (
+          <Card
+            key={c.card}
+            label={c.label}
+            value={value}
+            unit={c.unit}
+            delta={change(value, before, c.kind)}
+            phrase={reading(c.card, value, before, m.from === m.to)}
+            trend={m.series.map((b) => ({ label: bucketLabel(b.key, m.bucket), value: cardValue(b, c.card) }))}
+          />
+        );
+      })}
     </div>
   );
 }
 
-type People = Indicators["current"]["people"];
+const CARDS: { card: Parameters<typeof cardValue>[1]; label: string; unit: string; kind: ChangeKind }[] = [
+  { card: "wait", label: "Espera média por pessoa", unit: " min", kind: "wait" },
+  { card: "attended", label: "Atendidos", unit: "", kind: "count" },
+  { card: "cancelled", label: "Desistência", unit: "%", kind: "rate" },
+  { card: "noShows", label: "Faltas", unit: "%", kind: "rate" },
+];
 
-function RateCard({
-  label,
-  kind,
-  part,
-  m,
-}: {
-  label: string;
-  kind: ChangeKind;
-  part: (p: People) => number;
-  m: Indicators;
-}) {
-  const now = rate(part(m.current.people), m.current.people.entered);
-  const before = rate(part(m.previous.people), m.previous.people.entered);
-  return <Card label={label} value={now} unit="%" delta={change(now, before, kind)} />;
-}
+type Point = { label: string; value: number | null };
 
 function Card({
   label,
   value,
-  unit = "",
+  unit,
   delta,
+  phrase,
+  trend,
 }: {
   label: string;
   value: number | null;
-  unit?: string;
+  unit: string;
   delta: Change | null;
+  phrase: string | null;
+  trend: Point[];
 }) {
   return (
-    <Box>
+    <Box className="flex flex-col">
       <p className="text-sm text-slate-500">{label}</p>
       {value === null ? (
         <p className="py-3 text-lg font-bold text-slate-500">sem medida</p>
@@ -206,12 +203,62 @@ function Card({
         </p>
       )}
       {delta ? (
-        <p className={`mt-3 inline-flex rounded-full px-3 py-1 text-sm font-bold ${TONES[delta.tone]}`}>
+        <p className={`mt-3 self-start rounded-full px-3 py-1 text-sm font-bold ${TONES[delta.tone]}`}>
           {delta.text}
           <span className="sr-only"> em relação ao período anterior</span>
         </p>
       ) : null}
+      <Trend points={trend} unit={unit} label={label} />
+      {phrase ? <p className="mt-2 text-sm text-slate-600">{phrase}</p> : null}
     </Box>
+  );
+}
+
+/**
+ * IND-03: a tendência do número no período, em barras finas de uma cor (uma série, sem legenda). A faixa sem medida
+ * fica vazia, sem barra; passar o mouse mostra a faixa e o número; a tabela escondida serve ao leitor de
+ * tela.
+ */
+function Trend({ points, unit, label }: { points: Point[]; unit: string; label: string }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const max = Math.max(1, ...points.map((p) => p.value ?? 0));
+  const shown = hover === null ? null : points[hover];
+  const text = (p: Point) => `${p.label}: ${p.value === null ? "sem medida" : `${p.value}${unit}`}`;
+  return (
+    <div className="mt-4">
+      {/* A dica é só do mouse; teclado e leitor de tela leem a tabela escondida logo abaixo. */}
+      <div className="relative flex h-16 items-end gap-0.5" onMouseLeave={() => setHover(null)} aria-hidden>
+        {points.map((p, i) => (
+          // biome-ignore lint/a11y/noStaticElementInteractions: idem, a dica de cada barra só para o mouse.
+          <div key={p.label} className="flex h-full flex-1 items-end" onMouseEnter={() => setHover(i)}>
+            <i
+              className={`block w-full rounded-t-[4px] ${hover === i ? "bg-primary" : "bg-primary/60"}`}
+              style={{ height: p.value === null ? 0 : `${Math.max(4, (p.value / max) * 100)}%` }}
+            />
+          </div>
+        ))}
+        {shown ? (
+          <span className="pointer-events-none absolute -top-7 left-0 rounded-md bg-slate-900 px-2 py-0.5 text-xs font-bold text-white">
+            {text(shown)}
+          </span>
+        ) : null}
+      </div>
+      <div className="mt-1 flex justify-between text-[11px] text-slate-400" aria-hidden>
+        <span>{points[0]?.label}</span>
+        <span>{points.at(-1)?.label}</span>
+      </div>
+      <table className="sr-only">
+        <caption>{label}, por faixa do período</caption>
+        <tbody>
+          {points.map((p) => (
+            <tr key={p.label}>
+              <th scope="row">{p.label}</th>
+              <td>{p.value === null ? "sem medida" : `${p.value}${unit}`}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
