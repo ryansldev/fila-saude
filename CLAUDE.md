@@ -20,6 +20,7 @@ Central de filas para o atendimento público (UBS, policlínicas): o paciente es
 ## Regras
 
 - **TDD sempre**: o teste falha antes do código. No app, só funções puras têm teste (`src/lib`). Por isso, **regra visível** (filtrar, ordenar, contar, decidir estado) fica onde os testes alcançam (`packages/domain`, API, `lib/`), nunca só num componente.
+- **Trunk-based** (AD-096): cada fatia é uma PR pequena saída da `main` (squash, CI obrigatório; o título da PR vira o commit, em inglês). O que não está pronto entra desligado por flag **por município**; toda flag tem a fatia que a remove, com o código que a feature substitui.
 - **Code review antes de cada commit**: rode `/code-review` no diff, corrija os bugs confirmados (com teste, pelo TDD) e conte no fim o que ficou de fora e por quê. Nenhum teste é enfraquecido ou pulado; teste que parece errado, pare e pergunte.
 - **Design system**: todo botão vem do kit. Painel: `components/ui/` (nenhum `<button>` fora dele, sem `variant=`/`size=`). App: `src/components/ui.tsx` (nenhum `<Pressable` fora dele). Os testes `design-system.test.ts` travam isso. Protótipos também usam as classes reais (`.ds-btn-*`).
 - **Evite "Info · Info · Info"**: em geral, várias informações viram pílulas, ícones ou cartões. Há exceções, quando o "·" é o melhor (ex.: Agendamento, "Odontologia · 3", "Ana Souza · 68 anos"); o que o design aprovado da tela decidiu vale, e o review não aponta isso como erro.

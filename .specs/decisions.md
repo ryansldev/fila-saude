@@ -98,6 +98,7 @@ Registro curto de cada decisão: o que, por quê e quais regras muda. A regra em
 | AD-090 | A IA não decide sozinha: tudo o que decidir vai ao usuário antes de executar | substituída por AD-092 |
 | AD-092 | A IA decide com critério e conta no fim; perguntas só de produto, no começo | ativa |
 | AD-095 | Resumo do dia da unidade para o gestor, calculado do dia das sessões | ativa |
+| AD-096 | Trunk-based com flags por município; indicadores por período calculados na hora | ativa |
 | PD-01..PD-31 | Arquitetura do MVP | ativas (ver [plan](features/mvp-filas/plan.md); PD-14..PD-31 detalhadas nos planos das fases 1B e 2) |
 
 ## Produto
@@ -475,6 +476,21 @@ Você, 2026-12-13, no redesenho da página inicial: "fila de espera é só pra q
 ### AD-095 · Resumo do dia da unidade para o gestor, calculado do dia das sessões
 2026-12-14 · ativa · Muda: RNF-MET-01 (sai "Sem dashboard no MVP"), RNF-MET-02 (nova), a matriz de permissões (linha nova); o plano está em [arquivo/planos/painel-do-gestor/plano.md](arquivo/planos/painel-do-gestor/plano.md)
 Você, 2026-12-14, nas revisões do painel do gestor: quem compra é a gestão, e a demo não tinha tela para ela; o código segue pelo critério do decisor. **Fica:** uma tela "Resumo do dia" por unidade e dia, **calculada do dia das sessões já gravado** ("A) Cálculo do dia", depois de reabrir a escolha do registro de eventos), sem tabela nova; a chegada a cada fila passa a ser anotada no item do dia ("A) Anotar as chegadas"); a espera é **por pessoa** ("A) Por pessoa"); os remanejados aparecem e a soma fecha ("A) Mostrar"); veem a **gestão da SMS e o gerente da própria unidade** ("A) SMS e diretor"); sem sessão hoje, abre no **último dia com dados** ("A) Último dia com dados"); no dia aberto, quem espera agora ("A) Mostrar quem espera"); um grupo "Gestão" no topo do menu ("A) Grupo Gestão, abre nele"); o exemplo (`dev:seed`) simula um dia já atendido ontem ("A) Simular o dia"); o desenho é a direção A, "Manchete". **Por quê:** a hipótese da reunião com a secretaria é que o gestor quer ver a própria unidade; a tela é a pergunta. **Descartado:** o registro de eventos agora (a hora gravada seria a do commit, e o dia simulado sairia com espera perto de zero); o CSV, que segue como a T8.8; só um protótipo publicado.
+
+### AD-096 · Trunk-based com flags por município; indicadores por período calculados na hora
+2026-12-14 · ativa · Muda: a regra de branches do `CLAUDE.md` (sai "uma branch por feature, uma PR no fim"), RNF-MET-03 (nova), AD-095 (o Resumo do dia sai quando os Indicadores ligam); o plano está em [features/indicadores/plano.md](features/indicadores/plano.md)
+Você, 2026-12-14: "pequenas mudanças com FF e escopo controlado pra evitarmos junk code e termos um fluxo de deploy mais rápido". **Fica:**
+- cada fatia é uma PR pequena saída da `main`, com squash e o CI obrigatório na `main` ("CI obrigatório + squash"); a branch é apagada no merge, e o título da PR é o commit (em inglês, Conventional Commits);
+- o que não está pronto entra desligado por uma **flag por município** ("Por município");
+- toda flag tem a fatia que a remove, junto com o código que a feature substitui.
+
+A primeira feature nesse fluxo é o painel **"Indicadores"** do gestor ("Indicadores"). Os números do período são **calculados na hora**, a partir dos dias de sessão já gravados, sem resumo guardado ("seguimos com a A, por enquanto"). Uma tabela de cache entra só se ficar lento.
+
+**Por quê:** deploy mais rápido e sem código morto; a demo de Areial liga a feature só para o município. Calcular na hora não perde o dia da sessão esquecida aberta, que um resumo gravado ao encerrar perderia.
+
+**Descartado:**
+- a flag por variável de ambiente;
+- o resumo guardado por dia, gravado ao encerrar a sessão.
 
 ## Arquitetura
 
