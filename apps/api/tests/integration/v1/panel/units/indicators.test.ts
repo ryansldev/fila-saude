@@ -1,8 +1,6 @@
 import { localDate } from "@fila-saude/domain";
 import { eq } from "drizzle-orm";
-import database from "infra/database";
 import { entry } from "infra/database/municipal/schema/entry";
-import { setFeature } from "infra/tenant/features";
 import orchestrator from "tests/orchestrator";
 import { loggedInUser, sms, UNIT, unitManagerRoles } from "tests/panel";
 import { queueScenario, signUpPerson } from "tests/queue";
@@ -22,7 +20,6 @@ beforeAll(async () => {
   await signUpPerson(c.slug, c.sessionId, "Bia Clínico");
   await c.request("POST", `/v1/panel/sessions/${c.sessionId}/open`, c.admin);
   today = localDate(Date.now(), UNIT.timeZone);
-  await setFeature(database, c.slug, "indicators", true);
 });
 afterAll(() => orchestrator.dropMunicipalities());
 
@@ -30,15 +27,6 @@ const unitIndicators = (cookie: string, query = `?from=${today}&to=${today}`, un
   c.request("GET", `/v1/panel/units/${unitId}/indicators${query}`, cookie);
 
 describe("indicadores por período (AD-096)", () => {
-  it("com a flag desligada no município, as rotas não existem (404)", async () => {
-    await setFeature(database, c.slug, "indicators", false);
-    try {
-      expect((await unitIndicators(management)).status).toBe(404);
-    } finally {
-      await setFeature(database, c.slug, "indicators", true);
-    }
-  });
-
   it("da unidade: a gestão da SMS e o gerente dela veem; a equipe e o gerente de outra unidade, não", async () => {
     expect((await unitIndicators(management)).status).toBe(200);
     expect((await unitIndicators(c.admin)).status).toBe(200);
@@ -83,7 +71,6 @@ describe("quem foi remanejado continua contando no dia em que entrou", () => {
       .where(eq(entry.id, ana.id));
     await e.request("POST", `/v1/panel/sessions/${e.sessionId}/open`, e.admin);
     await e.request("POST", `/v1/panel/sessions/${e.sessionId}/close`, e.admin);
-    await setFeature(database, e.slug, "indicators", true);
     const r = await e.request("GET", `/v1/panel/units/${e.unitId}/indicators?from=${today}&to=${today}`, e.admin);
     expect(r.body.current.people).toMatchObject({ entered: 2, reassigned: 2, viaApp: 1 });
     expect(r.body.series.reduce((n: number, b: { people: { entered: number } }) => n + b.people.entered, 0)).toBe(2);

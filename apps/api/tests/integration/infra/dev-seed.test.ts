@@ -59,14 +59,6 @@ describe("dev:seed", () => {
     for (const n of ["Consulta médica", "Consulta de enfermagem", "Medicação"]) expect(byName(n)?.prefix).toBeNull();
   });
 
-  it("AD-096: o exemplo nasce com os Indicadores ligados", async () => {
-    const [m] = await database
-      .select({ f: municipality.features })
-      .from(municipality)
-      .where(eq(municipality.slug, slug));
-    expect(m?.f).toEqual(["indicators"]);
-  });
-
   it("exemplo: amanhã é no fuso da unidade, no horário da UBS (7h às 12h e 13h às 17h)", async () => {
     const sessions = await db().select().from(session);
     const publicOne = sessions

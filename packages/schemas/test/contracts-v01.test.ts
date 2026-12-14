@@ -21,7 +21,6 @@ describe("staffMeSchema", () => {
         { profile: "sms_management", unitId: null },
         { profile: "reception", unitId: id },
       ],
-      features: [],
     };
     expect(ok(staffMeSchema, me)).toBe(true);
     expect(ok(staffMeSchema, { ...me, profiles: [{ profile: "patient", unitId: null }] })).toBe(false);

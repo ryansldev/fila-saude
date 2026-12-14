@@ -28,7 +28,7 @@ describe("acesso às páginas do painel", () => {
 
   it("sem permissão a página não renderiza e aparece o aviso com o caminho de volta", () => {
     render(
-      <ProtectedContent path="/unidades" profiles={reception} features={[]}>
+      <ProtectedContent path="/unidades" profiles={reception}>
         <p>conteúdo secreto</p>
       </ProtectedContent>,
     );
@@ -39,29 +39,10 @@ describe("acesso às páginas do painel", () => {
 
   it("com permissão a página renderiza", () => {
     render(
-      <ProtectedContent path="/unidades" profiles={sms} features={[]}>
+      <ProtectedContent path="/unidades" profiles={sms}>
         <p>conteúdo da SMS</p>
       </ProtectedContent>,
     );
     expect(screen.getByText("conteúdo da SMS")).toBeDefined();
-  });
-
-  it("AD-096: página atrás de flag desligada é 'não encontrada', mesmo para quem teria permissão", () => {
-    render(
-      <ProtectedContent path="/indicadores" profiles={sms} features={[]}>
-        <p>indicadores</p>
-      </ProtectedContent>,
-    );
-    expect(screen.queryByText("indicadores")).toBeNull();
-    expect(screen.getByRole("heading", { name: /página não encontrada/i })).toBeDefined();
-  });
-
-  it("com a flag ligada, a página renderiza", () => {
-    render(
-      <ProtectedContent path="/indicadores" profiles={sms} features={["indicators"]}>
-        <p>indicadores</p>
-      </ProtectedContent>,
-    );
-    expect(screen.getByText("indicadores")).toBeDefined();
   });
 });

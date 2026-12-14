@@ -33,7 +33,7 @@ beforeAll(async () => {
   app = Fastify();
   app.decorateRequest("tenant", null);
   app.addHook("onRequest", async (req) => {
-    req.tenant = { slug, municipalityId: null, timeZone: "America/Manaus", features: [], db: db() };
+    req.tenant = { slug, municipalityId: null, timeZone: "America/Manaus", db: db() };
   });
   sendAfterWrites(
     app,

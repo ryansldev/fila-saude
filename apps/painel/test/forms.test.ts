@@ -311,6 +311,7 @@ describe("menu", () => {
     expect(labels).not.toContain("Regras do município");
     expect(labels).toEqual([
       "Resumo do dia",
+      "Indicadores",
       "Unidades",
       "Equipe",
       "Filas",

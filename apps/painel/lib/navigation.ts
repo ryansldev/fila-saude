@@ -1,5 +1,4 @@
 import { type Action, can, type Profile } from "@fila-saude/domain";
-import type { Feature } from "@fila-saude/schemas/auth";
 import {
   Building2Icon,
   CalendarCheckIcon,
@@ -22,8 +21,8 @@ export type MenuGroup = "manager" | "care" | "configuration";
 export type MenuItem = { label: string; href: string; group: MenuGroup };
 export type UserProfile = { profile: Profile; unitId: string | null };
 
-/** Item aparece para quem pode alguma das ações; com `feature`, só no município com a flag ligada (AD-096). */
-export type Candidate = MenuItem & { actions: Action[]; feature?: Feature };
+/** Item aparece para quem pode alguma das ações. */
+export type Candidate = MenuItem & { actions: Action[] };
 
 const UNITS: Action = "create_units_and_rules";
 const STAFF: Action = "register_staff";
@@ -37,7 +36,7 @@ const METRICS: Action = "view_unit_metrics";
 // O primeiro item que a pessoa pode é onde o login cai: o resumo do dia abre o painel da gestão (AD-095).
 export const MENU_ITEMS: Candidate[] = [
   { label: "Resumo do dia", href: "/resumo", group: "manager", actions: [METRICS] },
-  { label: "Indicadores", href: "/indicadores", group: "manager", actions: [METRICS], feature: "indicators" },
+  { label: "Indicadores", href: "/indicadores", group: "manager", actions: [METRICS] },
   { label: "Unidades", href: "/unidades", group: "configuration", actions: [UNITS] },
   { label: "Equipe", href: "/equipe", group: "configuration", actions: [STAFF] },
   { label: "Filas", href: "/filas", group: "configuration", actions: [CONFIGURE] },
@@ -73,10 +72,9 @@ const COMING_SOON: MenuItem = { label: "Em breve", href: "/em-breve", group: "ca
  * Menu do painel (PD-09, `specs/permissoes`): cada item só aparece se `pode` permitir a ação dele.
  * Papéis acumulam; quem tem papel no painel mas nenhum item ganha um único "Em breve" até as próximas fatias.
  */
-export function panelMenu(profiles: UserProfile[], features: readonly Feature[] = []): MenuItem[] {
+export function panelMenu(profiles: UserProfile[]): MenuItem[] {
   const list = profiles.map((p) => p.profile);
-  const on = (c: Candidate) => c.feature === undefined || features.includes(c.feature);
-  const menu: MenuItem[] = MENU_ITEMS.filter((c) => on(c) && c.actions.some((a) => can(list, a))).map(
+  const menu: MenuItem[] = MENU_ITEMS.filter((c) => c.actions.some((a) => can(list, a))).map(
     ({ label, href, group }) => ({ label, href, group }),
   );
   if (menu.length === 0 && list.some((p) => p !== "patient")) menu.push(COMING_SOON);
@@ -93,12 +91,6 @@ export function canAccess(path: string, profiles: UserProfile[]): boolean {
   if (!item) return true;
   const list = profiles.map((p) => p.profile);
   return item.actions.some((a) => can(list, a));
-}
-
-/** AD-096: a página de um item cuja flag está desligada no município "não existe" (não é "sem acesso"). */
-export function hiddenByFlag(path: string, features: readonly Feature[]): boolean {
-  const item = MENU_ITEMS.find((c) => path === c.href || path.startsWith(`${c.href}/`));
-  return item?.feature !== undefined && !features.includes(item.feature);
 }
 
 /** Os perfis que valem na unidade escolhida: os dela e os do município (unidade nula); sem unidade, todos. */

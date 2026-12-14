@@ -42,14 +42,7 @@ export type TenantTx = Parameters<Parameters<TenantDb["transaction"]>[0]>[0];
 export type TenantDatabase = TenantDb | TenantTx;
 
 // `municipalityId` é o id do município no central; null no modo single (PD-12), que não lê o central.
-// `features`: os recursos ligados no município (AD-096), lidos com o catálogo.
-export type Tenant = {
-  slug: string;
-  municipalityId: string | null;
-  timeZone: string;
-  features: string[];
-  db: TenantDb;
-};
+export type Tenant = { slug: string; municipalityId: string | null; timeZone: string; db: TenantDb };
 
 // O que o plugin do tenant precisa: dado o slug resolvido, o tenant ativo (ou null) e o encerramento.
 export interface TenantSource {
@@ -57,13 +50,7 @@ export interface TenantSource {
   close(): Promise<void>;
 }
 
-type CatalogRow = {
-  id: string;
-  timeZone: string;
-  databaseRef: string;
-  status: "creating" | "active" | "suspended";
-  features: string[];
-};
+type CatalogRow = { id: string; timeZone: string; databaseRef: string; status: "creating" | "active" | "suspended" };
 
 // `false` marca "slug sem município" no cache (o LRUCache não guarda null/undefined).
 type CatalogEntry = CatalogRow | false;
@@ -116,11 +103,7 @@ export class TenantsPools implements TenantSource {
     }
 
     const existing = this.pools.get(slug);
-    if (existing && existing.municipalityId === row.id) {
-      // O pool fica; a flag ligada ou desligada vale na próxima leitura do catálogo.
-      existing.features = row.features;
-      return existing;
-    }
+    if (existing && existing.municipalityId === row.id) return existing;
 
     // Daqui até o `set` nada é assíncrono: duas chamadas simultâneas não criam dois pools.
     const url = databaseUrl(row.databaseRef, {
@@ -132,7 +115,6 @@ export class TenantsPools implements TenantSource {
       slug,
       municipalityId: row.id,
       timeZone: row.timeZone,
-      features: row.features,
       db: drizzle(pool, { schema: schemaMunicipal }),
     };
     // Cliente ocioso que cai (banco reiniciado, conexão derrubada) emite 'error' no pool; sem ouvinte,
@@ -163,7 +145,6 @@ export class TenantsPools implements TenantSource {
         timeZone: municipality.timeZone,
         databaseRef: municipality.databaseRef,
         status: municipality.status,
-        features: municipality.features,
       })
       .from(municipality)
       .where(eq(municipality.slug, slug));
@@ -222,8 +203,6 @@ export class FixedTenant implements TenantSource {
       slug,
       municipalityId: null,
       timeZone: this.options.timeZone,
-      // shortcut: o modo single não lê o central, então nenhum recurso atrás de flag liga nele; ler de uma variável se um município single precisar.
-      features: [],
       db: drizzle(pool, { schema: schemaMunicipal }),
     };
     return this.tenant;

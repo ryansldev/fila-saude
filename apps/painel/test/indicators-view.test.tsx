@@ -27,7 +27,6 @@ const ME = {
   unitLinks: [],
   roles: [],
   profiles: [{ profile: "unit_manager", unitId: UNIT.id }],
-  features: ["indicators"],
 };
 const people = (p: Partial<Record<string, number>> = {}) => ({
   entered: 0,

@@ -1683,10 +1683,9 @@
                         "required": ["profile", "unitId"],
                         "additionalProperties": false
                       }
-                    },
-                    "features": { "type": "array", "items": { "type": "string", "enum": ["indicators"] } }
+                    }
                   },
-                  "required": ["unitLinks", "roles", "id", "name", "login", "profiles", "features"],
+                  "required": ["unitLinks", "roles", "id", "name", "login", "profiles"],
                   "additionalProperties": false
                 }
               }

@@ -90,7 +90,7 @@ Feature: **Indicadores do gestor**, o painel do gestor por período (AD-095, AD-
 | IND-11 | O gestor vê a equipe e as salas | Chegadas × salas chamando por hora, pausas, sala ociosa, sessões fora do horário | IND-01 |
 | IND-12 | O gestor vê se o sistema funcionou | "Venha agora" a tempo, QR × balcão, chamados em casa, rechamadas, pulos, modo manual, TV desligada | IND-01 |
 | IND-13 | O gestor vê as vagas e a agenda | Usadas, liberadas, ociosas; dias até a vaga, recusas, "ainda precisa?", remanejados | IND-01 |
-| IND-14 | Os Indicadores ficam para todos | Sai a flag `indicators` (o mecanismo fica) e o Resumo do dia; o login do gestor abre os Indicadores | todas as anteriores que entrarem na versão |
+| IND-14 | Os Indicadores substituem o Resumo do dia | Sai o Resumo do dia; o login do gestor abre os Indicadores | todas as anteriores que entrarem na versão |
 
 Indicador sem dado no período mostra "sem medida", nunca zero. "Por que desistem" e "satisfação" ficam como cartões de próximo passo, numa das Stories acima, quando o fluxo do app existir.
 
@@ -99,7 +99,7 @@ Indicador sem dado no período mostra "sem medida", nunca zero. "Por que desiste
 - PR #57 (flag): o helper do 404 e o esconder no painel foram para a IND-01, a primeira rota e tela, para nenhum código entrar sem uso.
 - PR #57 (flag): no modo single (a VPS de um município só, que não lê o central) nenhuma flag liga; fica anotado no código para ler de uma variável se um município single precisar.
 - PR #57 (flag): a flag vale depois do cache do catálogo (60 s em dev; na hora nos testes).
-- O mecanismo de flags fica depois da IND-14 (você, 2026-12-14, AD-096): só sai o nome `indicators`.
+- A flag por município saiu inteira (você, 2026-12-14: "tira a ff mesmo, por hora. depois implementamos isso melhor"; AD-099): coluna, comando, checagem na API e no menu. Os Indicadores aparecem para quem tem `view_unit_metrics` e só entram na `main` quando a feature estiver completa.
 - PR #58 (cálculo): a semana começa na segunda-feira (a chave da faixa é a data da segunda).
 - PR #58 (cálculo): no agrupamento por hora, cada pessoa conta na hora local em que se inscreveu (a criação da inscrição, que nunca muda; o check-in apaga a hora de casa no dia da sessão). Quem se inscreveu em outro dia (na véspera) conta só no total. Nos outros agrupamentos, pela data local em que a sessão começou.
 - PR #58 (cálculo): qualquer período de um dia (Hoje, Ontem, um dia escolhido) compara com o mesmo dia da semana anterior, não só "Hoje".
@@ -137,8 +137,7 @@ Revisão de 2026-12-14 (CEO, design, DX e engenharia), feita à mão sobre o pla
   Calcular na hora, a partir do `session_day` do período, numa consulta só (`storedDay` em lote, sem uma leitura por sessão), cobre tudo isso. Para Areial (6 unidades, ~2 sessões por dia), 90 dias dão ~1.000 dias de fila: cabe numa requisição. Uma tabela de cache entra só se a medição mostrar lentidão, e aí como cache recalculável, nunca como fonte. **Isso muda uma premissa que você aceitou: vai para a sua decisão.**
 - **O cálculo é puro e por dia.** Uma função no domínio, `periodStats(days, …)`, soma os dias (o `unitDayMetrics` vira um caso dela, para não ter duas regras). Ela é testada com dias montados à mão: período vazio, dia sem os campos novos, sessão aberta hoje, unidade sem fila, desistência e falta no mesmo dia.
 - **Datas:** o período é de datas locais da unidade (`dayWindow` em cada ponta). O agrupamento sai do domínio: hora (1 dia), dia (até 31), semana (até 120) e mês. O período anterior tem o mesmo número de dias, e para "Hoje" compara com o mesmo dia da semana anterior (segunda com segunda). O período tem limite de 366 dias (400 na API), para proteger o banco.
-- **Quem vê o quê, testado na rota:** o gerente pede outra unidade e recebe 403; a gestão da SMS vê a rede; a flag desligada responde 404 (a rota "não existe" para o município).
-- **A flag:** `features text[]` no `municipality` (central), lida com o tenant na requisição (já é carregado), devolvida no `/v1/panel/me`. No painel, o item do menu e a página leem a mesma lista. Teste: flag desligada, sem item e com 404; ligada, com item e com 200.
+- **Quem vê o quê, testado na rota:** o gerente pede outra unidade e recebe 403; a gestão da SMS vê a rede.
 
 ### Design (contra o protótipo aprovado)
 
@@ -150,12 +149,11 @@ Revisão de 2026-12-14 (CEO, design, DX e engenharia), feita à mão sobre o pla
 
 ### DX (quem mexe no código)
 
-- **Ligar a flag:** `npm run feature -- exemplo indicators on`, com a lista do que está ligado ao rodar sem argumentos. O `dev:seed` liga `indicators` no município de exemplo enquanto a flag existir, para quem roda o projeto ver a tela.
-- **Um nome só:** `indicators` na flag, na rota (`/indicators`), no schema e no tipo; "Indicadores" só no texto da tela.
-- **Remover a flag é uma fatia com lista:** sai o nome `indicators` e os pontos que o checam (o mecanismo fica, AD-096), e o "Resumo do dia" (página, rota `metrics`, schema e testes) e o `unitMetrics` saem juntos. O `specs:check` e o `tsc` acusam o que sobrar.
+- **Um nome só:** `indicators` na rota (`/indicators`), no schema e no tipo; "Indicadores" só no texto da tela.
+- **A última Story tem lista:** o "Resumo do dia" (página, rota `metrics`, schema e testes) e o `unitMetrics` saem juntos. O `specs:check` e o `tsc` acusam o que sobrar.
 
 - Rede antes das seções detalhadas; "Operação" no fim; seed com meses logo após a rota.
 - Indicador sem dado no período mostra "sem medida", nunca zero.
 - Barras por hora quando o período é um dia; estados por seção; cor da variação pelo sentido; frase de leitura em `lib/`; período e unidade na URL.
-- Comando `feature` com listagem; seed liga `indicators` no exemplo; nome único `indicators`; fatia final com a lista do que sai.
+- Nome único `indicators`; Story final com a lista do que sai.
 - Cálculo puro por período no domínio, testado com dias montados; leitura em lote do `session_day`; limites de período; 403/404 testados; "Hoje" compara com o mesmo dia da semana anterior.
