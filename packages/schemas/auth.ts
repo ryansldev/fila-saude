@@ -43,11 +43,16 @@ export type PatientRegistration = z.infer<typeof patientRegistrationSchema>;
 
 // PD-23 / RN-PERF-01: `GET /v1/painel/eu`: ocupações e funções, e os papéis de permissão que saem delas
 // (`perfis`). O painel nunca tem o papel paciente.
+// AD-096: os recursos atrás de flag por município; cada um sai daqui na fatia que o liga de vez.
+export const FEATURES = ["indicators"] as const;
+export type Feature = (typeof FEATURES)[number];
+
 export const staffMeSchema = assignmentsSchema.extend({
   id: z.string(),
   name: z.string(),
   login: z.string(),
   profiles: z.array(scopedProfileSchema),
+  features: z.array(z.enum(FEATURES)),
 });
 
 export type StaffMe = z.infer<typeof staffMeSchema>;

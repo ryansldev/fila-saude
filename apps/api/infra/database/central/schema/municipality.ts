@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { char, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 export const municipalityStatus = pgEnum("municipality_status", ["creating", "active", "suspended"]);
@@ -13,5 +14,7 @@ export const municipality = pgTable("municipality", {
   status: municipalityStatus("status").notNull().default("creating"),
   migrationVersion: text("migration_version"),
   migrationError: text("migration_error"),
+  // AD-096: os recursos ainda atrás de flag que estão ligados para este município (ex.: "indicators").
+  features: text("features").array().notNull().default(sql`'{}'::text[]`),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

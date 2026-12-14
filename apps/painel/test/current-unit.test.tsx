@@ -51,6 +51,7 @@ describe("unidade atual", () => {
         unitLinks: [],
         roles: [],
         profiles: [{ profile: "sms_management", unitId: null }],
+        features: [],
       }),
     ).toEqual({ all: true, ids: [] });
     expect(
@@ -64,6 +65,7 @@ describe("unidade atual", () => {
           { profile: "unit_manager", unitId: U1.id },
           { profile: "reception", unitId: U1.id },
         ],
+        features: [],
       }),
     ).toEqual({ all: false, ids: [U1.id] });
   });

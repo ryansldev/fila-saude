@@ -29,6 +29,7 @@
     "db:migrate": "npm -w @fila-saude/api run db:migrate",
     "db:migrate:central": "npm -w @fila-saude/api run db:migrate:central",
     "tenant:create": "npm -w @fila-saude/api run tenant:create --",
+    "feature": "npm -w @fila-saude/api run feature --",
     "specs:check": "node scripts/specs-check.mjs",
     "specs:gen": "node scripts/specs-gen.mjs",
     "prepare": "husky",

@@ -1,0 +1,1 @@
+ALTER TABLE "municipality" ADD COLUMN "features" text[] DEFAULT '{}'::text[] NOT NULL;

@@ -30,6 +30,7 @@ import { allocateSession } from "infra/queue/scheduling";
 import { signUp } from "infra/queue/sign-up";
 import { createTenant } from "infra/tenant/create";
 import { dropTenant } from "infra/tenant/drop";
+import { setFeature } from "infra/tenant/features";
 import { databaseForSlug } from "infra/tenant/slug";
 import { Pool } from "pg";
 import { simulateYesterday } from "./yesterday";
@@ -131,6 +132,8 @@ export async function seedExample(deps: {
     { central, template },
   );
   if (!managerId) throw new Error("gestor não criado");
+  // AD-096: quem roda o exemplo vê os Indicadores enquanto a flag existir; sai junto com ela.
+  await setFeature(central, slug, "indicators", true);
 
   const pool = new Pool({ connectionString: template.replace("{database}", databaseForSlug(slug)), max: 2 });
   pool.on("error", () => {});
