@@ -98,7 +98,8 @@ Registro curto de cada decisão: o que, por quê e quais regras muda. A regra em
 | AD-090 | A IA não decide sozinha: tudo o que decidir vai ao usuário antes de executar | substituída por AD-092 |
 | AD-092 | A IA decide com critério e conta no fim; perguntas só de produto, no começo | ativa |
 | AD-095 | Resumo do dia da unidade para o gestor, calculado do dia das sessões | ativa |
-| AD-096 | Trunk-based com flags por município; indicadores por período calculados na hora | ativa |
+| AD-096 | Trunk-based com flags por município; indicadores por período calculados na hora | ativa (as fatias: substituídas pela AD-097) |
+| AD-097 | XP: a Feature vira Stories de ponta a ponta, e cada Story é uma PR | ativa |
 | PD-01..PD-31 | Arquitetura do MVP | ativas (ver [plan](features/mvp-filas/plan.md); PD-14..PD-31 detalhadas nos planos das fases 1B e 2) |
 
 ## Produto
@@ -493,6 +494,21 @@ A primeira feature nesse fluxo é o painel **"Indicadores"** do gestor ("Indicad
 **Descartado:**
 - a flag por variável de ambiente;
 - o resumo guardado por dia, gravado ao encerrar a sessão.
+
+### AD-097 · XP: a Feature vira Stories de ponta a ponta, e cada Story é uma PR
+2026-12-14 · ativa · Muda: a AD-096 (sai a "fatia" por camada; ficam a flag por município, o squash e o CI obrigatório), a regra de branches do `CLAUDE.md` e o plano dos [Indicadores](features/indicadores/plano.md), refeito em Stories
+Você, 2026-12-14: "abandonar o modelo atual de desenvolvimento, que não está funcionando adequadamente, e passar a trabalhar com entregas pequenas, incrementais, independentes e continuamente integráveis". **Fica:**
+- **Feature → Stories → PRs.** A Feature é o objetivo de produto e nunca é uma PR nem uma branch. A Story é uma capacidade funcional de ponta a ponta (tela, API, regra, banco e testes, o que ela precisar), que se mostra sozinha, com critérios de aceitação verificáveis. Cada PR implementa **exatamente uma** Story, numa branch curta saída da `main`.
+- **Antes de implementar uma Story**, ela passa no checklist: entrega uma capacidade ou melhoria verificável? Dá para mostrar o valor sozinha? Está completa no escopo? Dá para validar por critérios de aceitação? Pode entrar sem depender de Story que ainda não entrou? "Só preparação técnica para depois" não é Story: refazer a divisão.
+- **Fatiar por capacidade, nunca por camada** (nada de uma Story para o banco, outra para a API e outra para a tela). Tarefa técnica é atividade dentro de uma Story. Trabalho de infraestrutura, manutenção ou arquitetura pode ser uma PR própria, com objetivo explícito e verificável.
+- **Feature nova:** a IA primeiro propõe a decomposição (cada Story com ID, título, contexto, objetivo, descrição, escopo, critérios de aceitação, dependências e testes) e a ordem, e só implementa depois da sua aprovação. Story grande demais é dividida em capacidades menores, não em tarefas.
+- **Na Story:** só o escopo dela, sem antecipar a próxima nem ampliar por conveniência; TDD; o desenho mais simples que atende. Necessidade fora do escopo vira Story nova no plano.
+- **A PR** traz a Story, o contexto, o comportamento, os critérios de aceitação atendidos, os testes e as limitações; nada de melhoria oportunista ou refatoração extensa.
+- O que não está pronto para o usuário entra desligado pela flag por município (AD-096). Evitar várias PRs abertas em cadeia esperando a Feature.
+
+**Por quê:** as fatias por camada (as PRs #57 e #58) entraram na `main` sem nada que se pudesse mostrar; Stories de ponta a ponta dão uma entrega verificável a cada PR.
+
+**Descartado:** fatias por camada (domínio, rota, tela em PRs separadas); uma branch por Feature.
 
 ## Arquitetura
 

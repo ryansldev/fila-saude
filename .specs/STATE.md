@@ -11,7 +11,7 @@ Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha c
 
 ## Esperando você
 
-- **Indicadores do gestor** (AD-096, primeira feature em trunk-based): o Resumo do dia está na `main` (PR #55); o [plano](features/indicadores/plano.md) dos Indicadores está revisado (CEO, design, DX e engenharia). Fatia 1 (flag por município) na `main` (PR #57); a fatia 2 (o cálculo por período, no domínio) na PR, falta o seu merge; próximo: a fatia 3, as rotas por período.
+- **Indicadores do gestor** (AD-096, AD-097: Feature → Stories, uma PR por Story): o [plano](features/indicadores/plano.md) está refeito em Stories (IND-01 a IND-14), falta a sua aprovação; a flag e o cálculo por período já na `main` (PRs #57 e #58). Próximo: a IND-01, o gestor vê como a unidade foi num período.
 
 - Clicar no [roteiro](features/mvp-filas/roteiro-v01.md) os formulários com erro por campo (cadastro, login, unidade, sessão), porque todas as rotas mudaram por dentro; revisar DA1 a DA12 em [decisoes-para-revisar](features/mvp-filas/decisoes-para-revisar.md).
 - Revisar as decisões provisórias em [decisoes-para-revisar](features/mvp-filas/decisoes-para-revisar.md) (I1–I8, I10, DS, QU, ES, TV, AU, EN, CA, HO, IN, NC, CP). Tentativas de login e captcha prontos (AD-062 a AD-065; valores de partida, a reajustar com o piloto). Alinhamento de 2026-11-19: aprovadas na AD-070; as que você comentou (G9/G10, H4, I10, E3, P1, DA1…) estão anotadas no topo do arquivo, sem mudança no código.
