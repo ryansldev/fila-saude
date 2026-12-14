@@ -1,7 +1,7 @@
 <!-- /autoplan restore point: "/home/ryansldev/dev/fila-saude/.gstack/tmp/autoplan/feat-manager-summary-autoplan-restore-20261214-143849.md" -->
 # Plano: Indicadores, o painel do gestor por período
 
-Origem: o "Resumo do dia" (AD-095, PR #55) e a conversa de 2026-12-14 sobre levar o painel para qualquer período, com mais dados. Protótipo aprovado: https://claude.ai/artifact/BpuLLoUjw7vVx4VkSK3w2J. Primeira feature no fluxo trunk-based (fatias pequenas na `main`, atrás de feature flag por município).
+Origem: o "Resumo do dia" (AD-095, PR #55) e a conversa de 2026-12-14 sobre levar o painel para qualquer período, com mais dados. Protótipo aprovado: https://claude.ai/artifact/BpuLLoUjw7vVx4VkSK3w2J. Primeira feature no fluxo trunk-based, refeita em Stories pela AD-097 (cada Story uma PR na `main`, atrás de feature flag por município).
 
 ## O que você decidiu
 
@@ -23,51 +23,88 @@ Origem: o "Resumo do dia" (AD-095, PR #55) e a conversa de 2026-12-14 sobre leva
 - **Seções:** quando a procura aperta (mapa de calor dia × hora, com o pico em frase); procura por serviço (pessoas e espera); quem atendemos (risco, idade, prioridade legal, inscrição por familiar, encaminhados à urgência, recorrentes); com quanto tempo se inscrevem; tempo de atendimento na sala; equipe e salas (chegadas × salas chamando por hora, pausas, sala ociosa, sessões fora do horário); o sistema está funcionando ("venha agora" a tempo, QR × balcão, chamados em casa, rechamadas, pulos, modo manual, TV desligada); vagas e agenda (usadas, liberadas, ociosas; dias até a vaga, recusas, "ainda precisa?", remanejados); "por que desistem" e "satisfação" como cartões de próximo passo.
 - **Fica de fora:** mapa; atendimentos por profissional; bairro; motivo da procura; medicamento; CSV (T8.8).
 
-## Fatias
+## Stories
 
-Cada fatia é uma PR pequena na `main`: squash, CI obrigatório, `/code-review` antes, TDD, título em inglês no formato de commit. Até a fatia 11, tudo que o usuário veria fica atrás da flag `indicators` do município. A ordem saiu da revisão: período, números e rede primeiro (o que a SMS decide na demo), "Operação" no fim.
+Feature: **Indicadores do gestor**, o painel do gestor por período (AD-095, AD-096, AD-097). Cada Story é uma PR saída da `main`, com `/code-review` antes, TDD e título em inglês no formato de commit. Até a IND-14, tudo o que o usuário vê fica atrás da flag `indicators` do município.
 
-0. **Docs:** a AD-096 (trunk-based com flags por município; indicadores calculados na hora), a regra no `CLAUDE.md`, a RNF-MET-03 e este plano.
-1. ✅ **Flag por município:**
-   - a coluna `features text[]` no `municipality` (banco central), lida com o tenant;
-   - o `GET /v1/panel/me` devolve `features`;
-   - `npm run feature -- <slug> indicators on|off` (sem argumentos, lista o que está ligado);
-   - o `dev:seed` liga `indicators` no exemplo.
-2. ✅ **Cálculo por período (domínio):** `periodStats` soma os dias de sessão de um período e agrupa por hora, dia, semana ou mês, com o período anterior para a variação. O `unitDayMetrics` passa a usar a mesma regra. Testes com dias montados à mão.
-3. **Rotas por período:** `GET /v1/panel/units/:unitId/indicators?from&to` e `GET /v1/panel/indicators?from&to` (a rede, só SMS).
-   - Lê o `session_day` do período numa consulta só e chama `periodStats`.
-   - Limite de 400 dias; o helper que responde 404 com a flag desligada nasce aqui, na primeira rota que o usa.
-   - Testes de 403 (gerente pedindo outra unidade) e de 404 (flag desligada).
-   - Schemas zod em `packages/schemas`; `docs:openapi`.
-4. **Exemplo com meses:** o `dev:seed` grava ~6 meses de dias de sessão para as unidades de exemplo, montados com as funções do domínio, sem simular cada clique. Usa os números do protótipo como referência.
-5. **Tela base:**
-   - `/indicadores` (`apps/painel/app/(panel)/indicadores/page.tsx`) e o item "Indicadores" no grupo Gestão;
-   - o seletor de período, com atalhos e De/Até, guardado na URL;
-   - os 4 cartões com variação (a cor segue o sentido), tendência e frase de leitura (regras em `lib/`);
-   - estados por seção;
-   - o item do menu e a página só aparecem com `indicators` no `features` do `/me`.
-6. **Rede:** os cartões "Toda a rede" e de cada unidade, com a unidade do menu já escolhida; o gerente vê só a dele.
-7. **Coluna lateral:** "No período" e "Agora".
-8. **Procura por dia e hora:** o mapa de calor, que vira barras por hora quando o período é um dia, e a frase do pico.
-9. **Serviços e pessoas:** procura por serviço, quem atendemos, antecedência, tempo de sala.
-10. **Operação:** equipe e salas, o sistema funcionando, vagas e agenda (2 ou 3 PRs). Indicador sem dado no período mostra "sem medida".
-11. **Ligar de vez:**
-    - sai a flag `indicators`: o nome em `FEATURES` e os pontos que a checam (o compilador aponta cada um); o mecanismo fica para as próximas (AD-096);
-    - sai o "Resumo do dia" (página, rota `metrics`, schema, testes, `unitMetrics`);
-    - o login do gestor cai em "Indicadores";
-    - specs e STATE atualizados; o plano vai para o arquivo.
+**Já na `main`** (antes da AD-097, como unidades técnicas): a flag por município (PR #57) e o cálculo por período no domínio (PR #58). As Stories abaixo os usam; nenhuma depende de Story ainda aberta, salvo onde está escrito.
+
+**Ordem:** do que a SMS decide na demo de Areial (período, os números, a rede) para o detalhe ("Operação" no fim). As Stories IND-01 a IND-04 estão detalhadas; as seguintes ganham o detalhe completo (contexto, descrição, testes) quando chegarem à vez, com o que tiver sido aprendido nas anteriores.
+
+### IND-01 · O gestor vê como a unidade foi num período
+
+- **Contexto:** o Resumo do dia mostra um dia só; a gestão quer olhar uma semana, um mês, um ano.
+- **Objetivo:** o gerente da unidade e a gestão da SMS escolhem um período pronto e veem os 4 números principais, comparados com o período anterior.
+- **Descrição:** item "Indicadores" no grupo Gestão do menu, só no município com a flag ligada. A página mostra "Mostrando: UBS Centro." (a unidade do menu) e o seletor de período, um botão com o nome e as datas que abre os atalhos: Hoje, Ontem, Esta semana, Últimos 7 dias, Este mês, Mês passado, Últimos 90 dias, Este ano. O período fica no endereço da página. Quatro cartões: espera média por pessoa, atendidos, % de desistência e % de faltas, cada um com o número grande e a variação em relação ao período anterior numa pílula (subir é ruim na espera, desistência e falta; bom em atendidos).
+- **Escopo:** rota da unidade por período (`GET /v1/panel/units/:unitId/indicators`, com a flag e as permissões), a página, o seletor com atalhos, os 4 cartões e os estados (carregando, erro com "Tentar de novo", período sem ninguém com "sem medida" na espera). **Fora:** De/Até (IND-02), gráfico e frase (IND-03), rede (IND-04), coluna lateral e seções.
+- **Critérios de aceitação:**
+  1. Com a flag desligada, o item "Indicadores" não aparece e o endereço da página mostra "página não encontrada".
+  2. Entrando como `gerente` no exemplo, "Indicadores" aparece no grupo Gestão e abre em "Últimos 7 dias".
+  3. Cada atalho muda as datas do botão e os 4 números; o endereço muda junto, e o voltar do navegador volta ao período anterior.
+  4. Cada cartão mostra a variação com o sinal e a cor do sentido certo; sem dado no período anterior, sem pílula.
+  5. Período sem ninguém: atendidos 0, e espera média "sem medida" (não 0).
+  6. A recepção e a equipe não veem o item; o gerente de outra unidade recebe "sem permissão".
+- **Dependências:** nenhuma aberta (usa as PRs #57 e #58).
+- **Testes:** integração da rota (flag 404, permissões 403, período inválido 400, totais e o anterior); `lib/` do painel (atalho → datas, porcentagens, variação e cor); tela (menu com e sem a flag, cartões e estados).
+
+### IND-02 · O gestor escolhe um período qualquer
+
+- **Contexto:** os atalhos não cobrem tudo (a semana da campanha, o mês de um surto).
+- **Objetivo:** escolher qualquer período de até 366 dias.
+- **Descrição:** "Personalizado" no seletor abre os campos De e Até; datas inválidas, início depois do fim ou mais de 366 dias mostram o erro no campo, e a tela não muda.
+- **Escopo:** os campos no seletor e as mensagens. **Fora:** comparar dois períodos escolhidos à mão.
+- **Critérios de aceitação:** 1. De/Até válidos atualizam os números e o endereço. 2. Início depois do fim: "O início vem depois do fim" no campo Até. 3. Mais de 366 dias: "Escolha até 366 dias". 4. Um endereço com período inválido abre nos "Últimos 7 dias".
+- **Dependências:** IND-01.
+- **Testes:** `lib/` (validação das datas, endereço → período); tela (o erro no campo).
+
+### IND-03 · O gestor vê a tendência de cada número
+
+- **Contexto:** um número sozinho não diz se a unidade está melhorando ao longo do período.
+- **Objetivo:** ver a evolução de cada número dentro do período e uma frase que a resume.
+- **Descrição:** cada cartão ganha o gráfico do período: por hora num dia, por dia até 31 dias, por semana até 120 e por mês acima. Embaixo, a frase de leitura ("A espera caiu 6 min em relação à semana anterior"). O exemplo passa a ter uns 6 meses de dias atendidos, para a tela abrir com histórico.
+- **Escopo:** a série na rota, o gráfico nos 4 cartões, a frase, os meses no `dev:seed`. **Fora:** mapa de calor (IND-07).
+- **Critérios de aceitação:** 1. "Hoje" mostra 24 barras por hora; "Últimos 90 dias", semanas; "Este ano", meses. 2. Dias sem ninguém aparecem vazios, sem pular. 3. A frase segue o sentido da variação. 4. Depois do `dev:seed`, "Últimos 90 dias" tem números em todas as semanas.
+- **Dependências:** IND-01.
+- **Testes:** `lib/` (a frase, o rótulo das faixas); seed (integração: 6 meses gravados); tela (gráfico por tipo de faixa).
+
+### IND-04 · A SMS compara as unidades da rede
+
+- **Contexto:** quem decide na SMS quer saber qual unidade atende mais e como cada uma está.
+- **Objetivo:** ver a rede inteira e cada unidade lado a lado, e trocar a tela toda para uma delas.
+- **Descrição:** para a gestão da SMS, cartões "Toda a rede" e de cada unidade, da que mais atende para a que menos, com a barra de atendimentos, a média da rede como traço e pílulas de espera, faltas e app. Abre com a unidade do menu escolhida; escolher outra (ou a rede) muda os números. O gerente não vê os cartões, só a sua unidade.
+- **Escopo:** a rota da rede (`GET /v1/panel/indicators`, só SMS), os cartões e a troca. **Fora:** mapa.
+- **Critérios de aceitação:** 1. A gestão vê "Toda a rede" e as unidades ativas, as sem ninguém também, em ordem de atendimentos. 2. Escolher "Toda a rede" soma todas. 3. O gerente não vê os cartões, e a rota da rede responde "sem permissão" para ele. 4. Com a flag desligada, a rota não existe.
+- **Dependências:** IND-01.
+- **Testes:** integração da rota da rede (soma, unidades vazias, 403, 404); `lib/` (ordem, média da rede); tela.
+
+### As próximas (detalhadas quando chegarem à vez)
+
+| ID | Story | Critério principal | Depende de |
+|---|---|---|---|
+| IND-05 | O gestor vê o desfecho de quem entrou no período | A coluna "No período": atendidas, faltas, desistências, remanejadas, outras saídas e ainda na fila, somando o total, e % pelo app | IND-01 |
+| IND-06 | O gestor vê o que acontece agora | A coluna "Agora" (quem espera, a mais antiga, salas chamando), só com hoje no período e uma unidade escolhida | IND-01 |
+| IND-07 | O gestor vê quando a procura aperta | Mapa de calor dia × hora (barras por hora num dia) e a frase do pico | IND-03 |
+| IND-08 | O gestor vê a procura por serviço | Pessoas e espera por serviço no período | IND-01 |
+| IND-09 | O gestor vê quem a unidade atende | Risco, idade, prioridade legal, inscrição por familiar, encaminhados à urgência, recorrentes | IND-01 |
+| IND-10 | O gestor vê a antecedência e o tempo de sala | Com quanto tempo se inscrevem e o tempo de atendimento na sala | IND-01 |
+| IND-11 | O gestor vê a equipe e as salas | Chegadas × salas chamando por hora, pausas, sala ociosa, sessões fora do horário | IND-01 |
+| IND-12 | O gestor vê se o sistema funcionou | "Venha agora" a tempo, QR × balcão, chamados em casa, rechamadas, pulos, modo manual, TV desligada | IND-01 |
+| IND-13 | O gestor vê as vagas e a agenda | Usadas, liberadas, ociosas; dias até a vaga, recusas, "ainda precisa?", remanejados | IND-01 |
+| IND-14 | Os Indicadores ficam para todos | Sai a flag `indicators` (o mecanismo fica) e o Resumo do dia; o login do gestor abre os Indicadores | todas as anteriores que entrarem na versão |
+
+Indicador sem dado no período mostra "sem medida", nunca zero. "Por que desistem" e "satisfação" ficam como cartões de próximo passo, numa das Stories acima, quando o fluxo do app existir.
 
 ## Decidido na execução
 
-- Fatia 1: o helper do 404 e o esconder no painel foram para as fatias da primeira rota (3) e da primeira tela (5), para nenhum código entrar sem uso.
-- Fatia 1: no modo single (a VPS de um município só, que não lê o central) nenhuma flag liga; fica anotado no código para ler de uma variável se um município single precisar.
-- Fatia 1: a flag vale depois do cache do catálogo (60 s em dev; na hora nos testes).
-- O mecanismo de flags fica depois da fatia 11 (você, 2026-12-14, AD-096): só sai o nome `indicators`.
-- Fatia 2: a semana começa na segunda-feira (a chave da faixa é a data da segunda).
-- Fatia 2: no agrupamento por hora, cada pessoa conta na hora local em que se inscreveu (a criação da inscrição, que nunca muda; o check-in apaga a hora de casa no dia da sessão). Quem se inscreveu em outro dia (na véspera) conta só no total. Nos outros agrupamentos, pela data local em que a sessão começou.
-- Fatia 2: qualquer período de um dia (Hoje, Ontem, um dia escolhido) compara com o mesmo dia da semana anterior, não só "Hoje".
-- Fatia 2: o domínio devolve contagens e médias; as porcentagens (desistência, faltas, app) e a cor da variação ficam no `lib/` do painel, na fatia 5, onde também têm teste.
-- Fatia 2: a série traz todas as faixas do período, as vazias também (sem medida na espera), para o gráfico não pular dias.
+- PR #57 (flag): o helper do 404 e o esconder no painel foram para a IND-01, a primeira rota e tela, para nenhum código entrar sem uso.
+- PR #57 (flag): no modo single (a VPS de um município só, que não lê o central) nenhuma flag liga; fica anotado no código para ler de uma variável se um município single precisar.
+- PR #57 (flag): a flag vale depois do cache do catálogo (60 s em dev; na hora nos testes).
+- O mecanismo de flags fica depois da IND-14 (você, 2026-12-14, AD-096): só sai o nome `indicators`.
+- PR #58 (cálculo): a semana começa na segunda-feira (a chave da faixa é a data da segunda).
+- PR #58 (cálculo): no agrupamento por hora, cada pessoa conta na hora local em que se inscreveu (a criação da inscrição, que nunca muda; o check-in apaga a hora de casa no dia da sessão). Quem se inscreveu em outro dia (na véspera) conta só no total. Nos outros agrupamentos, pela data local em que a sessão começou.
+- PR #58 (cálculo): qualquer período de um dia (Hoje, Ontem, um dia escolhido) compara com o mesmo dia da semana anterior, não só "Hoje".
+- PR #58 (cálculo): o domínio devolve contagens e médias; as porcentagens (desistência, faltas, app) e a cor da variação ficam no `lib/` do painel, na IND-01, onde também têm teste.
+- PR #58 (cálculo): a série traz todas as faixas do período, as vazias também (sem medida na espera), para o gráfico não pular dias.
 
 ## Revisão
 
