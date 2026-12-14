@@ -1,7 +1,9 @@
 import "@fila-saude/design/tokens.css";
 import "./home.css";
 import { LINO_SVG } from "@fila-saude/design";
+import { HeroWindow, Mornings, PhoneSteps } from "@/components/home/demo";
 import { MobileBar } from "@/components/home/mobile-bar";
+import { Reveal } from "@/components/home/reveal";
 import { Tv } from "@/components/home/tv";
 import { WaitlistForm } from "@/components/home/waitlist-form";
 import { Logo } from "@/components/logo";
@@ -10,6 +12,45 @@ import { REPOSITORY_URL } from "@/lib/constants";
 
 // AD-094: a página inicial é para quem decide pela saúde do município; o paciente tem a sua seção.
 // Tudo o que ela afirma vem das specs (TV: RN-TV-05; aviso: RN-ETA-03; balcão: RN-FILA-03; sem internet: RN-CONT-01).
+// Protótipo 8 aprovado: o formato de seções da AbacatePay, com a identidade da Fila Saúde.
+const CARDS = [
+  {
+    text: "roda na TV que a unidade já tem",
+    d: "M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM8 21h8M12 17v4",
+  },
+  { text: "quem não tem celular entra pelo balcão", d: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" },
+  { text: "código aberto: dá para conferir como a fila decide", d: "M8 9l-4 3 4 3M16 9l4 3-4 3M13 6l-2 12" },
+  {
+    text: "a gente implanta junto com a equipe",
+    d: "M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20c.8-3.5 3.5-5 6.5-5s5.7 1.5 6.5 5M17 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM17 14.5c2.4.2 4 1.6 4.5 4.5",
+  },
+];
+
+const PLAN = [
+  ["entra na lista de espera", "Leva um minuto. A gente chama as cidades por ordem de chegada."],
+  ["uma conversa de 30 minutos", "Você conta quais unidades têm mais espera. A gente mostra o sistema rodando."],
+  [
+    "a gente implanta e fica no primeiro dia",
+    "Cadastro feito por nós, em cada unidade, com a equipe começando ao nosso lado.",
+  ],
+];
+
+const QUESTIONS = [
+  [
+    "quanto custa a fila para o paciente?",
+    "Nada. O app é grátis para o paciente. Quem traz a fila para a cidade é a secretaria de saúde.",
+  ],
+  [
+    "e quem não tem celular?",
+    "Entra pelo balcão: a recepção inclui a pessoa na fila e entrega a senha em papel. Ela é chamada pela TV como os outros.",
+  ],
+  [
+    "urgência passa na frente?",
+    "Passa, depois que a equipe confirma a urgência. A fila também respeita as prioridades da lei.",
+  ],
+  ["e se a internet cair?", "A fila não para: a recepção segue chamando pela lista do dia, impressa na abertura."],
+];
+
 export default function Home() {
   return (
     <div className="home">
@@ -17,273 +58,268 @@ export default function Home() {
         pular para a lista de espera
       </a>
 
-      <div className="wrap">
-        <header className="bar">
-          <a className="brand" href="/">
-            <span aria-hidden="true">
+      <header className="top">
+        <div className="wrap">
+          <div className="pill">
+            <a className="brand" href="/">
               <Logo />
-            </span>
-            fila saúde
-          </a>
-          <nav aria-label="principal">
-            <a href="#como">como funciona</a>
-            <a href="#unidade">na unidade</a>
-            <a href="#paciente">sou paciente</a>
-          </nav>
-          <a className="ds-btn ds-btn-primary ds-btn-compact" href="#lista">
-            entrar na lista de espera
-          </a>
-        </header>
-      </div>
-
-      <main className="wrap hero">
-        <p className="for kick">Para secretarias municipais de saúde e direções de unidade.</p>
-        <h1>
-          o paciente espera em casa.
-          <br /> a unidade chama na hora certa.
-        </h1>
-        <p className="say">
-          Ele pega a senha pelo celular e recebe o aviso para vir quando a vez chega perto. Na unidade, a TV da sala
-          chama pela senha.
-        </p>
-        <div className="cta-row" id="hero-cta">
-          <a className="ds-btn ds-btn-primary ds-btn-default" href="#lista">
-            entrar na lista de espera
-          </a>
-          <a className="ds-btn ds-btn-secondary ds-btn-default" href="#como">
-            ver o antes e depois
-          </a>
-        </div>
-        <div className="pills hero-pills">
-          <span>
-            <Check />
-            app grátis para o paciente
-          </span>
-          <span>
-            <Check />
-            código aberto
-          </span>
-          <span>
-            <Check />
-            roda na TV que a unidade já tem
-          </span>
-        </div>
-        <p className="for pat">
-          <a href="#paciente">é paciente? veja o que muda para você</a>
-        </p>
-        <Tv />
-      </main>
-
-      <section className="page" id="como" aria-labelledby="como-h">
-        <div className="wrap">
-          <h2 className="h2" id="como-h">
-            a mesma manhã, com e sem a fila
-          </h2>
-          <p className="lede">
-            A Maria precisa de consulta médica. A vez dela chega na mesma hora nos dois casos; muda onde ela passa a
-            espera.
-          </p>
-          <div className="days">
-            <div className="day">
-              <h3>sem a fila saúde</h3>
-              <ol className="num">
-                <li>
-                  <b>7h00</b>
-                  <span>chega quando a unidade abre e pega a senha no balcão</span>
-                </li>
-                <li>
-                  <b>7h05</b>
-                  <span>espera na sala, sem saber quanto falta</span>
-                </li>
-                <li>
-                  <b>9h50</b>
-                  <span>é chamada para o Consultório 2</span>
-                </li>
-              </ol>
-              <p className="total">
-                <b className="num">2h50</b>esperando na unidade
-              </p>
-            </div>
-            <div className="day with">
-              <h3>com a fila saúde</h3>
-              <ol className="num">
-                <li>
-                  <b>7h05</b>
-                  <span>
-                    de casa, entra na fila pelo app e recebe a senha <span className="nw">C-012</span>
-                  </span>
-                </li>
-                <li>
-                  <b>9h20</b>
-                  <span>
-                    recebe o aviso <em>venha agora: chegue até 9h50</em>
-                  </span>
-                </li>
-                <li>
-                  <b>9h38</b>
-                  <span>chega e lê o QR da entrada</span>
-                </li>
-                <li>
-                  <b>9h50</b>
-                  <span>
-                    a TV e o celular chamam <span className="nw">C-012</span> para o Consultório 2
-                  </span>
-                </li>
-              </ol>
-              <p className="total">
-                <b className="num">12 min</b>esperando na unidade
-              </p>
-            </div>
-          </div>
-          <p className="rule">
-            Horários de exemplo, para mostrar o caminho. O aviso sai quando a vez fica mais perto que o prazo de chegada
-            da unidade (30 minutos, se ela não mudar).
-          </p>
-        </div>
-      </section>
-
-      <section className="page bench" id="unidade" aria-labelledby="unidade-h">
-        <div className="wrap">
-          <h2 className="h2" id="unidade-h">
-            o que muda na unidade
-          </h2>
-          <p className="lede">
-            A equipe segue atendendo como atende. A fila anda pelo celular, e a sala de espera fica mais vazia.
-          </p>
-          <div className="strip">
-            <div className="stub">
-              <h3>a TV chama pela senha</h3>
-              <p>Só a senha e a sala, nunca o nome. Roda no navegador da TV que a unidade já tem.</p>
-            </div>
-            <div className="stub">
-              <h3>quem não tem celular entra pelo balcão</h3>
-              <p>A recepção inclui a pessoa na fila e entrega a senha em papel.</p>
-            </div>
-            <div className="stub">
-              <h3>urgência confirmada passa na frente</h3>
-              <p>A equipe confirma a urgência, e a fila respeita as prioridades da lei.</p>
-            </div>
-            <div className="stub">
-              <h3>sem internet, a fila não para</h3>
-              <p>A recepção segue chamando pela lista do dia, impressa na abertura.</p>
-            </div>
+              fila saúde
+            </a>
+            <nav aria-label="principal">
+              <a href="#como">como funciona</a>
+              <a href="#manha">a manhã</a>
+              <a href="#perguntas">perguntas</a>
+              <a href="#paciente">sou paciente</a>
+            </nav>
+            <a className="ds-btn ds-btn-primary ds-btn-compact" href="#lista">
+              entrar na lista de espera
+            </a>
           </div>
         </div>
-      </section>
+      </header>
 
-      <section className="page" aria-labelledby="cidade-h">
-        <div className="wrap plan">
-          <div>
-            <h2 className="h2" id="cidade-h">
-              como a sua cidade entra
-            </h2>
-            <ol className="steps">
-              <li>
-                <span className="k">1º</span>
-                <div>
-                  <b>entra na lista de espera</b>
-                  <span>Leva um minuto. A gente chama as cidades por ordem de chegada.</span>
-                </div>
-              </li>
-              <li>
-                <span className="k">2º</span>
-                <div>
-                  <b>uma conversa de 30 minutos</b>
-                  <span>Você conta quais unidades têm mais espera. A gente mostra o sistema rodando.</span>
-                </div>
-              </li>
-              <li>
-                <span className="k">3º</span>
-                <div>
-                  <b>a gente implanta e fica no primeiro dia</b>
-                  <span>Cadastro feito por nós, em cada unidade, com a equipe começando ao nosso lado.</span>
-                </div>
-              </li>
-            </ol>
-            <div className="pills">
-              <span>
-                <Check />
-                app grátis para o paciente
-              </span>
-              <span>
-                <Check />
-                código aberto: dá para conferir como a fila decide
-              </span>
-            </div>
-          </div>
-          <div className="lino">
-            <p className="bubble">eu vou junto no primeiro dia.</p>
-            {/* O Dr. Lino só sobre fundo branco (o jaleco é transparente). */}
-            <div
-              aria-hidden="true"
-              // biome-ignore lint/security/noDangerouslySetInnerHtml: SVG fixo do pacote de design.
-              dangerouslySetInnerHTML={{ __html: LINO_SVG }}
-            />
-          </div>
-        </div>
-      </section>
-
-      <section className="join" id="lista" aria-labelledby="lista-h">
-        <div className="wrap join-grid">
-          <div>
-            <h2 id="lista-h">entre na lista de espera</h2>
-            <p className="say">
-              Para quem decide pela saúde do município: secretaria de saúde, coordenação da atenção básica ou direção de
-              unidade.
+      <main>
+        <section className="hero">
+          <div className="wrap">
+            <p className="kick in">para secretarias de saúde e direções de unidade</p>
+            <h1 className="in">
+              o paciente espera <span className="hl">em casa.</span> a unidade chama na hora certa.
+            </h1>
+            <p className="lead in">
+              A fila de atendimento da unidade de saúde pelo celular. O paciente pega a senha de casa, recebe o aviso
+              para vir e a TV da sala chama pela senha.
             </p>
-            <ul>
-              <li>
-                <Check />
-                sem compromisso de contratar
-              </li>
-              <li>
-                <Check />a gente responde pelo e-mail que você deixar
-              </li>
-            </ul>
-          </div>
-          <WaitlistForm action={`${ORIGINS.api}/v1/site-waitlist`} />
-        </div>
-      </section>
-
-      <section className="patient" id="paciente" aria-labelledby="paciente-h">
-        <div className="wrap">
-          <div>
-            <h2 className="h2" id="paciente-h">
-              é paciente?
-            </h2>
-            <p>
-              O app é grátis e funciona nas unidades das cidades que usam a Fila Saúde. Se a sua ainda não usa, conte
-              para a secretaria de saúde: é ela quem traz a fila para a cidade.
-            </p>
-            <p className="more-note">O app fica disponível quando a sua cidade começa a usar.</p>
-          </div>
-          <div className="push-wrap" aria-hidden="true">
-            <div className="push">
-              <div className="push-top">
-                <span className="push-app">
-                  <Logo />
-                  fila saúde
-                </span>
-                <span>agora</span>
+            <div className="in">
+              <div className="cta" id="hero-cta">
+                <a className="ds-btn ds-btn-primary ds-btn-default" href="#lista">
+                  entrar na lista de espera <span aria-hidden="true">→</span>
+                </a>
+                <a className="ds-btn ds-btn-secondary ds-btn-default" href="#como">
+                  ver como funciona
+                </a>
               </div>
-              <b>venha agora</b>
-              <p>Faltam cerca de 20 min. Chegue até 9h50 e leia o QR da entrada.</p>
+              <p className="micro">
+                <b>Sem compromisso de contratar.</b> Leva um minuto.
+              </p>
+            </div>
+            <div className="in win-in">
+              <HeroWindow />
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+
+        <section className="sec" aria-labelledby="gratis-h">
+          <div className="wrap">
+            <Reveal className="center">
+              <h2 className="big" id="gratis-h">
+                <span className="hl">grátis</span> para o paciente.
+              </h2>
+              <p>
+                Quem traz a fila para a cidade é a secretaria de saúde. O paciente baixa o app e entra na fila da
+                unidade sem pagar nada.
+              </p>
+            </Reveal>
+            <div className="cards">
+              {CARDS.map((c) => (
+                <Reveal key={c.text} className="card">
+                  <span className="tile">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d={c.d} />
+                    </svg>
+                  </span>
+                  <h3>{c.text}</h3>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="sec flush" id="como" aria-labelledby="casa-h">
+          <div className="wrap">
+            <PhoneSteps />
+          </div>
+        </section>
+
+        <section className="sec flush" aria-labelledby="tv-h">
+          <div className="wrap split rev">
+            <div className="art art-tv" aria-hidden="true">
+              <Tv />
+            </div>
+            <div>
+              <h2 id="tv-h">
+                na unidade, <span className="hl">a TV chama</span> pela senha.
+              </h2>
+              <p className="say">
+                A equipe atende como já atende. A estação chama a próxima senha, e a TV e o celular do paciente avisam
+                juntos.
+              </p>
+              <ul className="ticks">
+                <li>
+                  <Check />
+                  só a senha e a sala, nunca o nome
+                </li>
+                <li>
+                  <Check />
+                  urgência confirmada pela equipe passa na frente, e a fila respeita as prioridades da lei
+                </li>
+                <li>
+                  <Check />
+                  sem internet, a recepção segue pela lista do dia, impressa na abertura
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section className="band" id="manha" aria-labelledby="manha-h">
+          <div className="wrap">
+            <div className="center">
+              <h2 className="big" id="manha-h">
+                a mesma consulta. outra manhã.
+              </h2>
+              <p>A vez da Maria chega às 9h50 nos dois casos. Veja onde ela passa a espera.</p>
+            </div>
+            <Mornings />
+            <p className="note">
+              Horários de exemplo, para mostrar o caminho. O aviso sai quando a vez fica mais perto que o prazo de
+              chegada da unidade (30 minutos, se ela não mudar).
+            </p>
+            <div className="cta">
+              <a className="ds-btn ds-btn-white ds-btn-default" href="#lista">
+                levar para a minha cidade <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <section className="sec" aria-labelledby="comeca-h">
+          <div className="wrap">
+            <Reveal className="center">
+              <h2 className="big" id="comeca-h">
+                a sua cidade começa em <span className="hl">três passos.</span>
+              </h2>
+            </Reveal>
+            <ol className="plan3">
+              {PLAN.map(([title, text], i) => (
+                <Reveal as="li" key={title}>
+                  <span className="n">{i + 1}</span>
+                  <b>{title}</b>
+                  <span>{text}</span>
+                </Reveal>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section className="sec flush" id="perguntas" aria-labelledby="perguntas-h">
+          <div className="wrap faq">
+            <div>
+              <h2 id="perguntas-h">
+                <span className="hl">tem dúvida?</span> a gente responde.
+              </h2>
+              <p className="say">As perguntas que secretarias e direções de unidade mais fazem.</p>
+              <a className="ds-btn ds-btn-primary ds-btn-default" href="#lista">
+                entrar na lista de espera
+              </a>
+              <p className="micro">
+                <b>Sem compromisso de contratar.</b> Leva um minuto.
+              </p>
+            </div>
+            <div className="qs">
+              {QUESTIONS.map(([q, a], i) => (
+                <details key={q} open={i === 0}>
+                  <summary>{q}</summary>
+                  <p>{a}</p>
+                </details>
+              ))}
+              <details>
+                <summary>dá para conferir como a fila decide?</summary>
+                <p>
+                  Dá. O código é aberto e está no <a href={REPOSITORY_URL}>GitHub</a>.
+                </p>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <section className="close" id="lista" aria-labelledby="lista-h">
+          <div className="wrap close-grid">
+            <div>
+              <h2 id="lista-h">
+                chegou até aqui? <span className="hl">a sua cidade pode ser a próxima.</span>
+              </h2>
+              <p className="say">
+                Para quem decide pela saúde do município: secretaria de saúde, coordenação da atenção básica ou direção
+                de unidade.
+              </p>
+              <div className="lino">
+                {/* O Dr. Lino só sobre fundo branco (o jaleco é transparente). */}
+                <div
+                  aria-hidden="true"
+                  // biome-ignore lint/security/noDangerouslySetInnerHtml: SVG fixo do pacote de design.
+                  dangerouslySetInnerHTML={{ __html: LINO_SVG }}
+                />
+                <p className="bubble">eu vou junto no primeiro dia.</p>
+              </div>
+            </div>
+            <WaitlistForm action={`${ORIGINS.api}/v1/site-waitlist`} />
+          </div>
+        </section>
+
+        <section className="patient" id="paciente" aria-labelledby="paciente-h">
+          <div className="wrap">
+            <div>
+              <h2 id="paciente-h">é paciente?</h2>
+              <p>
+                O app é grátis e funciona nas unidades das cidades que usam a Fila Saúde. Se a sua ainda não usa, conte
+                para a secretaria de saúde: é ela quem traz a fila para a cidade.
+              </p>
+            </div>
+            <a className="ds-btn ds-btn-secondary ds-btn-default" href="#perguntas">
+              ver as perguntas
+            </a>
+          </div>
+        </section>
+      </main>
 
       <MobileBar />
 
       <footer>
         <div className="wrap">
-          <span>Fila Saúde, código aberto e feito para o SUS.</span>
-          <nav aria-label="rodapé">
-            <a href="#como">como funciona</a>
-            <a href="#lista">lista de espera</a>
-            <a href="/docs">docs</a>
-            <a href={REPOSITORY_URL}>GitHub</a>
-          </nav>
+          <div className="cols">
+            <div>
+              <a className="brand" href="/">
+                <Logo />
+                fila saúde
+              </a>
+              <p>Código aberto e feito para o SUS.</p>
+            </div>
+            <nav aria-label="produto">
+              <h3>produto</h3>
+              <a href="#como">como funciona</a>
+              <a href="#manha">a manhã</a>
+              <a href="#perguntas">perguntas</a>
+            </nav>
+            <nav aria-label="cidade">
+              <h3>cidade</h3>
+              <a href="#lista">lista de espera</a>
+              <a href="#paciente">sou paciente</a>
+            </nav>
+            <nav aria-label="projeto">
+              <h3>projeto</h3>
+              <a href="/docs">docs</a>
+              <a href={REPOSITORY_URL}>GitHub</a>
+            </nav>
+          </div>
+          <p className="legal">© 2026 Fila Saúde</p>
         </div>
       </footer>
     </div>
