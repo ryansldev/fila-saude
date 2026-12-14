@@ -60,6 +60,15 @@ const allowedColumns = [
   "session.updated_at",
   "session.user_agent",
   "session.user_id",
+  // AD-094: contato de quem decide pela saúde do município; não é dado clínico nem da fila (INV-11).
+  "site_waitlist_signup.city",
+  "site_waitlist_signup.created_at",
+  "site_waitlist_signup.email",
+  "site_waitlist_signup.id",
+  "site_waitlist_signup.name",
+  "site_waitlist_signup.phone",
+  "site_waitlist_signup.role",
+  "site_waitlist_signup.updated_at",
   "verification.created_at",
   "verification.expires_at",
   "verification.id",
@@ -79,7 +88,7 @@ describe("banco central", () => {
 
     expect(result.rows[0]?.database).toBe("fila_central");
     const tables = result.rows.map((row) => row.table_name);
-    expect(tables).toEqual(["account", "attempt", "municipality", "patient", "push_device", "session", "verification"]);
+    expect(tables).toEqual(["account", "attempt", "municipality", "patient", "push_device", "session", "site_waitlist_signup", "verification"]);
   });
 
   it("INV-11: o central só tem colunas permitidas", async () => {
