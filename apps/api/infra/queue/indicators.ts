@@ -2,6 +2,7 @@ import {
   dayWindow,
   localDate,
   type PeriodDay,
+  periodOperations,
   periodSections,
   periodStats,
   previousPeriod,
@@ -21,7 +22,9 @@ import { storedDay } from "infra/queue/day";
 
 type Period = { from: string; to: string };
 type Read = {
-  days: (PeriodDay & { unitId: string })[];
+  days: (PeriodDay & { unitId: string; slots: number | null; taken: number })[];
+  agenda: { unitId: string; date: string; queueId: string; name: string; days: number; refusals: number }[];
+  asked: { unitId: string; date: string }[];
   viaApp: Set<string>;
   enteredAt: Map<string, number>;
   people: Map<string, { personId: string; birthDate: string | null }>;
@@ -35,7 +38,15 @@ type Read = {
  */
 async function read(ctx: ActionContext, units: { id: string; timeZone: string }[], p: Period): Promise<Read> {
   if (units.length === 0)
-    return { days: [], viaApp: new Set(), enteredAt: new Map(), people: new Map(), queueNames: new Map() };
+    return {
+      days: [],
+      agenda: [],
+      asked: [],
+      viaApp: new Set(),
+      enteredAt: new Map(),
+      people: new Map(),
+      queueNames: new Map(),
+    };
   const start = Math.min(...units.map((u) => dayWindow(p.from, u.timeZone).start));
   const end = Math.max(...units.map((u) => dayWindow(p.to, u.timeZone).end));
   const where = and(
@@ -49,7 +60,15 @@ async function read(ctx: ActionContext, units: { id: string; timeZone: string }[
   );
   const zone = new Map(units.map((u) => [u.id, u.timeZone]));
   const rows = await ctx.db
-    .select({ day: storedDay, start: session.start, unitId: queue.unitId, queueId: queue.id, queueName: queue.name })
+    .select({
+      day: storedDay,
+      start: session.start,
+      unitId: queue.unitId,
+      queueId: queue.id,
+      queueName: queue.name,
+      slots: session.slots,
+      taken: session.taken,
+    })
     .from(sessionDay)
     .innerJoin(session, eq(sessionDay.sessionId, session.id))
     .innerJoin(queue, eq(session.queueId, queue.id))
@@ -71,9 +90,47 @@ async function read(ctx: ActionContext, units: { id: string; timeZone: string }[
           .leftJoin(localPerson, eq(entry.localPersonId, localPerson.id))
           // Um parâmetro só (um array), por maior que seja o período.
           .where(sql`${entry.id} = any(${`{${ids.join(",")}}`}::uuid[])`);
+  // IND-13: quem saiu da lista de espera da agenda para uma vaga, e quem recebeu o "ainda precisa?", no período.
+  const inUnits = inArray(
+    queue.unitId,
+    units.map((u) => u.id),
+  );
+  const window = (column: typeof entry.allocatedAt | typeof entry.askedAt) =>
+    and(gte(column, new Date(start)), lt(column, new Date(Math.min(end, ctx.now + 1))));
+  const agenda = await ctx.db
+    .select({
+      unitId: queue.unitId,
+      queueId: queue.id,
+      name: queue.name,
+      allocatedAt: entry.allocatedAt,
+      since: entry.originalEntryDate,
+      refusals: entry.refusals,
+    })
+    .from(entry)
+    .innerJoin(queue, eq(entry.queueId, queue.id))
+    .where(and(inUnits, window(entry.allocatedAt)));
+  const asked = await ctx.db
+    .select({ unitId: queue.unitId, at: entry.askedAt })
+    .from(entry)
+    .innerJoin(queue, eq(entry.queueId, queue.id))
+    .where(and(inUnits, window(entry.askedAt)));
   return {
+    agenda: agenda.map((a) => ({
+      unitId: a.unitId,
+      date: localDate((a.allocatedAt as Date).getTime(), zone.get(a.unitId) ?? "UTC"),
+      queueId: a.queueId,
+      name: a.name,
+      days: ((a.allocatedAt as Date).getTime() - a.since.getTime()) / 86_400_000,
+      refusals: a.refusals,
+    })),
+    asked: asked.map((a) => ({
+      unitId: a.unitId,
+      date: localDate((a.at as Date).getTime(), zone.get(a.unitId) ?? "UTC"),
+    })),
     days: rows.map((r) => ({
       unitId: r.unitId,
+      slots: r.slots,
+      taken: r.taken,
       date: localDate(r.start.getTime(), zone.get(r.unitId) ?? "UTC"),
       day: r.day,
     })),
@@ -98,12 +155,39 @@ function stats(r: Read, p: Period, timeZone: string, unitId?: string): Indicator
     enteredAt: r.enteredAt,
   });
   const sections = periodSections({ ...p, timeZone, days, enteredAt: r.enteredAt, people: r.people });
+  // O que leu vai do começo do período anterior: aqui só as datas do período (e da unidade).
+  const mine = (x: { unitId: string; date: string }) =>
+    (unitId === undefined || x.unitId === unitId) && x.date >= p.from && x.date <= p.to;
+  const agenda = r.agenda.filter(mine);
+  const byQueue = new Map<string, { queueId: string; name: string; allocated: number; total: number }>();
+  for (const a of agenda) {
+    const q = byQueue.get(a.queueId) ?? { queueId: a.queueId, name: a.name, allocated: 0, total: 0 };
+    q.allocated++;
+    q.total += a.days;
+    byQueue.set(a.queueId, q);
+  }
+  const operations = {
+    ...periodOperations({ ...p, timeZone, days }),
+    agenda: {
+      queues: [...byQueue.values()]
+        .map((q) => ({
+          queueId: q.queueId,
+          name: q.name,
+          allocated: q.allocated,
+          averageDays: Math.round((q.total / q.allocated) * 10) / 10,
+        }))
+        .sort((a, b) => b.averageDays - a.averageDays),
+      refusals: agenda.reduce((n, a) => n + a.refusals, 0),
+      askedStillNeed: r.asked.filter(mine).length,
+    },
+  };
   return {
     ...p,
     previousFrom: prev.from,
     previousTo: prev.to,
     ...s,
     now: null,
+    operations,
     sections: {
       ...sections,
       services: sections.services.map((x) => ({ ...x, name: r.queueNames.get(x.queueId) ?? "" })),

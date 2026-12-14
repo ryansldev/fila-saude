@@ -261,6 +261,30 @@ export const indicatorsSchema = z.object({
       calledToday: count,
     })
     .nullable(),
+  /** IND-11 a IND-13: equipe e salas, o sistema e as vagas e a agenda. */
+  operations: z.object({
+    team: z.object({
+      hours: z.array(z.number().int()),
+      arrivals: z.array(z.number()),
+      rooms: z.array(z.number()),
+      breakMin: count,
+    }),
+    system: z.object({
+      comeNow: count,
+      comeNowInTime: count,
+      turnLost: count,
+      recalls: count,
+      skips: count,
+      manualMin: count,
+    }),
+    slots: z.object({ offered: count, taken: count }),
+    /** Quem saiu da lista de espera da agenda para uma vaga no período: dias até a vaga, por fila. */
+    agenda: z.object({
+      queues: z.array(z.object({ queueId: z.string(), name: z.string(), allocated: count, averageDays: z.number() })),
+      refusals: count,
+      askedStillNeed: count,
+    }),
+  }),
   /** IND-07 a IND-10: as seções abaixo dos cartões, do mesmo período. */
   sections: z.object({
     demand: z.object({

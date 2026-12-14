@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { IndicatorsView } from "@/app/(panel)/indicadores/indicators-view";
 import type { Api } from "@/lib/api";
@@ -70,6 +70,12 @@ const base = {
   previousFrom: "2026-12-03",
   previousTo: "2026-12-09",
   now: null,
+  operations: {
+    team: { hours: [], arrivals: [], rooms: [], breakMin: 0 },
+    system: { comeNow: 0, comeNowInTime: 0, turnLost: 0, recalls: 0, skips: 0, manualMin: 0 },
+    slots: { offered: 0, taken: 0 },
+    agenda: { queues: [], refusals: 0, askedStillNeed: 0 },
+  },
   sections: {
     demand: { hours: [], cells: [], peak: null },
     services: [],
@@ -114,9 +120,10 @@ describe("Indicadores da unidade num período (IND-01)", () => {
       series: [],
       sections: base.sections,
     });
-    expect(await screen.findAllByText("sem medida")).toHaveLength(3);
-    expect(screen.getByText("0")).toBeDefined();
-    expect(screen.queryByText(/min$|%$|p\.p\.$/)).toBeNull();
+    const cards = within(await screen.findByRole("group", { name: "Números do período" }));
+    expect(cards.getAllByText("sem medida")).toHaveLength(3);
+    expect(cards.getByText("0")).toBeDefined();
+    expect(cards.queryByText(/min$|%$|p\.p\.$/)).toBeNull();
   });
 
   it("o atalho do endereço vale: 'Hoje' pede um dia só", async () => {

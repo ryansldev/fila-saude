@@ -127,6 +127,7 @@ export {
   serveBeforePause,
   waitingBeforePause,
 } from "./pause.ts";
+export { COME_NOW_IN_TIME_MIN, type PeriodOperations, periodOperations } from "./period-operations.ts";
 export { AGE_BANDS, type AgeBand, type PeriodSections, periodSections } from "./period-sections.ts";
 export {
   type PeriodBucket,

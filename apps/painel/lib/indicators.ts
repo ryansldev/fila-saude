@@ -337,3 +337,37 @@ export function advanceRows(a: Sections["advance"]): { label: string; count: num
     row("4 dias ou mais", a.fourOrMore),
   ];
 }
+
+type Operations = Indicators["operations"];
+
+/** IND-11: a hora com mais gente chegando por sala chamando (só horas com sala chamando). */
+export function teamReading(t: Operations["team"]): string | null {
+  let best: { hour: number; ratio: number } | null = null;
+  t.hours.forEach((hour, i) => {
+    const rooms = t.rooms[i] ?? 0;
+    if (rooms === 0) return;
+    const ratio = (t.arrivals[i] ?? 0) / rooms;
+    if (best === null || ratio > best.ratio) best = { hour, ratio };
+  });
+  const b = best as { hour: number; ratio: number } | null;
+  if (b === null || b.ratio === 0) return null;
+  return `Às ${b.hour}h chegam ${one(b.ratio)} pessoas por sala chamando, o horário mais apertado.`;
+}
+
+/** IND-12: as linhas de "o sistema está funcionando?", na ordem do protótipo. */
+export function systemRows(s: Operations["system"]): { label: string; value: string }[] {
+  const inTime = s.comeNow === 0 ? "sem medida" : `${Math.round((s.comeNowInTime / s.comeNow) * 100)}%`;
+  return [
+    { label: 'Chegaram até 20 min depois do "venha agora"', value: inTime },
+    { label: 'Perderam a vez depois do "venha agora"', value: s.turnLost.toLocaleString("pt-BR") },
+    { label: "Rechamadas", value: s.recalls.toLocaleString("pt-BR") },
+    { label: "Pulos (vez passada para o próximo)", value: s.skips.toLocaleString("pt-BR") },
+    { label: "Minutos em modo manual (sem internet)", value: `${s.manualMin.toLocaleString("pt-BR")} min` },
+  ];
+}
+
+/** IND-13: a parte das vagas oferecidas que ficou sem ninguém; sem vagas contadas, nada. */
+export function idleSlots(s: Operations["slots"]): number | null {
+  if (s.offered === 0) return null;
+  return Math.max(0, Math.round(((s.offered - s.taken) / s.offered) * 100));
+}

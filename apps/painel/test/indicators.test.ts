@@ -6,6 +6,7 @@ import {
   change,
   demandReading,
   heatRows,
+  idleSlots,
   networkCards,
   networkReading,
   outcomes,
@@ -17,6 +18,8 @@ import {
   rate,
   reading,
   servicesReading,
+  systemRows,
+  teamReading,
   versus,
   whoReading,
 } from "@/lib/indicators";
@@ -213,6 +216,12 @@ describe("a rede (IND-04)", () => {
     previous: tally(50, 60, 22),
     series: [],
     now: null,
+    operations: {
+      team: { hours: [], arrivals: [], rooms: [], breakMin: 0 },
+      system: { comeNow: 0, comeNowInTime: 0, turnLost: 0, recalls: 0, skips: 0, manualMin: 0 },
+      slots: { offered: 0, taken: 0 },
+      agenda: { queues: [], refusals: 0, askedStillNeed: 0 },
+    },
     sections: {
       demand: { hours: [], cells: [], peak: null },
       services: [],
@@ -302,5 +311,28 @@ describe("seções (IND-07 a IND-10)", () => {
     expect(advanceRows({ sameDay: 2, oneDay: 1, twoToThree: 1, fourOrMore: 0 }).map((r) => r.pct)).toEqual([
       50, 25, 25, 0,
     ]);
+  });
+});
+
+describe("operação (IND-11 a IND-13)", () => {
+  it("a hora mais apertada é a de mais chegadas por sala chamando", () => {
+    expect(teamReading({ hours: [7, 8, 9], arrivals: [5, 6, 1], rooms: [2, 3, 0], breakMin: 0 })).toBe(
+      "Às 7h chegam 2,5 pessoas por sala chamando, o horário mais apertado.",
+    );
+    expect(teamReading({ hours: [], arrivals: [], rooms: [], breakMin: 0 })).toBeNull();
+  });
+
+  it("o sistema em linhas; 'venha agora' sem aviso fica sem medida", () => {
+    const rows = systemRows({ comeNow: 4, comeNowInTime: 3, turnLost: 1, recalls: 2, skips: 0, manualMin: 35 });
+    expect(rows[0]).toEqual({ label: 'Chegaram até 20 min depois do "venha agora"', value: "75%" });
+    expect(rows.at(-1)?.value).toBe("35 min");
+    expect(systemRows({ comeNow: 0, comeNowInTime: 0, turnLost: 0, recalls: 0, skips: 0, manualMin: 0 })[0].value).toBe(
+      "sem medida",
+    );
+  });
+
+  it("vagas ociosas em %", () => {
+    expect(idleSlots({ offered: 20, taken: 15 })).toBe(25);
+    expect(idleSlots({ offered: 0, taken: 0 })).toBeNull();
   });
 });

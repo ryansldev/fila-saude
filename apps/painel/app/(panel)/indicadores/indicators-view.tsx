@@ -23,6 +23,7 @@ import {
   change,
   demandReading,
   heatRows,
+  idleSlots,
   NETWORK,
   type NetworkCard,
   networkCards,
@@ -35,6 +36,8 @@ import {
   periodLabel,
   reading,
   servicesReading,
+  systemRows,
+  teamReading,
   versus,
   WEEKDAY_SHORT,
   whoReading,
@@ -267,7 +270,7 @@ function Body({ q }: { q: { detail: Indicators | null; error: string | null; rel
   return (
     <>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2" role="group" aria-label="Números do período">
           {CARDS.map((c) => {
             const value = cardValue(m.current, c.card);
             const before = cardValue(m.previous, c.card);
@@ -293,6 +296,23 @@ function Body({ q }: { q: { detail: Indicators | null; error: string | null; rel
         <Services s={m.sections.services} />
         <Who w={m.sections.who} />
         <Advance a={m.sections.advance} />
+        <NextStep
+          title="Tempo de atendimento na sala"
+          text='Precisa guardar a hora do "Finalizar" de cada atendimento, que hoje o sistema não registra. Próximo passo.'
+        />
+      </div>
+      <Team t={m.operations.team} />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <SystemHealth s={m.operations.system} />
+        <Slots o={m.operations} />
+        <NextStep
+          title="Por que desistem"
+          text='Precisa de uma pergunta de um toque no app ao desistir ("melhorei", "não consigo ir", "demorou demais"…). Próximo passo.'
+        />
+        <NextStep
+          title="Satisfação (NPS)"
+          text='Precisa de uma pergunta no app depois do atendimento ("de 0 a 10, quanto recomendaria?"). Próximo passo.'
+        />
       </div>
     </>
   );
@@ -500,6 +520,115 @@ function Who({ w }: { w: Indicators["sections"]["who"] }) {
           </div>
         </>
       ) : null}
+    </Section>
+  );
+}
+
+/** Um dado que ainda não existe: o cartão tracejado do protótipo, com o que falta para medir. */
+function NextStep({ title, text }: { title: string; text: string }) {
+  return (
+    <section className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 px-5 py-4">
+      <h2 className="text-[17px] font-extrabold text-slate-700">{title}</h2>
+      <p className="mt-1 text-sm text-slate-500">{text}</p>
+    </section>
+  );
+}
+
+/** IND-11: equipe e salas: chegadas e salas chamando por hora (dois gráficos, cada um na sua escala) e as pausas. */
+function Team({ t }: { t: Indicators["operations"]["team"] }) {
+  const points = (values: number[]) => t.hours.map((h, i) => ({ label: `${h}h`, value: values[i] ?? 0 }));
+  return (
+    <Section title="Equipe e salas" phrase={teamReading(t)}>
+      {t.hours.length === 0 ? (
+        <p className="text-sm text-slate-500">Nenhuma chegada nem chamada no período.</p>
+      ) : (
+        <div className="grid gap-6 md:grid-cols-2">
+          <div>
+            <p className="text-[13px] font-bold text-slate-500">Chegadas por hora, média por dia</p>
+            <Trend points={points(t.arrivals)} unit="" label="Chegadas por hora" shape="bars" />
+          </div>
+          <div>
+            <p className="text-[13px] font-bold text-slate-500">Salas chamando por hora, média por dia</p>
+            <Trend points={points(t.rooms)} unit="" label="Salas chamando por hora" shape="bars" />
+          </div>
+        </div>
+      )}
+      <p className="mt-3 text-[13px]">
+        <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-900">
+          <b>{t.breakMin.toLocaleString("pt-BR")} min</b> de pausa planejada nas sessões
+        </span>
+      </p>
+    </Section>
+  );
+}
+
+/** IND-12: o sistema está funcionando? */
+function SystemHealth({ s }: { s: Indicators["operations"]["system"] }) {
+  return (
+    <Section title="O sistema está funcionando?">
+      <ul>
+        {systemRows(s).map((r) => (
+          <li key={r.label} className="flex items-center gap-2.5 border-t border-slate-200 py-2.5 text-sm">
+            <span className="flex-1">{r.label}</span>
+            <b>{r.value}</b>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+/** IND-13: vagas e agenda: vagas usadas e ociosas; da lista de espera, dias até a vaga, recusas e "ainda precisa?". */
+function Slots({ o }: { o: Indicators["operations"] }) {
+  const idle = idleSlots(o.slots);
+  const maxDays = Math.max(1, ...o.agenda.queues.map((q) => q.averageDays));
+  return (
+    <Section
+      title="Vagas e agenda"
+      phrase={idle === null ? null : `${idle}% das vagas das sessões ficaram sem ninguém.`}
+    >
+      {idle !== null ? (
+        <div className="mb-3 flex h-[26px] gap-0.5 overflow-hidden rounded-lg text-xs font-extrabold">
+          <span
+            className="flex items-center bg-primary px-2 whitespace-nowrap text-white"
+            style={{ width: `${100 - idle}%` }}
+          >
+            ocupadas {100 - idle}%
+          </span>
+          {idle > 0 ? (
+            <span
+              className="flex items-center bg-slate-100 px-2 whitespace-nowrap text-slate-700"
+              style={{ width: `${idle}%` }}
+            >
+              ociosas {idle}%
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+      <p className="mb-1.5 text-[13px] font-bold text-slate-500">Lista de espera da agenda: dias até a vaga</p>
+      {o.agenda.queues.length === 0 ? (
+        <p className="text-sm text-slate-500">Ninguém saiu da lista de espera para uma vaga no período.</p>
+      ) : (
+        <ul>
+          {o.agenda.queues.map((q) => (
+            <li key={q.queueId} className="grid grid-cols-[150px_minmax(0,1fr)_70px] items-center gap-2.5 py-1 text-sm">
+              <span>{q.name}</span>
+              <Bar share={q.averageDays / maxDays} />
+              <b className="text-right">
+                {q.averageDays.toLocaleString("pt-BR")} {q.averageDays === 1 ? "dia" : "dias"}
+              </b>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-3 flex flex-wrap gap-2 text-[13px]">
+        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">
+          <b>{o.agenda.refusals.toLocaleString("pt-BR")}</b> recusas de vaga
+        </span>
+        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">
+          <b>{o.agenda.askedStillNeed.toLocaleString("pt-BR")}</b> receberam o "ainda precisa?"
+        </span>
+      </div>
     </Section>
   );
 }

@@ -116,3 +116,14 @@ describe("IND-06: agora", () => {
     expect((await network(management)).body.now).toBeNull();
   });
 });
+
+describe("IND-11 a IND-13: a operação", () => {
+  it("equipe, sistema e vagas do período; a agenda sem ninguém alocado fica vazia", async () => {
+    const r = await unitIndicators(management);
+    expect(r.body.operations.slots.offered).toBeGreaterThan(0);
+    expect(r.body.operations.slots.taken).toBeGreaterThanOrEqual(2);
+    expect(r.body.operations.system).toMatchObject({ recalls: 0, skips: 0 });
+    expect(r.body.operations.team.breakMin).toBeGreaterThanOrEqual(0);
+    expect(r.body.operations.agenda).toEqual({ queues: [], refusals: 0, askedStillNeed: 0 });
+  });
+});

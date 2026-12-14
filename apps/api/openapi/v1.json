@@ -1785,6 +1785,72 @@
                         { "type": "null" }
                       ]
                     },
+                    "operations": {
+                      "type": "object",
+                      "properties": {
+                        "team": {
+                          "type": "object",
+                          "properties": {
+                            "hours": {
+                              "type": "array",
+                              "items": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
+                            },
+                            "arrivals": { "type": "array", "items": { "type": "number" } },
+                            "rooms": { "type": "array", "items": { "type": "number" } },
+                            "breakMin": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["hours", "arrivals", "rooms", "breakMin"],
+                          "additionalProperties": false
+                        },
+                        "system": {
+                          "type": "object",
+                          "properties": {
+                            "comeNow": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "comeNowInTime": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "turnLost": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "recalls": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "skips": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "manualMin": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["comeNow", "comeNowInTime", "turnLost", "recalls", "skips", "manualMin"],
+                          "additionalProperties": false
+                        },
+                        "slots": {
+                          "type": "object",
+                          "properties": {
+                            "offered": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "taken": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["offered", "taken"],
+                          "additionalProperties": false
+                        },
+                        "agenda": {
+                          "type": "object",
+                          "properties": {
+                            "queues": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "queueId": { "type": "string" },
+                                  "name": { "type": "string" },
+                                  "allocated": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  "averageDays": { "type": "number" }
+                                },
+                                "required": ["queueId", "name", "allocated", "averageDays"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "refusals": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "askedStillNeed": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["queues", "refusals", "askedStillNeed"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["team", "system", "slots", "agenda"],
+                      "additionalProperties": false
+                    },
                     "sections": {
                       "type": "object",
                       "properties": {
@@ -1981,6 +2047,7 @@
                     "previous",
                     "series",
                     "now",
+                    "operations",
                     "sections",
                     "units"
                   ],
@@ -11699,6 +11766,72 @@
                         { "type": "null" }
                       ]
                     },
+                    "operations": {
+                      "type": "object",
+                      "properties": {
+                        "team": {
+                          "type": "object",
+                          "properties": {
+                            "hours": {
+                              "type": "array",
+                              "items": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
+                            },
+                            "arrivals": { "type": "array", "items": { "type": "number" } },
+                            "rooms": { "type": "array", "items": { "type": "number" } },
+                            "breakMin": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["hours", "arrivals", "rooms", "breakMin"],
+                          "additionalProperties": false
+                        },
+                        "system": {
+                          "type": "object",
+                          "properties": {
+                            "comeNow": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "comeNowInTime": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "turnLost": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "recalls": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "skips": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "manualMin": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["comeNow", "comeNowInTime", "turnLost", "recalls", "skips", "manualMin"],
+                          "additionalProperties": false
+                        },
+                        "slots": {
+                          "type": "object",
+                          "properties": {
+                            "offered": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "taken": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["offered", "taken"],
+                          "additionalProperties": false
+                        },
+                        "agenda": {
+                          "type": "object",
+                          "properties": {
+                            "queues": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "queueId": { "type": "string" },
+                                  "name": { "type": "string" },
+                                  "allocated": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  "averageDays": { "type": "number" }
+                                },
+                                "required": ["queueId", "name", "allocated", "averageDays"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "refusals": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "askedStillNeed": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["queues", "refusals", "askedStillNeed"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["team", "system", "slots", "agenda"],
+                      "additionalProperties": false
+                    },
                     "sections": {
                       "type": "object",
                       "properties": {
@@ -11838,6 +11971,7 @@
                     "previous",
                     "series",
                     "now",
+                    "operations",
                     "sections"
                   ],
                   "additionalProperties": false
