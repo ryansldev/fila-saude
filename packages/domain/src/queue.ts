@@ -67,6 +67,11 @@ export type QueueItem = {
    * Opcional: dias gravados antes do campo não o têm (vale `null`). Só para a tela (tempo de espera).
    */
   presentSince?: number | null;
+  /**
+   * Cada chegada a uma fila do caminho (os mesmos pontos de `presentSince`), só de acréscimo: a espera de cada
+   * fila no resumo do dia do gestor. Ausente nos dias gravados antes do campo.
+   */
+  arrivals?: { queueId: string; at: number }[];
   /** As filas do caminho em que a pessoa já foi atendida hoje, em ordem. */
   attendedIn: string[];
   /** Preenchido quando o item vai a "Saiu da fila"; `null` nos outros estados. */
@@ -432,6 +437,9 @@ export function turnPassed(day: SessionDay, x: QueueItem, now: number): boolean 
   return lateness(day, x, now) === "late";
 }
 
+/** As chegadas de X com mais uma, na fila `queueId`, agora. */
+export const arrived = (x: QueueItem, queueId: string, now: number) => [...(x.arrivals ?? []), { queueId, at: now }];
+
 /**
  * Uso interno do pacote (não sai pelo index, m1): põe em presente sem consultar o contrato; quem
  * chama já validou a transição. X fica elegível: trava X atrás dos K primeiros da ordem de chamada real (janela protegida) e,
@@ -458,7 +466,15 @@ export function stayEligible(
         .slice(0, day.config.windowK)
         .map((i) => i.id);
   const number = lostTurn ? day.nextNumber : x.number;
-  const fresh: QueueItem = { ...x, state: "present", number, lockedBehind, leftAt: null, presentSince: now };
+  const fresh: QueueItem = {
+    ...x,
+    state: "present",
+    number,
+    lockedBehind,
+    leftAt: null,
+    presentSince: now,
+    arrivals: arrived(x, x.queueId, now),
+  };
   return {
     state: {
       ...day,
