@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { callNext } from "../src/call.ts";
 import { comeNowNotices, estimate, turnLostNotices } from "../src/estimate.ts";
 import { pauseRoom } from "../src/pause.ts";
-import { callRound, checkIn, DEFAULT_CONFIG, leaving, type SessionDay } from "../src/queue.ts";
+import { callRound, checkIn, DEFAULT_CONFIG, leaving, type SessionDay, verifyAndMark } from "../src/queue.ts";
 import type { Result } from "../src/result.ts";
 import { dayWith, freeze, triagePath, withItem } from "./fixtures.ts";
 
@@ -49,6 +49,10 @@ describe("AD-100: duas chamadas (RN-ETA-06)", () => {
     const d = sweep(slow(["ana", "bruno"]), T).day;
     expect(callRound(d, "ana", T + DEADLINE - 1)).toBe("first");
     expect(callRound(d, "ana", T + DEADLINE)).toBe("moved_to_end");
+    // Na unidade, ou de volta em casa depois de "Vou sair" (antes do próximo aviso), não há chamada em curso.
+    const here = apply(checkIn(d, { itemId: "ana" }, T + MIN));
+    expect(callRound(here, "ana", T + MIN)).toBeNull();
+    expect(callRound(apply(leaving(here, { itemId: "ana" }, T + 2 * MIN)), "ana", T + 2 * MIN)).toBeNull();
   });
 
   it("quando a vez chega de novo, sai a última chamada; quem vem nela e chega a tempo fica com o número novo", () => {
@@ -105,6 +109,13 @@ describe("AD-100: duas chamadas (RN-ETA-06)", () => {
       ok: false,
       error: "forbidden_transition",
     });
+    // A recepção também não marca presença; "não confere" continua possível.
+    const at = T + 2 * DEADLINE + 3 * MIN;
+    expect(verifyAndMark(d, { itemId: "ana", result: "matches" }, at)).toEqual({
+      ok: false,
+      error: "forbidden_transition",
+    });
+    expect(verifyAndMark(d, { itemId: "ana", result: "does_not_match", reason: "x" }, at).ok).toBe(true);
   });
 
   it("a urgência na última chamada segura a pausa marcada até o prazo novo (OC11)", () => {

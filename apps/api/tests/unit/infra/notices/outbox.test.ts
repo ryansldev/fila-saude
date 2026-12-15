@@ -89,6 +89,8 @@ describe("textos dos avisos da fila (AD-076)", () => {
     expect(last("kept")?.body).toBe(
       "o prazo para chegar na UBS Centro acabou, mas a sua vez está guardada. chegue até 10h30 e leia o QR da TV. se não vier, você sai da fila de hoje.",
     );
+    // Motivo desconhecido: nunca o texto da última chamada.
+    expect(last("x")?.title).toBe("venha agora");
     expect(last("left")?.body).toBe(
       "você já perdeu um prazo hoje nesta etapa, então esta é a última chamada. chegue até 10h30 e leia o QR da TV. se não vier, você sai da fila de hoje.",
     );

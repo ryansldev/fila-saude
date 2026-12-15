@@ -154,6 +154,10 @@ describe("tela da fila: o destaque (senha grande)", () => {
   it("é a sua vez: verde, com a sala", () => {
     const turn = { ...base, itemState: "called" as const, call: { room: "Sala 1", at: "" } };
     expect(queueHighlight(base, { kind: "come", overdue: true })).toMatchObject({ label: "venha o quanto antes" });
+    // AD-100: a última chamada vence o "venha o quanto antes".
+    expect(queueHighlight(base, { kind: "come", until: "11h30", last: true })).toMatchObject({
+      label: "última chamada!",
+    });
     // Perdeu a vez: a senha continua (vale para o check-in, no fim da fila).
     expect(queueHighlight(base, { kind: "lost" })).toEqual({
       tone: "red",

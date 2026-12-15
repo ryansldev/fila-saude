@@ -119,6 +119,10 @@ describe("AD-080: o 'venha agora' é o único aviso", () => {
     expect(s).toEqual({ kind: "come", until: "10h30", last: true });
     expect(nextStep(e, s, 0)).toBe("chegue até 10h30 e leia o QR da TV. se não vier, você sai da fila de hoje.");
     expect(entrySummary(e, s, 0)).toMatchObject({ badge: "última chamada", tone: "yellow", inQueue: true });
+    // Com o relógio além da hora (antes de a API dizer "missed"), continua a última chamada.
+    const late = entrySituation(e, Date.parse("2026-11-12T13:31:00.000Z"));
+    expect(late).toEqual({ kind: "come", until: "10h30", overdue: true, last: true });
+    expect(nextStep(e, late, 0)).toBe("chegue até 10h30 e leia o QR da TV. se não vier, você sai da fila de hoje.");
   });
 
   it("AD-100: não veio na última chamada: saiu da fila, já no prazo vencido e depois da varredura", () => {
