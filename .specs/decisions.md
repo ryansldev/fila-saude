@@ -533,7 +533,7 @@ Você, 2026-12-14: "desfaz a questao de tudo que falei de xp, trunk-based develo
 
 ### AD-100 · Duas chamadas em casa por etapa: perdeu a 1ª, vai para o fim; perdeu a última, sai da fila
 2026-12-09 · ativa · Muda: AD-076 (o fim da fila na hora, a última chamada), AD-077 (PA5: o limite para a urgência), RN-ETA-06, RN-ORD (atraso), RN-FALTA-02
-Você, 2026-12-09 (Q1 a Q6 do [plano](features/duas-chamadas/plano.md)). **Fica:**
+Você, 2026-12-09 (Q1 a Q6 do [plano](arquivo/planos/duas-chamadas/plano.md)). **Fica:**
 - perdeu o 1º prazo com a vez chegada: "você perdeu a vez" e vai na hora para o fim, ainda em casa; quando a vez chega de novo, sai a **última chamada**, com o mesmo prazo (a queda estende); se não vier, sai da fila de hoje com falta, anulável pela recepção como a dos pulos;
 - urgência confirmada não vai para o fim: a última chamada sai logo depois do 1º prazo;
 - as 2 chances valem por etapa e são contadas à parte dos 2 "Não compareceu" da sala; "Vou sair" não zera a conta;
