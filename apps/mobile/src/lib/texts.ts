@@ -11,7 +11,8 @@ export type Situation =
    * AD-080: o "venha agora" saiu; `until`, a hora para chegar (sem ela, o app ainda espera a varredura).
    * `overdue`: o prazo passou, mas a vez ainda não chegou (UN3): segue com o lugar.
    */
-  | { kind: "come"; until?: string; overdue?: true }
+  /** `last` (AD-100): a última chamada; sem vir no prazo, a pessoa sai da fila de hoje. */
+  | { kind: "come"; until?: string; overdue?: true; last?: true }
   | {
       kind: "position";
       position: number;
@@ -22,7 +23,7 @@ export type Situation =
       /** PM2: uma pausa à frente atrasa a vez, mas o app não a mostra antes de começar (o tempo já a soma). */
       pauseAhead?: true;
     }
-  /** AD-076 e UN3: passou do prazo e a vez chegou (o push "perdeu a vez" sai no giro); vai para o fim ao chegar. */
+  /** AD-100: perdeu o 1º prazo e foi para o fim da fila, ainda em casa; espera a última chamada. */
   | { kind: "lost" }
   /** Sessão ainda planejada e antes do horário. */
   | { kind: "waiting" }
@@ -38,7 +39,8 @@ export type Situation =
   /** A triagem encaminhou à emergência (H2): não é atendimento concluído. */
   | { kind: "referred" }
   | { kind: "reassigned" }
-  | { kind: "left" }
+  /** `lastCall` (AD-100): saiu por não ter vindo na última chamada; sem ele, pelos 2 "não compareceu". */
+  | { kind: "left"; lastCall?: true }
   | { kind: "cancelled" };
 
 /** A pausa em curso como o app mostra: o título (com a hora de volta, no fuso da unidade) e se tem hora de volta. */
@@ -99,6 +101,8 @@ export function entrySituation(e: MyEntry, now: number): Situation {
     return { kind: "turn", ticket: e.ticket, room: e.call?.room ?? null };
   }
   if (e.referred) return { kind: "referred" };
+  // AD-100: o prazo da última chamada vencido já conta, antes de a varredura tirar a pessoa da fila.
+  if (e.callRound === "missed") return { kind: "left", lastCall: true };
   if (e.state === "completed" || e.itemState === "done_in_queue") return { kind: "completed" };
   if (e.state === "reassigned") return { kind: "reassigned" };
   if (e.state === "closed_without_care" || e.itemState === "left_queue") return { kind: "left" };
@@ -112,8 +116,10 @@ export function entrySituation(e: MyEntry, now: number): Situation {
   if (e.state === "waiting" || e.state === "allocated" || e.state === "awaiting_referral") return { kind: "list" };
   // Em modo manual o prazo para (RN-SES-05): a tela não mostra hora para chegar.
   const coming = e.arrivalDeadline && e.estimate?.kind !== "manual_mode" ? e.arrivalDeadline : null;
-  // Perdeu a vez vem antes de tudo o que é de quem está em casa: sendo a próxima, a estimativa diz "venha agora".
-  if (e.itemState === "remote" && e.turnLost) return { kind: "lost" };
+  // No fim da fila vem antes de tudo o que é de quem está em casa: sendo a próxima, a estimativa diz "venha agora",
+  // mas o aviso que vale é a última chamada (AD-100).
+  if (e.itemState === "remote" && e.callRound === "moved_to_end") return { kind: "lost" };
+  const last = e.callRound === "last" ? { last: true as const } : {};
   if (e.itemState === "remote" && e.pendingChecks.length > 0)
     // Com o prazo já passado e a vez ainda por vir (UN3): venha o quanto antes, sem a hora velha.
     return !coming
@@ -125,8 +131,8 @@ export function entrySituation(e: MyEntry, now: number): Situation {
   // AD-080: o "venha agora" não tem volta: a caminho, a tela diz até quando chegar (em modo manual, a recepção).
   if (e.itemState === "remote" && coming)
     return Date.parse(coming) <= now
-      ? { kind: "come", until: hour(coming, e.timeZone), overdue: true }
-      : { kind: "come", until: hour(coming, e.timeZone) };
+      ? { kind: "come", until: hour(coming, e.timeZone), overdue: true, ...last }
+      : { kind: "come", until: hour(coming, e.timeZone), ...last };
   if (est?.kind === "come_now") return { kind: "come" };
   if (est?.kind === "position") {
     const present = e.itemState === "present";
@@ -224,13 +230,13 @@ export function entrySummary(
         return { badge: "recepção", tone: "yellow" as Tone, inQueue: true, stage: 1 };
       case "come":
         return {
-          badge: sit.overdue ? "venha o quanto antes" : "venha agora",
+          badge: sit.last ? "última chamada" : sit.overdue ? "venha o quanto antes" : "venha agora",
           tone: "yellow" as Tone,
           inQueue: true,
           stage: 1,
         };
       case "lost":
-        return { badge: "perdeu a vez", tone: "red" as Tone, inQueue: true, stage: 1 };
+        return { badge: "fim da fila", tone: "red" as Tone, inQueue: true, stage: 1 };
       case "position":
         if (sit.present) return { badge: "na unidade", tone: "green" as Tone, inQueue: true, stage: 2 };
         if (sit.pause) return { badge: "em pausa", tone: "yellow" as Tone, inQueue: true, stage: 1 };
@@ -303,7 +309,7 @@ export function nextStep(e: MyEntry, sit: Situation, now: number): string {
     case "turn":
       return "é a sua vez! vá para a sala.";
     case "lost":
-      return "você perdeu a vez. se ainda vier, leia o QR da TV: você vai para o fim da fila.";
+      return "quando a vez chegar de novo, mandamos a última chamada. já está vindo? ao ler o QR, você entra no fim da fila.";
     case "list":
       return "a unidade vai marcar a data e te avisar.";
     case "reserve":
@@ -334,6 +340,8 @@ export function nextStep(e: MyEntry, sit: Situation, now: number): string {
       if (sit.manual) return "atendimento em modo manual. procure a recepção.";
       return sit.present ? inUnit(e) : "a fila já começou. avisamos quando estiver perto.";
     case "come":
+      if (sit.last && sit.until)
+        return `chegue até ${sit.until} e leia o QR da TV. se não vier, você sai da fila de hoje.`;
       if (sit.overdue) return "venha o quanto antes: o prazo passou, mas a sua vez ainda não chegou.";
       return sit.until
         ? `venha agora: chegue até ${sit.until} e leia o QR da TV.`
@@ -350,6 +358,7 @@ export function nextStep(e: MyEntry, sit: Situation, now: number): string {
     case "reassigned":
       return "a sua vez não chegou. a unidade vai marcar outra data.";
     case "left":
+      if (sit.lastCall) return "o prazo da última chamada acabou. se estiver na unidade, fale com a recepção.";
       return "você foi chamado e não apareceu. fale com a recepção.";
     case "cancelled":
       return "inscrição cancelada.";

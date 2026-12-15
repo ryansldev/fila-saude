@@ -91,21 +91,42 @@ export function noticeText(ev: Event, ctx: Context): Text | null {
         typeof d.minutes === "number" && d.minutes > 0
           ? `faltam cerca de ${d.minutes} min para a sua vez na ${ctx.unit}.`
           : `você é o próximo na ${ctx.unit}.`;
-      const losesTurn = d.losesTurn === false ? "" : ", senão perde a vez";
-      return {
-        kind: "come_now",
-        key: `${COME_NOW_KEY}:${item}:${d.queueId}:${d.at}`, // "Vou sair" recomeça (AD-057)
-        title: "venha agora",
-        // A hora para chegar, como o app mostra ("chegue até 10h30"): a hora do aviso mais o prazo da unidade.
-        body: `${when} chegue até ${ctx.time(Number(d.at) + Number(d.deadlineMin) * 60_000)} e leia o QR da TV${losesTurn}.`,
+      // A hora para chegar, como o app mostra ("chegue até 10h30"): a hora do aviso mais o prazo da unidade.
+      const until = `chegue até ${ctx.time(Number(d.at) + Number(d.deadlineMin) * 60_000)} e leia o QR da TV`;
+      const key = `${COME_NOW_KEY}:${item}:${d.queueId}:${d.at}`; // "Vou sair" recomeça (AD-057)
+      // AD-100: a última chamada, com o motivo (textos da opção A).
+      const lastWhy: Record<string, string> = {
+        again: `a sua vez chegou de novo na ${ctx.unit}.`,
+        kept: `o prazo para chegar na ${ctx.unit} acabou, mas a sua vez está guardada.`,
+        left: "você já perdeu um prazo hoje nesta etapa, então esta é a última chamada.",
       };
+      const why = typeof d.last === "string" ? lastWhy[d.last] : undefined;
+      if (why) {
+        return {
+          kind: "come_now",
+          key,
+          title: "última chamada",
+          body: `${why} ${until}. se não vier, você sai da fila de hoje.`,
+        };
+      }
+      const losesTurn = d.losesTurn === false ? "" : ", senão vai para o fim da fila";
+      return { kind: "come_now", key, title: "venha agora", body: `${when} ${until}${losesTurn}.` };
     }
     case "turn_lost":
       return {
         kind: "turn_lost",
         key: `${TURN_LOST_KEY}:${item}:${d.queueId}:${d.comeNowAt}`, // um por "venha agora" (AD-076)
         title: "você perdeu a vez",
-        body: `o prazo para chegar na ${ctx.unit} acabou. se ainda vier, leia o QR da TV: você vai para o fim da fila.`,
+        body: `o prazo para chegar na ${ctx.unit} acabou e você foi para o fim da fila. quando a vez chegar de novo, mandamos a última chamada.`,
+      };
+    case "last_call_missed":
+      // AD-100: o texto do 2º "Não compareceu", sem falar em "falta". Não é um aviso de quem espera em casa: sai mesmo
+      // com a pessoa fora da fila.
+      return {
+        kind: "last_call_missed",
+        key: `ultima_chamada:${item}:${d.comeNowAt}`,
+        title: "você saiu da fila de hoje",
+        body: `o prazo da última chamada na ${ctx.unit} acabou. se estiver na unidade, fale com a recepção.`,
       };
     case "turn_after_pause": {
       // Opção C (AD-077): a pausa começou antes de chamar quem chegou no prazo; texto aprovado em 2026-11-24.

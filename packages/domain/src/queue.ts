@@ -44,7 +44,7 @@ export type PendingCheck = "account" | "attended_person" | "pre_registration" | 
  * nao_conferiu = identidade não confere (RN-FILA-05); cancelou = paciente cancelou ou desistiu;
  * removido = agendador removeu o lançamento.
  */
-export type ExitReason = "skips" | "no_show" | "not_verified" | "cancelled" | "removed";
+export type ExitReason = "skips" | "no_show" | "not_verified" | "cancelled" | "removed" | "last_call";
 
 export type QueueItem = {
   id: string;
@@ -150,10 +150,11 @@ export type SessionDay = {
   calls: Call[];
   /**
    * "Venha agora" dados (RN-ETA-06): um por item e fila, com a hora; vale enquanto o item não
-   * voltou a remoto depois dele. Ausente nos dias gravados antes da AD-057. `turnLostAt`: hora do aviso
-   * "perdeu a vez" (AD-076), quando o prazo desse "venha agora" acabou.
+   * voltou a remoto depois dele. Ausente nos dias gravados antes da AD-057. `turnLostAt`: hora em que o prazo
+   * desse "venha agora" acabou com a vez chegada (AD-076). AD-100: guarda o histórico de cada item e fila
+   * (vale o mais recente) e marca a última chamada (`last`).
    */
-  comeNow?: { itemId: string; queueId: string; at: number; turnLostAt?: number }[];
+  comeNow?: ComeNowNotice[];
   /** O caminho da sessão (AD-085): a 1ª fila é a de entrada. */
   path: PathQueue[];
   rooms: Room[];
@@ -289,6 +290,42 @@ export const pathQueue = (day: SessionDay, queueId: string): PathQueue | undefin
   day.path.find((q) => q.id === queueId);
 
 /** Presentes da fila que a estação chama (do caminho da sessão), em ordem de chamada com a janela protegida. */
+/** Um "venha agora" (RN-ETA-03): a 1ª chamada ou, com `last`, a última (AD-100). */
+export type ComeNowNotice = { itemId: string; queueId: string; at: number; turnLostAt?: number; last?: true };
+
+/** Os "venha agora" de X na fila atual, do mais antigo ao mais recente. */
+function noticesOf(day: SessionDay, x: QueueItem): ComeNowNotice[] {
+  return (day.comeNow ?? []).filter((a) => a.itemId === x.id && a.queueId === x.queueId);
+}
+
+/**
+ * AD-100: X já gastou a 1ª chamada nesta fila (o prazo acabou com a vez chegada, ou recebeu a última): o próximo
+ * "venha agora" é a última chamada. "Vou sair" não zera a conta (Q5).
+ */
+export function firstCallSpent(day: SessionDay, x: QueueItem): boolean {
+  return noticesOf(day, x).some((a) => a.turnLostAt !== undefined || a.last);
+}
+
+/**
+ * AD-100: em que chamada X está, na fila atual, para o app: "first" (a caminho no 1º "venha agora"), "moved_to_end"
+ * (perdeu o 1º prazo e foi para o fim; espera a última chamada), "last" (a caminho na última chamada), "missed" (não
+ * veio na última chamada e saiu da fila). O prazo vencido conta já, antes da varredura. Nulo fora disso: presente,
+ * sem "venha agora" ou depois de "Vou sair".
+ */
+export function callRound(
+  day: SessionDay,
+  itemId: string,
+  now: number,
+): "first" | "moved_to_end" | "last" | "missed" | null {
+  const x = day.items.find((i) => i.id === itemId);
+  if (x?.exitReason === "last_call") return "missed";
+  if (x?.state !== "remote") return null;
+  const notice = noticesOf(day, x).at(-1);
+  if (!notice || (x.leftAt !== null && notice.at < x.leftAt)) return null;
+  if (notice.last) return deadlineClock(day, x, now) === "late" ? "missed" : "last";
+  return notice.turnLostAt !== undefined || turnLost(day, x.id, now) ? "moved_to_end" : "first";
+}
+
 export function eligible(day: SessionDay, roomId: string): QueueItem[] {
   const room = day.rooms.find((e) => e.id === roomId);
   if (!room || !pathQueue(day, room.queueId)) return [];
@@ -303,8 +340,10 @@ export function eligible(day: SessionDay, roomId: string): QueueItem[] {
  * hora mais o prazo da unidade. `null` enquanto X não recebeu "venha agora" desde que ficou remoto.
  */
 function arrivalWindow(day: SessionDay, x: QueueItem): { start: number; end: number } | null {
-  const notice = day.comeNow?.find((a) => a.itemId === x.id && a.queueId === x.queueId);
+  const notice = noticesOf(day, x).at(-1);
   if (!notice || (x.leftAt !== null && notice.at < x.leftAt)) return null;
+  // AD-100: quem perdeu a 1ª chamada já foi para o fim; o prazo dela acabou e não conta mais.
+  if (notice.turnLostAt !== undefined && !notice.last) return null;
   // Dias gravados antes da AD-057 não têm o prazo na config: vale o padrão.
   return {
     start: notice.at,
@@ -390,8 +429,7 @@ export function withinDeadline(day: SessionDay, x: QueueItem, now: number): bool
 /** O push "perdeu a vez" deste "venha agora" já saiu: daí não tem volta. */
 function lostNoticeSent(day: SessionDay, x: QueueItem): boolean {
   const window = arrivalWindow(day, x);
-  const notice = day.comeNow?.find((a) => a.itemId === x.id && a.queueId === x.queueId);
-  return window !== null && notice?.turnLostAt !== undefined;
+  return window !== null && noticesOf(day, x).at(-1)?.turnLostAt !== undefined;
 }
 
 /** O fim do prazo de chegada estendido pelas quedas até `now` (a aberta vai até agora); nulo sem "venha agora". */
@@ -521,6 +559,8 @@ function locate(day: SessionDay, itemId: string, event: string, to: ItemState): 
 function markAttendance(day: SessionDay, itemId: string, now: number): Result<SessionDay> {
   const found = locate(day, itemId, "QR válido ou recepção marca", "present");
   if (!found.ok) return failure(found.error);
+  // AD-100: passado o prazo da última chamada a pessoa já saiu, mesmo antes de a varredura tirá-la da fila.
+  if (callRound(day, itemId, now) === "missed") return failure("forbidden_transition");
   // Contrato: "QR válido" com pendência fica no mesmo estado; o check-in é recusado.
   if (effectivePendingChecks(day, found.item, now).length > 0) return failure("pending_check");
   const { state, events } = stayEligible(day, itemId, now, { applyDelay: true });
@@ -558,6 +598,7 @@ export function verifyAndMark(
   const to = cmd.result === "does_not_match" ? "left_queue" : "present";
   const found = locate(day, cmd.itemId, EVENT_VERIFICATION[cmd.result], to);
   if (!found.ok) return failure(found.error);
+  if (to === "present" && callRound(day, cmd.itemId, now) === "missed") return failure("forbidden_transition");
   const item = found.item;
   const base = { itemId: item.id, entryId: item.entryId };
 

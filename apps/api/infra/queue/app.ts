@@ -1,4 +1,5 @@
 import {
+  callRound,
   cancelEntry,
   estimate,
   fillFromReserve,
@@ -10,7 +11,6 @@ import {
   onTheWayUntil,
   refusalEnds,
   sessionMode,
-  turnLost,
   visibleSpecialDates,
 } from "@fila-saude/domain";
 import { normalizeCpf } from "@fila-saude/schemas/cpf";
@@ -305,7 +305,7 @@ export async function mine(
         const until = day && item ? onTheWayUntil(day, item.id, now) : null;
         return until === null ? null : new Date(until).toISOString();
       })(),
-      turnLost: Boolean(day && item && turnLost(day, item.id, now)),
+      callRound: day && item ? callRound(day, item.id, now) : null,
     });
   }
   return exit;

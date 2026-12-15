@@ -22,7 +22,7 @@ const base: MyEntry = {
   call: null,
   pendingChecks: [],
   arrivalDeadline: null,
-  turnLost: false,
+  callRound: null,
   confirmationDeadline: null,
   queueId: "00000000-0000-4000-8000-0000000000aa",
   unitId: "00000000-0000-4000-8000-0000000000bb",
@@ -157,7 +157,7 @@ describe("tela da fila: o destaque (senha grande)", () => {
     // Perdeu a vez: a senha continua (vale para o check-in, no fim da fila).
     expect(queueHighlight(base, { kind: "lost" })).toEqual({
       tone: "red",
-      label: "você perdeu a vez",
+      label: "você foi para o fim da fila",
       ticket: base.ticket,
     });
     expect(highlight(turn)).toEqual({ tone: "green", label: "é a sua vez!", ticket: "V-002", room: "sala 1" });

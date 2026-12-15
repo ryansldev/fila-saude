@@ -62,6 +62,7 @@ export type EventKind =
   | "reassigned"
   | "come_now"
   | "turn_lost"
+  | "last_call_missed"
   | "scheduler_alert"
   | "call_list"
   | "archived"

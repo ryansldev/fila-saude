@@ -157,6 +157,7 @@ export { tokenQr, validateQr } from "./qr.ts";
 export { alarmOutcome, classify, toggleOption } from "./questionnaire.ts";
 export type { Call, ExitReason, PathQueue, PendingCheck, QueueItem, Room, SessionDay } from "./queue.ts";
 export {
+  callRound,
   checkIn,
   DEFAULT_CONFIG,
   eligible,

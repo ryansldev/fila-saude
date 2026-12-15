@@ -17,7 +17,7 @@ const my = (x: Partial<MyEntry>): MyEntry => ({
   call: null,
   pendingChecks: [],
   arrivalDeadline: null,
-  turnLost: false,
+  callRound: null,
   confirmationDeadline: null,
   queueId: SRV,
   unitId: "00000000-0000-4000-8000-0000000000bb",

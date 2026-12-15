@@ -126,9 +126,9 @@ O encerramento só é permitido quando nenhuma estação tem paciente chamado; o
 É **falta** quando, no encerramento, o paciente confirmado, nunca atendido no dia, estava remoto e perdeu o prazo de chegada da etapa atual (RN-SES-02, com as exceções lá). Quem perde o prazo e depois é atendido no mesmo dia não leva falta. Quem leva a falta segue a RN-ID-06.
 *Decisões: AD-040, AD-041, AD-076.*
 
-**RN-FALTA-02 · Falta por pulos**
-Sair da fila por 2 pulos no dia também conta no mesmo limite, com ou sem check-in. A recepção PODE anular essa falta quando o paciente comprova que estava na unidade; a anulação exige motivo, vai para a auditoria e para o relatório do gestor.
-*Decisões: AD-021, AD-023.*
+**RN-FALTA-02 · Falta por pulos ou pela última chamada**
+Sair da fila por 2 pulos no dia, ou por não vir na última chamada (RN-ETA-06), também conta no mesmo limite, com ou sem check-in. A recepção PODE anular essa falta quando o paciente comprova que estava na unidade; a anulação exige motivo, vai para a auditoria e para o relatório do gestor.
+*Decisões: AD-021, AD-023, AD-100.*
 
 **RN-FALTA-03 · Sem bloqueio automático**
 Não há bloqueio automático. QUANDO o paciente atingir o limite (padrão 2 em 90 dias), O SISTEMA DEVE alertá-lo e mostrar o aviso ao agendador ao alocá-lo.

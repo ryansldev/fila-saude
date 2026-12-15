@@ -185,7 +185,7 @@ function InQueue({ en, sit }: { en: MyEntry; sit: Situation }) {
         />
       );
     case "lost":
-      return <Position ticket={en.ticket} detail="você perdeu a vez" />;
+      return <Position ticket={en.ticket} detail="você foi para o fim da fila" />;
     case "reception":
       return (
         <Position

@@ -406,8 +406,12 @@ export const myEntrySchema = z.object({
    * chegar (o prazo estendido pelas quedas). A tela diz o mesmo que o push. `null` fora disso.
    */
   arrivalDeadline: z.iso.datetime().nullable(),
-  /** AD-076: em casa, perdeu o prazo do "venha agora": vai para o fim ao chegar e nenhum outro aviso sai. */
-  turnLost: z.boolean(),
+  /**
+   * AD-100: em que chamada a pessoa está nesta etapa: a caminho no 1º "venha agora" (`first`), no fim da fila depois
+   * de perder o 1º prazo (`moved_to_end`), a caminho na última chamada (`last`) ou fora da fila por não ter vindo nela
+   * (`missed`). `null` fora disso. A tela diz o mesmo que o push.
+   */
+  callRound: z.enum(["first", "moved_to_end", "last", "missed"]).nullable(),
   /** RN-CONF-01: alocada à espera da resposta; até quando confirmar. `null` fora disso. */
   confirmationDeadline: z.iso.datetime().nullable(),
   /** Fuso da unidade: o app mostra datas e horas nele. */

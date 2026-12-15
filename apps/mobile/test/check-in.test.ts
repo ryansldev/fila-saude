@@ -41,7 +41,7 @@ const entry = (over: Partial<MyEntry> = {}): MyEntry => ({
   call: null,
   pendingChecks: [],
   arrivalDeadline: null,
-  turnLost: false,
+  callRound: null,
   confirmationDeadline: null,
   queueId: "00000000-0000-4000-8000-0000000000aa",
   unitId: HERE,

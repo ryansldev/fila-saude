@@ -10,7 +10,14 @@ import {
 } from "./contracts.ts";
 import { type Entry, type Exit, type Origin, otherDateInSession, type Queue, type SessionSlots } from "./list.ts";
 import { endOutages } from "./outage.ts";
-import { closesAlone, deadlineClock, type ExitReason, type QueueItem, type SessionDay } from "./queue.ts";
+import {
+  arrivalDeadlineEnd,
+  closesAlone,
+  deadlineClock,
+  type ExitReason,
+  type QueueItem,
+  type SessionDay,
+} from "./queue.ts";
 import { type Event, failure, ok, type Result } from "./result.ts";
 import { alreadyInSession, byQueue, createdItem, free, hasSlot, situation, take, withOpening } from "./session.ts";
 import { sameDay } from "./time.ts";
@@ -104,7 +111,19 @@ function outcomeInClosing(day: SessionDay, x: QueueItem, now: number): { outcome
   if (x.state === "present") return { outcome: "reassigned", condition: "Na unidade" };
   // O relógio do prazo, não a vez (AD-081): quem passou do prazo e não veio leva falta, tenha chegado a vez ou
   // não; uma queda registrada, mesmo depois do "perdeu a vez", livra.
-  const late = deadlineClock(day, x, now);
+  // AD-100: quem foi para o fim é julgado pelo prazo da 1ª chamada que perdeu (o registro dela sem a marca). Olha o
+  // item recebido, não o do dia: a contingência registrada depois julga a falta com o item já fora da fila.
+  const latest = (day.comeNow ?? []).filter((a) => a.itemId === x.id && a.queueId === x.queueId).at(-1);
+  const judged =
+    latest?.turnLostAt !== undefined && !latest.last
+      ? {
+          ...day,
+          comeNow: (day.comeNow ?? []).map((a) =>
+            a === latest ? { itemId: a.itemId, queueId: a.queueId, at: a.at } : a,
+          ),
+        }
+      : day;
+  const late = deadlineClock(judged, x, now);
   if (late === "on_time") return { outcome: "reassigned", condition: "A vez não passou" };
   if (late === "late_in_contingency") {
     return {
@@ -119,6 +138,7 @@ function outcomeInClosing(day: SessionDay, x: QueueItem, now: number): { outcome
 const EVENT_BY_REASON: Partial<Record<ExitReason, string>> = {
   skips: ENTRY_NO_SHOW,
   no_show: ENTRY_NO_SHOW,
+  last_call: ENTRY_NO_SHOW,
   not_verified: ENTRY_NOT_VERIFIED,
 };
 
@@ -264,7 +284,10 @@ export function close(
     // As faltas de quem esperava a fila de entrada fechada antes (closeQueue) também contam.
     closing: {
       at: now,
-      noShows: [...day.items.filter((i) => i.exitReason === "no_show").map((i) => i.id), ...noShows],
+      noShows: [
+        ...day.items.filter((i) => i.exitReason === "no_show" || i.exitReason === "last_call").map((i) => i.id),
+        ...noShows,
+      ],
       origin: options.origin,
     },
   };
@@ -350,7 +373,14 @@ export function registerContingency(
     const to = singleRow(ENTRY_TRANSITIONS, e.state, ENTRY_NO_SHOW_VOIDED);
     if (to === null) continue;
     // Recalcula como no encerramento (a falta pelo prazo é de quem estava remoto): só ela cai com a contingência.
-    if (outcomeInClosing(withPeriod, { ...x, state: "remote" }, ref.at).outcome !== "reassigned") continue;
+    // AD-100: a da última chamada cai só se a queda estendia o prazo dela, que acabou antes do encerramento.
+    const remote: QueueItem = { ...x, state: "remote" };
+    const end = arrivalDeadlineEnd(day, remote);
+    const voided =
+      x.exitReason === "last_call"
+        ? end !== null && deadlineClock(withPeriod, remote, end) === "late_in_contingency"
+        : outcomeInClosing(withPeriod, remote, ref.at).outcome === "reassigned";
+    if (!voided) continue;
     dimmed.set(itemId, reassign(e, to, ref.origin));
     const ids = { itemId, entryId: e.id, sessionId: day.sessionId };
     events.push(

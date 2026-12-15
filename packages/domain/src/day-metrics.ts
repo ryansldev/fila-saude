@@ -42,7 +42,7 @@ function outcome(x: QueueItem): keyof Omit<People, "entered" | "viaApp"> {
   if (x.state === "done_in_queue") return "attended";
   if (x.state === "reassigned") return "reassigned";
   if (x.state !== "left_queue") return "inQueue";
-  if (x.exitReason === "no_show" || x.exitReason === "skips") return "noShows";
+  if (x.exitReason === "no_show" || x.exitReason === "skips" || x.exitReason === "last_call") return "noShows";
   if (x.exitReason === "cancelled") return "cancelled";
   return "otherExits";
 }

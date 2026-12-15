@@ -715,7 +715,12 @@
                           { "type": "null" }
                         ]
                       },
-                      "turnLost": { "type": "boolean" },
+                      "callRound": {
+                        "anyOf": [
+                          { "type": "string", "enum": ["first", "moved_to_end", "last", "missed"] },
+                          { "type": "null" }
+                        ]
+                      },
                       "confirmationDeadline": {
                         "anyOf": [
                           {
@@ -758,7 +763,7 @@
                       "call",
                       "pendingChecks",
                       "arrivalDeadline",
-                      "turnLost",
+                      "callRound",
                       "confirmationDeadline",
                       "timeZone",
                       "queueId",
