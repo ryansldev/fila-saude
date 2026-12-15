@@ -776,6 +776,11 @@ describe("RN-CHAM-04 (AD-088): encaminhar para fora da unidade", () => {
     expect(calledAt(d, "e1")).toBe("joao");
   });
 
+  it("RN-CHAM-04: a remoção pelo SAMU não guarda nome de local, mesmo se vier um", () => {
+    const d = apply(finish(inRoom(call(enter(dayWith(["ana"]), "ana")), "e1"), { roomId: "e1", outside: { kind: "samu", place: "Base Centro" } }, T + MIN));
+    expect(item(d, "ana").referredOutside).toEqual({ kind: "samu", place: null });
+  });
+
   it("RN-CHAM-04: na fila que encaminha, ir para fora não entra na próxima fila do caminho", () => {
     let d = dayWithTriage(["ana"]);
     d = enter(d, "ana");

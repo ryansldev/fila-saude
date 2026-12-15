@@ -215,7 +215,7 @@ function closeCalled(
   // AD-059: vermelho vai ao 1º lugar da próxima fila; só "encaminhar" tira da fila desta unidade.
   const emergency = refer && confirmedRisk === "emergency";
   const chosen = destination === undefined ? (pathQueue(day, item.queueId)?.next ?? null) : destination;
-  const referredOutside = outside && { kind: outside.kind, place: outside.place?.trim() || null };
+  const referredOutside = outside && { kind: outside.kind, place: outside.kind === "samu" ? null : outside.place?.trim() || null };
   const nextQueueId = emergency || referredOutside ? null : chosen;
   const events: Event[] = [
     { kind: "attended", ...base(day, item, room.id), data: { queueId: item.queueId, nextQueueId, at: now } },

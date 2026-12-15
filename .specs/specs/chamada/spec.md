@@ -44,11 +44,13 @@ Não há pulo automático: a tolerância (padrão 5 min) é só um contador que 
 
 *Decisões: AD-006, AD-021, AD-076.*
 
+- *Dado* Ana chamada com 0 pulos, *quando* o profissional toca "Não compareceu", *então* Ana fica presente atrás dos próximos K.
+- *Dado* Ana com 1 pulo na triagem, chamada no consultório, *quando* é pulada de novo, *então* sai da fila com uma falta.
+
 **RN-CHAM-04 · Encaminhar para fora da unidade**
 QUANDO o médico finalizar (ou chamar o próximo) escolhendo um destino de fora da unidade, O SISTEMA DEVE encerrar o chamado como atendido, tirar a pessoa da fila desta unidade (sem a próxima fila do caminho) e guardar o tipo e, se houver, o nome do local. Os tipos são fixos: pronto atendimento (UPA), hospital (pronto-socorro), maternidade, CAPS (saúde mental), outro serviço e remoção pelo SAMU 192; o nome é livre, opcional, e obrigatório em "outro serviço". Só o médico encaminha para fora (Parecer Cofen 44/2023); o enfermeiro continua com "encaminhar à emergência" (RN-TRI-03). Fora da unidade não se junta a um destino da unidade nem à emergência. As outras filas da pessoa na unidade continuam, e a remoção pelo SAMU não ganha estado de espera. O app mostra o selo, para onde e "leve com você" (fora do SAMU); os Indicadores contam por tipo em "No período", entre os atendidos.
 *Decisões: AD-088.*
-- *Dado* Ana chamada com 0 pulos, *quando* o profissional toca "Não compareceu", *então* Ana fica presente atrás dos próximos K.
-- *Dado* Ana com 1 pulo na triagem, chamada no consultório, *quando* é pulada de novo, *então* sai da fila com uma falta.
+- *Dado* Ana com o médico, *quando* ele finaliza com "Hospital (pronto-socorro)" e "Trauma", *então* Ana sai da fila desta unidade, atendida, e o app mostra para onde ela vai.
 
 ## Triagem
 
