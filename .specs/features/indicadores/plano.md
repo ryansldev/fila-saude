@@ -1,7 +1,7 @@
 <!-- /autoplan restore point: "/home/ryansldev/dev/fila-saude/.gstack/tmp/autoplan/feat-manager-summary-autoplan-restore-20261214-143849.md" -->
 # Plano: Indicadores, o painel do gestor por período
 
-Origem: o "Resumo do dia" (AD-095, PR #55) e a conversa de 2026-12-14 sobre levar o painel para qualquer período, com mais dados. Protótipo aprovado: https://claude.ai/artifact/BpuLLoUjw7vVx4VkSK3w2J. Primeira feature no fluxo trunk-based, refeita em Stories pela AD-097 (cada Story uma PR na `main`, atrás de feature flag por município).
+Origem: o "Resumo do dia" (AD-095, PR #55) e a conversa de 2026-12-14 sobre levar o painel para qualquer período, com mais dados. Protótipo aprovado: https://claude.ai/artifact/BpuLLoUjw7vVx4VkSK3w2J. Começou no fluxo trunk-based (AD-096) e em Stories (AD-097); desde a AD-099 segue o fluxo do gstack: o resto da feature numa branch só, até o fim.
 
 ## O que você decidiu
 
@@ -25,9 +25,9 @@ Origem: o "Resumo do dia" (AD-095, PR #55) e a conversa de 2026-12-14 sobre leva
 
 ## Stories
 
-Feature: **Indicadores do gestor**, o painel do gestor por período (AD-095, AD-096, AD-097). Cada Story é uma PR saída da `main`, com `/code-review` antes, TDD e título em inglês no formato de commit. Até a IND-14, tudo o que o usuário vê fica atrás da flag `indicators` do município.
+Feature: **Indicadores do gestor**, o painel do gestor por período (AD-095, AD-096, AD-099). As Stories são o roteiro da feature: as IND-01 e IND-02 entraram na `main` em PRs próprias (antes da AD-099); da IND-03 em diante, tudo numa branch só, com uma PR no fim pelo `/gstack-ship`. Até ela, o que o usuário vê fica atrás da flag `indicators` do município.
 
-**Já na `main`** (antes da AD-097, como unidades técnicas): a flag por município (PR #57) e o cálculo por período no domínio (PR #58). As Stories abaixo os usam; nenhuma depende de Story ainda aberta, salvo onde está escrito.
+**Já na `main`** (antes das Stories, como unidades técnicas): a flag por município (PR #57) e o cálculo por período no domínio (PR #58). As Stories abaixo os usam; nenhuma depende de Story ainda aberta, salvo onde está escrito.
 
 **Ordem:** do que a SMS decide na demo de Areial (período, os números, a rede) para o detalhe ("Operação" no fim). As Stories IND-01 a IND-04 estão detalhadas; as seguintes ganham o detalhe completo (contexto, descrição, testes) quando chegarem à vez, com o que tiver sido aprendido nas anteriores.
 
