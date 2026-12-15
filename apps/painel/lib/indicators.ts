@@ -168,7 +168,7 @@ export function reading(
   const diff = card === "attended" ? Math.round(((current - previous) / previous) * 100) : current - previous;
   if (diff === 0) return `${subject} não ${plural ? "mudaram" : "mudou"} ${against}.`;
   const verb = diff > 0 ? (plural ? "subiram" : "subiu") : plural ? "caíram" : "caiu";
-  const unit = card === "wait" ? " min" : card === "attended" ? "%" : " pontos";
+  const unit = card === "wait" ? " min" : card === "attended" ? "%" : Math.abs(diff) === 1 ? " ponto" : " pontos";
   return `${subject} ${verb} ${Math.abs(diff)}${unit} ${against}.`;
 }
 

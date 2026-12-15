@@ -155,6 +155,7 @@ describe("tendência e frase de leitura (IND-03)", () => {
       "A desistência caiu 3 pontos em relação ao mesmo dia da semana passada.",
     );
     expect(reading("noShows", 5, 5, false)).toBe("As faltas não mudaram em relação ao período anterior.");
+    expect(reading("noShows", 8, 9, false)).toBe("As faltas caíram 1 ponto em relação ao período anterior.");
   });
 
   it("sem base para comparar, sem frase", () => {

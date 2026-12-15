@@ -170,6 +170,7 @@ function CustomPeriod({
   const [errors, setErrors] = useState<{ from?: string; to?: string }>({});
   return (
     <form
+      noValidate
       className="flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
@@ -184,7 +185,7 @@ function CustomPeriod({
       <FormField label="Até" error={errors.to}>
         <Text type="date" max={today} value={draft.to} onChange={(to) => setDraft({ ...draft, to })} />
       </FormField>
-      {compared ? <p className="text-sm text-slate-500">Comparado com {compared}.</p> : null}
+      {compared ? <p className="text-sm text-slate-500">Comparado com {compared}</p> : null}
       <Button type="submit">Aplicar</Button>
     </form>
   );
@@ -483,13 +484,15 @@ function Who({ w }: { w: Indicators["sections"]["who"] }) {
   return (
     <Section title="Quem atendemos" phrase={whoReading(w)}>
       <p className="mb-1.5 text-[13px] font-bold text-slate-500">Classificação de risco</p>
-      <div className="flex h-[26px] gap-0.5 overflow-hidden rounded-lg text-xs font-extrabold">
+      {/* A barra só com a cor; os nomes e as % na legenda (uma fatia estreita cortava o texto). */}
+      <div className="flex h-3 gap-0.5 overflow-hidden rounded-lg" aria-hidden="true">
         {risk.map((r) => (
-          <span
-            key={r.label}
-            className={`flex items-center overflow-hidden px-2 whitespace-nowrap ${r.tone}`}
-            style={{ width: `${(r.n / total) * 100}%` }}
-          >
+          <span key={r.label} className={r.tone} style={{ width: `${(r.n / total) * 100}%` }} />
+        ))}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2 text-xs font-extrabold">
+        {risk.map((r) => (
+          <span key={r.label} className={`rounded-full px-2.5 py-1 ${r.tone}`}>
             {r.label} {pct(r.n, total)}
           </span>
         ))}
