@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils";
 /**
  * Select com busca do design system (design-system/estacao-encaminhar.md, rodada C): um campo só, com a escolhida
  * (ícone, nome e uma linha embaixo). Tocar abre a lista com a busca no topo: digitar filtra, setas andam, Enter escolhe,
- * Esc fecha. `separatorBefore` põe uma linha antes de um item (ex.: "não encaminhar", no fim).
+ * Esc fecha. `separatorBefore` põe uma linha antes de um item (ex.: "não encaminhar", no fim); `groupBefore`, o rótulo
+ * do grupo que começa num item (ex.: "fora da unidade"). `tone: "outside"` pinta o ícone de laranja.
  */
 export function Combobox<T extends string>({
   items,
@@ -22,6 +23,7 @@ export function Combobox<T extends string>({
   searchPlaceholder,
   empty,
   separatorBefore,
+  groupBefore,
 }: {
   items: T[];
   value: T;
@@ -31,13 +33,14 @@ export function Combobox<T extends string>({
   /** O texto de cada item, usado pela busca e pelos leitores de tela. */
   label: (v: T) => string;
   /** O conteúdo de um item: no campo e na lista. */
-  render: (v: T) => { icon: ReactNode; title: ReactNode; sub: string; muted?: boolean };
+  render: (v: T) => { icon: ReactNode; title: ReactNode; sub: string; tone?: Tone };
   match: (label: string, query: string) => boolean;
   searchLabel: string;
   searchPlaceholder: string;
   /** O texto com a busca sem resultado. */
   empty: string;
   separatorBefore?: T;
+  groupBefore?: (v: T) => string | undefined;
 }) {
   const chosen = render(value);
   const current = useId();
@@ -59,7 +62,7 @@ export function Combobox<T extends string>({
           "data-[popup-open]:border-[var(--ds-action)] data-[popup-open]:border-b-[#145a9b] data-[popup-open]:shadow-[0_0_0_3px_#cfe3f7]",
         )}
       >
-        <Tile muted={chosen.muted}>{chosen.icon}</Tile>
+        <Tile tone={chosen.tone}>{chosen.icon}</Tile>
         <span className="flex min-w-0 flex-1 flex-col">
           <span id={current} className="flex flex-wrap items-center gap-2 font-black text-slate-900">
             {chosen.title}
@@ -89,16 +92,22 @@ export function Combobox<T extends string>({
             <Base.List className="max-h-[min(300px,var(--available-height))] overflow-auto px-2 pb-2 empty:hidden">
               {(item: T) => {
                 const r = render(item);
+                const group = groupBefore?.(item);
                 return (
                   <Fragment key={item}>
                     {item === separatorBefore ? (
                       <Base.Separator className="mx-1 my-1.5 h-px bg-[var(--ds-line)]" />
                     ) : null}
+                    {group ? (
+                      <div className="px-2 pt-2.5 pb-1 text-xs font-black text-slate-500" aria-hidden>
+                        {group}
+                      </div>
+                    ) : null}
                     <Base.Item
                       value={item}
                       className="flex cursor-pointer items-center gap-2.5 rounded-xl p-2 outline-none data-[highlighted]:bg-[#f1f6fb] data-[selected]:bg-primary-50"
                     >
-                      <Tile small muted={r.muted}>
+                      <Tile small tone={r.tone}>
                         {r.icon}
                       </Tile>
                       <span className="flex min-w-0 flex-1 flex-col">
@@ -122,12 +131,18 @@ export function Combobox<T extends string>({
   );
 }
 
-function Tile({ small = false, muted = false, children }: { small?: boolean; muted?: boolean; children: ReactNode }) {
+type Tone = "muted" | "outside";
+
+function Tile({ small = false, tone, children }: { small?: boolean; tone?: Tone | undefined; children: ReactNode }) {
   return (
     <span
       className={cn(
         "flex shrink-0 items-center justify-center",
-        muted ? "bg-slate-100 text-slate-600" : "bg-primary-50 text-primary",
+        tone === "muted"
+          ? "bg-slate-100 text-slate-600"
+          : tone === "outside"
+            ? "bg-[#fff7ed] text-[#c2410c]"
+            : "bg-primary-50 text-primary",
         small ? "size-[34px] rounded-[10px] [&_svg]:size-[17px]" : "size-10 rounded-xl [&_svg]:size-5",
       )}
       aria-hidden

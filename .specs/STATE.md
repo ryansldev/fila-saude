@@ -25,7 +25,7 @@ Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha c
 Ordem aprovada (você, 2026-12-09, pela matriz de Eisenhower; o critério de urgência é a demo do teste de acesso às prefeituras até 31/01/2027):
 
 1. **Horário da unidade** e o tipo "unidade mista", em `feat/unit-hours` (RN-HOR-01..08, AD-091): pronto, verificado e com o roteiro clicado por você (2026-12-13) ([plano arquivado](arquivo/planos/mvp-filas/plano-horario.md)). Na `main` (PR #51).
-2. **Encaminhar para fora da unidade** (AD-088).
+2. **Encaminhar para fora da unidade** (AD-088, RN-CHAM-04): em `feat/refer-outside`, saída da `feat/indicators` ([plano](features/encaminhar-fora/plano.md)). Código e testes prontos; falta o `/qa` no navegador (as portas 3000 e 5432 estão com outros projetos) e a PR, depois do merge da PR #63.
 3. **Revisão de UI de alto nível**, por partes: o site na PR #54 (falta a sua revisão); depois o app, o painel e a TV.
 4. **Duas chamadas** (substitui a PA5): todos recebem 2 "venha agora"; decisões fechadas em 2026-12-09, [protótipo dos textos](https://claude.ai/artifact/T7VwoouCGRycqSEFQzk1yw); falta o plano.
 5. **Salas:** a fatia 7 (transferência) e a limpeza do [plano](features/mvp-filas/plano-salas.md).

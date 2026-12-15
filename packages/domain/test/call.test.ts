@@ -753,3 +753,56 @@ describe("toda sala espera a última senha chamada na unidade sair do destaque d
     expect(callAgainAt([], 10)).toBeNull();
   });
 });
+
+describe("RN-CHAM-04 (AD-088): encaminhar para fora da unidade", () => {
+  it("RN-CHAM-04: finalizar com um destino de fora tira da fila desta unidade e guarda o tipo e o nome", () => {
+    const d = call(enter(enter(dayWith(["ana", "joao"]), "ana"), "joao"));
+    const r = finish(inRoom(d, "e1"), { roomId: "e1", outside: { kind: "hospital", place: "Trauma" } }, T + MIN);
+    const after = apply(r);
+    expect(item(after, "ana")).toMatchObject({
+      queueId: "care",
+      state: "done_in_queue",
+      referredOutside: { kind: "hospital", place: "Trauma" },
+    });
+    expect(order(after)).toEqual(["joao"]);
+    expect(r.ok && r.events.map((e) => e.kind)).toEqual(["attended", "referred_outside"]);
+    expect(r.ok && r.events[1]).toMatchObject({ data: { kind: "hospital" } });
+  });
+
+  it("RN-CHAM-04: chamar o próximo também encaminha; o nome é opcional e sai sem espaços", () => {
+    let d = call(enter(enter(dayWith(["ana", "joao"]), "ana"), "joao"));
+    d = apply(callNext(inRoom(d, "e1"), { roomId: "e1", outside: { kind: "samu", place: "  " } }, T + MIN));
+    expect(item(d, "ana").referredOutside).toEqual({ kind: "samu", place: null });
+    expect(calledAt(d, "e1")).toBe("joao");
+  });
+
+  it("RN-CHAM-04: na fila que encaminha, ir para fora não entra na próxima fila do caminho", () => {
+    let d = dayWithTriage(["ana"]);
+    d = enter(d, "ana");
+    d = call(d, "t1", T + MIN);
+    const after = apply(
+      finish(
+        inRoom(d, "t1"),
+        { roomId: "t1", confirmedRisk: "urgent", outside: { kind: "upa", place: null } },
+        T + 2 * MIN,
+      ),
+    );
+    expect(item(after, "ana")).toMatchObject({ queueId: "triage", state: "done_in_queue" });
+  });
+
+  it("RN-CHAM-04: outro serviço pede o nome; fora não se junta a um destino da unidade nem à emergência", () => {
+    const d = inRoom(call(enter(dayWith(["ana"]), "ana")), "e1");
+    expect(finish(d, { roomId: "e1", outside: { kind: "other", place: " " } }, T)).toEqual({
+      ok: false,
+      error: "outside_place_required",
+    });
+    expect(finish(d, { roomId: "e1", outside: { kind: "caps", place: null }, destination: "care" }, T)).toEqual({
+      ok: false,
+      error: "invalid_destination",
+    });
+    expect(finish(d, { roomId: "e1", outside: { kind: "caps", place: null }, refer: true }, T)).toEqual({
+      ok: false,
+      error: "forbidden_transition",
+    });
+  });
+});

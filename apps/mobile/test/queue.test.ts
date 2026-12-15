@@ -34,6 +34,7 @@ const base: MyEntry = {
   stage: "care",
   triaged: false,
   referred: false,
+  referredOutside: null,
 };
 const SESSION_PLANNED = {
   id: "00000000-0000-4000-8000-000000000002",
@@ -255,5 +256,20 @@ describe("tela da fila em pausa (RN-EST-06)", () => {
       value: "~20 min",
       legend: "para a sua vez",
     });
+  });
+});
+
+describe("RN-CHAM-04: encaminhado para fora na tela da fila", () => {
+  it("sem caminho, a senha riscada e a faixa com o selo", () => {
+    const en = {
+      ...base,
+      state: "completed",
+      itemState: "done_in_queue" as const,
+      referredOutside: { kind: "upa" as const, place: null },
+    };
+    const s = { kind: "referred_outside" as const, outside: en.referredOutside };
+    expect(path(en)).toEqual({ done: [], next: [] });
+    expect(queueHighlight(en, s)).toMatchObject({ label: "encaminhado", tone: "yellow", struck: true });
+    expect(ticketBand(en, s)).toEqual({ text: "encaminhado", tone: "yellow", icon: "home" });
   });
 });

@@ -1,11 +1,11 @@
 import type { MyEntry } from "@fila-saude/schemas/queue";
 import type { Tone } from "@/components/ui";
-import { canCheckIn, type Situation } from "./texts";
+import { canCheckIn, outsideBadge, type Situation } from "./texts";
 import { ticketCardFor } from "./today";
 
 export type DayPath = { done: string[]; next: { title: string; detail: string }[] };
 
-const WITHOUT_PATH: Situation["kind"][] = ["cancelled", "left", "referred", "reassigned"];
+const WITHOUT_PATH: Situation["kind"][] = ["cancelled", "left", "referred", "referred_outside", "reassigned"];
 const ON_TV = "quando chamarem a senha na TV";
 
 /**
@@ -39,6 +39,10 @@ export function ticketBand(en: MyEntry, sit: Situation): TicketBand {
       };
     case "completed":
       return { text: "atendimento concluído", tone: "green", icon: "unit" };
+    case "referred_outside": {
+      const b = outsideBadge(sit.outside);
+      return { text: b.badge, tone: b.tone, icon: sit.outside.kind === "samu" ? "unit" : "home" };
+    }
     case "referred":
     case "left":
     case "cancelled":
@@ -76,6 +80,8 @@ export type QueueHighlight = {
   paused?: true;
   /** PM2: a pausa à frente atrasa a vez sem aparecer; o tempo já a soma. */
   ahead?: true;
+  /** RN-CHAM-04: a senha riscada (saiu da fila desta unidade). */
+  struck?: true;
 };
 
 /**
@@ -131,6 +137,11 @@ export function queueHighlight(en: MyEntry, sit: Situation): QueueHighlight {
       return { tone: "green", label: "atendimento concluído", ticket };
     case "referred":
       return { tone: "red", label: "encaminhado à emergência", ticket };
+    case "referred_outside": {
+      // A senha fica riscada: saiu da fila desta unidade.
+      const b = outsideBadge(sit.outside);
+      return { tone: b.tone, label: b.badge, ticket, struck: true };
+    }
     case "left":
       return { tone: "red", label: "você saiu da fila", ticket };
     case "cancelled":

@@ -5,8 +5,11 @@ import {
   destinationLabel,
   destinationOptions,
   forwardBody,
+  groupBefore,
   matchesDestination,
   outcomeText,
+  placeError,
+  placeField,
   whereText,
 } from "@/lib/forward";
 
@@ -78,5 +81,65 @@ describe("finalizar encaminhando: os destinos (AD-085)", () => {
     );
     expect(outcomeText({ ...base, choice: "end", color: "Verde" })).toBe("T-012 Ana: atendimento terminado aqui.");
     expect(outcomeText({ ...base, destinations: [], choice: null, color: null })).toBeNull();
+  });
+});
+
+describe("RN-CHAM-04 (AD-088): para fora da unidade, só o médico", () => {
+  const options = destinationOptions(ubs, true);
+
+  it("o médico vê os tipos de fora entre as filas da unidade e não encaminhar, com o rótulo de cada grupo", () => {
+    expect(options).toEqual([
+      "cli",
+      "cur",
+      "vac",
+      "out:upa",
+      "out:hospital",
+      "out:maternity",
+      "out:caps",
+      "out:other",
+      "out:samu",
+      "end",
+    ]);
+    expect(destinationOptions(ubs)).not.toContain("out:upa");
+    expect(groupBefore(options, "cli")).toBe("nesta unidade");
+    expect(groupBefore(options, "out:upa")).toBe("fora da unidade");
+    expect(groupBefore(options, "cur")).toBeUndefined();
+    expect(groupBefore(destinationOptions(ubs), "cli")).toBeUndefined();
+    expect(destinationLabel(ubs, "out:hospital")).toBe("Hospital (pronto-socorro)");
+  });
+
+  it("na fila sem destino, o médico ainda escolhe (começa em não encaminhar); os outros, nada", () => {
+    expect(defaultDestination([], true)).toBe("end");
+    expect(defaultDestination([])).toBeNull();
+    expect(destinationOptions([], true)[0]).toBe("out:upa");
+  });
+
+  it("o nome do local: opcional, obrigatório em outro serviço e nenhum no SAMU", () => {
+    expect(placeField("out:hospital")).toEqual({ label: "Para onde, exatamente? (opcional)", required: false });
+    expect(placeField("out:other")).toEqual({ label: "Para onde?", required: true });
+    expect(placeField("out:samu")).toBeNull();
+    expect(placeField("cli")).toBeNull();
+    expect(placeError("out:other", "  ")).toBe("Escreva para onde a pessoa vai.");
+    expect(placeError("out:hospital", "")).toBeNull();
+  });
+
+  it("o corpo leva o tipo e o nome; a faixa e o texto embaixo dizem que sai da fila", () => {
+    expect(forwardBody([], "out:hospital", " Trauma ")).toEqual({ outside: { kind: "hospital", place: "Trauma" } });
+    expect(forwardBody(ubs, "out:caps", "")).toEqual({ outside: { kind: "caps", place: null } });
+    expect(forwardBody([], "end")).toEqual({});
+    expect(whereText(ubs, "out:upa", "ana souza")).toBe("Ana sai da fila desta unidade.");
+    expect(
+      outcomeText({
+        ticket: "A-003",
+        name: "Ana Souza",
+        destinations: [],
+        choice: "out:hospital",
+        color: null,
+        place: "Trauma",
+      }),
+    ).toBe("A-003 Ana: encaminhamento para Hospital (pronto-socorro), Trauma.");
+    expect(outcomeText({ ticket: "A-003", name: "Ana", destinations: [], choice: "out:samu", color: null })).toBe(
+      "A-003 Ana: encaminhamento para Remoção pelo SAMU 192.",
+    );
   });
 });

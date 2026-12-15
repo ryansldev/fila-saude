@@ -1,6 +1,7 @@
 import { tally } from "./day-metrics.ts";
 import type { Risk } from "./order.ts";
 import type { PeriodDay } from "./period-stats.ts";
+import { OUTSIDE_KINDS, type OutsideKind } from "./queue.ts";
 import { instantToLocal } from "./time.ts";
 
 export const AGE_BANDS = ["0–11", "12–17", "18–39", "40–59", "60+"] as const;
@@ -32,6 +33,8 @@ export type PeriodSections = {
     ages: Record<AgeBand, number>;
     returning: number;
   };
+  /** RN-CHAM-04: quem o médico encaminhou para fora da unidade, por tipo (estão entre os atendidos). */
+  referredOutside: Record<OutsideKind, number>;
   /** IND-10: com quanto tempo se inscreveram antes do dia da sessão (data local). */
   advance: { sameDay: number; oneDay: number; twoToThree: number; fourOrMore: number };
 };
@@ -75,6 +78,7 @@ export function periodSections(input: {
   const services = new Map<string, ReturnType<typeof tally>>();
   const risk: Record<Risk, number> = { emergency: 0, very_urgent: 0, urgent: 0, attention: 0, routine: 0 };
   const ages = Object.fromEntries(AGE_BANDS.map((b) => [b, 0])) as Record<AgeBand, number>;
+  const referredOutside = Object.fromEntries(OUTSIDE_KINDS.map((k) => [k, 0])) as Record<OutsideKind, number>;
   const advance = { sameDay: 0, oneDay: 0, twoToThree: 0, fourOrMore: 0 };
   const datesOf = new Map<string, Set<string>>();
   let legalPriority = 0;
@@ -89,6 +93,7 @@ export function periodSections(input: {
       risk[x.risk]++;
       if (x.priority.groups.length > 0) legalPriority++;
       if (x.confirmedUrgency) urgencyConfirmed++;
+      if (x.referredOutside) referredOutside[x.referredOutside.kind]++;
 
       const first = x.arrivals?.[0]?.at;
       if (first !== undefined) {
@@ -160,6 +165,7 @@ export function periodSections(input: {
       ages,
       returning: [...datesOf.values()].filter((d) => d.size > 1).length,
     },
+    referredOutside,
     advance,
   };
 }

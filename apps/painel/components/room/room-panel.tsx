@@ -20,7 +20,7 @@ import { Notice } from "@/components/form";
 import { DestinationPicker } from "@/components/room/destination-picker";
 import { Button } from "@/components/ui/button";
 import { RiskPill } from "@/components/ui/risk-pill";
-import type { Choice } from "@/lib/forward";
+import { type Choice, outsideKind } from "@/lib/forward";
 import { stopwatch } from "@/lib/queue";
 import {
   askingNotice,
@@ -45,6 +45,10 @@ type Props = {
   /** AD-085: o destino de quem sai do chamado (a fila ou "end", não encaminhar). */
   destination: Choice | null;
   onChooseDestination: (c: Choice) => void;
+  /** RN-CHAM-04: o nome do local de fora e o erro dele (só em "outro serviço" sem nome). */
+  place: string;
+  onPlace: (v: string) => void;
+  placeError: string | null;
   onCommand: (c: RoomCommand, refer?: boolean) => void;
   sending: boolean;
   /** AD-087: o erro do último comando, logo abaixo dos botões. */
@@ -429,6 +433,9 @@ function Called({
   onChooseColor,
   destination,
   onChooseDestination,
+  place,
+  onPlace,
+  placeError,
   onCommand,
   sending,
   now,
@@ -560,12 +567,16 @@ function Called({
               outro serviço, encaminhe.
             </p>
           ) : null}
-          {op.destinations.length > 0 ? (
+          {op.destinations.length > 0 || op.refersOutside ? (
             <DestinationPicker
               destinations={op.destinations}
               choice={destination}
               onChoose={onChooseDestination}
               name={called.name}
+              refersOutside={op.refersOutside}
+              place={place}
+              onPlace={onPlace}
+              placeError={placeError}
             />
           ) : null}
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -597,7 +608,10 @@ function Called({
                 disabled={sending || needsColor || wait !== null}
                 onClick={() => onCommand("call")}
               >
-                {waiting("Finalizar e chamar o próximo", wait)}
+                {waiting(
+                  outsideKind(destination) ? "Encaminhar e chamar o próximo" : "Finalizar e chamar o próximo",
+                  wait,
+                )}
               </Button>
             </div>
           </div>

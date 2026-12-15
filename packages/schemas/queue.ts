@@ -8,6 +8,16 @@ import { occupationSchema } from "./user";
 // Fatia 1 da v0.1: fila do dia (painel), operação da estação e as telas do app.
 
 export const stageSchema = z.enum(["triage", "care"]);
+/** RN-CHAM-04 (AD-088): os tipos fixos de fora da unidade. */
+export const outsideKindSchema = z.enum(["upa", "hospital", "maternity", "caps", "other", "samu"]);
+export type OutsideKind = z.infer<typeof outsideKindSchema>;
+/** Para onde o médico encaminhou: o tipo e o nome livre (`null` sem nome; obrigatório em `other`). */
+export const referredOutsideSchema = z.object({
+  kind: outsideKindSchema,
+  place: z.string().trim().max(80).nullable(),
+});
+export type ReferredOutside = z.infer<typeof referredOutsideSchema>;
+
 export const itemStateSchema = z.enum(["remote", "present", "called", "done_in_queue", "left_queue", "reassigned"]);
 
 /** Quem inscreve outra pessoa diz o que é dela (2026-11-16; texto da declaração provisório até o D5). */
@@ -87,6 +97,8 @@ export const commandBodySchema = z
      * `null`, não encaminhar (termina aqui); sem ele, a mais comum.
      */
     destination: z.uuid().nullable().optional(),
+    /** RN-CHAM-04: para fora da unidade, só o médico; não se junta a `destination` nem a `refer`. */
+    outside: referredOutsideSchema.optional(),
     /** Fechar a última estação (RN-EST-07): confirma que encerra a sessão ou fecha a triagem (`room.closing`). */
     confirmed: z.boolean().optional(),
     /** "Pausar" (RN-EST-06): a volta num horário, em minutos contados do início da pausa, ou sem hora (`null`). */
@@ -168,6 +180,8 @@ export const roomOperationSchema = z.object({
   now: z.iso.datetime(),
   /** RN-PERF-05: quem opera classifica o risco (enfermeiro); só ele opera a fila que classifica. */
   classifies: z.boolean(),
+  /** RN-CHAM-04: quem opera encaminha para fora da unidade (o médico). */
+  refersOutside: z.boolean(),
   /**
    * AD-085: para onde quem sai desta fila pode ir nesta sessão (as do caminho, na ordem da fila), com a mais comum
    * marcada; vazio, o atendimento termina aqui.
@@ -430,6 +444,8 @@ export const myEntrySchema = z.object({
   triaged: z.boolean(),
   /** A triagem encaminhou à emergência (H2). */
   referred: z.boolean(),
+  /** RN-CHAM-04: o médico encaminhou para fora da unidade; `null` se não. */
+  referredOutside: referredOutsideSchema.nullable(),
 });
 export type MyEntry = z.infer<typeof myEntrySchema>;
 

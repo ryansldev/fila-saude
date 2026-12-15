@@ -169,6 +169,7 @@ export const MATRIX_PROFILES = [
   "nurse",
   "nursing_technician",
   "care",
+  "physician",
 ] as const;
 
 export type MatrixRowSpec = { text: string; cells: string[] };
@@ -184,6 +185,7 @@ const MATRIX_HEADER = [
   "Enfermeiro",
   "Técnico de enfermagem",
   "Atendimento",
+  "Médico",
 ];
 
 const rowCells = (row: string): string[] =>

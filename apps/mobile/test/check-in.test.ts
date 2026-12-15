@@ -53,6 +53,7 @@ const entry = (over: Partial<MyEntry> = {}): MyEntry => ({
   stage: "care",
   triaged: false,
   referred: false,
+  referredOutside: null,
   ...over,
 });
 const result = (over: Partial<CheckIn[number]> = {}): CheckIn[number] => ({

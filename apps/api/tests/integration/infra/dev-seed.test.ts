@@ -163,8 +163,8 @@ describe("dev:seed", () => {
       enfermeira: ["nurse", "nurse"],
       enfermeiro: ["nurse"],
       tecnica: ["nursing_technician"],
-      medica: ["care"],
-      medico: ["care", "care"],
+      medica: ["care", "physician"],
+      medico: ["care", "physician", "care", "physician"],
       dentista: ["care"],
     };
     expect(summary.users.map((u) => u.login).sort()).toEqual(Object.keys(expected).sort());

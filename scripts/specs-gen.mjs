@@ -70,6 +70,7 @@ const PROFILES = [
   "nurse",
   "nursing_technician",
   "care",
+  "physician",
 ];
 const MATRIX_HEADER = [
   "Ação",
@@ -82,6 +83,7 @@ const MATRIX_HEADER = [
   "Enfermeiro",
   "Técnico de enfermagem",
   "Atendimento",
+  "Médico",
 ];
 
 const tableRow = (cells) => `| ${cells.join(" | ")} |`;

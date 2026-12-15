@@ -1,4 +1,4 @@
-import type { MyEntry } from "@fila-saude/schemas/queue";
+import type { MyEntry, ReferredOutside } from "@fila-saude/schemas/queue";
 import { ApiError } from "./api";
 import { hour, isToday, shortDay } from "./dates";
 
@@ -37,6 +37,8 @@ export type Situation =
   | { kind: "completed" }
   /** A triagem encaminhou à emergência (H2): não é atendimento concluído. */
   | { kind: "referred" }
+  /** RN-CHAM-04 (AD-088): o médico encaminhou para fora da unidade; saiu da fila. */
+  | { kind: "referred_outside"; outside: ReferredOutside }
   | { kind: "reassigned" }
   | { kind: "left" }
   | { kind: "cancelled" };
@@ -99,6 +101,7 @@ export function entrySituation(e: MyEntry, now: number): Situation {
     return { kind: "turn", ticket: e.ticket, room: e.call?.room ?? null };
   }
   if (e.referred) return { kind: "referred" };
+  if (e.referredOutside) return { kind: "referred_outside", outside: e.referredOutside };
   if (e.state === "completed" || e.itemState === "done_in_queue") return { kind: "completed" };
   if (e.state === "reassigned") return { kind: "reassigned" };
   if (e.state === "closed_without_care" || e.itemState === "left_queue") return { kind: "left" };
@@ -245,6 +248,8 @@ export function entrySummary(
         return { badge: "atendido", tone: "green" as Tone, inQueue: false, stage: 4 };
       case "referred":
         return { badge: "emergência", tone: "red" as Tone, inQueue: false, stage: null };
+      case "referred_outside":
+        return { ...outsideBadge(sit.outside), inQueue: false, stage: null };
       case "reassigned":
         // Continua no serviço: a unidade marca outra data (não é encerrada).
         return { badge: "nova data", tone: "gray" as Tone, inQueue: false, stage: 0 };
@@ -254,7 +259,7 @@ export function entrySummary(
         return { badge: "cancelado", tone: "gray" as Tone, inQueue: false, stage: null };
     }
   })();
-  const finished = ["completed", "referred", "left", "cancelled"].includes(sit.kind);
+  const finished = ["completed", "referred", "referred_outside", "left", "cancelled"].includes(sit.kind);
   const group = finished
     ? "closed"
     : !en.session || sit.kind === "reassigned"
@@ -263,6 +268,27 @@ export function entrySummary(
         ? "today"
         : "upcoming";
   return { ...base, group };
+}
+
+/** RN-CHAM-04: o selo de quem o médico encaminhou para fora: vermelho só na remoção pelo SAMU, que pede que fique. */
+export const outsideBadge = (o: ReferredOutside): { badge: string; tone: Tone } =>
+  o.kind === "samu" ? { badge: "remoção pelo samu", tone: "red" } : { badge: "encaminhado", tone: "yellow" };
+
+const OUTSIDE_PLACE: Record<Exclude<ReferredOutside["kind"], "other" | "samu">, string> = {
+  upa: "o pronto atendimento (UPA)",
+  hospital: "o hospital (pronto-socorro)",
+  maternity: "a maternidade",
+  caps: "o CAPS (saúde mental)",
+};
+
+/** RN-CHAM-04 (protótipo do app, B): para onde o médico mandou, com o nome que ele escreveu, e que saiu da fila. */
+export function outsideText(o: ReferredOutside, unit: string): string {
+  const left = `você saiu da fila da ${unit}.`;
+  if (o.kind === "samu")
+    return `o médico pediu sua remoção pelo samu. fique na unidade: a equipe acompanha você até a ambulância. ${left}`;
+  const where =
+    o.kind === "other" ? (o.place ?? "outro serviço") : `${OUTSIDE_PLACE[o.kind]}${o.place ? `: ${o.place}` : ""}`;
+  return `o médico encaminhou você para ${where}. ${left}`;
 }
 
 /** A faixa depois do "não vou poder ir" diz o que aconteceu, pelo tipo da inscrição. */
@@ -347,6 +373,8 @@ export function nextStep(e: MyEntry, sit: Situation, now: number): string {
       return "atendimento concluído. cuide-se!";
     case "referred":
       return "a enfermagem encaminhou você para a emergência. siga a orientação da equipe.";
+    case "referred_outside":
+      return outsideText(sit.outside, e.unit);
     case "reassigned":
       return "a sua vez não chegou. a unidade vai marcar outra data.";
     case "left":

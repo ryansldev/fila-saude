@@ -25,6 +25,7 @@ export const ERROR_CODES = [
   "past_deadline",
   "pending_check",
   "invalid_destination",
+  "outside_place_required",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -49,6 +50,7 @@ export type EventKind =
   | "priority_given"
   | "risk_confirmed"
   | "referred_to_emergency"
+  | "referred_outside"
   | "risk_suggested"
   | "left"
   | "called"

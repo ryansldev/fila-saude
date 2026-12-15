@@ -27,6 +27,7 @@ export const staffRoleSchema = z.enum([
   "nurse",
   "nursing_technician",
   "care",
+  "physician",
 ]);
 
 export const unitLinkSchema = z.object({ unitId: z.uuid(), occupation: occupationSchema });

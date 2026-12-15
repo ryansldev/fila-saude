@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type Action, can, cellText, conditions, MATRIX, OPERATE_CAVEAT, type Profile } from "../src/permissions.ts";
 import { canGivePriority } from "../src/priority.ts";
+import { rolesOf } from "../src/staff.ts";
 import { MATRIX_PROFILES, readMatrix } from "./specs-tables.ts";
 
 describe("permissoes (RN-PERF)", () => {
@@ -75,6 +76,17 @@ describe("permissoes (RN-PERF)", () => {
     expect(can(["nursing_technician"], "confirm_risk_level")).toBe(false);
     expect(can(["scheduler"], "confirm_risk_level")).toBe(false);
     expect(conditions(["nursing_technician"], "operate_calls")).toEqual([OPERATE_CAVEAT]);
+  });
+
+  it("RN-CHAM-04 (AD-088, Cofen 44/2023): encaminhar para fora da unidade é só do médico", () => {
+    expect(can(["physician"], "refer_outside")).toBe(true);
+    for (const p of ["nurse", "nursing_technician", "care", "reception", "unit_manager"] as const) {
+      expect(can([p], "refer_outside")).toBe(false);
+    }
+    expect(rolesOf({ unitLinks: [{ unitId: "u1", occupation: "physician" }], roles: [] })).toEqual([
+      { profile: "care", unitId: "u1" },
+      { profile: "physician", unitId: "u1" },
+    ]);
   });
 
   it("RN-PERF-04: cadastrar a equipe é da gestão SMS e do gerente da UBS; unidades e regras, só da SMS", () => {

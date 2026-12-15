@@ -155,7 +155,17 @@ export {
 } from "./priority.ts";
 export { tokenQr, validateQr } from "./qr.ts";
 export { alarmOutcome, classify, toggleOption } from "./questionnaire.ts";
-export type { Call, ExitReason, PathQueue, PendingCheck, QueueItem, Room, SessionDay } from "./queue.ts";
+export type {
+  Call,
+  ExitReason,
+  OutsideKind,
+  PathQueue,
+  PendingCheck,
+  QueueItem,
+  ReferredOutside,
+  Room,
+  SessionDay,
+} from "./queue.ts";
 export {
   checkIn,
   DEFAULT_CONFIG,
@@ -164,6 +174,7 @@ export {
   givePriority,
   leaving,
   markAttendanceWithoutApp,
+  OUTSIDE_KINDS,
   onTheWayUntil,
   turnLost,
   verifyAndMark,

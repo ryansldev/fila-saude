@@ -44,6 +44,7 @@ const base: MyEntry = {
   stage: null,
   triaged: false,
   referred: false,
+  referredOutside: null,
 };
 
 describe("uma inscrição ativa por pessoa e serviço (AD-032), decidido antes de enviar", () => {

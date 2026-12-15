@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Check, QrCode } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
-import { NoticeLine, QueueTicket, TicketCardOptions, useMyQueue, YourTurn } from "@/components/care";
+import { NoticeLine, QueueTicket, TakeAlong, TicketCardOptions, useMyQueue, YourTurn } from "@/components/care";
 import { Banner, Button, COLOR, FONT, LinoBubble, Loading, Screen, SoftText, Title } from "@/components/ui";
 import { properName } from "@/lib/account";
 import { dayPath, queueFooter } from "@/lib/queue";
@@ -136,6 +136,8 @@ export default function QueueScreen() {
       {f.error ? <Banner kind="notice" title={f.error.title} text={f.error.text} /> : null}
 
       <LinoBubble text={nextStep(en, sit, now)} />
+
+      {sit.kind === "referred_outside" && sit.outside.kind !== "samu" ? <TakeAlong /> : null}
 
       {entrySummary(en, sit, now).inQueue ? <NoticeLine /> : null}
 
