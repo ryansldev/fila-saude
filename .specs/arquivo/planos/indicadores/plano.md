@@ -25,7 +25,7 @@ Origem: o "Resumo do dia" (AD-095, PR #55) e a conversa de 2026-12-14 sobre leva
 
 ## Stories
 
-Feature: **Indicadores do gestor**, o painel do gestor por período (AD-095, AD-096, AD-099). As Stories são o roteiro da feature: as IND-01 e IND-02 entraram na `main` em PRs próprias (antes da AD-099); da IND-03 em diante, tudo numa branch só, com uma PR no fim pelo `/gstack-ship`. Até ela, o que o usuário vê fica atrás da flag `indicators` do município.
+Feature: **Indicadores do gestor**, o painel do gestor por período (AD-095, AD-096, AD-099). As Stories são o roteiro da feature: as IND-01 e IND-02 entraram na `main` em PRs próprias (antes da AD-099); da IND-03 em diante, tudo numa branch só, com uma PR no fim pelo `/gstack-ship`. A flag `indicators` saiu antes do fim (AD-099): os Indicadores entram para todos com esta PR.
 
 **Já na `main`** (antes das Stories, como unidades técnicas): a flag por município (PR #57) e o cálculo por período no domínio (PR #58). As Stories abaixo os usam; nenhuma depende de Story ainda aberta, salvo onde está escrito.
 
