@@ -21,6 +21,7 @@ const RECALL_KEY = "rechamada";
 const COME_NOW_KEY = "venha_agora";
 const TURN_LOST_KEY = "perdeu_a_vez";
 const PAUSE_BEFORE_TURN_KEY = "pausa_antes";
+const LAST_CALL_MISSED_KEY = "ultima_chamada";
 
 export type NoticeTarget =
   | { kind: "call"; item: string }
@@ -119,15 +120,17 @@ export function noticeText(ev: Event, ctx: Context): Text | null {
         title: "você perdeu a vez",
         body: `o prazo para chegar na ${ctx.unit} acabou e você foi para o fim da fila. quando a vez chegar de novo, mandamos a última chamada.`,
       };
-    case "last_call_missed":
+    case "last_call_missed": {
       // AD-100: o texto do 2º "Não compareceu", sem falar em "falta". Não é um aviso de quem espera em casa: sai mesmo
       // com a pessoa fora da fila.
+      const key = `${LAST_CALL_MISSED_KEY}:${item}:${d.comeNowAt}`;
       return {
         kind: "last_call_missed",
-        key: `ultima_chamada:${item}:${d.comeNowAt}`,
+        key,
         title: "você saiu da fila de hoje",
         body: `o prazo da última chamada na ${ctx.unit} acabou. se estiver na unidade, fale com a recepção.`,
       };
+    }
     case "turn_after_pause": {
       // Opção C (AD-077): a pausa começou antes de chamar quem chegou no prazo; texto aprovado em 2026-11-24.
       // Com mais gente na mesma situação, ninguém ouve que vem logo (OC10); quem ouve sabe que a prioridade da lei

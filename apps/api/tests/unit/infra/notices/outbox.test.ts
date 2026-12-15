@@ -96,9 +96,9 @@ describe("textos dos avisos da fila (AD-076)", () => {
 
   it("AD-100: vencido o prazo da última chamada, 'você saiu da fila de hoje', sem falar em falta", () => {
     const t = noticeText(ev("last_call_missed", { queueId: "care", at: 9, comeNowAt: 5 }), ctx);
-    expect(t).toEqual({
+    expect(t?.key).toBe(["ultima_chamada", "item-1", 5].join(":"));
+    expect(t).toMatchObject({
       kind: "last_call_missed",
-      key: "ultima_chamada:item-1:5",
       title: "você saiu da fila de hoje",
       body: "o prazo da última chamada na UBS Centro acabou. se estiver na unidade, fale com a recepção.",
     });
