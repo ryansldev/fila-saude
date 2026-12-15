@@ -101,10 +101,11 @@ export function entrySituation(e: MyEntry, now: number): Situation {
     return { kind: "turn", ticket: e.ticket, room: e.call?.room ?? null };
   }
   if (e.referred) return { kind: "referred" };
+  if (e.state === "completed" || e.itemState === "done_in_queue") return { kind: "completed" };
+  // Remanejada antes: a queda que estendia o prazo anula a falta da última chamada.
+  if (e.state === "reassigned") return { kind: "reassigned" };
   // AD-100: o prazo da última chamada vencido já conta, antes de a varredura tirar a pessoa da fila.
   if (e.callRound === "missed") return { kind: "left", lastCall: true };
-  if (e.state === "completed" || e.itemState === "done_in_queue") return { kind: "completed" };
-  if (e.state === "reassigned") return { kind: "reassigned" };
   if (e.state === "closed_without_care" || e.itemState === "left_queue") return { kind: "left" };
   if (e.state === "in_reserve") return { kind: "reserve" };
   const beforeStart = !e.session || now < Date.parse(e.session.start);

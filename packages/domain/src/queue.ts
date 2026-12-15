@@ -289,7 +289,6 @@ export const closesAlone = (day: SessionDay, queueId: string): boolean =>
 export const pathQueue = (day: SessionDay, queueId: string): PathQueue | undefined =>
   day.path.find((q) => q.id === queueId);
 
-/** Presentes da fila que a estação chama (do caminho da sessão), em ordem de chamada com a janela protegida. */
 /** Um "venha agora" (RN-ETA-03): a 1ª chamada ou, com `last`, a última (AD-100). */
 export type ComeNowNotice = { itemId: string; queueId: string; at: number; turnLostAt?: number; last?: true };
 
@@ -326,6 +325,7 @@ export function callRound(
   return notice.turnLostAt !== undefined || turnLost(day, x.id, now) ? "moved_to_end" : "first";
 }
 
+/** Presentes da fila que a estação chama (do caminho da sessão), em ordem de chamada com a janela protegida. */
 export function eligible(day: SessionDay, roomId: string): QueueItem[] {
   const room = day.rooms.find((e) => e.id === roomId);
   if (!room || !pathQueue(day, room.queueId)) return [];

@@ -140,6 +140,14 @@ describe("AD-080: o 'venha agora' é o único aviso", () => {
       expect(nextStep(e, s, 0)).toBe("o prazo da última chamada acabou. se estiver na unidade, fale com a recepção.");
       expect(canCheckIn(s, e.itemState)).toBe(false);
     }
+    // Uma queda registrada depois anula a falta: remanejada, não "saiu da fila".
+    const voided = {
+      ...base,
+      callRound: "missed" as const,
+      state: "reassigned" as const,
+      itemState: "left_queue" as const,
+    };
+    expect(sit(voided)).toEqual({ kind: "reassigned" });
   });
 
   it("em casa, antes do aviso: espera em casa", () => {

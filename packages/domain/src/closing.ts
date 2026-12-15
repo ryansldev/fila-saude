@@ -257,6 +257,13 @@ export function closeQueue(
   return ok({ day: { ...day, items: r.items }, entries: r.entries, session: freed }, r.events);
 }
 
+/** AD-100/RN-CONT-03: a queda registrada estendia o prazo da última chamada, que acabou antes: a falta cai. */
+function lastCallForgiven(day: SessionDay, x: QueueItem): boolean {
+  const remote: QueueItem = { ...x, state: "remote" };
+  const end = arrivalDeadlineEnd(day, remote);
+  return end !== null && deadlineClock(day, remote, end) === "late_in_contingency";
+}
+
 /**
  * RN-SES-01..04: o admin encerra a sessão aberta, sem estação com paciente chamado. Cada um ainda
  * na fila vira remanejado ou leva falta (RN-SES-02); a reserva é cancelada. Entrada ainda "Na
@@ -276,7 +283,27 @@ export function close(
     return failure("room_has_call");
   }
 
-  const { items, entries: fresh, events, noShows } = closeItems(day, entries, now, options.origin, () => true, true);
+  const {
+    items,
+    entries: closedEntries,
+    events,
+    noShows,
+  } = closeItems(day, entries, now, options.origin, () => true, true);
+  // AD-100/RN-CONT-03: a queda registrada com a sessão aberta, dentro do prazo da última chamada, anula essa falta.
+  const forgiven = new Set(
+    day.items.filter((i) => i.exitReason === "last_call" && lastCallForgiven(day, i)).map((i) => i.id),
+  );
+  const fresh = closedEntries.map((e) => {
+    const x = day.items.find((i) => i.entryId === e.id && forgiven.has(i.id));
+    const to = x && e.sessionId === day.sessionId ? singleRow(ENTRY_TRANSITIONS, e.state, ENTRY_NO_SHOW_VOIDED) : null;
+    if (!x || to === null) return e;
+    const ids = { itemId: x.id, entryId: e.id, sessionId: day.sessionId };
+    events.push(
+      { kind: "no_show_voided", ...ids, reason: "contingência registrada" },
+      { kind: "reassigned", ...ids, reason: "contingência registrada" },
+    );
+    return reassign(e, to, options.origin);
+  });
   const closed: SessionDay = {
     ...endOutages(day, now),
     state: "closed",
@@ -285,7 +312,9 @@ export function close(
     closing: {
       at: now,
       noShows: [
-        ...day.items.filter((i) => i.exitReason === "no_show" || i.exitReason === "last_call").map((i) => i.id),
+        ...day.items
+          .filter((i) => i.exitReason === "no_show" || (i.exitReason === "last_call" && !forgiven.has(i.id)))
+          .map((i) => i.id),
         ...noShows,
       ],
       origin: options.origin,
@@ -375,10 +404,9 @@ export function registerContingency(
     // Recalcula como no encerramento (a falta pelo prazo é de quem estava remoto): só ela cai com a contingência.
     // AD-100: a da última chamada cai só se a queda estendia o prazo dela, que acabou antes do encerramento.
     const remote: QueueItem = { ...x, state: "remote" };
-    const end = arrivalDeadlineEnd(day, remote);
     const voided =
       x.exitReason === "last_call"
-        ? end !== null && deadlineClock(withPeriod, remote, end) === "late_in_contingency"
+        ? lastCallForgiven(withPeriod, x)
         : outcomeInClosing(withPeriod, remote, ref.at).outcome === "reassigned";
     if (!voided) continue;
     dimmed.set(itemId, reassign(e, to, ref.origin));

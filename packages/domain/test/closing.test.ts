@@ -710,6 +710,31 @@ describe("desfecho da fila do dia na entrada (C1)", () => {
     ).toBe("reassigned");
   });
 
+  it("AD-100/RN-CONT-03: a queda registrada com a sessão aberta também apaga a falta da última chamada", () => {
+    let d = alreadyNotified(dayWith(["ana"]), "ana", T);
+    d = freeze({
+      ...d,
+      comeNow: [
+        ...(d.comeNow ?? []).map((a) => ({ ...a, turnLostAt: T + 30 * MIN })),
+        { itemId: "ana", queueId: "care", at: T + H, last: true as const },
+      ],
+    });
+    d = withItem(d, "ana", { state: "left_queue", exitReason: "last_call" });
+    const entries = inQueue(["ana"]).map((e) => ({ ...e, state: "closed_without_care" as const }));
+    // A recepção registra a queda das 11:10 às 11:20 às 11:40, com a sessão ainda aberta.
+    const inside = { start: T + H + 10 * MIN, end: T + H + 20 * MIN, reason: "x" };
+    const open = apply(registerContingency(d, entries, inside, T + H + 40 * MIN));
+    const r = close(open.day, open.entries, T + 5 * H, WITHOUT_NOTICE);
+    const closed = apply(r);
+    expect(closed.day.closing?.noShows).toEqual([]);
+    expect(ent(closed.entries, "ent-ana").state).toBe("reassigned");
+    expect(r.ok && r.events.map((e) => e.kind)).toEqual(expect.arrayContaining(["no_show_voided", "reassigned"]));
+    // Uma queda fora do prazo dela não muda nada.
+    const outside = { start: T + 3 * H, end: T + 3 * H + 10 * MIN, reason: "x" };
+    const kept = apply(registerContingency(d, entries, outside, T + 4 * H));
+    expect(apply(close(kept.day, kept.entries, T + 5 * H, WITHOUT_NOTICE)).day.closing?.noShows).toEqual(["ana"]);
+  });
+
   it("RN-CHAM-02: atendido na última etapa → Concluída", () => {
     const day = brunoAttended();
     const bruno = first(["bruno"]);
