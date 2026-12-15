@@ -148,6 +148,9 @@ describe("depois de ler o QR (RN-PRES-01, design de 2026-11-26)", () => {
     });
     expect(view([], [tomorrow])).toEqual({ kind: "none" });
     expect(view([], [entry({ unitId: THERE, state: "cancelled" })])).toEqual({ kind: "none" });
+    // RN-CHAM-04: quem o médico encaminhou para fora já saiu da fila de lá.
+    const outside = entry({ unitId: THERE, state: "completed", referredOutside: { kind: "upa", place: null } });
+    expect(view([], [outside])).toEqual({ kind: "none" });
     expect(view([], [])).toEqual({ kind: "none" });
   });
 

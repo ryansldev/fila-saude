@@ -95,6 +95,7 @@ export default function Room() {
   const [place, setPlace] = useState("");
   const [placeErr, setPlaceErr] = useState<string | null>(null);
   const destinationsKey = destinations.map((x) => x.queueId).join(",");
+  // diff-guard-ok: a supressão já existia; só ganhou o gatilho `refersOutside` (o efeito reinicia a escolha a cada chamado).
   // biome-ignore lint/correctness/useExhaustiveDependencies: `calledKey`, `destinationsKey` e `refersOutside` são os gatilhos.
   useEffect(() => {
     setDestination(defaultDestination(destinations, refersOutside));

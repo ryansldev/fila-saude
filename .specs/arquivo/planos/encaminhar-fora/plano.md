@@ -1,6 +1,6 @@
 # Plano: encaminhar para fora da unidade
 
-Origem: AD-088 (2026-12-07). Protótipos aprovados: "Encaminhar para fora da unidade" (estação, variante A, lista da opção 1) e "App: encaminhado para fora da unidade" (variante B). Branch `feat/refer-outside`, saída da `feat/indicators` (a contagem entra nos Indicadores, que ainda estão na PR #63).
+Origem: AD-088 (2026-12-07). Protótipos aprovados: "Encaminhar para fora da unidade" (estação, variante A, lista da opção 1) e "App: encaminhado para fora da unidade" (variante B). Branch `feat/refer-outside`, sobre a `main` depois dos Indicadores (PR #63).
 
 ## O que você decidiu
 

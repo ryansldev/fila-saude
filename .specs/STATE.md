@@ -11,8 +11,6 @@ Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha c
 
 ## Esperando você
 
-- **Indicadores do gestor**: feitos ([plano arquivado](arquivo/planos/indicadores/plano.md)), sem flag; o Resumo do dia saiu. Falta você clicar a tela (com `npm run dev:seed`) e o merge da PR da feature.
-
 - Clicar no [roteiro](features/mvp-filas/roteiro-v01.md) os formulários com erro por campo (cadastro, login, unidade, sessão), porque todas as rotas mudaram por dentro; revisar DA1 a DA12 em [decisoes-para-revisar](features/mvp-filas/decisoes-para-revisar.md).
 - Revisar as decisões provisórias em [decisoes-para-revisar](features/mvp-filas/decisoes-para-revisar.md) (I1–I8, I10, DS, QU, ES, TV, AU, EN, CA, HO, IN, NC, CP). Tentativas de login e captcha prontos (AD-062 a AD-065; valores de partida, a reajustar com o piloto). Alinhamento de 2026-11-19: aprovadas na AD-070; as que você comentou (G9/G10, H4, I10, E3, P1, DA1…) estão anotadas no topo do arquivo, sem mudança no código.
 - **Turnstile:** widget criado (2026-11-18); as chaves estão no seu cofre. No deploy de produção, `TURNSTILE_SITE_KEY` e `TURNSTILE_SECRET_KEY` na API, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` no painel e `EXPO_PUBLIC_TURNSTILE_SITE_KEY` no app. Em dev seguem as chaves de teste.
@@ -25,7 +23,7 @@ Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha c
 Ordem aprovada (você, 2026-12-09, pela matriz de Eisenhower; o critério de urgência é a demo do teste de acesso às prefeituras até 31/01/2027):
 
 1. **Horário da unidade** e o tipo "unidade mista", em `feat/unit-hours` (RN-HOR-01..08, AD-091): pronto, verificado e com o roteiro clicado por você (2026-12-13) ([plano arquivado](arquivo/planos/mvp-filas/plano-horario.md)). Na `main` (PR #51).
-2. **Encaminhar para fora da unidade** (AD-088, RN-CHAM-04): em `feat/refer-outside`, saída da `feat/indicators` ([plano](features/encaminhar-fora/plano.md)). Código e testes prontos; falta o `/qa` no navegador (as portas 3000 e 5432 estão com outros projetos) e a PR, depois do merge da PR #63.
+2. **Encaminhar para fora da unidade** (AD-088, RN-CHAM-04): feito ([plano arquivado](arquivo/planos/encaminhar-fora/plano.md)), com `/qa` no navegador; falta o merge da PR. Os Indicadores do gestor já estão na `main` (PR #63).
 3. **Revisão de UI de alto nível**, por partes: o site na PR #54 (falta a sua revisão); depois o app, o painel e a TV.
 4. **Duas chamadas** (substitui a PA5): todos recebem 2 "venha agora"; decisões fechadas em 2026-12-09, [protótipo dos textos](https://claude.ai/artifact/T7VwoouCGRycqSEFQzk1yw); falta o plano.
 5. **Salas:** a fatia 7 (transferência) e a limpeza do [plano](features/mvp-filas/plano-salas.md).
