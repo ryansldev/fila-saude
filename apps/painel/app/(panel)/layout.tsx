@@ -69,7 +69,7 @@ function Frame({ children }: { children: ReactNode }) {
   if (me.state !== "authenticated") return <p className="p-8 text-gray-500">Carregando...</p>;
 
   const profiles = profilesInUnit(me.me.profiles, unitId);
-  const menu = panelMenu(profiles, me.me.features);
+  const menu = panelMenu(profiles);
   const groups = GROUPS.map((g) => ({ ...g, items: menu.filter((i) => i.group === g.id) })).filter(
     (g) => g.items.length > 0,
   );
@@ -146,7 +146,7 @@ function Frame({ children }: { children: ReactNode }) {
         <SignalBand unitId={unitId} profiles={profiles.map((p) => p.profile)} />
         <ToastProvider>
           <DialogsProvider>
-            <ProtectedContent path={path} profiles={profiles} features={me.me.features}>
+            <ProtectedContent path={path} profiles={profiles}>
               {children}
             </ProtectedContent>
           </DialogsProvider>

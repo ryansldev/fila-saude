@@ -194,28 +194,6 @@ const peopleSchema = z.object({
   inQueue: count,
   viaApp: count,
 });
-/**
- * RNF-MET-02: o resumo do dia de uma unidade, só agregados. `date`: o dia mostrado; `fallback`: aberto no último dia
- * com dados porque hoje ninguém entrou; `hasHistory`: alguém já entrou numa fila da unidade. Tempos em minutos.
- */
-export const unitMetricsSchema = z.object({
-  date: localDate,
-  today: localDate,
-  fallback: z.boolean(),
-  hasHistory: z.boolean(),
-  now: z.iso.datetime(),
-  empty: z.boolean(),
-  open: z.boolean(),
-  wait: z.object({
-    averageMin: minutes.nullable(),
-    longest: z.object({ queue: z.string(), min: minutes }).nullable(),
-    calledFromHome: z.number().int().nonnegative(),
-  }),
-  byQueue: z.array(z.object({ queue: z.string(), averageMin: minutes.nullable(), longestMin: minutes.nullable() })),
-  people: peopleSchema,
-  waitingNow: z.object({ count: z.number().int().nonnegative(), oldestMin: minutes.nullable() }),
-});
-export type UnitMetrics = z.infer<typeof unitMetricsSchema>;
 
 /** Maior período dos Indicadores, em dias (AD-096): protege o banco, que soma os dias na hora. */
 export const MAX_PERIOD_DAYS = 366;
@@ -250,5 +228,66 @@ export const indicatorsSchema = z.object({
   current: tallySchema,
   previous: tallySchema,
   series: z.array(tallySchema.extend({ key: z.string() })),
+  /** IND-06: o que acontece agora na unidade; só com hoje no período e uma unidade (na rede, nulo). */
+  now: z
+    .object({
+      waiting: count,
+      oldestMin: minutes.nullable(),
+      averageMin: minutes.nullable(),
+      roomsCalling: count,
+      roomsOpen: count,
+      calledToday: count,
+    })
+    .nullable(),
+  /** IND-11 a IND-13: equipe e salas, o sistema e as vagas e a agenda. */
+  operations: z.object({
+    team: z.object({
+      hours: z.array(z.number().int()),
+      arrivals: z.array(z.number()),
+      rooms: z.array(z.number()),
+      breakMin: count,
+    }),
+    system: z.object({
+      comeNow: count,
+      comeNowInTime: count,
+      turnLost: count,
+      recalls: count,
+      skips: count,
+      manualMin: count,
+    }),
+    slots: z.object({ offered: count, taken: count }),
+    /** Quem saiu da lista de espera da agenda para uma vaga no período: dias até a vaga, por fila. */
+    agenda: z.object({
+      queues: z.array(z.object({ queueId: z.string(), name: z.string(), allocated: count, averageDays: z.number() })),
+      refusals: count,
+      askedStillNeed: count,
+    }),
+  }),
+  /** IND-07 a IND-10: as seções abaixo dos cartões, do mesmo período. */
+  sections: z.object({
+    demand: z.object({
+      hours: z.array(z.number().int()),
+      cells: z.array(z.object({ weekday: z.number().int(), hour: z.number().int(), perDay: z.number() })),
+      peak: z.object({ weekday: z.number().int(), hour: z.number().int(), perDay: z.number() }).nullable(),
+    }),
+    services: z.array(
+      z.object({ queueId: z.string(), name: z.string(), entered: count, attended: count, waitMin: minutes.nullable() }),
+    ),
+    who: z.object({
+      risk: z.object({ emergency: count, very_urgent: count, urgent: count, attention: count, routine: count }),
+      legalPriority: count,
+      urgencyConfirmed: count,
+      withPerson: count,
+      ages: z.object({ "0–11": count, "12–17": count, "18–39": count, "40–59": count, "60+": count }),
+      returning: count,
+    }),
+    advance: z.object({ sameDay: count, oneDay: count, twoToThree: count, fourOrMore: count }),
+  }),
 });
 export type Indicators = z.infer<typeof indicatorsSchema>;
+
+/** A rede (só a gestão da SMS): os indicadores somados e o período de cada unidade, as sem ninguém também. */
+export const networkIndicatorsSchema = indicatorsSchema.extend({
+  units: z.array(z.object({ id: z.string(), name: z.string(), current: tallySchema })),
+});
+export type NetworkIndicators = z.infer<typeof networkIndicatorsSchema>;

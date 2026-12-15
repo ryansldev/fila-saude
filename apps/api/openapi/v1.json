@@ -1579,6 +1579,502 @@
         }
       }
     },
+    "/v1/panel/indicators": {
+      "get": {
+        "summary": "Indicadores da rede no período",
+        "tags": ["Painel"],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+            "in": "query",
+            "name": "from",
+            "required": true
+          },
+          {
+            "schema": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+            "in": "query",
+            "name": "to",
+            "required": true
+          }
+        ],
+        "security": [{ "panelCookie": [] }],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+                    "to": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+                    "previousFrom": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+                    "previousTo": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+                    "bucket": { "type": "string", "enum": ["hour", "day", "week", "month"] },
+                    "current": {
+                      "type": "object",
+                      "properties": {
+                        "people": {
+                          "type": "object",
+                          "properties": {
+                            "entered": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "attended": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "noShows": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "cancelled": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "reassigned": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "otherExits": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "inQueue": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "viaApp": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": [
+                            "entered",
+                            "attended",
+                            "noShows",
+                            "cancelled",
+                            "reassigned",
+                            "otherExits",
+                            "inQueue",
+                            "viaApp"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "wait": {
+                          "type": "object",
+                          "properties": {
+                            "averageMin": {
+                              "anyOf": [
+                                { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "calledFromHome": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["averageMin", "calledFromHome"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["people", "wait"],
+                      "additionalProperties": false
+                    },
+                    "previous": {
+                      "type": "object",
+                      "properties": {
+                        "people": {
+                          "type": "object",
+                          "properties": {
+                            "entered": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "attended": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "noShows": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "cancelled": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "reassigned": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "otherExits": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "inQueue": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "viaApp": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": [
+                            "entered",
+                            "attended",
+                            "noShows",
+                            "cancelled",
+                            "reassigned",
+                            "otherExits",
+                            "inQueue",
+                            "viaApp"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "wait": {
+                          "type": "object",
+                          "properties": {
+                            "averageMin": {
+                              "anyOf": [
+                                { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "calledFromHome": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["averageMin", "calledFromHome"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["people", "wait"],
+                      "additionalProperties": false
+                    },
+                    "series": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "people": {
+                            "type": "object",
+                            "properties": {
+                              "entered": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                              "attended": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                              "noShows": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                              "cancelled": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                              "reassigned": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                              "otherExits": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                              "inQueue": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                              "viaApp": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                            },
+                            "required": [
+                              "entered",
+                              "attended",
+                              "noShows",
+                              "cancelled",
+                              "reassigned",
+                              "otherExits",
+                              "inQueue",
+                              "viaApp"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "wait": {
+                            "type": "object",
+                            "properties": {
+                              "averageMin": {
+                                "anyOf": [
+                                  { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  { "type": "null" }
+                                ]
+                              },
+                              "calledFromHome": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                            },
+                            "required": ["averageMin", "calledFromHome"],
+                            "additionalProperties": false
+                          },
+                          "key": { "type": "string" }
+                        },
+                        "required": ["people", "wait", "key"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "now": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "waiting": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "oldestMin": {
+                              "anyOf": [
+                                { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "averageMin": {
+                              "anyOf": [
+                                { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "roomsCalling": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "roomsOpen": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "calledToday": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": [
+                            "waiting",
+                            "oldestMin",
+                            "averageMin",
+                            "roomsCalling",
+                            "roomsOpen",
+                            "calledToday"
+                          ],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "operations": {
+                      "type": "object",
+                      "properties": {
+                        "team": {
+                          "type": "object",
+                          "properties": {
+                            "hours": {
+                              "type": "array",
+                              "items": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
+                            },
+                            "arrivals": { "type": "array", "items": { "type": "number" } },
+                            "rooms": { "type": "array", "items": { "type": "number" } },
+                            "breakMin": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["hours", "arrivals", "rooms", "breakMin"],
+                          "additionalProperties": false
+                        },
+                        "system": {
+                          "type": "object",
+                          "properties": {
+                            "comeNow": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "comeNowInTime": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "turnLost": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "recalls": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "skips": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "manualMin": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["comeNow", "comeNowInTime", "turnLost", "recalls", "skips", "manualMin"],
+                          "additionalProperties": false
+                        },
+                        "slots": {
+                          "type": "object",
+                          "properties": {
+                            "offered": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "taken": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["offered", "taken"],
+                          "additionalProperties": false
+                        },
+                        "agenda": {
+                          "type": "object",
+                          "properties": {
+                            "queues": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "queueId": { "type": "string" },
+                                  "name": { "type": "string" },
+                                  "allocated": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  "averageDays": { "type": "number" }
+                                },
+                                "required": ["queueId", "name", "allocated", "averageDays"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "refusals": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "askedStillNeed": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["queues", "refusals", "askedStillNeed"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["team", "system", "slots", "agenda"],
+                      "additionalProperties": false
+                    },
+                    "sections": {
+                      "type": "object",
+                      "properties": {
+                        "demand": {
+                          "type": "object",
+                          "properties": {
+                            "hours": {
+                              "type": "array",
+                              "items": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
+                            },
+                            "cells": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "weekday": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "hour": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "perDay": { "type": "number" }
+                                },
+                                "required": ["weekday", "hour", "perDay"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "peak": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "weekday": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "hour": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "perDay": { "type": "number" }
+                                  },
+                                  "required": ["weekday", "hour", "perDay"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": ["hours", "cells", "peak"],
+                          "additionalProperties": false
+                        },
+                        "services": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "queueId": { "type": "string" },
+                              "name": { "type": "string" },
+                              "entered": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                              "attended": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                              "waitMin": {
+                                "anyOf": [
+                                  { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  { "type": "null" }
+                                ]
+                              }
+                            },
+                            "required": ["queueId", "name", "entered", "attended", "waitMin"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "who": {
+                          "type": "object",
+                          "properties": {
+                            "risk": {
+                              "type": "object",
+                              "properties": {
+                                "emergency": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "very_urgent": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "urgent": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "attention": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "routine": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                              },
+                              "required": ["emergency", "very_urgent", "urgent", "attention", "routine"],
+                              "additionalProperties": false
+                            },
+                            "legalPriority": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "urgencyConfirmed": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "withPerson": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "ages": {
+                              "type": "object",
+                              "properties": {
+                                "0–11": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "12–17": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "18–39": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "40–59": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "60+": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                              },
+                              "required": ["0–11", "12–17", "18–39", "40–59", "60+"],
+                              "additionalProperties": false
+                            },
+                            "returning": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["risk", "legalPriority", "urgencyConfirmed", "withPerson", "ages", "returning"],
+                          "additionalProperties": false
+                        },
+                        "advance": {
+                          "type": "object",
+                          "properties": {
+                            "sameDay": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "oneDay": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "twoToThree": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "fourOrMore": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["sameDay", "oneDay", "twoToThree", "fourOrMore"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["demand", "services", "who", "advance"],
+                      "additionalProperties": false
+                    },
+                    "units": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "name": { "type": "string" },
+                          "current": {
+                            "type": "object",
+                            "properties": {
+                              "people": {
+                                "type": "object",
+                                "properties": {
+                                  "entered": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  "attended": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  "noShows": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  "cancelled": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  "reassigned": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  "otherExits": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  "inQueue": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  "viaApp": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                                },
+                                "required": [
+                                  "entered",
+                                  "attended",
+                                  "noShows",
+                                  "cancelled",
+                                  "reassigned",
+                                  "otherExits",
+                                  "inQueue",
+                                  "viaApp"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "wait": {
+                                "type": "object",
+                                "properties": {
+                                  "averageMin": {
+                                    "anyOf": [
+                                      { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "calledFromHome": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                                },
+                                "required": ["averageMin", "calledFromHome"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": ["people", "wait"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": ["id", "name", "current"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "previousFrom",
+                    "previousTo",
+                    "bucket",
+                    "current",
+                    "previous",
+                    "series",
+                    "now",
+                    "operations",
+                    "sections",
+                    "units"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_input",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          },
+          "401": {
+            "description": "not_authenticated",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          },
+          "403": {
+            "description": "no_permission",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          },
+          "404": {
+            "description": "unknown_municipality, not_found",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          }
+        }
+      }
+    },
     "/v1/panel/me": {
       "get": {
         "summary": "Quem está logado",
@@ -1683,10 +2179,9 @@
                         "required": ["profile", "unitId"],
                         "additionalProperties": false
                       }
-                    },
-                    "features": { "type": "array", "items": { "type": "string", "enum": ["indicators"] } }
+                    }
                   },
-                  "required": ["unitLinks", "roles", "id", "name", "login", "profiles", "features"],
+                  "required": ["unitLinks", "roles", "id", "name", "login", "profiles"],
                   "additionalProperties": false
                 }
               }
@@ -11235,174 +11730,249 @@
                         "required": ["people", "wait", "key"],
                         "additionalProperties": false
                       }
-                    }
-                  },
-                  "required": ["from", "to", "previousFrom", "previousTo", "bucket", "current", "previous", "series"],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "invalid_input",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
-          },
-          "401": {
-            "description": "not_authenticated",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
-          },
-          "403": {
-            "description": "no_permission",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
-          },
-          "404": {
-            "description": "unknown_municipality, not_found",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
-          }
-        }
-      }
-    },
-    "/v1/panel/units/{unitId}/metrics": {
-      "get": {
-        "summary": "Resumo do dia da unidade",
-        "tags": ["Painel"],
-        "parameters": [
-          {
-            "schema": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
-            "in": "query",
-            "name": "date",
-            "required": false
-          },
-          {
-            "schema": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
-            "in": "path",
-            "name": "unitId",
-            "required": true,
-            "description": "uuid"
-          }
-        ],
-        "security": [{ "panelCookie": [] }],
-        "responses": {
-          "200": {
-            "description": "Sucesso",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
-                    "today": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
-                    "fallback": { "type": "boolean" },
-                    "hasHistory": { "type": "boolean" },
+                    },
                     "now": {
-                      "type": "string",
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                    },
-                    "empty": { "type": "boolean" },
-                    "open": { "type": "boolean" },
-                    "wait": {
-                      "type": "object",
-                      "properties": {
-                        "averageMin": {
-                          "anyOf": [
-                            { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-                            { "type": "null" }
-                          ]
-                        },
-                        "longest": {
-                          "anyOf": [
-                            {
-                              "type": "object",
-                              "properties": {
-                                "queue": { "type": "string" },
-                                "min": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
-                              },
-                              "required": ["queue", "min"],
-                              "additionalProperties": false
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "waiting": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "oldestMin": {
+                              "anyOf": [
+                                { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
                             },
-                            { "type": "null" }
-                          ]
-                        },
-                        "calledFromHome": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
-                      },
-                      "required": ["averageMin", "longest", "calledFromHome"],
-                      "additionalProperties": false
-                    },
-                    "byQueue": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "queue": { "type": "string" },
-                          "averageMin": {
-                            "anyOf": [
-                              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-                              { "type": "null" }
-                            ]
+                            "averageMin": {
+                              "anyOf": [
+                                { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "roomsCalling": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "roomsOpen": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "calledToday": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
                           },
-                          "longestMin": {
-                            "anyOf": [
-                              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-                              { "type": "null" }
-                            ]
-                          }
+                          "required": [
+                            "waiting",
+                            "oldestMin",
+                            "averageMin",
+                            "roomsCalling",
+                            "roomsOpen",
+                            "calledToday"
+                          ],
+                          "additionalProperties": false
                         },
-                        "required": ["queue", "averageMin", "longestMin"],
-                        "additionalProperties": false
-                      }
+                        { "type": "null" }
+                      ]
                     },
-                    "people": {
+                    "operations": {
                       "type": "object",
                       "properties": {
-                        "entered": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-                        "attended": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-                        "noShows": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-                        "cancelled": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-                        "reassigned": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-                        "otherExits": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-                        "inQueue": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-                        "viaApp": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
-                      },
-                      "required": [
-                        "entered",
-                        "attended",
-                        "noShows",
-                        "cancelled",
-                        "reassigned",
-                        "otherExits",
-                        "inQueue",
-                        "viaApp"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "waitingNow": {
-                      "type": "object",
-                      "properties": {
-                        "count": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-                        "oldestMin": {
-                          "anyOf": [
-                            { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-                            { "type": "null" }
-                          ]
+                        "team": {
+                          "type": "object",
+                          "properties": {
+                            "hours": {
+                              "type": "array",
+                              "items": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
+                            },
+                            "arrivals": { "type": "array", "items": { "type": "number" } },
+                            "rooms": { "type": "array", "items": { "type": "number" } },
+                            "breakMin": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["hours", "arrivals", "rooms", "breakMin"],
+                          "additionalProperties": false
+                        },
+                        "system": {
+                          "type": "object",
+                          "properties": {
+                            "comeNow": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "comeNowInTime": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "turnLost": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "recalls": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "skips": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "manualMin": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["comeNow", "comeNowInTime", "turnLost", "recalls", "skips", "manualMin"],
+                          "additionalProperties": false
+                        },
+                        "slots": {
+                          "type": "object",
+                          "properties": {
+                            "offered": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "taken": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["offered", "taken"],
+                          "additionalProperties": false
+                        },
+                        "agenda": {
+                          "type": "object",
+                          "properties": {
+                            "queues": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "queueId": { "type": "string" },
+                                  "name": { "type": "string" },
+                                  "allocated": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  "averageDays": { "type": "number" }
+                                },
+                                "required": ["queueId", "name", "allocated", "averageDays"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "refusals": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "askedStillNeed": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["queues", "refusals", "askedStillNeed"],
+                          "additionalProperties": false
                         }
                       },
-                      "required": ["count", "oldestMin"],
+                      "required": ["team", "system", "slots", "agenda"],
+                      "additionalProperties": false
+                    },
+                    "sections": {
+                      "type": "object",
+                      "properties": {
+                        "demand": {
+                          "type": "object",
+                          "properties": {
+                            "hours": {
+                              "type": "array",
+                              "items": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
+                            },
+                            "cells": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "weekday": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "hour": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "perDay": { "type": "number" }
+                                },
+                                "required": ["weekday", "hour", "perDay"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "peak": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "weekday": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "hour": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "perDay": { "type": "number" }
+                                  },
+                                  "required": ["weekday", "hour", "perDay"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            }
+                          },
+                          "required": ["hours", "cells", "peak"],
+                          "additionalProperties": false
+                        },
+                        "services": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "queueId": { "type": "string" },
+                              "name": { "type": "string" },
+                              "entered": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                              "attended": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                              "waitMin": {
+                                "anyOf": [
+                                  { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  { "type": "null" }
+                                ]
+                              }
+                            },
+                            "required": ["queueId", "name", "entered", "attended", "waitMin"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "who": {
+                          "type": "object",
+                          "properties": {
+                            "risk": {
+                              "type": "object",
+                              "properties": {
+                                "emergency": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "very_urgent": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "urgent": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "attention": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "routine": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                              },
+                              "required": ["emergency", "very_urgent", "urgent", "attention", "routine"],
+                              "additionalProperties": false
+                            },
+                            "legalPriority": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "urgencyConfirmed": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "withPerson": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "ages": {
+                              "type": "object",
+                              "properties": {
+                                "0–11": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "12–17": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "18–39": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "40–59": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                "60+": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                              },
+                              "required": ["0–11", "12–17", "18–39", "40–59", "60+"],
+                              "additionalProperties": false
+                            },
+                            "returning": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["risk", "legalPriority", "urgencyConfirmed", "withPerson", "ages", "returning"],
+                          "additionalProperties": false
+                        },
+                        "advance": {
+                          "type": "object",
+                          "properties": {
+                            "sameDay": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "oneDay": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "twoToThree": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "fourOrMore": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                          },
+                          "required": ["sameDay", "oneDay", "twoToThree", "fourOrMore"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["demand", "services", "who", "advance"],
                       "additionalProperties": false
                     }
                   },
                   "required": [
-                    "date",
-                    "today",
-                    "fallback",
-                    "hasHistory",
+                    "from",
+                    "to",
+                    "previousFrom",
+                    "previousTo",
+                    "bucket",
+                    "current",
+                    "previous",
+                    "series",
                     "now",
-                    "empty",
-                    "open",
-                    "wait",
-                    "byQueue",
-                    "people",
-                    "waitingNow"
+                    "operations",
+                    "sections"
                   ],
                   "additionalProperties": false
                 }

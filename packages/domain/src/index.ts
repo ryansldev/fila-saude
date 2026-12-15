@@ -48,7 +48,7 @@ export {
   SESSION_TRANSITIONS,
   singleTransition,
 } from "./contracts.ts";
-export { type DayMetrics, type Tally, unitDayMetrics } from "./day-metrics.ts";
+export { type People, type Tally, tally } from "./day-metrics.ts";
 export type { Estimate } from "./estimate.ts";
 export { averageTime, comeNowNotices, estimate, turnLostNotices } from "./estimate.ts";
 export type { HoursLine, Period, Repeat, SessionFit, SpecialDate, UnitHours, WeekTime } from "./hours.ts";
@@ -127,6 +127,8 @@ export {
   serveBeforePause,
   waitingBeforePause,
 } from "./pause.ts";
+export { COME_NOW_IN_TIME_MIN, type PeriodOperations, periodOperations } from "./period-operations.ts";
+export { AGE_BANDS, type AgeBand, type PeriodSections, periodSections } from "./period-sections.ts";
 export {
   type PeriodBucket,
   type PeriodDay,
@@ -201,3 +203,4 @@ export {
 export type { Assignments, Occupation, Role, ScopedProfile, ScopedRole, UnitLink } from "./staff.ts";
 export { assignmentUnitKey, canRegister, OCCUPATIONS, ROLES, rolesOf, staffProblems } from "./staff.ts";
 export { ageAt, dayWindow, eve, instantToLocal, localDate, localToInstant, sameDay } from "./time.ts";
+export { type UnitNow, unitNow } from "./unit-now.ts";

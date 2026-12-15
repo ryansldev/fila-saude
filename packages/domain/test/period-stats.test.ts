@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { unitDayMetrics } from "../src/day-metrics.ts";
+import { tally } from "../src/day-metrics.ts";
 import { periodBucket, periodDays, periodStats, previousPeriod } from "../src/period-stats.ts";
 import type { QueueItem, SessionDay } from "../src/queue.ts";
 import { dayWith, queueItem, triagePath } from "./fixtures.ts";
@@ -229,7 +229,7 @@ describe("periodStats", () => {
     expect(s.current.wait.averageMin).toBeNull();
   });
 
-  it("as pessoas e a espera do dia batem com as do Resumo do dia", () => {
+  it("as pessoas e a espera do dia batem com a regra única (tally)", () => {
     const days = [
       day("a", [attended("ana", at(d1, "08:00"), 10), attended("bia", at(d1, "08:00"), 25)]),
       day("b", [], [left("caio", at(d1, "09:00"), "skips")]),
@@ -243,8 +243,10 @@ describe("periodStats", () => {
       viaApp: NONE,
       enteredAt: NO_TIMES,
     });
-    const m = unitDayMetrics(days, NONE, at(d1, "18:00"));
-    expect(s.current.people).toEqual(m.people);
-    expect(s.current.wait).toEqual({ averageMin: m.wait.averageMin, calledFromHome: m.wait.calledFromHome });
+    const t = tally();
+    for (const d of days) for (const x of d.items) t.add(d, x, NONE);
+    expect(s.current).toEqual(t.result());
+    expect(s.current.people).toMatchObject({ entered: 3, attended: 2, noShows: 1 });
+    expect(s.current.wait.averageMin).toBe(18);
   });
 });

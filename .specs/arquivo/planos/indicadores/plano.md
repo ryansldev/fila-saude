@@ -25,7 +25,7 @@ Origem: o "Resumo do dia" (AD-095, PR #55) e a conversa de 2026-12-14 sobre leva
 
 ## Stories
 
-Feature: **Indicadores do gestor**, o painel do gestor por período (AD-095, AD-096, AD-099). As Stories são o roteiro da feature: as IND-01 e IND-02 entraram na `main` em PRs próprias (antes da AD-099); da IND-03 em diante, tudo numa branch só, com uma PR no fim pelo `/gstack-ship`. Até ela, o que o usuário vê fica atrás da flag `indicators` do município.
+Feature: **Indicadores do gestor**, o painel do gestor por período (AD-095, AD-096, AD-099). As Stories são o roteiro da feature: as IND-01 e IND-02 entraram na `main` em PRs próprias (antes da AD-099); da IND-03 em diante, tudo numa branch só, com uma PR no fim pelo `/gstack-ship`. A flag `indicators` saiu antes do fim (AD-099): os Indicadores entram para todos com esta PR.
 
 **Já na `main`** (antes das Stories, como unidades técnicas): a flag por município (PR #57) e o cálculo por período no domínio (PR #58). As Stories abaixo os usam; nenhuma depende de Story ainda aberta, salvo onde está escrito.
 
@@ -57,7 +57,7 @@ Feature: **Indicadores do gestor**, o painel do gestor por período (AD-095, AD-
 - **Dependências:** IND-01.
 - **Testes:** `lib/` (validação das datas, endereço → período); tela (o erro no campo).
 
-### IND-03 · O gestor vê a tendência de cada número
+### ✅ IND-03 · O gestor vê a tendência de cada número
 
 - **Contexto:** um número sozinho não diz se a unidade está melhorando ao longo do período.
 - **Objetivo:** ver a evolução de cada número dentro do período e uma frase que a resume.
@@ -67,7 +67,7 @@ Feature: **Indicadores do gestor**, o painel do gestor por período (AD-095, AD-
 - **Dependências:** IND-01.
 - **Testes:** `lib/` (a frase, o rótulo das faixas); seed (integração: 6 meses gravados); tela (gráfico por tipo de faixa).
 
-### IND-04 · A SMS compara as unidades da rede
+### ✅ IND-04 · A SMS compara as unidades da rede
 
 - **Contexto:** quem decide na SMS quer saber qual unidade atende mais e como cada uma está.
 - **Objetivo:** ver a rede inteira e cada unidade lado a lado, e trocar a tela toda para uma delas.
@@ -81,16 +81,16 @@ Feature: **Indicadores do gestor**, o painel do gestor por período (AD-095, AD-
 
 | ID | Story | Critério principal | Depende de |
 |---|---|---|---|
-| IND-05 | O gestor vê o desfecho de quem entrou no período | A coluna "No período": atendidas, faltas, desistências, remanejadas, outras saídas e ainda na fila, somando o total, e % pelo app | IND-01 |
-| IND-06 | O gestor vê o que acontece agora | A coluna "Agora" (quem espera, a mais antiga, salas chamando), só com hoje no período e uma unidade escolhida | IND-01 |
-| IND-07 | O gestor vê quando a procura aperta | Mapa de calor dia × hora (barras por hora num dia) e a frase do pico | IND-03 |
-| IND-08 | O gestor vê a procura por serviço | Pessoas e espera por serviço no período | IND-01 |
-| IND-09 | O gestor vê quem a unidade atende | Risco, idade, prioridade legal, inscrição por familiar, encaminhados à urgência, recorrentes | IND-01 |
-| IND-10 | O gestor vê a antecedência e o tempo de sala | Com quanto tempo se inscrevem e o tempo de atendimento na sala | IND-01 |
-| IND-11 | O gestor vê a equipe e as salas | Chegadas × salas chamando por hora, pausas, sala ociosa, sessões fora do horário | IND-01 |
-| IND-12 | O gestor vê se o sistema funcionou | "Venha agora" a tempo, QR × balcão, chamados em casa, rechamadas, pulos, modo manual, TV desligada | IND-01 |
-| IND-13 | O gestor vê as vagas e a agenda | Usadas, liberadas, ociosas; dias até a vaga, recusas, "ainda precisa?", remanejados | IND-01 |
-| IND-14 | Os Indicadores ficam para todos | Sai a flag `indicators` (o mecanismo fica) e o Resumo do dia; o login do gestor abre os Indicadores | todas as anteriores que entrarem na versão |
+| ✅ IND-05 | O gestor vê o desfecho de quem entrou no período | A coluna "No período": atendidas, faltas, desistências, remanejadas, outras saídas e ainda na fila, somando o total, e % pelo app | IND-01 |
+| ✅ IND-06 | O gestor vê o que acontece agora | A coluna "Agora" (quem espera, a mais antiga, salas chamando), só com hoje no período e uma unidade escolhida | IND-01 |
+| ✅ IND-07 | O gestor vê quando a procura aperta | Mapa de calor dia × hora (barras por hora num dia) e a frase do pico | IND-03 |
+| ✅ IND-08 | O gestor vê a procura por serviço | Pessoas e espera por serviço no período | IND-01 |
+| ✅ IND-09 | O gestor vê quem a unidade atende | Risco, idade, prioridade legal, inscrição por familiar, encaminhados à urgência, recorrentes | IND-01 |
+| ✅ IND-10 | O gestor vê a antecedência e o tempo de sala | Com quanto tempo se inscrevem e o tempo de atendimento na sala | IND-01 |
+| ✅ IND-11 | O gestor vê a equipe e as salas | Chegadas × salas chamando por hora, pausas, sala ociosa, sessões fora do horário | IND-01 |
+| ✅ IND-12 | O gestor vê se o sistema funcionou | "Venha agora" a tempo, QR × balcão, chamados em casa, rechamadas, pulos, modo manual, TV desligada | IND-01 |
+| ✅ IND-13 | O gestor vê as vagas e a agenda | Usadas, liberadas, ociosas; dias até a vaga, recusas, "ainda precisa?", remanejados | IND-01 |
+| ✅ IND-14 | Os Indicadores substituem o Resumo do dia | Sai o Resumo do dia; o login do gestor abre os Indicadores | todas as anteriores que entrarem na versão |
 
 Indicador sem dado no período mostra "sem medida", nunca zero. "Por que desistem" e "satisfação" ficam como cartões de próximo passo, numa das Stories acima, quando o fluxo do app existir.
 
@@ -99,7 +99,7 @@ Indicador sem dado no período mostra "sem medida", nunca zero. "Por que desiste
 - PR #57 (flag): o helper do 404 e o esconder no painel foram para a IND-01, a primeira rota e tela, para nenhum código entrar sem uso.
 - PR #57 (flag): no modo single (a VPS de um município só, que não lê o central) nenhuma flag liga; fica anotado no código para ler de uma variável se um município single precisar.
 - PR #57 (flag): a flag vale depois do cache do catálogo (60 s em dev; na hora nos testes).
-- O mecanismo de flags fica depois da IND-14 (você, 2026-12-14, AD-096): só sai o nome `indicators`.
+- A flag por município saiu inteira (você, 2026-12-14: "tira a ff mesmo, por hora. depois implementamos isso melhor"; AD-099): coluna, comando, checagem na API e no menu. Os Indicadores aparecem para quem tem `view_unit_metrics` e só entram na `main` quando a feature estiver completa.
 - PR #58 (cálculo): a semana começa na segunda-feira (a chave da faixa é a data da segunda).
 - PR #58 (cálculo): no agrupamento por hora, cada pessoa conta na hora local em que se inscreveu (a criação da inscrição, que nunca muda; o check-in apaga a hora de casa no dia da sessão). Quem se inscreveu em outro dia (na véspera) conta só no total. Nos outros agrupamentos, pela data local em que a sessão começou.
 - PR #58 (cálculo): qualquer período de um dia (Hoje, Ontem, um dia escolhido) compara com o mesmo dia da semana anterior, não só "Hoje".
@@ -112,6 +112,23 @@ Indicador sem dado no período mostra "sem medida", nunca zero. "Por que desiste
 - IND-01: as inscrições são lidas pelos ids que estão nos dias (quem foi remanejado conta no dia em que entrou), num parâmetro só.
 - IND-02: "Personalizado" é a última opção da lista; ela abre De e Até já preenchidos com o período da tela, e "Ver período" só muda a tela com o período válido. As mensagens são as da API (o mesmo schema), e nada depois de hoje é aceito, nem nos campos nem no endereço.
 - IND-02: no endereço, `?periodo=personalizado&de=…&ate=…`.
+
+- IND-03: o gráfico é de barras finas numa cor só (uma série, sem legenda), com a dica ao passar o mouse e uma tabela escondida para o leitor de tela; a faixa sem medida fica sem barra. Embaixo, o nome da primeira e da última faixa.
+- IND-03: a frase compara com "o período anterior" (ou "o mesmo dia da semana passada" num dia só), em minutos na espera, em % nos atendimentos e em pontos na desistência e nas faltas; sem base, sem frase.
+- IND-03: o histórico do exemplo são uns 6 meses de manhãs (7h às 12h) no Acolhimento da UBS Centro, de segunda a sexta, montados direto no banco com sorteio de semente fixa (sai igual a cada `dev:seed`): 10 a 23 pessoas por dia, ~7% de desistência, ~8% de falta, ~40% pelo app e a espera caindo de ~35 para ~18 min.
+
+- Igual ao protótipo: o seletor virou o botão com o nome e as datas que abre os atalhos e o De/Até (com "Comparado com"); os cartões ficam 2 × 2, espera e desistência em linha com área, atendidos e faltas em barras.
+- IND-04: escolher uma unidade nos cartões da rede troca a unidade do menu; "Toda a rede" fica no endereço (`?escopo=rede`). A espera de uma unidade fica amarela acima da média da rede e vermelha 25% acima; faltas 50% acima da rede, vermelhas.
+- IND-06: "Salas chamando" são as abertas sem pausa, das abertas; "Chamados hoje" conta cada chamada uma vez (rechamada não conta de novo).
+- IND-07: a procura conta a 1ª chegada à unidade (não a inscrição), na média por dia daquele dia da semana; num dia só, vira barras hora a hora. A série por hora dos cartões continua pela hora da inscrição no próprio dia.
+- IND-08: o serviço é a fila de entrada da sessão (Acolhimento, Vacina, Pronto atendimento…), não as filas internas do caminho.
+- IND-09: "inscrição por familiar" ficou de fora (o dado não separa o familiar do próprio paciente); a idade é a do dia, de quem tem cadastro.
+- IND-10: "Tempo de atendimento na sala" virou cartão de próximo passo: o sistema não guarda a hora do "Finalizar".
+- IND-11: chegadas e salas chamando por hora em dois gráficos, cada um na sua escala (o protótipo multiplicava as salas por 5 num gráfico só). Sala ociosa e sessões fora do horário ficaram de fora (o histórico não guarda o estado das salas nem a hora marcada no dia).
+- IND-12: "QR × balcão" e "TV desligada" ficaram de fora (o dia não guarda o canal do check-in nem o histórico da TV); entraram "perderam a vez" e os minutos em modo manual (contingência e quedas).
+- IND-13: vagas ociosas pelas vagas e ocupadas de cada sessão; "liberadas e usadas de novo" ficou de fora (não é registrado). Da agenda: dias até a vaga por fila, recusas e o "ainda precisa?".
+- IND-14: saíram a página, a rota `metrics`, o schema e o `unitDayMetrics`; os testes da regra de espera passaram para o acumulador (`tally`). O login do gestor abre os Indicadores.
+- O exemplo do `dev:seed` ganhou Acolhimento, Vacina e o Pronto atendimento da Mista São José, com inscrição de dias antes, risco, prioridade e segundas mais cheias.
 
 ## Revisão
 
@@ -133,8 +150,7 @@ Revisão de 2026-12-14 (CEO, design, DX e engenharia), feita à mão sobre o pla
   Calcular na hora, a partir do `session_day` do período, numa consulta só (`storedDay` em lote, sem uma leitura por sessão), cobre tudo isso. Para Areial (6 unidades, ~2 sessões por dia), 90 dias dão ~1.000 dias de fila: cabe numa requisição. Uma tabela de cache entra só se a medição mostrar lentidão, e aí como cache recalculável, nunca como fonte. **Isso muda uma premissa que você aceitou: vai para a sua decisão.**
 - **O cálculo é puro e por dia.** Uma função no domínio, `periodStats(days, …)`, soma os dias (o `unitDayMetrics` vira um caso dela, para não ter duas regras). Ela é testada com dias montados à mão: período vazio, dia sem os campos novos, sessão aberta hoje, unidade sem fila, desistência e falta no mesmo dia.
 - **Datas:** o período é de datas locais da unidade (`dayWindow` em cada ponta). O agrupamento sai do domínio: hora (1 dia), dia (até 31), semana (até 120) e mês. O período anterior tem o mesmo número de dias, e para "Hoje" compara com o mesmo dia da semana anterior (segunda com segunda). O período tem limite de 366 dias (400 na API), para proteger o banco.
-- **Quem vê o quê, testado na rota:** o gerente pede outra unidade e recebe 403; a gestão da SMS vê a rede; a flag desligada responde 404 (a rota "não existe" para o município).
-- **A flag:** `features text[]` no `municipality` (central), lida com o tenant na requisição (já é carregado), devolvida no `/v1/panel/me`. No painel, o item do menu e a página leem a mesma lista. Teste: flag desligada, sem item e com 404; ligada, com item e com 200.
+- **Quem vê o quê, testado na rota:** o gerente pede outra unidade e recebe 403; a gestão da SMS vê a rede.
 
 ### Design (contra o protótipo aprovado)
 
@@ -146,12 +162,11 @@ Revisão de 2026-12-14 (CEO, design, DX e engenharia), feita à mão sobre o pla
 
 ### DX (quem mexe no código)
 
-- **Ligar a flag:** `npm run feature -- exemplo indicators on`, com a lista do que está ligado ao rodar sem argumentos. O `dev:seed` liga `indicators` no município de exemplo enquanto a flag existir, para quem roda o projeto ver a tela.
-- **Um nome só:** `indicators` na flag, na rota (`/indicators`), no schema e no tipo; "Indicadores" só no texto da tela.
-- **Remover a flag é uma fatia com lista:** sai o nome `indicators` e os pontos que o checam (o mecanismo fica, AD-096), e o "Resumo do dia" (página, rota `metrics`, schema e testes) e o `unitMetrics` saem juntos. O `specs:check` e o `tsc` acusam o que sobrar.
+- **Um nome só:** `indicators` na rota (`/indicators`), no schema e no tipo; "Indicadores" só no texto da tela.
+- **A última Story tem lista:** o "Resumo do dia" (página, rota `metrics`, schema e testes) e o `unitMetrics` saem juntos. O `specs:check` e o `tsc` acusam o que sobrar.
 
 - Rede antes das seções detalhadas; "Operação" no fim; seed com meses logo após a rota.
 - Indicador sem dado no período mostra "sem medida", nunca zero.
 - Barras por hora quando o período é um dia; estados por seção; cor da variação pelo sentido; frase de leitura em `lib/`; período e unidade na URL.
-- Comando `feature` com listagem; seed liga `indicators` no exemplo; nome único `indicators`; fatia final com a lista do que sai.
+- Nome único `indicators`; Story final com a lista do que sai.
 - Cálculo puro por período no domínio, testado com dias montados; leitura em lote do `session_day`; limites de período; 403/404 testados; "Hoje" compara com o mesmo dia da semana anterior.

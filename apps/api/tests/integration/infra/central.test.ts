@@ -24,8 +24,6 @@ const allowedColumns = [
   "attempt.state",
   "municipality.created_at",
   "municipality.database_ref",
-  // AD-096: os recursos atrás de flag ligados no município; nome de recurso, nada do paciente nem da fila.
-  "municipality.features",
   "municipality.id",
   "municipality.migration_error",
   "municipality.migration_version",

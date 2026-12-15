@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { IndicatorsView } from "@/app/(panel)/indicadores/indicators-view";
 import type { Api } from "@/lib/api";
@@ -27,7 +27,6 @@ const ME = {
   unitLinks: [],
   roles: [],
   profiles: [{ profile: "unit_manager", unitId: UNIT.id }],
-  features: ["indicators"],
 };
 const people = (p: Partial<Record<string, number>> = {}) => ({
   entered: 0,
@@ -65,7 +64,32 @@ function show(indicators: unknown, units: unknown = [UNIT]) {
   return paths;
 }
 
-const base = { from: "2026-12-10", to: "2026-12-16", previousFrom: "2026-12-03", previousTo: "2026-12-09" };
+const base = {
+  from: "2026-12-10",
+  to: "2026-12-16",
+  previousFrom: "2026-12-03",
+  previousTo: "2026-12-09",
+  now: null,
+  operations: {
+    team: { hours: [], arrivals: [], rooms: [], breakMin: 0 },
+    system: { comeNow: 0, comeNowInTime: 0, turnLost: 0, recalls: 0, skips: 0, manualMin: 0 },
+    slots: { offered: 0, taken: 0 },
+    agenda: { queues: [], refusals: 0, askedStillNeed: 0 },
+  },
+  sections: {
+    demand: { hours: [], cells: [], peak: null },
+    services: [],
+    who: {
+      risk: { emergency: 0, very_urgent: 0, urgent: 0, attention: 0, routine: 0 },
+      legalPriority: 0,
+      urgencyConfirmed: 0,
+      withPerson: 0,
+      ages: { "0–11": 0, "12–17": 0, "18–39": 0, "40–59": 0, "60+": 0 },
+      returning: 0,
+    },
+    advance: { sameDay: 0, oneDay: 0, twoToThree: 0, fourOrMore: 0 },
+  },
+};
 
 describe("Indicadores da unidade num período (IND-01)", () => {
   it("abre nos últimos 7 dias da unidade e mostra os 4 números com a variação no sentido certo", async () => {
@@ -88,15 +112,30 @@ describe("Indicadores da unidade num período (IND-01)", () => {
   });
 
   it("período sem ninguém: atendidos 0 e o resto sem medida, sem variação", async () => {
-    show({ ...base, bucket: "day", current: tally({}, null), previous: tally({}, null), series: [] });
-    expect(await screen.findAllByText("sem medida")).toHaveLength(3);
-    expect(screen.getByText("0")).toBeDefined();
-    expect(screen.queryByText(/min$|%$|p\.p\.$/)).toBeNull();
+    show({
+      ...base,
+      bucket: "day",
+      current: tally({}, null),
+      previous: tally({}, null),
+      series: [],
+      sections: base.sections,
+    });
+    const cards = within(await screen.findByRole("region", { name: "Números do período" }));
+    expect(cards.getAllByText("sem medida")).toHaveLength(3);
+    expect(cards.getByText("0")).toBeDefined();
+    expect(cards.queryByText(/min$|%$|p\.p\.$/)).toBeNull();
   });
 
   it("o atalho do endereço vale: 'Hoje' pede um dia só", async () => {
     search.value = "periodo=hoje";
-    const paths = show({ ...base, bucket: "hour", current: tally({}, null), previous: tally({}, null), series: [] });
+    const paths = show({
+      ...base,
+      bucket: "hour",
+      current: tally({}, null),
+      previous: tally({}, null),
+      series: [],
+      sections: base.sections,
+    });
     await screen.findByText("Mostrando: UBS Centro.");
     await screen.findAllByText("sem medida");
     const asked = paths.find((p) => p.includes("/indicators?"));

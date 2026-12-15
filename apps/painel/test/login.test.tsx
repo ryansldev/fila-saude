@@ -75,11 +75,10 @@ describe("login", () => {
       unitLinks: [],
       roles: [{ role: "unit_manager", unitId: "6f1c1f0e-8f0a-4b5e-9d0e-1c2b3a4d5e6f" }],
       profiles: [{ profile: "unit_manager", unitId: "6f1c1f0e-8f0a-4b5e-9d0e-1c2b3a4d5e6f" }],
-      features: [],
     });
     const navigateOk = build(ok);
     fillAndSend();
-    await waitFor(() => expect(navigateOk).toHaveBeenCalledWith("/resumo"));
+    await waitFor(() => expect(navigateOk).toHaveBeenCalledWith("/indicadores"));
   });
 
   it("login com formato inválido (a API responde 400 no campo login) é credencial errada, não falha de rede", async () => {
@@ -138,14 +137,13 @@ describe("login", () => {
       unitLinks: [],
       roles: [{ role: "sms_management", unitId: null }],
       profiles: [{ profile: "sms_management", unitId: null }],
-      features: [],
     });
     const navigate = build(api);
     fillAndSend();
     const button = await screen.findByRole("button", { name: /entrando/i });
     expect((button as HTMLButtonElement).disabled).toBe(true);
     release({});
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/resumo"));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/indicadores"));
   });
 
   it("AD-064: passado o teto do login, mostra o captcha e, resolvido, tenta de novo com o token", async () => {
@@ -157,7 +155,6 @@ describe("login", () => {
       unitLinks: [],
       roles: [{ role: "sms_management", unitId: null }],
       profiles: [{ profile: "sms_management", unitId: null }],
-      features: [],
     };
     const api = apiWithLogin(async () => ({}), me);
     const post = api.post;
@@ -170,7 +167,7 @@ describe("login", () => {
     const navigate = build(api);
     fillAndSend();
     expect(await screen.findByText("Confirme que você não é um robô para tentar de novo.")).toBeDefined();
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/resumo"));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/indicadores"));
     expect(sent[1]).toEqual({ "x-captcha-token": "token-da-cloudflare" });
   });
 

@@ -30,9 +30,9 @@ import { allocateSession } from "infra/queue/scheduling";
 import { signUp } from "infra/queue/sign-up";
 import { createTenant } from "infra/tenant/create";
 import { dropTenant } from "infra/tenant/drop";
-import { setFeature } from "infra/tenant/features";
 import { databaseForSlug } from "infra/tenant/slug";
 import { Pool } from "pg";
+import { simulateHistory } from "./history";
 import { simulateYesterday } from "./yesterday";
 
 export const EXAMPLE_PASSWORD = "exemplo123";
@@ -132,8 +132,6 @@ export async function seedExample(deps: {
     { central, template },
   );
   if (!managerId) throw new Error("gestor não criado");
-  // AD-096: quem roda o exemplo vê os Indicadores enquanto a flag existir; sai junto com ela.
-  await setFeature(central, slug, "indicators", true);
 
   const pool = new Pool({ connectionString: template.replace("{database}", databaseForSlug(slug)), max: 2 });
   pool.on("error", () => {});
@@ -369,7 +367,12 @@ export async function seedExample(deps: {
       mostCommon: medical.id,
       averageTimeMin: 5,
     });
-    await queueOf({ name: "Vacina", prefix: "VA", occupations: ["nurse", "nursing_technician"], averageTimeMin: 5 });
+    const vaccine = await queueOf({
+      name: "Vacina",
+      prefix: "VA",
+      occupations: ["nurse", "nursing_technician"],
+      averageTimeMin: 5,
+    });
     const dental = await queueOf({ name: "Odontologia", prefix: "O", occupations: ["dentist"], averageTimeMin: 20 });
     const room = (name: string) => createRoom(asAdmin, ubs.id, { name });
     const reception1 = await room("Sala de acolhimento 1");
@@ -487,7 +490,7 @@ export async function seedExample(deps: {
     let brunoInDental = "";
     for (const p of PATIENTS) accounts.set(p.cpf, await registerPatient(central, p));
 
-    // AD-095: ontem de manhã já atendido e encerrado, para o resumo do dia abrir com números.
+    // AD-095: ontem de manhã já atendido e encerrado, para os Indicadores abrirem com o dia de ontem.
     await simulateYesterday(db, {
       unitId: ubs.id,
       start: tomorrow(now, "07:00", -1).instant,
@@ -496,6 +499,18 @@ export async function seedExample(deps: {
       queues: { general: general.id, medical: medical.id, nursing: nursing.id, medication: medication.id },
       rooms: { triage: reception1.id, medical: office1.id, nursing: office3.id, medication: procedures.id },
       staff: { nurse: idOf("enfermeira"), physician: idOf("medica"), nurse2: idOf("enfermeiro") },
+      accounts: PATIENTS.map((p) => accounts.get(p.cpf) as string),
+    });
+    // IND-03: uns 6 meses de manhãs atendidas, para os Indicadores abrirem com histórico: as filas de entrada da UBS Centro
+    // e o pronto atendimento da Mista São José (a rede com mais de uma unidade).
+    await simulateHistory(db, {
+      queues: [
+        { id: general.id, min: 12, spread: 9, waitFrom: 36, waitTo: 20 },
+        { id: vaccine.id, min: 4, spread: 6, waitFrom: 12, waitTo: 8 },
+        { id: urgent.id, min: 8, spread: 8, waitFrom: 30, waitTo: 34 },
+      ],
+      timeZone: TIME_ZONE,
+      now,
       accounts: PATIENTS.map((p) => accounts.get(p.cpf) as string),
     });
     for (const p of PATIENTS.slice(0, 3)) {

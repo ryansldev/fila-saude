@@ -1,5 +1,11 @@
-import { indicatorsQuerySchema } from "@fila-saude/schemas/unit";
-import { shiftDay } from "@/lib/metrics";
+import { type Indicators, indicatorsQuerySchema, type NetworkIndicators } from "@fila-saude/schemas/unit";
+
+/** Um dia (`AAAA-MM-DD`) andando `n` dias. */
+export function shiftDay(date: string, n: number): string {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
 
 /** Os atalhos do seletor de período (IND-01), na ordem do menu; o `id` vai no endereço (`?periodo=`). */
 export const PRESETS = [
@@ -115,4 +121,259 @@ export function change(current: number | null, previous: number | null, kind: Ch
   const up = diff > 0;
   const tone = kind === "count" ? (up ? "good" : "bad") : up ? "bad" : "good";
   return { text: signed(diff, kind === "wait" ? " min" : kind === "count" ? "%" : " p.p."), tone };
+}
+
+type Tally = Indicators["current"];
+type Bucket = Indicators["bucket"];
+
+/** O número de cada cartão numa faixa: espera em minutos, atendidos, ou a % de quem entrou. */
+export function cardValue(t: Tally, card: "wait" | "attended" | "cancelled" | "noShows"): number | null {
+  if (card === "wait") return t.wait.averageMin;
+  if (card === "attended") return t.people.attended;
+  return rate(t.people[card], t.people.entered);
+}
+
+const MONTHS = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
+
+/** O nome de uma faixa da série: "07h", "14/12", "semana de 7/12", "dez. de 2026". */
+export function bucketLabel(key: string, bucket: Bucket): string {
+  if (bucket === "hour") return `${key}h`;
+  if (bucket === "month") return `${MONTHS[Number(key.slice(5, 7)) - 1]} de ${key.slice(0, 4)}`;
+  const day = `${Number(key.slice(8, 10))}/${Number(key.slice(5, 7))}`;
+  return bucket === "week" ? `semana de ${day}` : day;
+}
+
+const SUBJECTS: Record<"wait" | "attended" | "cancelled" | "noShows", string> = {
+  wait: "A espera",
+  attended: "Os atendimentos",
+  cancelled: "A desistência",
+  noShows: "As faltas",
+};
+
+/**
+ * A frase de leitura do cartão (IND-03): para onde o número foi em relação ao período anterior. Um dia só compara
+ * com o mesmo dia da semana anterior. Sem base para comparar, nada.
+ */
+export function reading(
+  card: "wait" | "attended" | "cancelled" | "noShows",
+  current: number | null,
+  previous: number | null,
+  oneDay: boolean,
+): string | null {
+  if (current === null || previous === null) return null;
+  if (card === "attended" && previous === 0) return null;
+  const subject = SUBJECTS[card];
+  const plural = card === "attended" || card === "noShows";
+  const against = oneDay ? "em relação ao mesmo dia da semana passada" : "em relação ao período anterior";
+  const diff = card === "attended" ? Math.round(((current - previous) / previous) * 100) : current - previous;
+  if (diff === 0) return `${subject} não ${plural ? "mudaram" : "mudou"} ${against}.`;
+  const verb = diff > 0 ? (plural ? "subiram" : "subiu") : plural ? "caíram" : "caiu";
+  const unit = card === "wait" ? " min" : card === "attended" ? "%" : Math.abs(diff) === 1 ? " ponto" : " pontos";
+  return `${subject} ${verb} ${Math.abs(diff)}${unit} ${against}.`;
+}
+
+/** Com o que a variação compara (ao lado da pílula): "que no mesmo dia da semana passada" ou "que em 1 a 14 de nov.". */
+export function versus(m: Pick<Indicators, "from" | "to" | "previousFrom" | "previousTo">): string {
+  if (m.from === m.to) return "que no mesmo dia da semana passada";
+  return `que em ${periodLabel({ from: m.previousFrom, to: m.previousTo })}`;
+}
+
+type People = Tally["people"];
+const OUTCOMES: { key: keyof Omit<People, "entered" | "viaApp">; label: string }[] = [
+  { key: "attended", label: "Atendidos" },
+  { key: "inQueue", label: "Ainda na fila" },
+  { key: "noShows", label: "Faltas" },
+  { key: "cancelled", label: "Desistências" },
+  { key: "reassigned", label: "Remanejados" },
+  { key: "otherExits", label: "Outras saídas" },
+];
+
+/**
+ * IND-05: o que aconteceu com quem entrou, na ordem do protótipo e só o que teve alguém. `share` é a parte exata
+ * (para a barra somar 100%); `pct`, o texto com uma casa.
+ */
+export function outcomes(p: People): { key: string; label: string; count: number; share: number; pct: string }[] {
+  if (p.entered === 0) return [];
+  return OUTCOMES.filter((o) => p[o.key] > 0).map((o) => ({
+    key: o.key,
+    label: o.label,
+    count: p[o.key],
+    share: p[o.key] / p.entered,
+    pct: `${(Math.round((p[o.key] / p.entered) * 1000) / 10).toLocaleString("pt-BR")}%`,
+  }));
+}
+
+export type NetworkCard = {
+  id: string;
+  name: string;
+  /** "6 unidades" na rede; "1º", "2º"… nas unidades. */
+  position: string;
+  attended: number;
+  /** A barra de atendimentos, em fração da unidade que mais atende (a rede enche a barra). */
+  bar: number;
+  wait: number | null;
+  waitTone: "good" | "warn" | "bad" | "neutral";
+  noShows: number | null;
+  noShowsTone: "bad" | "neutral";
+  app: number | null;
+};
+
+/**
+ * IND-04: os cartões da rede, "Toda a rede" primeiro e as unidades da que mais atende para a que menos. A espera é
+ * comparada com a da rede: acima, atenção; 25% acima, ruim. Faltas 50% acima da rede, ruim. `average`: a média de
+ * atendimentos por unidade, em fração da barra (o traço).
+ */
+export function networkCards(net: NetworkIndicators): { cards: NetworkCard[]; average: number } {
+  const total = net.current;
+  const units = [...net.units].sort((a, b) => b.current.people.attended - a.current.people.attended);
+  const max = Math.max(1, ...units.map((u) => u.current.people.attended));
+  const netWait = total.wait.averageMin;
+  const netNoShows = rate(total.people.noShows, total.people.entered);
+  const card = (id: string, name: string, position: string, t: Tally, bar: number, own: boolean): NetworkCard => {
+    const wait = t.wait.averageMin;
+    const noShows = rate(t.people.noShows, t.people.entered);
+    return {
+      id,
+      name,
+      position,
+      attended: t.people.attended,
+      bar,
+      wait,
+      waitTone:
+        own || wait === null || netWait === null
+          ? "neutral"
+          : wait > netWait * 1.25
+            ? "bad"
+            : wait > netWait
+              ? "warn"
+              : "good",
+      noShows,
+      noShowsTone: !own && noShows !== null && netNoShows !== null && noShows > netNoShows * 1.5 ? "bad" : "neutral",
+      app: rate(t.people.viaApp, t.people.entered),
+    };
+  };
+  const n = units.length;
+  return {
+    cards: [
+      card(NETWORK, "Toda a rede", n === 1 ? "1 unidade" : `${n} unidades`, total, 1, true),
+      ...units.map((u, i) => card(u.id, u.name, `${i + 1}º`, u.current, u.current.people.attended / max, false)),
+    ],
+    average: n === 0 ? 0 : units.reduce((a, u) => a + u.current.people.attended, 0) / n / max,
+  };
+}
+
+/** O escopo "Toda a rede" no endereço (`?escopo=rede`). */
+export const NETWORK = "rede";
+
+/** IND-04: a frase da rede: quem atende mais e quem espera mais (com mais de uma unidade com gente). */
+export function networkReading(net: NetworkIndicators): string | null {
+  const busy = net.units.filter((u) => u.current.people.entered > 0);
+  if (busy.length < 2) return null;
+  const most = [...busy].sort((a, b) => b.current.people.attended - a.current.people.attended)[0];
+  const waits = busy.filter((u) => u.current.wait.averageMin !== null);
+  const slow = [...waits].sort((a, b) => (b.current.wait.averageMin ?? 0) - (a.current.wait.averageMin ?? 0))[0];
+  const first = `${most.name} atende mais gente`;
+  if (!slow) return `${first}.`;
+  return slow.id === most.id
+    ? `${first} e tem a maior espera (${slow.current.wait.averageMin} min).`
+    : `${first}; ${slow.name} tem a maior espera (${slow.current.wait.averageMin} min).`;
+}
+
+type Sections = Indicators["sections"];
+const WEEKDAY_NAMES = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+export const WEEKDAY_SHORT = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const one = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+/**
+ * IND-07: o mapa de calor em linhas (segunda a domingo, só os dias da semana com alguém) e o tom de cada célula (0 a
+ * 4), em quartos do pico.
+ */
+export function heatRows(
+  d: Sections["demand"],
+): { weekday: number; cells: { hour: number; perDay: number; level: number }[] }[] {
+  const peak = d.peak?.perDay ?? 0;
+  const at = new Map(d.cells.map((c) => [`${c.weekday}:${c.hour}`, c.perDay]));
+  const days = [1, 2, 3, 4, 5, 6, 0].filter((w) => d.cells.some((c) => c.weekday === w));
+  return days.map((weekday) => ({
+    weekday,
+    cells: d.hours.map((hour) => {
+      const perDay = at.get(`${weekday}:${hour}`) ?? 0;
+      return { hour, perDay, level: perDay === 0 || peak === 0 ? 0 : Math.min(4, Math.ceil((perDay / peak) * 4)) };
+    }),
+  }));
+}
+
+/** IND-07: a frase do pico. */
+export function demandReading(d: Sections["demand"]): string | null {
+  if (!d.peak) return null;
+  const { weekday, hour, perDay } = d.peak;
+  return `${capital(WEEKDAY_NAMES[weekday])} às ${hour}h é quando mais gente chega: ${one(perDay)} por dia, em média.`;
+}
+
+/** IND-08: a frase da procura por serviço: quanto o mais procurado leva. */
+export function servicesReading(s: Sections["services"]): string | null {
+  const total = s.reduce((n, x) => n + x.entered, 0);
+  if (s.length < 2 || total === 0) return null;
+  return `${s[0].name} leva ${Math.round((s[0].entered / total) * 100)}% das pessoas.`;
+}
+
+/** IND-09: a frase de quem atendemos: os idosos (de quem tem idade) e a urgência confirmada. */
+export function whoReading(w: Sections["who"]): string | null {
+  const aged = Object.values(w.ages).reduce((a, b) => a + b, 0);
+  const total = Object.values(w.risk).reduce((a, b) => a + b, 0);
+  if (aged === 0 || total === 0) return null;
+  const old = Math.round((w.ages["60+"] / aged) * 10);
+  const urgent = Math.round((w.urgencyConfirmed / total) * 100);
+  return `${old} em cada 10 têm 60 anos ou mais; ${urgent}% tiveram a urgência confirmada.`;
+}
+
+/** IND-10: as faixas de antecedência, na ordem, com a % de quem tem a hora da inscrição. */
+export function advanceRows(a: Sections["advance"]): { label: string; count: number; pct: number }[] {
+  const total = a.sameDay + a.oneDay + a.twoToThree + a.fourOrMore;
+  const row = (label: string, count: number) => ({
+    label,
+    count,
+    pct: total === 0 ? 0 : Math.round((count / total) * 100),
+  });
+  return [
+    row("No mesmo dia", a.sameDay),
+    row("1 dia antes", a.oneDay),
+    row("2 a 3 dias", a.twoToThree),
+    row("4 dias ou mais", a.fourOrMore),
+  ];
+}
+
+type Operations = Indicators["operations"];
+
+/** IND-11: a hora com mais gente chegando por sala chamando (só horas com sala chamando). */
+export function teamReading(t: Operations["team"]): string | null {
+  let best: { hour: number; ratio: number } | null = null;
+  t.hours.forEach((hour, i) => {
+    const rooms = t.rooms[i] ?? 0;
+    if (rooms === 0) return;
+    const ratio = (t.arrivals[i] ?? 0) / rooms;
+    if (best === null || ratio > best.ratio) best = { hour, ratio };
+  });
+  const b = best as { hour: number; ratio: number } | null;
+  if (b === null || b.ratio === 0) return null;
+  return `Às ${b.hour}h chegam ${one(b.ratio)} pessoas por sala chamando, o horário mais apertado.`;
+}
+
+/** IND-12: as linhas de "o sistema está funcionando?", na ordem do protótipo. */
+export function systemRows(s: Operations["system"]): { label: string; value: string }[] {
+  const inTime = s.comeNow === 0 ? "sem medida" : `${Math.round((s.comeNowInTime / s.comeNow) * 100)}%`;
+  return [
+    { label: 'Chegaram até 20 min depois do "venha agora"', value: inTime },
+    { label: 'Perderam a vez depois do "venha agora"', value: s.turnLost.toLocaleString("pt-BR") },
+    { label: "Rechamadas", value: s.recalls.toLocaleString("pt-BR") },
+    { label: "Pulos (vez passada para o próximo)", value: s.skips.toLocaleString("pt-BR") },
+    { label: "Minutos em modo manual (sem internet)", value: `${s.manualMin.toLocaleString("pt-BR")} min` },
+  ];
+}
+
+/** IND-13: a parte das vagas oferecidas que ficou sem ninguém; sem vagas contadas, nada. */
+export function idleSlots(s: Operations["slots"]): number | null {
+  if (s.offered === 0) return null;
+  return Math.max(0, Math.round(((s.offered - s.taken) / s.offered) * 100));
 }
