@@ -9,6 +9,7 @@ import {
   orderKey,
   pathQueue,
   type QueueItem,
+  type ReferredOutside,
   type Room,
   type SessionDay,
   stayEligible,
@@ -23,7 +24,13 @@ type Cmd = { roomId: string };
  * encaminha à emergência e tira da fila desta unidade (AD-059). `destination` (AD-085): a fila do caminho para onde
  * quem sai vai; `null`, não encaminhar (termina aqui); sem ela, a mais comum.
  */
-type CmdClose = Cmd & { confirmedRisk?: RiskLevel; refer?: boolean; destination?: string | null };
+type CmdClose = Cmd & {
+  confirmedRisk?: RiskLevel;
+  refer?: boolean;
+  destination?: string | null;
+  /** RN-CHAM-04: para fora da unidade (quem pode, o médico, a API confere). */
+  outside?: ReferredOutside;
+};
 
 const MIN = 60_000;
 const EVENT_CALL = "Estação chama o próximo";
@@ -170,12 +177,17 @@ export function destinationsOf(day: SessionDay, queueId: string): string[] {
 
 /** O destino escolhido precisa ser um dos desta fila no caminho (AD-085). */
 function invalidDestination(day: SessionDay, item: QueueItem | undefined, cmd: CmdClose): ErrorCode | null {
+  if (cmd.outside) {
+    if (cmd.destination !== undefined) return "invalid_destination";
+    if (cmd.outside.kind === "other" && !cmd.outside.place?.trim()) return "outside_place_required";
+    return null;
+  }
   if (cmd.destination == null || item === undefined) return null;
   return destinationsOf(day, item.queueId).includes(cmd.destination) ? null : "invalid_destination";
 }
 
 function invalidRisk(day: SessionDay, item: QueueItem | undefined, cmd: CmdClose): ErrorCode | null {
-  if (cmd.refer && cmd.confirmedRisk !== "emergency") return "forbidden_transition";
+  if (cmd.refer && (cmd.confirmedRisk !== "emergency" || cmd.outside)) return "forbidden_transition";
   if (cmd.confirmedRisk === undefined) return null;
   const classifies = item !== undefined && pathQueue(day, item.queueId)?.classifiesRisk;
   return item?.state !== "called" || !classifies ? "forbidden_transition" : null;
@@ -194,6 +206,7 @@ function closeCalled(
   confirmedRisk?: RiskLevel,
   refer = false,
   destination?: string | null,
+  outside?: ReferredOutside,
 ): { day: SessionDay; events: Event[] } {
   if (applyTransition(ITEM_TRANSITIONS, item.state, EVENT_CLOSE) !== "done_in_queue") {
     throw new Error(`contrato: ${item.state} não encerra`);
@@ -202,14 +215,19 @@ function closeCalled(
   // AD-059: vermelho vai ao 1º lugar da próxima fila; só "encaminhar" tira da fila desta unidade.
   const emergency = refer && confirmedRisk === "emergency";
   const chosen = destination === undefined ? (pathQueue(day, item.queueId)?.next ?? null) : destination;
-  const nextQueueId = emergency ? null : chosen;
+  const referredOutside = outside && {
+    kind: outside.kind,
+    place: outside.kind === "samu" ? null : outside.place?.trim() || null,
+  };
+  const nextQueueId = emergency || referredOutside ? null : chosen;
   const events: Event[] = [
     { kind: "attended", ...base(day, item, room.id), data: { queueId: item.queueId, nextQueueId, at: now } },
   ];
   // O risco confirmado fica no item do dia, inclusive de quem é encaminhado: o dia e a entrada concordam.
   // A API grava entry.confirmedRisk (INV-07: só agendador ou a fila que classifica).
-  const confirmed: QueueItem =
+  const risked: QueueItem =
     confirmedRisk === undefined ? item : { ...item, risk: confirmedRisk, confirmedUrgency: isUrgent(confirmedRisk) };
+  const confirmed: QueueItem = referredOutside ? { ...risked, referredOutside } : risked;
   if (confirmedRisk !== undefined) {
     events.push({
       kind: "risk_confirmed",
@@ -219,6 +237,13 @@ function closeCalled(
   }
   if (emergency) {
     events.push({ kind: "referred_to_emergency", ...base(day, item, room.id), data: { queueId: item.queueId } });
+  }
+  if (referredOutside) {
+    events.push({
+      kind: "referred_outside",
+      ...base(day, item, room.id),
+      data: { queueId: item.queueId, kind: referredOutside.kind },
+    });
   }
   const free = withRoom(day, room.id, { calledItemId: null });
   if (nextQueueId === null) {
@@ -306,7 +331,16 @@ export function callNext(day: SessionDay, cmd: CmdClose, now: number): Result<Se
     const present = requireShowUp(current, room, previous, now);
     if (!present.ok) return failure("no_show_up");
     current = present.day;
-    const closed = closeCalled(current, room, previous, now, cmd.confirmedRisk, cmd.refer, cmd.destination);
+    const closed = closeCalled(
+      current,
+      room,
+      previous,
+      now,
+      cmd.confirmedRisk,
+      cmd.refer,
+      cmd.destination,
+      cmd.outside,
+    );
     current = closed.day;
     events.push(...closed.events);
   }
@@ -360,7 +394,16 @@ export function finish(day: SessionDay, cmd: CmdClose, now: number): Result<Sess
   if (invalid) return failure(invalid);
   const present = requireShowUp(day, found.room, found.item, now);
   if (!present.ok) return failure("no_show_up");
-  const closed = closeCalled(present.day, found.room, found.item, now, cmd.confirmedRisk, cmd.refer, cmd.destination);
+  const closed = closeCalled(
+    present.day,
+    found.room,
+    found.item,
+    now,
+    cmd.confirmedRisk,
+    cmd.refer,
+    cmd.destination,
+    cmd.outside,
+  );
   const clock = afterCall(closed.day, found.room.id, now, found.item.id);
   return clock.ok ? ok(clock.state, [...closed.events, ...clock.events]) : clock;
 }

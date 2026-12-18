@@ -24,7 +24,7 @@ import { ApiError } from "@/lib/api";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { errorMessage } from "@/lib/forms/errors";
-import { type Choice, defaultDestination, forwardBody, outcomeText } from "@/lib/forward";
+import { type Choice, defaultDestination, forwardBody, outcomeText, placeError } from "@/lib/forward";
 import { closeBlocked, closeConfirm, closingFromError, noticeText } from "@/lib/room";
 import { expelledFromRoom, needsConfirm, parseSaved, type SavedRoom, savedFor } from "@/lib/station-rooms";
 import { levelColor } from "@/lib/triage";
@@ -90,11 +90,18 @@ export default function Room() {
   // AD-085: para onde vai quem está na sala; volta à mais comum a cada novo chamado (e a cada mudança de fase).
   const destinations = op.detail?.destinations ?? [];
   const [destination, setDestination] = useState<Choice | null>(null);
+  // RN-CHAM-04: o nome do local de fora (só o médico) e o erro dele.
+  const refersOutside = op.detail?.refersOutside ?? false;
+  const [place, setPlace] = useState("");
+  const [placeErr, setPlaceErr] = useState<string | null>(null);
   const destinationsKey = destinations.map((x) => x.queueId).join(",");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `calledKey` e `destinationsKey` são os gatilhos.
+  // diff-guard-ok: a supressão já existia; só ganhou o gatilho `refersOutside` (o efeito reinicia a escolha a cada chamado).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `calledKey`, `destinationsKey` e `refersOutside` são os gatilhos.
   useEffect(() => {
-    setDestination(defaultDestination(destinations));
-  }, [calledKey, destinationsKey]);
+    setDestination(defaultDestination(destinations, refersOutside));
+    setPlace("");
+    setPlaceErr(null);
+  }, [calledKey, destinationsKey, refersOutside]);
 
   // AD-086 / estacao-sala.md: a sala é escolhida (entrar a ocupa). `pick`: a lista na página; `confirm`: "você está
   // na Triagem 1?" no primeiro acesso do dia; `in`: na sala. O painel lateral "trocar de sala" abre a mesma lista.
@@ -289,12 +296,16 @@ export default function Room() {
       }))
     )
       return;
+    const endsCall = Boolean(called) && (c === "call" || c === "finish") && !refer;
+    const missing = endsCall ? placeError(destination, place) : null;
+    setPlaceErr(missing);
+    if (missing) return;
     setSending(true);
     const asked = roomId;
     try {
       // AD-085: quem sai do chamado vai ao destino escolhido (encaminhar à emergência tira da fila, sem destino).
       const closesCall = Boolean(called) && (c === "call" || c === "finish");
-      const forward = closesCall && !refer ? forwardBody(destinations, destination) : {};
+      const forward = closesCall && !refer ? forwardBody(destinations, destination, place) : {};
       const body =
         classifies && color
           ? { confirmedRisk: color, ...(refer ? { refer: true } : {}), ...forward }
@@ -311,6 +322,7 @@ export default function Room() {
               destinations,
               choice: destination,
               color: classifies && color ? levelColor(color).label : null,
+              place,
             })
           : null;
       const r = await api.post<RoomOperation>(`/v1/panel/rooms/${asked}/${c}`, body);
@@ -506,7 +518,16 @@ export default function Room() {
             color={color}
             onChooseColor={setColor}
             destination={destination}
-            onChooseDestination={setDestination}
+            onChooseDestination={(c) => {
+              setDestination(c);
+              setPlaceErr(null);
+            }}
+            place={place}
+            onPlace={(v) => {
+              setPlace(v);
+              setPlaceErr(null);
+            }}
+            placeError={placeErr}
             onCommand={command}
             sending={sending}
             error={errorAt("panel")}

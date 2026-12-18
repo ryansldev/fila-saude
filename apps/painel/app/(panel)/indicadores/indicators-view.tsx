@@ -29,6 +29,7 @@ import {
   networkCards,
   networkReading,
   outcomes,
+  outsideRows,
   type Period,
   PRESETS,
   periodErrors,
@@ -866,7 +867,11 @@ function Aside({ m }: { m: Indicators }) {
           <h2 className="px-1 pt-1 text-base font-extrabold text-slate-900">No período</h2>
         )}
       </div>
-      {now && tab === "now" ? <Now now={now} /> : <InPeriod people={m.current.people} />}
+      {now && tab === "now" ? (
+        <Now now={now} />
+      ) : (
+        <InPeriod people={m.current.people} outside={m.sections.referredOutside} />
+      )}
     </aside>
   );
 }
@@ -902,8 +907,15 @@ function Now({ now }: { now: NonNullable<Indicators["now"]> }) {
 }
 
 /** IND-05: "No período": o que aconteceu com quem entrou, somando o total, e quantos entraram pelo app. */
-function InPeriod({ people }: { people: Indicators["current"]["people"] }) {
+function InPeriod({
+  people,
+  outside,
+}: {
+  people: Indicators["current"]["people"];
+  outside: Indicators["sections"]["referredOutside"];
+}) {
   const list = outcomes(people);
+  const sent = outsideRows(outside);
   return (
     <div>
       {people.entered === 0 ? (
@@ -933,6 +945,24 @@ function InPeriod({ people }: { people: Indicators["current"]["people"] }) {
               </li>
             ))}
           </ul>
+          {sent ? (
+            <div className="flex flex-col gap-2 border-t border-slate-200 px-4 py-3 text-sm">
+              <p>
+                <b className="text-primary">{sent.total.toLocaleString("pt-BR")}</b> dos atendidos encaminhados para
+                fora da unidade
+              </p>
+              <ul className="flex flex-wrap gap-1.5">
+                {sent.rows.map((o) => (
+                  <li
+                    key={o.label}
+                    className="rounded-full border border-[#fed7aa] bg-[#fff7ed] px-2.5 py-0.5 text-xs font-extrabold text-[#9a3412]"
+                  >
+                    {o.label}: {o.count.toLocaleString("pt-BR")}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           <p className="flex items-center gap-2.5 border-t border-slate-200 bg-emerald-50 px-4 py-3 text-sm font-extrabold text-emerald-900">
             <SmartphoneIcon className="size-4" aria-hidden />
             {people.viaApp.toLocaleString("pt-BR")} entraram pelo app

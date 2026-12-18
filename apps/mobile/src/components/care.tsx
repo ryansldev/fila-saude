@@ -5,9 +5,12 @@ import {
   BellOff,
   Building2,
   ChevronRight,
+  CreditCard,
   Ellipsis,
+  FileText,
   Hourglass,
   House,
+  IdCard,
   type LucideIcon,
   QrCode,
 } from "lucide-react-native";
@@ -897,7 +900,13 @@ export function QueueTicket({ en, sit, onMore }: { en: MyEntry; sit: Situation; 
               accessibilityLabel={`senha ${h.ticket}`}
               adjustsFontSizeToFit
               numberOfLines={1}
-              style={{ fontFamily: FONT.extra, fontSize: 52, lineHeight: 60, color: COLOR.primary900 }}
+              style={{
+                fontFamily: FONT.extra,
+                fontSize: 52,
+                lineHeight: 60,
+                color: h.struck ? COLOR.inkMuted : COLOR.primary900,
+                textDecorationLine: h.struck ? "line-through" : "none",
+              }}
             >
               {h.ticket}
             </Text>
@@ -934,6 +943,50 @@ function TicketFigure({ value, legend }: { value: string; legend: string }) {
       >
         {legend}
       </Text>
+    </View>
+  );
+}
+
+const TAKE_ALONG: [LucideIcon, string][] = [
+  [FileText, "o papel do encaminhamento"],
+  [IdCard, "um documento com foto"],
+  [CreditCard, "o cartão do SUS"],
+];
+
+/** RN-CHAM-04 (protótipo do app, B): o que levar para o outro serviço. Na remoção pelo SAMU, quem leva é a equipe. */
+export function TakeAlong() {
+  return (
+    <View
+      accessibilityRole="list"
+      accessibilityLabel="leve com você"
+      style={{
+        gap: 8,
+        padding: 16,
+        borderRadius: 20,
+        borderWidth: 2,
+        borderBottomWidth: 4,
+        borderColor: COLOR.line,
+        backgroundColor: COLOR.surface,
+      }}
+    >
+      <Text style={{ fontFamily: FONT.extra, fontSize: 16, lineHeight: 22, color: COLOR.ink }}>leve com você</Text>
+      {TAKE_ALONG.map(([Icon, text]) => (
+        <View key={text} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <View
+            style={{
+              width: 30,
+              height: 30,
+              borderRadius: 10,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: COLOR.primary50,
+            }}
+          >
+            <Icon size={17} color={COLOR.action} strokeWidth={2.4} />
+          </View>
+          <Text style={{ fontFamily: FONT.bold, fontSize: 16, lineHeight: 22, color: COLOR.ink }}>{text}</Text>
+        </View>
+      ))}
     </View>
   );
 }

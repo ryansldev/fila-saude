@@ -10,6 +10,7 @@ import {
   networkCards,
   networkReading,
   outcomes,
+  outsideRows,
   type PRESETS,
   periodErrors,
   periodFromQuery,
@@ -235,6 +236,7 @@ describe("a rede (IND-04)", () => {
         ages: { "0–11": 0, "12–17": 0, "18–39": 0, "40–59": 0, "60+": 0 },
         returning: 0,
       },
+      referredOutside: { upa: 0, hospital: 0, maternity: 0, caps: 0, other: 0, samu: 0 },
       advance: { sameDay: 0, oneDay: 0, twoToThree: 0, fourOrMore: 0 },
     },
     units: [
@@ -343,5 +345,19 @@ describe("datas", () => {
   it("anda dias atravessando mês e ano", () => {
     expect(shiftDay("2026-12-01", -1)).toBe("2026-11-30");
     expect(shiftDay("2026-12-31", 1)).toBe("2027-01-01");
+  });
+});
+
+describe("RN-CHAM-04: encaminhados para fora em No período", () => {
+  it("só os tipos com alguém, na ordem fixa, com o total; sem nenhum, nada", () => {
+    const zero = { upa: 0, hospital: 0, maternity: 0, caps: 0, other: 0, samu: 0 };
+    expect(outsideRows(zero)).toBeNull();
+    expect(outsideRows({ ...zero, samu: 1, hospital: 3 })).toEqual({
+      total: 4,
+      rows: [
+        { label: "Hospital", count: 3 },
+        { label: "SAMU 192", count: 1 },
+      ],
+    });
   });
 });

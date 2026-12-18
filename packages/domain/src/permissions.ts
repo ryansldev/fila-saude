@@ -19,7 +19,8 @@ export type Profile =
   | "reception"
   | "nurse"
   | "nursing_technician"
-  | "care";
+  | "care"
+  | "physician";
 
 /** Ordem das colunas na spec. */
 export const PROFILES: readonly Profile[] = [
@@ -32,6 +33,7 @@ export const PROFILES: readonly Profile[] = [
   "nurse",
   "nursing_technician",
   "care",
+  "physician",
 ];
 
 /**
@@ -55,6 +57,7 @@ export type Action =
   | "allocate_confirm_refuse_for_patient"
   | "register_regulated"
   | "confirm_risk_level"
+  | "refer_outside"
   | "add_at_desk_and_mark_attendance"
   | "verify_and_mark_attendance"
   | "reset_access"
@@ -151,6 +154,11 @@ const ROWS: MatrixRow[] = [
     action: "confirm_risk_level",
     text: "Confirmar nível de risco",
     profiles: { nurse: true },
+  },
+  {
+    action: "refer_outside",
+    text: "Encaminhar para fora da unidade ao finalizar: UPA, hospital, maternidade, CAPS, outro serviço ou remoção pelo SAMU (RN-CHAM-04)",
+    profiles: { physician: true },
   },
   {
     action: "add_at_desk_and_mark_attendance",

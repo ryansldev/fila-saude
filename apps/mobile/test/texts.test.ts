@@ -42,6 +42,7 @@ const base: MyEntry = {
   stage: "care",
   triaged: false,
   referred: false,
+  referredOutside: null,
 };
 
 describe("AD-080: o 'venha agora' é o único aviso", () => {
@@ -406,6 +407,35 @@ describe("triagem no app (fatia 3)", () => {
       "a enfermagem encaminhou você para a emergência. siga a orientação da equipe.",
     );
     expect(entrySummary(ref, sit(ref), 0)).toMatchObject({ badge: "emergência", tone: "red", inQueue: false });
+  });
+
+  it("RN-CHAM-04: encaminhado para fora: o selo, para onde e que saiu da fila; vermelho só no SAMU", () => {
+    const out = (kind: "hospital" | "caps" | "other" | "samu", place: string | null) => ({
+      ...base,
+      unit: "UBS Centro",
+      state: "completed",
+      itemState: "done_in_queue" as const,
+      referredOutside: { kind, place },
+    });
+    const hosp = out("hospital", "Trauma");
+    expect(sit(hosp)).toEqual({ kind: "referred_outside", outside: { kind: "hospital", place: "Trauma" } });
+    expect(nextStep(hosp, sit(hosp), 0)).toBe(
+      "o médico encaminhou você para o hospital (pronto-socorro): Trauma. você saiu da fila da UBS Centro.",
+    );
+    expect(entrySummary(hosp, sit(hosp), 0)).toMatchObject({ badge: "encaminhado", tone: "yellow", group: "closed" });
+    const caps = out("caps", null);
+    expect(nextStep(caps, sit(caps), 0)).toBe(
+      "o médico encaminhou você para o CAPS (saúde mental). você saiu da fila da UBS Centro.",
+    );
+    const other = out("other", "Policlínica Regional");
+    expect(nextStep(other, sit(other), 0)).toBe(
+      "o médico encaminhou você para Policlínica Regional. você saiu da fila da UBS Centro.",
+    );
+    const samu = out("samu", null);
+    expect(nextStep(samu, sit(samu), 0)).toBe(
+      "o médico pediu sua remoção pelo samu. fique na unidade: a equipe acompanha você até a ambulância. você saiu da fila da UBS Centro.",
+    );
+    expect(entrySummary(samu, sit(samu), 0)).toMatchObject({ badge: "remoção pelo samu", tone: "red" });
   });
 
   it("RN-PIORA-01 (H6): presente não refaz o questionário; a orientação é avisar no local e o 192", () => {

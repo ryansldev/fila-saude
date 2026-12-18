@@ -28,7 +28,7 @@ export type ScopedProfile = { profile: Profile; unitId: string | null };
 const CARE: Profile[] = ["care"];
 
 export const OCCUPATIONS: Readonly<Record<Occupation, { label: string; roles: readonly Profile[] }>> = Object.freeze({
-  physician: { label: "Médico(a)", roles: CARE },
+  physician: { label: "Médico(a)", roles: ["care", "physician"] },
   nurse: { label: "Enfermeiro(a)", roles: ["nurse"] },
   nursing_technician: { label: "Técnico(a) ou auxiliar de enfermagem", roles: ["nursing_technician"] },
   dentist: { label: "Cirurgião(ã)-dentista", roles: CARE },

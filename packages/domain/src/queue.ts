@@ -46,6 +46,12 @@ export type PendingCheck = "account" | "attended_person" | "pre_registration" | 
  */
 export type ExitReason = "skips" | "no_show" | "not_verified" | "cancelled" | "removed";
 
+/** RN-CHAM-04 (AD-088): os tipos fixos de fora da unidade; o nome do local é livre. */
+export const OUTSIDE_KINDS = ["upa", "hospital", "maternity", "caps", "other", "samu"] as const;
+export type OutsideKind = (typeof OUTSIDE_KINDS)[number];
+/** `place`: o nome que o médico escreveu ("Trauma"), `null` sem nome; obrigatório em `other`. */
+export type ReferredOutside = { kind: OutsideKind; place: string | null };
+
 export type QueueItem = {
   id: string;
   entryId: string;
@@ -76,6 +82,8 @@ export type QueueItem = {
   attendedIn: string[];
   /** Preenchido quando o item vai a "Saiu da fila"; `null` nos outros estados. */
   exitReason: ExitReason | null;
+  /** RN-CHAM-04: o médico encaminhou para fora da unidade ao finalizar. Ausente em quem não foi. */
+  referredOutside?: ReferredOutside;
 };
 
 /**

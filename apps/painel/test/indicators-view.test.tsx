@@ -87,6 +87,7 @@ const base = {
       ages: { "0–11": 0, "12–17": 0, "18–39": 0, "40–59": 0, "60+": 0 },
       returning: 0,
     },
+    referredOutside: { upa: 0, hospital: 0, maternity: 0, caps: 0, other: 0, samu: 0 },
     advance: { sameDay: 0, oneDay: 0, twoToThree: 0, fourOrMore: 0 },
   },
 };

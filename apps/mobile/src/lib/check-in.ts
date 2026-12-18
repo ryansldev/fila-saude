@@ -45,7 +45,7 @@ export type CheckInView =
   | { kind: "other_unit"; lines: string[]; entry: MyEntry }
   | { kind: "none" };
 
-const FINAL: Situation["kind"][] = ["cancelled", "left", "referred", "reassigned", "completed"];
+const FINAL: Situation["kind"][] = ["cancelled", "left", "referred", "referred_outside", "reassigned", "completed"];
 
 /**
  * RN-PRES-01 / RN-FILA-05 (design de 2026-11-26): o que a tela mostra depois de ler o QR. Quem tem pendência

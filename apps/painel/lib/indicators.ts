@@ -377,3 +377,20 @@ export function idleSlots(s: Operations["slots"]): number | null {
   if (s.offered === 0) return null;
   return Math.max(0, Math.round(((s.offered - s.taken) / s.offered) * 100));
 }
+
+/** RN-CHAM-04: os encaminhados para fora, por tipo (só os que tiveram alguém), e o total; `null` sem nenhum. */
+const OUTSIDE_LABELS: [keyof Indicators["sections"]["referredOutside"], string][] = [
+  ["upa", "UPA"],
+  ["hospital", "Hospital"],
+  ["maternity", "Maternidade"],
+  ["caps", "CAPS"],
+  ["other", "Outro serviço"],
+  ["samu", "SAMU 192"],
+];
+export function outsideRows(
+  counts: Indicators["sections"]["referredOutside"],
+): { total: number; rows: { label: string; count: number }[] } | null {
+  const rows = OUTSIDE_LABELS.filter(([k]) => counts[k] > 0).map(([k, label]) => ({ label, count: counts[k] }));
+  if (rows.length === 0) return null;
+  return { total: rows.reduce((a, r) => a + r.count, 0), rows };
+}

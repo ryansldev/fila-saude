@@ -29,6 +29,7 @@ const my = (x: Partial<MyEntry>): MyEntry => ({
   stage: null,
   triaged: false,
   referred: false,
+  referredOutside: null,
   ...x,
 });
 

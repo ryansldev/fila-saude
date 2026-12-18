@@ -26,6 +26,7 @@ import {
   pauseNow,
   pauseRoom,
   type QueueItem,
+  type ReferredOutside,
   type Result,
   type RiskLevel,
   recall,
@@ -233,6 +234,7 @@ async function build(
     now: new Date(now).toISOString(),
     // RN-PERF-05: na fila que classifica, só o enfermeiro opera e manda a cor.
     classifies: here?.classifiesRisk === true && classifies,
+    refersOutside: who.refersOutside,
     destinations: day && here ? await destinationsHere(db, day, here.id) : [],
     canCloseSession: who.closesSession,
     timeZone: day?.config.timeZone ?? null,
@@ -340,11 +342,14 @@ const canClassify = (ctx: ActionContext, unitId: string) => allowed(ctx.actor.pr
 /** Quem opera: classifica o risco (RN-PERF-05) e encerra a sessão (FE1, gestão da unidade). */
 type Operator = {
   classifies: boolean;
+  /** RN-CHAM-04: encaminha para fora da unidade (o médico). */
+  refersOutside: boolean;
   closesSession: boolean;
   occupant: RoomOperation["occupant"];
 };
 const operator = async (ctx: ActionContext, unitId: string, db: TenantDatabase, roomId: string): Promise<Operator> => ({
   classifies: await canClassify(ctx, unitId),
+  refersOutside: await allowed(ctx.actor.profiles, "refer_outside", unitId),
   closesSession: await allowed(ctx.actor.profiles, SESSION, unitId),
   occupant: await occupantForScreen(db, roomId, ctx.actor.userId, ctx.now),
 });
@@ -455,11 +460,12 @@ export async function commandInRoom(
     confirmedRisk?: RiskLevel | undefined;
     refer?: boolean | undefined;
     destination?: string | null | undefined;
+    outside?: ReferredOutside | undefined;
     confirmed?: boolean | undefined;
     back?: { at: string } | { inMin: number } | null | undefined;
   } = {},
 ): Promise<RoomOperation> {
-  const { confirmedRisk, refer, confirmed, destination } = body;
+  const { confirmedRisk, refer, confirmed, destination, outside } = body;
   const back: PauseBack | undefined =
     body.back === undefined || body.back === null
       ? body.back
@@ -471,10 +477,12 @@ export async function commandInRoom(
   const { classifies } = who;
   if (!classifies && (confirmedRisk !== undefined || refer))
     throw new ApiError(403, "no_permission", undefined, "A classificação de risco é do enfermeiro.");
+  if (outside && !who.refersOutside)
+    throw new ApiError(403, "no_permission", undefined, "Só o médico encaminha para fora da unidade.");
   // A auditoria diz sobre quem o comando caiu (`before`) e quem ficou chamado depois (`after`).
   let before: string | null = null;
   // AD-085: o destino escolhido ao finalizar fica na auditoria (`null`, não encaminhou).
-  let sentTo: { destination: string | null } | null = null;
+  let sentTo: { destination: string | null } | { referredOutside: true } | null = null;
   // Fechar a última estação (RN-EST-07): o que aconteceu com a sessão fica na auditoria.
   let consequence: ReturnType<typeof closingConsequence> = null;
   return runAction(
@@ -516,9 +524,12 @@ export async function commandInRoom(
                 ...(confirmedRisk ? { confirmedRisk } : {}),
                 ...(refer ? { refer } : {}),
                 ...(destination !== undefined ? { destination } : {}),
+                ...(outside ? { outside } : {}),
               }
             : {};
         if (closes && called && destination !== undefined) sentTo = { destination };
+        // RN-CHAM-04: só que foi para fora; o tipo fica de fora da auditoria (o CAPS diria saúde mental).
+        if (closes && called && outside) sentTo = { referredOutside: true };
         const close = command === "close" && confirmed ? { confirmed } : {};
         // FE1: fechar a última do atendimento encerra a sessão, e isso é da gestão da unidade. Sem confirmar, o
         // domínio responde `closes_session` (a tela mostra a quem pedir).

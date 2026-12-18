@@ -295,6 +295,7 @@ export async function mine(
         stageOf(day, item.queueId) === "triage" &&
         item.state === "done_in_queue" &&
         item.risk === "emergency",
+      referredOutside: item?.referredOutside ?? null,
       confirmationDeadline:
         e.state === "allocated" && s && e.allocatedAt
           ? new Date(

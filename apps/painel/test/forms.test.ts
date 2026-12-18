@@ -340,6 +340,7 @@ describe("erros que sumiam (revisão 2026-11-13)", () => {
     expect(errorMessage(new ApiError(409, "room_has_call"))).not.toMatch(/encerrar/);
     // AD-085: o destino mudou na configuração da fila depois que a tela abriu.
     expect(errorMessage(new ApiError(409, "invalid_destination"))).toMatch(/destino/);
+    expect(errorMessage(new ApiError(409, "outside_place_required"))).toBe("Escreva para onde a pessoa vai.");
     expect(errorMessage(new ApiError(400, "reason_required"))).toMatch(/motivo/);
     expect(errorMessage(new ApiError(409, "room_in_use"))).toMatch(/sessão/);
     expect(errorMessage(new ApiError(409, "session_closed"))).toMatch(/sessão/);

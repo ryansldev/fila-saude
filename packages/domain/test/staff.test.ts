@@ -20,6 +20,7 @@ describe("equipe (ocupação, funções e papéis)", () => {
     ).toEqual([
       { profile: "nurse", unitId: U1 },
       { profile: "care", unitId: U2 },
+      { profile: "physician", unitId: U2 },
       { profile: "unit_manager", unitId: U1 },
       { profile: "sms_management", unitId: null },
     ]);

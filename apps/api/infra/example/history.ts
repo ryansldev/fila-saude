@@ -1,5 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { type Call, localDate, localToInstant, type QueueItem } from "@fila-saude/domain";
+import {
+  type Call,
+  localDate,
+  localToInstant,
+  OUTSIDE_KINDS,
+  type OutsideKind,
+  type QueueItem,
+} from "@fila-saude/domain";
 import { entry } from "infra/database/municipal/schema/entry";
 import { localPerson } from "infra/database/municipal/schema/local-person";
 import { session } from "infra/database/municipal/schema/session";
@@ -96,6 +103,10 @@ export async function simulateHistory(
         const app = rnd() < 0.3 + progress * 0.3;
         const r = rnd();
         const risk = r < 0.03 ? "urgent" : r < 0.2 ? "attention" : "routine";
+        // RN-CHAM-04: uns 4% dos atendidos o médico encaminha para fora (o mesmo sorteio do risco: não muda os outros).
+        const kind = OUTSIDE_KINDS[i % OUTSIDE_KINDS.length] as OutsideKind;
+        const outside =
+          outcome === "attended" && r > 0.96 ? { kind, place: kind === "other" ? "Policlínica" : null } : null;
         const priority =
           rnd() < 0.12
             ? { groups: ["elderly" as const], verified: true, verifiedAt: signedUp }
@@ -130,6 +141,7 @@ export async function simulateHistory(
           arrivals: outcome === "cancelled" ? [] : [{ queueId: q.id, at: arrived }],
           attendedIn: outcome === "attended" ? [q.id] : [],
           exitReason: outcome === "attended" ? null : outcome,
+          ...(outside ? { referredOutside: outside } : {}),
         });
         // Quem entrou pelo app esperou em casa: recebeu o "venha agora" antes de chegar (quase todos a tempo).
         if (app && outcome !== "cancelled") {

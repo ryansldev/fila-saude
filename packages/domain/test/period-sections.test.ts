@@ -29,8 +29,8 @@ describe("periodSections (IND-07 a IND-10)", () => {
   const b = attended("b", at("2026-12-07", "07:40"), 20, {
     priority: { groups: ["elderly"], verified: true, verifiedAt: 0 },
   });
-  const c = attended("c", at("2026-12-14", "07:10"), 30);
-  const d = attended("d", at("2026-12-08", "09:00"), 5);
+  const c = attended("c", at("2026-12-14", "07:10"), 30, { referredOutside: { kind: "hospital", place: "Trauma" } });
+  const d = attended("d", at("2026-12-08", "09:00"), 5, { referredOutside: { kind: "samu", place: null } });
   const gone = queueItem("e", 1, { state: "left_queue", exitReason: "cancelled" });
   const days = [
     { date: "2026-12-07", day: day("medica", [a, b]) },
@@ -74,6 +74,10 @@ describe("periodSections (IND-07 a IND-10)", () => {
     expect(s.who).toMatchObject({ legalPriority: 1, urgencyConfirmed: 1, returning: 1, withPerson: 4 });
     // Idade na data do dia: p1 (76 anos) duas vezes, p2 (11), p3 (36).
     expect(s.who.ages).toEqual({ "0–11": 1, "12–17": 0, "18–39": 1, "40–59": 0, "60+": 2 });
+  });
+
+  it("RN-CHAM-04: os encaminhados para fora da unidade, por tipo", () => {
+    expect(s.referredOutside).toEqual({ upa: 0, hospital: 1, maternity: 0, caps: 0, other: 0, samu: 1 });
   });
 
   it("com quanto tempo se inscreveram antes do dia", () => {

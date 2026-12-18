@@ -281,6 +281,15 @@ export const indicatorsSchema = z.object({
       ages: z.object({ "0–11": count, "12–17": count, "18–39": count, "40–59": count, "60+": count }),
       returning: count,
     }),
+    /** RN-CHAM-04: encaminhados para fora da unidade, por tipo (estão entre os atendidos). */
+    referredOutside: z.object({
+      upa: count,
+      hospital: count,
+      maternity: count,
+      caps: count,
+      other: count,
+      samu: count,
+    }),
     advance: z.object({ sameDay: count, oneDay: count, twoToThree: count, fourOrMore: count }),
   }),
 });
