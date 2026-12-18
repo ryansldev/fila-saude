@@ -38,9 +38,8 @@ export function generateCss(): string {
     `.ds-pop { transform-origin: var(--transform-origin); transition: opacity ${MOTION.popIn}ms var(--ds-ease-out), transform ${MOTION.popIn}ms var(--ds-ease-out); }`,
     ".ds-pop[data-starting-style], .ds-pop[data-ending-style] { opacity: 0; transform: scale(0.96); }",
     `.ds-pop[data-ending-style] { transition-duration: ${MOTION.popOut}ms; }`,
-    // Conteúdo que troca (outra unidade, outro período): aparece subindo 2px; a aba troca só com o fade.
+    // Conteúdo que troca (outra unidade, outro período): aparece subindo 2px. A troca de aba não anima.
     `.ds-enter { animation: ds-enter ${MOTION.enter}ms var(--ds-ease-out) backwards; }`,
-    `.ds-fade { animation: ds-fade ${MOTION.fade}ms var(--ds-ease-out) backwards; }`,
     "@keyframes ds-enter { from { opacity: 0; transform: translateY(2px); } }",
     "@keyframes ds-fade { from { opacity: 0; } }",
     // Movimento reduzido: menos e mais suave, não zero; sai o deslocamento e a escala, fica o fade.

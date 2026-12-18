@@ -397,7 +397,7 @@ function Body({
   const { m } = shown;
   const stale = q.detail === null;
   // Os números novos entram com `.ds-enter` (do design system); os antigos esmaecem enquanto os novos chegam.
-  const look = `ds-enter transition-opacity duration-150 ${stale ? "opacity-50" : ""}`;
+  const look = `ds-enter transition-opacity duration-150 ease-(--ds-ease-out) ${stale ? "opacity-50" : ""}`;
   const key = `${shown.name}|${m.from}|${m.to}`;
   return (
     <>
@@ -407,7 +407,7 @@ function Body({
       {network ?? (m.now ? <Now now={m.now} /> : null)}
       <div key={`c${key}`} className={`flex flex-col gap-4 ${look}`} aria-busy={stale}>
         <Segmented label="O que ver nos indicadores" options={TABS} current={tab} change={setTab} />
-        <div key={tab} className="ds-fade flex flex-col gap-4">
+        <div key={tab} className="flex flex-col gap-4">
           {tab === "todos" || tab === "procura" ? (
             <Group id="procura" titled={tab === "todos"}>
               <Demand m={m} />
