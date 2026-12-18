@@ -27,6 +27,8 @@
 - A unidade sem ninguém no período sai das barras e vai para uma linha só; escolhê-la continua pelo menu.
 - Sai a frase de leitura de cada cartão (a frase do topo diz o mesmo) e o código dela.
 
+- Seletor de unidade no cabeçalho, ao lado do período (protótipo A); a comparação da rede fica só leitura.
+- Visual "sóbrio" (direção 1 do protótipo, entre 3 com base em Linear, Stripe e Vercel), só nos Indicadores: fonte Geist (já carregada no painel), pesos 500/600, bordas finas, cinza com o azul da marca de destaque, variação em texto colorido, "Agora" e comparação em tabela, abas sublinhadas (`LineTabs` no kit). O resto do painel segue como está.
 ## Fora
 
 - O painel em celular: o menu lateral não recolhe em telas estreitas (é do layout geral, não desta tela).
