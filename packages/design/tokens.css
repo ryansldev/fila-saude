@@ -24,10 +24,13 @@
 .ds-pop[data-ending-style] { transition-duration: 150ms; }
 .ds-enter { animation: ds-enter 250ms var(--ds-ease-out) backwards; }
 @keyframes ds-enter { from { opacity: 0; transform: translateY(2px); } }
+.ds-moment { animation: ds-moment 300ms var(--ds-ease-out) backwards; }
+@keyframes ds-moment { from { opacity: 0; transform: scale(0.96); } }
 @keyframes ds-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .ds-pop[data-starting-style], .ds-pop[data-ending-style] { transform: none; }
   .ds-enter { animation-name: ds-fade; }
+  .ds-moment { animation-name: ds-fade; }
 }
 .ds-btn-primary { background: #1a73c8; border-color: #1a73c8; border-bottom-color: #145a9b; color: #ffffff; font-weight: 800; }
 .ds-btn-secondary { background: #ffffff; border-color: #e1e8ea; border-bottom-color: #e1e8ea; color: #1a73c8; font-weight: 800; }

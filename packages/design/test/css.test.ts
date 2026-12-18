@@ -57,6 +57,15 @@ describe("tokens.css do painel", () => {
     expect(reduced).toMatch(/\.ds-enter\{animation-name:ds-fade/);
   });
 
+  it("o momento raro (a chamada na TV): cresce de 0,96 em 300ms; com movimento reduzido, só o fade", () => {
+    const raw = generateCss();
+    const css = without(raw);
+    expect(css).toMatch(/\.ds-moment\{animation:ds-moment300msvar\(--ds-ease-out\)backwards/);
+    expect(css).toMatch(/@keyframesds-moment\{from\{opacity:0;transform:scale\(0\.96\)/);
+    const reduced = without(raw.slice(raw.indexOf("@media (prefers-reduced-motion: reduce)")));
+    expect(reduced).toMatch(/\.ds-moment\{animation-name:ds-fade/);
+  });
+
   it("o tokens.css versionado está em dia (senão: npm run design:gen)", () => {
     const file = readFileSync(new URL("../tokens.css", import.meta.url), "utf8");
     expect(file, "rode npm run design:gen").toBe(generateCss());

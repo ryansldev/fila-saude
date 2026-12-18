@@ -41,11 +41,15 @@ export function generateCss(): string {
     // Conteúdo que troca (outra unidade, outro período): aparece subindo 2px. A troca de aba não anima.
     `.ds-enter { animation: ds-enter ${MOTION.enter}ms var(--ds-ease-out) backwards; }`,
     "@keyframes ds-enter { from { opacity: 0; transform: translateY(2px); } }",
+    // O momento raro (a chamada nova na TV): cresce de 0,96, como a tela verde do app.
+    `.ds-moment { animation: ds-moment ${MOTION.moment}ms var(--ds-ease-out) backwards; }`,
+    "@keyframes ds-moment { from { opacity: 0; transform: scale(0.96); } }",
     "@keyframes ds-fade { from { opacity: 0; } }",
     // Movimento reduzido: menos e mais suave, não zero; sai o deslocamento e a escala, fica o fade.
     "@media (prefers-reduced-motion: reduce) {",
     "  .ds-pop[data-starting-style], .ds-pop[data-ending-style] { transform: none; }",
     "  .ds-enter { animation-name: ds-fade; }",
+    "  .ds-moment { animation-name: ds-fade; }",
     "}",
   ];
   for (const v of VARIANTS) {
