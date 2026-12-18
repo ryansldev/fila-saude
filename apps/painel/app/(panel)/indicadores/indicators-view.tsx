@@ -9,8 +9,8 @@ import { FormField, Notice, Text } from "@/components/form";
 import { PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { PeriodPicker } from "@/components/ui/period-picker";
-import { PickCard } from "@/components/ui/pick-card";
 import { Segmented } from "@/components/ui/segmented";
+import { UnitPicker } from "@/components/ui/unit-picker";
 import { useCurrentUnit, userUnits } from "@/lib/current-unit";
 import {
   advanceRows,
@@ -82,6 +82,14 @@ export function IndicatorsView() {
   );
   const netQ = useQuery<NetworkIndicators>(canNetwork && range ? `/v1/panel/indicators?${range}` : null, every);
   const q = onNetwork ? netQ : unitQ;
+  // No seletor, as unidades sem ninguém no período ficam apagadas ("sem dados").
+  const idleUnits = new Set(
+    netQ.detail
+      ? networkCards(netQ.detail)
+          .cards.filter((c) => c.idle)
+          .map((c) => c.id)
+      : [],
+  );
   const [open, setOpen] = useState(false);
   // Mudou o endereço (voltar do navegador, outro atalho): a janela do período fecha.
   const search = params.toString();
@@ -107,26 +115,47 @@ export function IndicatorsView() {
     <div className="flex flex-col gap-4">
       <PageHeader
         title="Indicadores"
-        description={onNetwork ? "Mostrando: toda a rede." : unit ? `Mostrando: ${unit.name}.` : undefined}
+        // Com o seletor no cabeçalho, ele já diz o que a tela mostra.
+        description={canNetwork || units.length > 1 ? undefined : unit ? `Mostrando: ${unit.name}.` : undefined}
         actions={
           period && selected && today ? (
-            <PeriodPicker
-              label={choices.find((c) => c.id === selected.choice)?.label ?? ""}
-              range={periodLabel(period)}
-              options={choices}
-              current={selected.choice}
-              pick={(id) => (id === CUSTOM ? undefined : go({ periodo: id, de: null, ate: null }))}
-              open={open}
-              onOpenChange={setOpen}
-            >
-              <CustomPeriod
-                key={`${period.from}${period.to}`}
-                initial={period}
-                today={today}
-                compared={q.detail ? periodLabel({ from: q.detail.previousFrom, to: q.detail.previousTo }) : null}
-                onApply={(p) => go({ periodo: CUSTOM, de: p.from, ate: p.to })}
-              />
-            </PeriodPicker>
+            <div className="flex flex-wrap items-center gap-2">
+              {canNetwork || units.length > 1 ? (
+                <UnitPicker
+                  first={
+                    canNetwork ? { id: NETWORK, label: "Toda a rede", hint: `${units.length} unidades` } : undefined
+                  }
+                  options={units.map((u) => ({
+                    id: u.id,
+                    label: u.name,
+                    muted: idleUnits.has(u.id) ? "sem dados" : undefined,
+                  }))}
+                  current={onNetwork ? NETWORK : (current ?? "")}
+                  pick={(id) => {
+                    if (id === NETWORK) return go({ escopo: NETWORK });
+                    choose(id);
+                    go({ escopo: null });
+                  }}
+                />
+              ) : null}
+              <PeriodPicker
+                label={choices.find((c) => c.id === selected.choice)?.label ?? ""}
+                range={periodLabel(period)}
+                options={choices}
+                current={selected.choice}
+                pick={(id) => (id === CUSTOM ? undefined : go({ periodo: id, de: null, ate: null }))}
+                open={open}
+                onOpenChange={setOpen}
+              >
+                <CustomPeriod
+                  key={`${period.from}${period.to}`}
+                  initial={period}
+                  today={today}
+                  compared={q.detail ? periodLabel({ from: q.detail.previousFrom, to: q.detail.previousTo }) : null}
+                  onApply={(p) => go({ periodo: CUSTOM, de: p.from, ate: p.to })}
+                />
+              </PeriodPicker>
+            </div>
           ) : null
         }
       />
@@ -138,15 +167,7 @@ export function IndicatorsView() {
             canNetwork && netQ.detail ? (
               <>
                 <LiveNetwork net={netQ.detail} />
-                <Network
-                  net={netQ.detail}
-                  chosen={onNetwork ? NETWORK : current}
-                  pick={(id) => {
-                    if (id === NETWORK) return go({ escopo: NETWORK });
-                    choose(id);
-                    go({ escopo: null });
-                  }}
-                />
+                <Network net={netQ.detail} chosen={onNetwork ? NETWORK : current} />
               </>
             ) : null
           }
@@ -210,33 +231,32 @@ const PILL: Record<NetworkCard["waitTone"], string> = {
 };
 
 /**
- * IND-04: a rede numa barra por unidade (só a gestão da SMS), da que mais atende, com o traço da média. Escolher uma
- * linha muda a tela toda; as unidades sem ninguém no período ficam numa linha só, embaixo.
+ * IND-04: a comparação da rede numa barra por unidade (só a gestão da SMS), da que mais atende, com o traço da média.
+ * Só leitura: a unidade se escolhe no cabeçalho. As sem ninguém no período ficam numa linha só, embaixo.
  */
-function Network({ net, chosen, pick }: { net: NetworkIndicators; chosen: string | null; pick: (id: string) => void }) {
+function Network({ net, chosen }: { net: NetworkIndicators; chosen: string | null }) {
   const { cards, average } = networkCards(net);
   const phrase = networkReading(net);
   const idle = cards.filter((c) => c.idle);
   return (
     <Box className="flex flex-col gap-3 px-5 py-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[13px] font-bold text-slate-500">Comparação na rede</span>
+          <span className="rounded-full bg-[#e8f1fb] px-2.5 py-0.5 text-xs font-extrabold text-[#145a9b]">
+            só a gestão da SMS vê
+          </span>
+        </div>
         <h2 className="text-[19px] font-extrabold text-slate-900">{phrase ?? "Unidades da rede"}</h2>
-        <span className="rounded-full bg-[#e8f1fb] px-2.5 py-0.5 text-xs font-extrabold text-[#145a9b]">
-          só a gestão da SMS vê
-        </span>
       </div>
-      <p className="text-sm text-slate-500">
-        Escolha uma unidade, ou a rede inteira, e a tela toda mostra os números dela.
-      </p>
       <div className="flex flex-col gap-1.5">
         {cards
           .filter((c) => !c.idle)
           .map((c) => (
-            <PickCard
+            <div
               key={c.id}
-              selected={c.id === chosen}
-              onClick={() => pick(c.id)}
-              className="grid items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 md:grid-cols-[minmax(140px,220px)_minmax(0,1fr)_auto]"
+              aria-current={c.id === chosen || undefined}
+              className={`grid items-center rounded-xl border ${c.id === chosen ? "border-[#b9d3ef] bg-[#f3f8fd]" : "border-slate-100"} gap-x-4 gap-y-1.5 px-3.5 py-2.5 md:grid-cols-[minmax(140px,220px)_minmax(0,1fr)_auto]`}
             >
               <b className="text-[15px]">{c.name}</b>
               <span className="relative block h-2.5 rounded-[5px] bg-slate-100" aria-hidden>
@@ -262,7 +282,7 @@ function Network({ net, chosen, pick }: { net: NetworkIndicators; chosen: string
                   faltas {c.noShows === null ? "sem medida" : `${c.noShows}%`}
                 </span>
               </span>
-            </PickCard>
+            </div>
           ))}
       </div>
       {idle.length > 0 ? (
