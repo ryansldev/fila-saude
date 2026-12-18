@@ -1,3 +1,4 @@
+import { MOTION } from "@fila-saude/design";
 import { LiveClient, type LiveSocket } from "@fila-saude/schemas/live";
 import type { MyEntry } from "@fila-saude/schemas/queue";
 import { router, useFocusEffect } from "expo-router";
@@ -19,6 +20,7 @@ import { useCallback, useRef, useState } from "react";
 import { Alert, AppState, Text, View, type ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
+  Appear,
   type AppTab,
   Avatar,
   Badge,
@@ -141,15 +143,19 @@ export function YourTurn({ ticket, room, close }: { ticket: string; room: string
         style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 16, padding: 24 }}
         accessibilityLiveRegion="assertive"
       >
-        <Logo size={56} color="#ffffff" core={COLOR.call} />
-        <Text style={{ fontFamily: FONT.extra, fontSize: 40, lineHeight: 44, color: "#ffffff" }}>é a sua vez!</Text>
-        <Text style={{ fontFamily: FONT.bold, fontSize: 18, color: "#ffffff" }}>senha</Text>
-        <Text style={{ fontFamily: FONT.extra, fontSize: 88, lineHeight: 92, color: "#ffffff", letterSpacing: 2 }}>
-          {ticket}
-        </Text>
-        <Text style={{ fontFamily: FONT.extra, fontSize: 28, lineHeight: 34, color: "#ffffff" }}>
-          {room ? room.toLowerCase() : "veja a sala na TV"}
-        </Text>
+        <Appear style={{ alignItems: "center", gap: 16 }}>
+          <Logo size={56} color="#ffffff" core={COLOR.call} />
+          <Text style={{ fontFamily: FONT.extra, fontSize: 40, lineHeight: 44, color: "#ffffff" }}>é a sua vez!</Text>
+        </Appear>
+        <Appear delay={MOTION.stagger} style={{ alignItems: "center", gap: 16 }}>
+          <Text style={{ fontFamily: FONT.bold, fontSize: 18, color: "#ffffff" }}>senha</Text>
+          <Text style={{ fontFamily: FONT.extra, fontSize: 88, lineHeight: 92, color: "#ffffff", letterSpacing: 2 }}>
+            {ticket}
+          </Text>
+          <Text style={{ fontFamily: FONT.extra, fontSize: 28, lineHeight: 34, color: "#ffffff" }}>
+            {room ? room.toLowerCase() : "veja a sala na TV"}
+          </Text>
+        </Appear>
         <View style={{ alignSelf: "stretch", marginTop: 24 }}>
           <Button text="estou indo" variant="white" onPress={close} />
         </View>
@@ -818,6 +824,9 @@ function TicketBandRow({
   /** Sem `onMore`, a faixa não tem o "⋯" (o bilhete do check-in). */
   onMore?: () => void;
 }) {
+  // Só a troca anima ("venha agora!" → "você está na unidade" → "atendido!"): a faixa que já estava na tela, não.
+  const first = useRef(text).current;
+  const still = text === first;
   return (
     <View
       style={{
@@ -830,8 +839,20 @@ function TicketBandRow({
         paddingVertical: 6,
       }}
     >
-      {Icon ? <Icon size={20} color="#ffffff" strokeWidth={2.4} /> : null}
-      <Text style={{ flex: 1, fontFamily: FONT.extra, fontSize: 18, lineHeight: 24, color: "#ffffff" }}>{text}</Text>
+      <Appear
+        key={text}
+        kind="rise"
+        still={still}
+        duration={MOTION.enter}
+        style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8 }}
+      >
+        {Icon ? (
+          <Appear still={still} from={0.9} duration={MOTION.enter}>
+            <Icon size={20} color="#ffffff" strokeWidth={2.4} />
+          </Appear>
+        ) : null}
+        <Text style={{ flex: 1, fontFamily: FONT.extra, fontSize: 18, lineHeight: 24, color: "#ffffff" }}>{text}</Text>
+      </Appear>
       {onMore ? (
         <TappableArea
           label="mais opções"

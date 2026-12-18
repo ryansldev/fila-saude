@@ -1,5 +1,14 @@
 import { BottomSheet, BottomSheetView } from "@expo/ui/community/bottom-sheet";
-import { type AppSize, buttonStyle, COLOR, DISABLED_OPACITY, FONT, LINO_SVG, type Variant } from "@fila-saude/design";
+import {
+  type AppSize,
+  buttonStyle,
+  COLOR,
+  DISABLED_OPACITY,
+  FONT,
+  LINO_SVG,
+  MOTION,
+  type Variant,
+} from "@fila-saude/design";
 import { router } from "expo-router";
 import {
   Bell,
@@ -21,8 +30,11 @@ import {
 } from "lucide-react-native";
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import {
+  AccessibilityInfo,
   ActivityIndicator,
+  Animated,
   BackHandler,
+  Easing,
   KeyboardAvoidingView,
   Linking,
   Pressable,
@@ -339,6 +351,55 @@ export function Sheet({
       <BottomSheetView style={e.sheet}>{children}</BottomSheetView>
     </BottomSheet>
   );
+}
+
+const EASE_OUT = Easing.bezier(...MOTION.easeOutPoints);
+
+/**
+ * Entrada de um momento do app (Emil Kowalski, `animate-expo`): `pop` cresce de 0,96 (a chamada, a chegada, o check
+ * do "atendido!"), `rise` sobe 4px (a faixa do bilhete que troca). Só opacidade e transform, no driver nativo; com
+ * movimento reduzido, só o fade. Para animar de novo quando o conteúdo muda, troque a `key`.
+ */
+export function Appear({
+  kind = "pop",
+  delay = 0,
+  duration = MOTION.moment,
+  from,
+  still = false,
+  children,
+  style,
+}: {
+  /** Já no lugar, sem animar (a primeira faixa do bilhete; só a troca anima). */
+  still?: boolean;
+  kind?: "pop" | "rise";
+  delay?: number;
+  duration?: number;
+  /** A escala de partida do `pop` (0,96; o check usa 0,9). */
+  from?: number;
+  children: ReactNode;
+  style?: ViewStyle;
+}) {
+  const t = useRef(new Animated.Value(still ? 1 : 0)).current;
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then((r) => {
+      if (alive) setReduced(r);
+    });
+    if (still) return;
+    const a = Animated.timing(t, { toValue: 1, duration, delay, easing: EASE_OUT, useNativeDriver: true });
+    a.start();
+    return () => {
+      alive = false;
+      a.stop();
+    };
+  }, [t, duration, delay, still]);
+  const move = reduced
+    ? []
+    : kind === "pop"
+      ? [{ scale: t.interpolate({ inputRange: [0, 1], outputRange: [from ?? 0.96, 1] }) }]
+      : [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [4, 0] }) }];
+  return <Animated.View style={[style, { opacity: t, transform: move }]}>{children}</Animated.View>;
 }
 
 export const Space = () => <View style={{ flex: 1, minHeight: 8 }} />;

@@ -38,13 +38,19 @@ export const FONT = {
 
 export const DISABLED_OPACITY = 0.45;
 
+const EASE_OUT_POINTS = [0.23, 1, 0.32, 1] as const;
+
 /**
- * Movimento (Emil Kowalski, skill `animate`): curva ease-out forte para entrar e sair; durações dentro do orçamento de
- * UI (popover 200ms, saída 150ms, conteúdo que troca 250ms).
+ * Movimento (Emil Kowalski, skills `animate` e `animate-expo`): curva ease-out forte para entrar e sair, em CSS
+ * (`easeOut`) e em números para o `Easing.bezier` do app (`easeOutPoints`); durações dentro do orçamento de UI
+ * (popover 200ms, saída 150ms, conteúdo que troca 250ms, momento raro do app 300ms com a senha 60ms depois).
  */
 export const MOTION = {
-  easeOut: "cubic-bezier(0.23, 1, 0.32, 1)",
+  easeOut: `cubic-bezier(${EASE_OUT_POINTS.join(", ")})`,
+  easeOutPoints: EASE_OUT_POINTS,
   popIn: 200,
   popOut: 150,
   enter: 250,
+  moment: 300,
+  stagger: 60,
 } as const;

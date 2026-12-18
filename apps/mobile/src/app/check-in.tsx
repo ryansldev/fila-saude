@@ -1,3 +1,4 @@
+import { MOTION } from "@fila-saude/design";
 import type { CheckIn, MyEntry, PublicUnit } from "@fila-saude/schemas/queue";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { router, useLocalSearchParams } from "expo-router";
@@ -5,7 +6,7 @@ import { Camera, ChevronLeft, Eye, House, IdCard, Navigation, QrCode, Ticket } f
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Linking, Text, View } from "react-native";
 import { ArrivedTicket, RAISED, TODAY_BACKGROUND } from "@/components/care";
-import { Banner, Button, COLOR, FONT, Mascot, Screen, SoftText, TappableArea } from "@/components/ui";
+import { Appear, Banner, Button, COLOR, FONT, Mascot, Screen, SoftText, TappableArea } from "@/components/ui";
 import { checkInView, fromParameters, type ReadQr, readQr } from "@/lib/check-in";
 import { hour } from "@/lib/dates";
 import { useSession } from "@/lib/session";
@@ -118,6 +119,7 @@ export default function CheckInByQr() {
       const entries = v.entryIds.flatMap((id) => state.mine.filter((e) => e.entryId === id && e.ticket));
       return (
         <Result
+          celebrate
           title={v.title}
           lines={v.lines}
           actions={<Button text="ver minha fila" icon={House} onPress={() => seeQueue(v.entryIds)} />}
@@ -148,6 +150,7 @@ export default function CheckInByQr() {
     if (v.kind === "reception") {
       return (
         <Result
+          celebrate
           title="passe na recepção"
           lines={[
             "é só na primeira vez.",
@@ -354,7 +357,10 @@ function Result({
   actions,
   after,
   children,
+  celebrate = false,
 }: {
+  /** A leitura deu certo (chegou, ou passe na recepção): o resultado entra crescendo, a senha logo depois. */
+  celebrate?: boolean;
   title: string;
   lines: string[];
   actions: ReactNode;
@@ -373,7 +379,7 @@ function Result({
         </>
       }
     >
-      <View style={{ alignItems: "center", gap: 6 }}>
+      <Appear key={celebrate ? "pop" : "still"} still={!celebrate} style={{ alignItems: "center", gap: 6 }}>
         <Mascot size={110} frame={false} />
         <Text
           accessibilityRole="header"
@@ -389,8 +395,10 @@ function Result({
             {l}
           </Text>
         ))}
-      </View>
-      {children}
+      </Appear>
+      <Appear still={!celebrate} delay={MOTION.stagger} style={{ gap: 12 }}>
+        {children}
+      </Appear>
     </Screen>
   );
 }
