@@ -19,6 +19,18 @@ describe("a aba hoje", () => {
     expect(rowFor({ kind: "lost" })).toEqual({ box: null, sentence: "fim da fila" });
   });
 
+  it("chamada para a sala: depois de fechar o aviso verde, o bilhete diz 'é a sua vez!' e a sala", () => {
+    const sit: Situation = { kind: "turn", ticket: "CU-001", room: "Sala de curativo" };
+    expect(ticketCardFor({ ticket: "CU-001", itemState: "present" }, sit)).toEqual({
+      banner: "é a sua vez! sala de curativo",
+      ticket: "CU-001",
+      button: null,
+    });
+    expect(ticketCardFor({ ticket: "CU-001", itemState: "present" }, { ...sit, room: null }).banner).toBe(
+      "é a sua vez!",
+    );
+  });
+
   it("AD-100: a última chamada vira a faixa 'última chamada!', com o QR", () => {
     const sit: Situation = { kind: "come", until: "11h30", last: true };
     expect(ticketCardFor({ ticket: "V-001", itemState: "remote" }, sit)).toMatchObject({

@@ -46,6 +46,12 @@ export function ticketCardFor(en: { ticket: string | null; itemState: string | n
         ticket: en.ticket,
         button: qr,
       };
+    case "turn":
+      return {
+        banner: sit.room ? `é a sua vez! ${sit.room.toLowerCase()}` : "é a sua vez!",
+        ticket: en.ticket,
+        button: null,
+      };
     case "reception":
       return { banner: "mostre na recepção", ticket: en.ticket, button: null };
     case "lost":
