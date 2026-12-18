@@ -28,7 +28,7 @@ export const COLOR = {
   whiteShadow: "#d9e2e4",
 } as const;
 
-/** Nunito nos dois (no painel, números e dados em Geist: a classe `.ds-num`): nomes das famílias do app (expo-google-fonts). */
+/** Nunito nos dois (no painel, números e dados em Geist, `.ds-num`, e texto de 13 px ou menos, `.ds-small`): nomes das famílias do app (expo-google-fonts). */
 export const FONT = {
   regular: "Nunito_400Regular",
   semi: "Nunito_600SemiBold",

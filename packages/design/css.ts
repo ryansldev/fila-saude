@@ -31,6 +31,8 @@ export function generateCss(): string {
     ".ds-btn > span { overflow: hidden; text-overflow: ellipsis; }",
     // Números e dados (valores, tabelas, mapas) em Geist, com algarismos de mesma largura; títulos e textos em Nunito.
     ".ds-num { font-family: var(--font-geist), Geist, system-ui, sans-serif; font-variant-numeric: tabular-nums; }",
+    // Texto de 13 px ou menos (notas, legendas, cabeçalhos de tabela, eixos) também em Geist: a Nunito perde nitidez.
+    ".ds-small { font-family: var(--font-geist), Geist, system-ui, sans-serif; }",
   ];
   for (const v of VARIANTS) {
     const e = buttonStyle("panel", v, "default");

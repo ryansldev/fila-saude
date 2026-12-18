@@ -28,6 +28,12 @@ describe("tokens.css do painel", () => {
     expect(css).toMatch(/\.ds-btn\{[^}]*font-family:var\(--font-nunito\)/);
   });
 
+  it("texto pequeno (13 px ou menos) em Geist, sem mudar o tamanho de quem usa", () => {
+    const css = without(generateCss());
+    expect(css).toMatch(/\.ds-small\{[^}]*font-family:var\(--font-geist\)/);
+    expect(css).not.toMatch(/\.ds-small\{[^}]*font-size/);
+  });
+
   it("o tokens.css versionado está em dia (senão: npm run design:gen)", () => {
     const file = readFileSync(new URL("../tokens.css", import.meta.url), "utf8");
     expect(file, "rode npm run design:gen").toBe(generateCss());

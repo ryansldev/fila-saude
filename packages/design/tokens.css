@@ -17,6 +17,7 @@
 .ds-btn:focus-visible { outline: 3px solid var(--ds-action); outline-offset: 2px; }
 .ds-btn > span { overflow: hidden; text-overflow: ellipsis; }
 .ds-num { font-family: var(--font-geist), Geist, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.ds-small { font-family: var(--font-geist), Geist, system-ui, sans-serif; }
 .ds-btn-primary { background: #1a73c8; border-color: #1a73c8; border-bottom-color: #145a9b; color: #ffffff; font-weight: 800; }
 .ds-btn-secondary { background: #ffffff; border-color: #e1e8ea; border-bottom-color: #e1e8ea; color: #1a73c8; font-weight: 800; }
 .ds-btn-success { background: #2f9e44; border-color: #2f9e44; border-bottom-color: #237a34; color: #ffffff; font-weight: 800; }

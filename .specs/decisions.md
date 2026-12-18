@@ -550,11 +550,11 @@ Você, 2026-12-18, na revisão de UI da jornada da demo, começando pelo painel 
 
 **Por quê:** quem decide a compra é a gestão; numa demo a tela precisa contar a história em segundos, e a SMS não precisa de dado de paciente para ver a unidade cheia.
 
-### AD-102 · No painel, números e dados em Geist; o resto em Nunito
+### AD-102 · No painel, números, dados e texto pequeno em Geist; o resto em Nunito
 2026-12-18 · ativa · Muda: a fonte única do [design system](features/design-system/design.md) (Nunito em tudo)
-Você, 2026-12-18, na revisão dos Indicadores: "não precisa usar a Nunito em tudo, podemos usar a Geist também, mas não em todos os casos". **Fica:** valores, células de número, mapas e contagens em Geist (classe `.ds-num` do `packages/design`, com algarismos de mesma largura); títulos, rótulos, nomes de pessoas e unidades e textos em Nunito. O app continua só em Nunito.
+Você, 2026-12-18, na revisão dos Indicadores: "não precisa usar a Nunito em tudo, podemos usar a Geist também, mas não em todos os casos". **Fica:** valores, células de número, mapas e contagens em Geist (classe `.ds-num` do `packages/design`, com algarismos de mesma largura); títulos, rótulos, nomes de pessoas e unidades e textos em Nunito. Depois, no mesmo dia ("a Nunito não funciona muito bem com textos muito pequenos também"): texto de 13 px ou menos também em Geist (classe `.ds-small`). O app continua só em Nunito.
 
-**Por quê:** números alinhados e mais legíveis nas telas de dados, sem perder a cara do produto, que fica na Nunito.
+**Por quê:** números alinhados e texto pequeno mais nítido nas telas de dados, sem perder a cara do produto, que fica na Nunito.
 
 ## Arquitetura
 
