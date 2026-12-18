@@ -396,7 +396,7 @@ function Result({
           </Text>
         ))}
       </Appear>
-      <Appear still={!celebrate} delay={MOTION.stagger} style={{ gap: 12 }}>
+      <Appear still={!celebrate} delay={MOTION.stagger} style={{ gap: 16 }}>
         {children}
       </Appear>
     </Screen>

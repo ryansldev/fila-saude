@@ -355,6 +355,16 @@ export function Sheet({
 
 const EASE_OUT = Easing.bezier(...MOTION.easeOutPoints);
 
+// Lido uma vez e mantido em dia: perguntar na montagem deixava os primeiros quadros com escala para quem pediu
+// movimento reduzido (a resposta chega depois).
+let reduceMotion = false;
+void AccessibilityInfo.isReduceMotionEnabled().then((r) => {
+  reduceMotion = r;
+});
+AccessibilityInfo.addEventListener("reduceMotionChanged", (r) => {
+  reduceMotion = r;
+});
+
 /**
  * Entrada de um momento do app (Emil Kowalski, `animate-expo`): `pop` cresce de 0,96 (a chamada, a chegada, o check
  * do "atendido!"), `rise` sobe 4px (a faixa do bilhete que troca). Só opacidade e transform, no driver nativo; com
@@ -380,19 +390,12 @@ export function Appear({
   style?: ViewStyle;
 }) {
   const t = useRef(new Animated.Value(still ? 1 : 0)).current;
-  const [reduced, setReduced] = useState(false);
+  const reduced = useRef(reduceMotion).current;
   useEffect(() => {
-    let alive = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then((r) => {
-      if (alive) setReduced(r);
-    });
     if (still) return;
     const a = Animated.timing(t, { toValue: 1, duration, delay, easing: EASE_OUT, useNativeDriver: true });
     a.start();
-    return () => {
-      alive = false;
-      a.stop();
-    };
+    return () => a.stop();
   }, [t, duration, delay, still]);
   const move = reduced
     ? []
