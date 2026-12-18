@@ -289,8 +289,18 @@ export const closesAlone = (day: SessionDay, queueId: string): boolean =>
 export const pathQueue = (day: SessionDay, queueId: string): PathQueue | undefined =>
   day.path.find((q) => q.id === queueId);
 
-/** Um "venha agora" (RN-ETA-03): a 1ª chamada ou, com `last`, a última (AD-100). */
-export type ComeNowNotice = { itemId: string; queueId: string; at: number; turnLostAt?: number; last?: true };
+/**
+ * Um "venha agora" (RN-ETA-03): a 1ª chamada ou, com `last`, a última (AD-100). `missedAt`: hora em que a pessoa saiu
+ * da fila por não ter vindo na última chamada; o encerramento julga a queda registrada depois por ela.
+ */
+export type ComeNowNotice = {
+  itemId: string;
+  queueId: string;
+  at: number;
+  turnLostAt?: number;
+  last?: true;
+  missedAt?: number;
+};
 
 /** Os "venha agora" de X na fila atual, do mais antigo ao mais recente. */
 function noticesOf(day: SessionDay, x: QueueItem): ComeNowNotice[] {
@@ -513,11 +523,14 @@ export function stayEligible(
     presentSince: now,
     arrivals: arrived(x, x.queueId, now),
   };
+  // AD-100: chegar depois de perder a vez, antes da varredura, também gasta a 1ª chamada.
+  const latest = lostTurn ? noticesOf(day, x).at(-1) : undefined;
   return {
     state: {
       ...day,
       items: day.items.map((i) => (i.id === x.id ? fresh : i)),
       nextNumber: lostTurn ? day.nextNumber + 1 : day.nextNumber,
+      ...(latest ? { comeNow: (day.comeNow ?? []).map((a) => (a === latest ? { ...a, turnLostAt: now } : a)) } : {}),
     },
     events: [
       {

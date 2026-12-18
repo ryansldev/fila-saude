@@ -420,6 +420,7 @@ export function turnLostNotices(day: SessionDay, now: number, options: Options):
       if (deadlineClock(d, i, now) !== "late") continue;
       d = {
         ...d,
+        comeNow: (d.comeNow ?? []).map((a) => (a === notice ? { ...a, missedAt: now } : a)),
         items: d.items.map((x) => (x.id === i.id ? { ...x, state: "left_queue", exitReason: "last_call" } : x)),
       };
       const ids = { itemId: i.id, entryId: i.entryId, sessionId: d.sessionId };

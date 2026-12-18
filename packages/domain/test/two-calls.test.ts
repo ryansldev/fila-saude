@@ -165,6 +165,19 @@ describe("AD-100: duas chamadas (RN-ETA-06)", () => {
     );
   });
 
+  it('chegar atrasado antes da varredura também gasta a 1ª chamada: depois de "Vou sair", vem a última', () => {
+    let d = sweep(slow(["ana"]), T).day;
+    // O prazo venceu, mas a varredura ainda não passou: o QR manda para o fim.
+    const late = checkIn(d, { itemId: "ana" }, T + DEADLINE + 1);
+    expect(late.ok && late.events.find((e) => e.kind === "present")?.data).toMatchObject({ lostTurn: true });
+    d = apply(late);
+    d = apply(leaving(d, { itemId: "ana" }, T + DEADLINE + 2 * MIN));
+    const r = sweep(d, T + DEADLINE + 3 * MIN);
+    expect(r.events).toContainEqual(
+      expect.objectContaining({ kind: "come_now", itemId: "ana", data: expect.objectContaining({ last: "left" }) }),
+    );
+  });
+
   it("as duas chances valem por etapa: perder o prazo na triagem não faz da consulta a última (Q4)", () => {
     let d = slow(["ana", "bruno"], { path: triagePath({ triage: 30, care: 30 }), rooms: [] });
     d = freeze({ ...d, items: d.items.map((i) => ({ ...i, queueId: "triage" })) });

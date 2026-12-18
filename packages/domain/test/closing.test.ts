@@ -15,6 +15,7 @@ import {
   registerContingency,
   sessionOrigin,
 } from "../src/closing.ts";
+import { turnLostNotices } from "../src/estimate.ts";
 import { createEntry, type Entry, type Queue, refuse } from "../src/list.ts";
 import { reopenRoom } from "../src/pause.ts";
 import { checkIn, leaving, type SessionDay, verifyAndMark } from "../src/queue.ts";
@@ -733,6 +734,31 @@ describe("desfecho da fila do dia na entrada (C1)", () => {
     const outside = { start: T + 3 * H, end: T + 3 * H + 10 * MIN, reason: "x" };
     const kept = apply(registerContingency(d, entries, outside, T + 4 * H));
     expect(apply(close(kept.day, kept.entries, T + 5 * H, WITHOUT_NOTICE)).day.closing?.noShows).toEqual(["ana"]);
+  });
+
+  it("AD-100/RN-CONT-03: a queda que já estendeu o prazo da última chamada não apaga a falta de quem não veio nele", () => {
+    let d = alreadyNotified(dayWith(["ana"]), "ana", T);
+    d = freeze({
+      ...d,
+      comeNow: [
+        ...(d.comeNow ?? []).map((a) => ({ ...a, turnLostAt: T + 30 * MIN })),
+        { itemId: "ana", queueId: "care", at: T + H, last: true as const },
+      ],
+      // A queda das 11:10 às 11:20, registrada antes de o prazo acabar: ele vai das 11:30 às 11:40.
+      contingencies: [{ start: T + H + 10 * MIN, end: T + H + 20 * MIN, reason: "x" }],
+    } as SessionDay);
+    expect(turnLostNotices(d, T + H + 35 * MIN, { manualMode: false }).events).toEqual([]);
+    const gone = turnLostNotices(d, T + H + 41 * MIN, { manualMode: false });
+    expect(item(gone.day, "ana").exitReason).toBe("last_call");
+    const entries = inQueue(["ana"]).map((e) => ({ ...e, state: "closed_without_care" as const }));
+    const closed = apply(close(gone.day, entries, T + 5 * H, WITHOUT_NOTICE));
+    expect(closed.day.closing?.noShows).toEqual(["ana"]);
+    expect(ent(closed.entries, "ent-ana").state).toBe("closed_without_care");
+    // Registrada de novo depois do encerramento, a mesma queda também não muda nada.
+    const again = { start: T + H + 10 * MIN, end: T + H + 20 * MIN, reason: "x" };
+    expect(ent(apply(registerContingency(closed.day, closed.entries, again, T + 6 * H)).entries, "ent-ana").state).toBe(
+      "closed_without_care",
+    );
   });
 
   it("RN-CHAM-02: atendido na última etapa → Concluída", () => {

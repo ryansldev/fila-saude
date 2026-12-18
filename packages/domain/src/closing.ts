@@ -257,11 +257,17 @@ export function closeQueue(
   return ok({ day: { ...day, items: r.items }, entries: r.entries, session: freed }, r.events);
 }
 
-/** AD-100/RN-CONT-03: a queda registrada estendia o prazo da última chamada, que acabou antes: a falta cai. */
+/**
+ * AD-100/RN-CONT-03: a queda registrada estende o prazo da última chamada além da hora em que a pessoa saiu: a falta
+ * cai. A queda já conhecida nessa hora estendeu o prazo antes da saída e não livra.
+ */
 function lastCallForgiven(day: SessionDay, x: QueueItem): boolean {
   const remote: QueueItem = { ...x, state: "remote" };
   const end = arrivalDeadlineEnd(day, remote);
-  return end !== null && deadlineClock(day, remote, end) === "late_in_contingency";
+  if (end === null) return false;
+  const notice = (day.comeNow ?? []).filter((a) => a.itemId === x.id && a.queueId === x.queueId).at(-1);
+  // Sem a hora da saída (dias gravados antes dela), vale o fim do prazo.
+  return deadlineClock(day, remote, notice?.missedAt ?? end) === "late_in_contingency";
 }
 
 /**
