@@ -77,7 +77,12 @@ function NextSevenDays({ unit, now }: { unit: PublicUnit; now: number }) {
               </Text>
             ) : null}
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ fontFamily: FONT.bold, fontSize: 16, color }}>{l.hours}</Text>
+              {/* Um turno por linha: "07:00 às 12:00 e 13:00 às 17:00" quebrava no meio do segundo turno. */}
+              {l.hours.split(" e ").map((band) => (
+                <Text key={band} style={{ fontFamily: FONT.bold, fontSize: 16, color }}>
+                  {band}
+                </Text>
+              ))}
               {l.note ? <Small>{l.note.toLowerCase()}</Small> : null}
             </View>
           </View>
