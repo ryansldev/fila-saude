@@ -25,7 +25,7 @@ Ordem aprovada (você, 2026-12-09, pela matriz de Eisenhower; o critério de urg
 1. **Horário da unidade** e o tipo "unidade mista", em `feat/unit-hours` (RN-HOR-01..08, AD-091): pronto, verificado e com o roteiro clicado por você (2026-12-13) ([plano arquivado](arquivo/planos/mvp-filas/plano-horario.md)). Na `main` (PR #51).
 2. **Encaminhar para fora da unidade** (AD-088, RN-CHAM-04): feito ([plano arquivado](arquivo/planos/encaminhar-fora/plano.md)), com `/qa` no navegador; falta o merge da PR. Os Indicadores do gestor já estão na `main` (PR #63).
 3. **Revisão de UI de alto nível**, por partes: o site na PR #54 (falta a sua revisão); depois o app, o painel e a TV.
-4. **Duas chamadas** (substitui a PA5): todos recebem 2 "venha agora"; decisões fechadas em 2026-12-09, [protótipo dos textos](https://claude.ai/artifact/T7VwoouCGRycqSEFQzk1yw); falta o plano.
+4. **Duas chamadas** (substitui a PA5, AD-100): feito ([plano arquivado](arquivo/planos/duas-chamadas/plano.md)), com QA pelos testes da varredura; falta o merge da PR.
 5. **Salas:** a fatia 7 (transferência) e a limpeza do [plano](features/mvp-filas/plano-salas.md).
 6. **Segurança** (AD-086: pentest simulado, stress e correções). Vira urgente com um piloto assinado.
 7. **Pré-cadastro** (fatia 5). Vira urgente se a unidade do piloto exigir.

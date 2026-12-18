@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { callNext, finish, noShow } from "../src/call.ts";
 import { averageTime, comeNowNotices, estimate, turnLostNotices } from "../src/estimate.ts";
 import {
+  callRound,
   checkIn,
   DEFAULT_CONFIG,
   lateness,
@@ -446,7 +447,9 @@ describe("RN-ETA-06/AD-057: prazo de chegada depois do 'venha agora'", () => {
     d = apply(leaving(d, { itemId: "ana" }, T + 30 * MIN));
     const a = notify(d, T + 31 * MIN);
     expect(a.events.map((e) => [e.itemId, e.data?.at])).toEqual([["ana", T + 31 * MIN]]);
+    // AD-100: o histórico fica; vale o mais recente.
     expect(a.day.comeNow).toEqual([
+      { itemId: "ana", queueId: "care", at: T },
       { itemId: "bruno", queueId: "care", at: T },
       { itemId: "ana", queueId: "care", at: T + 31 * MIN },
     ]);
@@ -467,13 +470,15 @@ describe("RN-ETA-06/AD-057: prazo de chegada depois do 'venha agora'", () => {
     expect(lost(checkInAt(d, "caio", T + DEADLINE + MIN))).toBe(true);
     const r = turnLostNotices(d, T + DEADLINE + MIN, AUTO);
     expect(r.events.map((e) => e.itemId)).toEqual(["caio"]);
+    // AD-100: com o "perdeu a vez" ele vai já para o fim (o próximo número) e espera a última chamada.
+    expect(r.day.items.find((i) => i.id === "caio")?.number).toBe(4);
     // Depois do "perdeu a vez", não tem volta: uma urgência que chega na frente não devolve o lugar.
     const dora = queueItem("dora", 9, { confirmedUrgency: true, state: "present" });
     const after = freeze({ ...r.day, items: [...r.day.items, dora] });
-    expect(turnLost(after, "caio", T + DEADLINE + 2 * MIN)).toBe(true);
+    expect(callRound(after, "caio", T + DEADLINE + 2 * MIN)).toBe("moved_to_end");
     // Nem uma queda registrada depois do push, que estenderia o prazo, devolve o lugar.
     const fell = freeze({ ...r.day, contingencies: [{ start: T + 20 * MIN, end: T + 40 * MIN }] });
-    expect(turnLost(fell, "caio", T + DEADLINE + 2 * MIN)).toBe(true);
+    expect(callRound(fell, "caio", T + DEADLINE + 2 * MIN)).toBe("moved_to_end");
   });
 
   it("UN3: quem já recebeu 'perdeu a vez' não volta a contar à frente, nem com uma queda registrada depois", () => {
@@ -483,6 +488,9 @@ describe("RN-ETA-06/AD-057: prazo de chegada depois do 'venha agora'", () => {
     d = freeze({
       ...d,
       comeNow: (d.comeNow ?? []).map((a) => (a.itemId === "ana" ? { ...a, turnLostAt: T + 31 * MIN } : a)),
+      // AD-100: o "perdeu a vez" manda para o fim (o próximo número).
+      items: d.items.map((i) => (i.id === "ana" ? { ...i, number: 3 } : i)),
+      nextNumber: 4,
     });
     // A recepção registra uma queda das 10:20 às 10:40: estenderia o prazo da Ana até 10:50 (o do Bruno acabou
     // às 10:15, antes dela). A Ana não volta a contar à frente, então às 10:35 a vez do Bruno chegou.
@@ -492,11 +500,12 @@ describe("RN-ETA-06/AD-057: prazo de chegada depois do 'venha agora'", () => {
     expect(lateness(d, bruno, T + 35 * MIN)).toBe("late");
   });
 
-  it("UN3 com as vagas dos idosos: a vez é julgada na mesma ordem da posição (sem quem já perdeu a vez)", () => {
+  it("UN3 com as vagas dos idosos: a vez é julgada na mesma ordem da posição", () => {
     const prio = (groups: ("elderly" | "elderly80" | "pregnant")[]) => ({
       priority: { groups, verified: true, verifiedAt: T - MIN },
     });
-    // Xavier (60-79, #1, em casa), Gal (gestante, #2, na unidade) e Lia (80+, #3, em casa, já perdeu a vez).
+    // Xavier (60-79, #1, em casa), Gal (gestante, #2, na unidade) e Lia (80+, em casa, perdeu a vez e foi para o
+    // fim, #4, AD-100). No fim, a Lia continua com a vaga dos idosos (RV7), como quem chegava atrasado.
     let d = dayWith(["xavier", "gal", "lia"]);
     d = withItem(
       withItem(withItem(d, "xavier", prio(["elderly"])), "gal", prio(["pregnant"])),
@@ -507,11 +516,14 @@ describe("RN-ETA-06/AD-057: prazo de chegada depois do 'venha agora'", () => {
     d = freeze({
       ...d,
       comeNow: (d.comeNow ?? []).map((a) => (a.itemId === "lia" ? { ...a, turnLostAt: T - 9 * MIN } : a)),
+      items: d.items.map((i) => (i.id === "lia" ? { ...i, number: 4 } : i)),
+      nextNumber: 5,
     });
     d = apply(checkInAt(d, "gal", T));
-    // Sem a Lia, Xavier vem antes da Gal: a posição dele é a 1ª, então a vez chegou e ele perde a vez.
-    expect(estimate(d, "xavier", T + DEADLINE - MIN, AUTO)).toEqual({ kind: "come_now" });
-    expect(turnLost(d, "xavier", T + DEADLINE + MIN)).toBe(true);
+    const position = estimate(d, "xavier", T + DEADLINE - MIN, AUTO);
+    // A posição e a vez andam juntas: quem não é o próximo pela posição não perde a vez pelo prazo.
+    expect(turnLost(d, "xavier", T + DEADLINE + MIN)).toBe(position.kind === "come_now");
+    expect(position).toEqual({ kind: "position", position: 3, minutes: 30 });
   });
 
   it("modo manual não registra nem avisa", () => {
@@ -605,7 +617,7 @@ describe('AD-076: push "perdeu a vez" quando o prazo de chegada acaba', () => {
       expect.objectContaining({
         kind: "turn_lost",
         itemId: "ana",
-        data: { queueId: "care", at: T + DEADLINE, comeNowAt: T },
+        data: { queueId: "care", at: T + DEADLINE, comeNowAt: T, number: 3 },
       }),
     ]);
     expect(lostNotices(freeze(r.day), T + DEADLINE + MIN).events).toEqual([]);
@@ -614,19 +626,25 @@ describe('AD-076: push "perdeu a vez" quando o prazo de chegada acaba', () => {
   it("não avisa quem chegou, quem tem urgência confirmada, o prazo parado por contingência nem o modo manual", () => {
     const d = alreadyNotified(dayWith(["ana", "bruno"]), "ana", T);
     expect(lostNotices(enter(d, "ana"), T + DEADLINE).events).toEqual([]);
+    // AD-100: a urgência confirmada não perde a vez; recebe a última chamada.
     const urgent = withItem(d, "ana", { confirmedUrgency: true, risk: "urgent" });
-    expect(lostNotices(urgent, T + DEADLINE).events).toEqual([]);
+    expect(lostNotices(urgent, T + DEADLINE).events.map((e) => [e.kind, e.data?.last])).toEqual([["come_now", "kept"]]);
     const fall = freeze({ ...d, contingencies: [{ start: T + MIN, end: T + 11 * MIN }] });
     expect(lostNotices(fall, T + DEADLINE).events).toEqual([]);
     expect(lostNotices(fall, T + DEADLINE + 10 * MIN).events).toHaveLength(1);
     expect(lostNotices(d, T + DEADLINE, MANUAL)).toEqual({ day: d, events: [] });
   });
 
-  it("um novo 'venha agora' (depois de 'Vou sair') pode avisar de novo", () => {
-    let d = alreadyNotified(dayWith(["ana", "bruno"]), "ana", T);
+  it("AD-100: depois do 'perdeu a vez', o próximo 'venha agora' é a última chamada, e perdê-la tira da fila", () => {
+    let d = alreadyNotified(dayWith(["ana"]), "ana", T);
     d = freeze(lostNotices(d, T + DEADLINE).day);
-    d = alreadyNotified(d, "ana", T + 2 * DEADLINE);
-    expect(lostNotices(d, T + 3 * DEADLINE).events).toHaveLength(1);
+    const last = comeNowNotices(d, T + DEADLINE + MIN, AUTO);
+    expect(last.events.map((e) => e.data?.last)).toEqual(["again"]);
+    expect(lostNotices(freeze(last.day), T + 2 * DEADLINE + MIN).events.map((e) => e.kind)).toEqual([
+      "last_call_missed",
+      "no_show",
+      "left_queue",
+    ]);
   });
 });
 

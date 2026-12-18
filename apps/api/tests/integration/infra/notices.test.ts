@@ -1,4 +1,5 @@
 import { asc, eq, sql } from "drizzle-orm";
+import { entry } from "infra/database/municipal/schema/entry";
 import { notice } from "infra/database/municipal/schema/notice";
 import { room } from "infra/database/municipal/schema/room";
 import { tv } from "infra/database/municipal/schema/tv";
@@ -123,7 +124,7 @@ describe("avisos por push (T3.8, T2.4)", () => {
     // A tela do app concorda com o push: "venha agora", com a hora para chegar (AD-080).
     const mine = await app("GET", `/v1/municipalities/${c.slug}/mine`, accounts.Davi?.cookie);
     expect(mine.body[0]?.arrivalDeadline).toEqual(expect.any(String));
-    expect(mine.body[0]?.turnLost).toBe(false);
+    expect(mine.body[0]?.callRound).toBe("first");
     expect(e.sent.map((x) => `${x.data.kind}:${x.for}`).sort()).toEqual([
       "come_now:ExponentPushToken[Carla]",
       "queue_opened:ExponentPushToken[Ana]",
@@ -254,7 +255,7 @@ describe("avisos por push (T3.8, T2.4)", () => {
     }
   }
 
-  it("AD-076: passado o prazo do 'venha agora', a varredura avisa 'perdeu a vez' uma vez só", async () => {
+  it("AD-076/AD-100: passado o prazo, 'perdeu a vez' uma vez só e o fim da fila; depois, a última chamada e a saída", async () => {
     // Os testes acima saltam o relógio da varredura sem sinal das estações (o que pode virar queda e estender
     // o prazo): a varredura vai até bem depois dos 30 min.
     const start = Date.now();
@@ -272,8 +273,43 @@ describe("avisos por push (T3.8, T2.4)", () => {
     const day = await readDay(db(), c.sessionId);
     const carla = day?.items.find((i) => i.entryId === entries.Carla);
     expect(day?.comeNow?.find((a) => a.itemId === carla?.id)?.turnLostAt).toBeGreaterThan(start);
-    await sweepUntil(later + 2 * 60_000, later + 2 * 60_000);
-    expect(await patientOf("Carla")).toEqual(["queue_opened", "come_now", "turn_lost"]);
+    // AD-100: ela foi para o fim na hora, ainda em casa (o próximo número da sessão).
+    expect(carla?.number).toBeGreaterThan(Object.keys(entries).length);
+    const carlaMine = async () =>
+      (await app("GET", `/v1/municipalities/${c.slug}/mine`, accounts.Carla?.cookie)).body[0];
+    expect((await carlaMine())?.callRound).toBe("moved_to_end");
+    await sweepUntil(later + 2 * 60_000, later + 2 * 60_000, e.send);
+    // O "perdeu a vez" sai uma vez só; com a vez de volta (só o Davi à frente), sai a última chamada.
+    expect(await patientOf("Carla")).toEqual(["queue_opened", "come_now", "turn_lost", "come_now"]);
+    const last = e.sent.filter((x) => x.for === "ExponentPushToken[Carla]" && x.data.kind === "come_now").at(-1);
+    expect(last?.title).toBe("última chamada");
+    expect(last?.body).toMatch(
+      /^a sua vez chegou de novo na .+\. chegue até .+ e leia o QR da TV\. se não vier, você sai da fila de hoje\.$/,
+    );
+    // O Davi, que também foi para o fim, chega e a recepção confere: fica na fila (o teste do modo manual, abaixo,
+    // olha para ele).
+    const davi = await c.request("POST", `/v1/panel/sessions/${c.sessionId}/attendance`, reception, {
+      entryId: entries.Davi,
+      result: "matches",
+    });
+    expect(davi.status).toBe(200);
+    // Vencido o prazo da última chamada, ela sai da fila e a entrada fecha (a varredura segue minuto a minuto, sem
+    // virar queda).
+    await sweepUntil(later + 3 * 60_000, later + 35 * 60_000, e.send);
+    expect((await patientOf("Carla")).slice(-2)).toEqual(["come_now", "last_call_missed"]);
+    const gone = e.sent.find((x) => x.data.kind === "last_call_missed");
+    expect(gone).toMatchObject({ for: "ExponentPushToken[Carla]", title: "você saiu da fila de hoje" });
+    const after = await readDay(db(), c.sessionId);
+    expect(after?.items.find((i) => i.entryId === entries.Carla)).toMatchObject({
+      state: "left_queue",
+      exitReason: "last_call",
+    });
+    const [row] = await db()
+      .select({ state: entry.state })
+      .from(entry)
+      .where(eq(entry.id, entries.Carla ?? ""));
+    expect(row?.state).toBe("closed_without_care");
+    expect((await carlaMine())?.callRound).toBe("missed");
   });
 
   it("PV5: unidade sem TV e estações sem sinal por mais de 10 min entra em modo manual; o sinal volta e fecha", async () => {

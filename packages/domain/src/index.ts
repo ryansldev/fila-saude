@@ -167,6 +167,7 @@ export type {
   SessionDay,
 } from "./queue.ts";
 export {
+  callRound,
   checkIn,
   DEFAULT_CONFIG,
   eligible,

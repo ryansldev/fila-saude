@@ -99,6 +99,8 @@ describe("tally: quem entrou e como saiu", () => {
       person("b", [], { state: "done_in_queue", skips: 2 }),
       person("c", [], { state: "left_queue", exitReason: "no_show" }),
       person("d", [], { state: "left_queue", exitReason: "skips" }),
+      // AD-100: não veio na última chamada também é falta.
+      person("j", [], { state: "left_queue", exitReason: "last_call" }),
       person("e", [], { state: "left_queue", exitReason: "cancelled" }),
       person("f", [], { state: "reassigned" }),
       person("g", [], { state: "left_queue", exitReason: "not_verified" }),
@@ -106,9 +108,9 @@ describe("tally: quem entrou e como saiu", () => {
       person("i", [], { state: "remote" }),
     ];
     expect(sum([day(items, [], { state: "open" })], new Set(["ent-a", "ent-b", "ent-c"])).people).toEqual({
-      entered: 9,
+      entered: 10,
       attended: 2,
-      noShows: 2,
+      noShows: 3,
       cancelled: 1,
       reassigned: 1,
       otherExits: 1,

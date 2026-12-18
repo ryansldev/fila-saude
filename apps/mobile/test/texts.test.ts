@@ -30,7 +30,7 @@ const base: MyEntry = {
   call: null,
   pendingChecks: [],
   arrivalDeadline: null,
-  turnLost: false,
+  callRound: null,
   confirmationDeadline: null,
   queueId: "00000000-0000-4000-8000-0000000000aa",
   unitId: "00000000-0000-4000-8000-0000000000bb",
@@ -93,19 +93,62 @@ describe("AD-080: o 'venha agora' é o único aviso", () => {
     ).toMatchObject({ kind: "position", present: true });
   });
 
-  it("perdeu o prazo: diz o mesmo que o push, sem prometer outro aviso", () => {
-    const e = { ...base, turnLost: true, estimate: { kind: "position" as const, position: 6, minutes: 75 } };
+  it("AD-100: perdeu o 1º prazo: foi para o fim da fila e espera a última chamada, como diz o push", () => {
+    const e = {
+      ...base,
+      callRound: "moved_to_end" as const,
+      estimate: { kind: "position" as const, position: 6, minutes: 75 },
+    };
     const s = sit(e);
     expect(s).toEqual({ kind: "lost" });
-    expect(nextStep(e, s, 0)).toBe("você perdeu a vez. se ainda vier, leia o QR da TV: você vai para o fim da fila.");
-    expect(entrySummary(e, s, 0)).toMatchObject({ badge: "perdeu a vez", tone: "red", inQueue: true });
-    // Se ainda vier, faz o check-in (e vai para o fim da fila).
+    expect(nextStep(e, s, 0)).toBe(
+      "quando a vez chegar de novo, mandamos a última chamada. já está vindo? ao ler o QR, você entra no fim da fila.",
+    );
+    expect(entrySummary(e, s, 0)).toMatchObject({ badge: "fim da fila", tone: "red", inQueue: true });
+    // Se já vier, faz o check-in (e fica no fim da fila).
     expect(canCheckIn(s, "remote")).toBe(true);
   });
 
-  it("perdeu a vez sendo a próxima (o servidor diz 'venha agora'): não volta a dizer 'venha agora'", () => {
-    const e = { ...base, turnLost: true, estimate: { kind: "come_now" as const } };
+  it("AD-100: no fim da fila sendo a próxima, antes da última chamada: não diz 'venha agora'", () => {
+    const e = { ...base, callRound: "moved_to_end" as const, estimate: { kind: "come_now" as const } };
     expect(sit(e)).toEqual({ kind: "lost" });
+  });
+
+  it("AD-100: a última chamada diz a hora e que, sem vir, a pessoa sai da fila de hoje", () => {
+    const e = { ...base, callRound: "last" as const, arrivalDeadline: "2026-11-12T13:30:00.000Z" };
+    const s = sit(e);
+    expect(s).toEqual({ kind: "come", until: "10h30", last: true });
+    expect(nextStep(e, s, 0)).toBe("chegue até 10h30 e leia o QR da TV. se não vier, você sai da fila de hoje.");
+    expect(entrySummary(e, s, 0)).toMatchObject({ badge: "última chamada", tone: "yellow", inQueue: true });
+    // Com o relógio além da hora (antes de a API dizer "missed"), continua a última chamada.
+    const late = entrySituation(e, Date.parse("2026-11-12T13:31:00.000Z"));
+    expect(late).toEqual({ kind: "come", until: "10h30", overdue: true, last: true });
+    expect(nextStep(e, late, 0)).toBe("chegue até 10h30 e leia o QR da TV. se não vier, você sai da fila de hoje.");
+  });
+
+  it("AD-100: não veio na última chamada: saiu da fila, já no prazo vencido e depois da varredura", () => {
+    for (const e of [
+      { ...base, callRound: "missed" as const },
+      {
+        ...base,
+        callRound: "missed" as const,
+        state: "closed_without_care" as const,
+        itemState: "left_queue" as const,
+      },
+    ]) {
+      const s = sit(e);
+      expect(s).toEqual({ kind: "left", lastCall: true });
+      expect(nextStep(e, s, 0)).toBe("o prazo da última chamada acabou. se estiver na unidade, fale com a recepção.");
+      expect(canCheckIn(s, e.itemState)).toBe(false);
+    }
+    // Uma queda registrada depois anula a falta: remanejada, não "saiu da fila".
+    const voided = {
+      ...base,
+      callRound: "missed" as const,
+      state: "reassigned" as const,
+      itemState: "left_queue" as const,
+    };
+    expect(sit(voided)).toEqual({ kind: "reassigned" });
   });
 
   it("em casa, antes do aviso: espera em casa", () => {

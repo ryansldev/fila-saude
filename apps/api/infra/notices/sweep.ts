@@ -2,6 +2,7 @@ import {
   advancePauses,
   awaitedItems,
   comeNowNotices,
+  entryOutcome,
   heldNow,
   inManualMode,
   pauseAnswerTimeouts,
@@ -64,11 +65,17 @@ async function generateTimeNotices(
           // AD-057/AD-080: o aviso único ("venha agora") fica registrado no dia com a hora; o prazo de chegada
           // conta dela.
           const come = comeNowNotices(day, now, mode);
-          // AD-076: quem passou do prazo do "venha agora" recebe "perdeu a vez".
+          // AD-076/AD-100: quem passou do prazo do "venha agora" recebe "perdeu a vez" e vai para o fim; quem passou
+          // do prazo da última chamada sai da fila, e a entrada fecha.
           const lost = turnLostNotices(come.day, now, mode);
           const events = [...paused.events, ...come.events, ...lost.events];
+          const entries = c.entries.map((en) => {
+            const item = lost.day.items.find((i) => i.entryId === en.id && i.exitReason === "last_call");
+            const r = item && en.state === "in_queue" ? entryOutcome(en, item) : null;
+            return r?.ok ? r.state : en;
+          });
           // O dia sempre volta: guarda a hora do giro (a varredura parada é queda do servidor) e a queda.
-          return { day: lost.day, events, result: null };
+          return { day: lost.day, entries, events, result: null };
         });
       })
       .catch((error) => {

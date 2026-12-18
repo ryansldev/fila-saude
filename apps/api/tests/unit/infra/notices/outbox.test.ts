@@ -35,22 +35,22 @@ describe("textos dos avisos da fila (AD-076)", () => {
   const ev = (kind: Event["kind"], data: Record<string, unknown>): Event =>
     ({ kind, itemId: "item-1", entryId: "ent-1", data }) as Event;
 
-  it("'venha agora' diz o prazo para chegar e que, sem chegar, perde a vez", () => {
+  it("'venha agora' diz o prazo para chegar e que, sem chegar, vai para o fim da fila (AD-100)", () => {
     expect(noticeText(ev("come_now", { queueId: "care", at: 1, deadlineMin: 30 }), come)?.body).toBe(
-      "você é o próximo na UBS Centro. chegue até 10h30 e leia o QR da TV, senão perde a vez.",
+      "você é o próximo na UBS Centro. chegue até 10h30 e leia o QR da TV, senão vai para o fim da fila.",
     );
   });
 
   it("AD-080: o 'venha agora' antes de ser o próximo diz quanto falta para a vez", () => {
     expect(noticeText(ev("come_now", { queueId: "care", at: 1, deadlineMin: 30, minutes: 20 }), come)?.body).toBe(
-      "faltam cerca de 20 min para a sua vez na UBS Centro. chegue até 10h30 e leia o QR da TV, senão perde a vez.",
+      "faltam cerca de 20 min para a sua vez na UBS Centro. chegue até 10h30 e leia o QR da TV, senão vai para o fim da fila.",
     );
     expect(
       noticeText(ev("come_now", { queueId: "care", at: 1, deadlineMin: 30, minutes: 20, losesTurn: false }), come)
         ?.body,
     ).toBe("faltam cerca de 20 min para a sua vez na UBS Centro. chegue até 10h30 e leia o QR da TV.");
     expect(noticeText(ev("come_now", { queueId: "care", at: 1, deadlineMin: 30, minutes: 0 }), come)?.body).toBe(
-      "você é o próximo na UBS Centro. chegue até 10h30 e leia o QR da TV, senão perde a vez.",
+      "você é o próximo na UBS Centro. chegue até 10h30 e leia o QR da TV, senão vai para o fim da fila.",
     );
   });
 
@@ -69,14 +69,43 @@ describe("textos dos avisos da fila (AD-076)", () => {
     );
   });
 
-  it("'perdeu a vez': o prazo acabou e, se vier, vai para o fim da fila", () => {
+  it("'perdeu a vez': o prazo acabou e já foi para o fim da fila; a última chamada vem depois (AD-100)", () => {
     const t = noticeText(ev("turn_lost", { queueId: "care", at: 9, comeNowAt: 5 }), ctx);
     expect(t).toEqual({
       kind: "turn_lost",
       key: "perdeu_a_vez:item-1:care:5",
       title: "você perdeu a vez",
-      body: "o prazo para chegar na UBS Centro acabou. se ainda vier, leia o QR da TV: você vai para o fim da fila.",
+      body: "o prazo para chegar na UBS Centro acabou e você foi para o fim da fila. quando a vez chegar de novo, mandamos a última chamada.",
     });
+  });
+
+  it("AD-100: a última chamada diz o motivo, a hora e que, sem vir, a pessoa sai da fila de hoje", () => {
+    const last = (why: string) =>
+      noticeText(ev("come_now", { queueId: "care", at: 1, deadlineMin: 30, minutes: 0, last: why }), come);
+    expect(last("again")).toMatchObject({
+      title: "última chamada",
+      body: "a sua vez chegou de novo na UBS Centro. chegue até 10h30 e leia o QR da TV. se não vier, você sai da fila de hoje.",
+    });
+    expect(last("kept")?.body).toBe(
+      "o prazo para chegar na UBS Centro acabou, mas a sua vez está guardada. chegue até 10h30 e leia o QR da TV. se não vier, você sai da fila de hoje.",
+    );
+    // Motivo desconhecido: nunca o texto da última chamada.
+    expect(last("x")?.title).toBe("venha agora");
+    expect(last("left")?.body).toBe(
+      "você já perdeu um prazo hoje nesta etapa, então esta é a última chamada. chegue até 10h30 e leia o QR da TV. se não vier, você sai da fila de hoje.",
+    );
+  });
+
+  it("AD-100: vencido o prazo da última chamada, 'você saiu da fila de hoje', sem falar em falta", () => {
+    const t = noticeText(ev("last_call_missed", { queueId: "care", at: 9, comeNowAt: 5 }), ctx);
+    expect(t?.key).toBe(["ultima_chamada", "item-1", 5].join(":"));
+    expect(t).toMatchObject({
+      kind: "last_call_missed",
+      title: "você saiu da fila de hoje",
+      body: "o prazo da última chamada na UBS Centro acabou. se estiver na unidade, fale com a recepção.",
+    });
+    // Não é aviso de quem espera em casa: a varredura não o descarta porque a pessoa saiu da fila.
+    expect(noticeTarget(t?.key ?? "")).toBeNull();
   });
 });
 

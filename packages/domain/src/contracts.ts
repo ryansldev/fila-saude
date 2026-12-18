@@ -1035,6 +1035,15 @@ export const ITEM_TRANSITIONS: Transition<ItemState>[] = [
   },
   {
     de: "remote",
+    event: "Prazo da última chamada acaba",
+    for: "left_queue",
+    condition: "Fora de contingência (o relógio para durante a queda)",
+    effects: 'Falta "não veio na última chamada"; entrada Encerrada sem atendimento; push',
+    rule: "",
+    spec: "fila-do-dia",
+  },
+  {
+    de: "remote",
     event: "Sessão encerrada",
     for: "left_queue",
     condition: "Perdeu o prazo de chegada; nunca atendido no dia; fora de contingência",

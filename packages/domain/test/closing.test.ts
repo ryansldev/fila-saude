@@ -15,6 +15,7 @@ import {
   registerContingency,
   sessionOrigin,
 } from "../src/closing.ts";
+import { turnLostNotices } from "../src/estimate.ts";
 import { createEntry, type Entry, type Queue, refuse } from "../src/list.ts";
 import { reopenRoom } from "../src/pause.ts";
 import { checkIn, leaving, type SessionDay, verifyAndMark } from "../src/queue.ts";
@@ -650,6 +651,114 @@ describe("desfecho da fila do dia na entrada (C1)", () => {
       T + DAY,
     );
     expect(error(fresh)).toBe("ok");
+  });
+
+  it("AD-100: quem não veio na última chamada fica Encerrada sem atendimento, e a falta entra no encerramento", () => {
+    const d = withItem(dayWith(["ana"]), "ana", { state: "left_queue", exitReason: "last_call" });
+    expect(apply(entryOutcome(first(["ana"]), item(d, "ana"))).state).toBe("closed_without_care");
+    const closed = apply(close(d, inQueue(["ana"]), T + 5 * H, WITHOUT_NOTICE));
+    expect(closed.day.closing?.noShows).toEqual(["ana"]);
+  });
+
+  it("AD-100/AD-081: quem foi para o fim e não veio até o encerramento leva falta; com a queda depois, não", () => {
+    let d = alreadyNotified(dayWith(["ana"]), "ana", T);
+    d = freeze({ ...d, comeNow: (d.comeNow ?? []).map((a) => ({ ...a, turnLostAt: T + H })), nextNumber: 3 });
+    const closed = apply(close(d, inQueue(["ana"]), T + 5 * H, WITHOUT_NOTICE));
+    expect(item(closed.day, "ana").state).toBe("left_queue");
+    expect(closed.day.closing?.noShows).toEqual(["ana"]);
+    // A queda registrada depois estende o 1º prazo além do encerramento: não é falta.
+    const fell = freeze({ ...d, contingencies: [{ start: T + 10 * MIN, end: T + 5 * H - MIN }] });
+    expect(item(apply(close(fell, inQueue(["ana"]), T + 5 * H, WITHOUT_NOTICE)).day, "ana").state).toBe("reassigned");
+  });
+
+  it("AD-100/RN-CONT-03: depois do encerramento, só a queda que cruza o prazo apaga a falta de quem foi para o fim", () => {
+    let d = alreadyNotified(dayWith(["ana"]), "ana", T);
+    d = freeze({ ...d, comeNow: (d.comeNow ?? []).map((a) => ({ ...a, turnLostAt: T + 30 * MIN })), nextNumber: 3 });
+    const closed = apply(close(d, inQueue(["ana"]), T + 5 * H, WITHOUT_NOTICE));
+    const unrelated = { start: T + 2 * H, end: T + 2 * H + 10 * MIN, reason: "x" };
+    expect(
+      ent(apply(registerContingency(closed.day, closed.entries, unrelated, T + 6 * H)).entries, "ent-ana").state,
+    ).toBe("closed_without_care");
+    const crossing = { start: T + 10 * MIN, end: T + 5 * H - MIN, reason: "x" };
+    expect(
+      ent(apply(registerContingency(closed.day, closed.entries, crossing, T + 6 * H)).entries, "ent-ana").state,
+    ).toBe("reassigned");
+  });
+
+  it("AD-100/RN-CONT-03: a falta da última chamada só cai com a queda dentro do prazo dela, mesmo já triado", () => {
+    let d = alreadyNotified(dayWith(["ana", "bruno"]), "ana", T);
+    d = freeze({
+      ...d,
+      comeNow: [
+        ...(d.comeNow ?? []).map((a) => ({ ...a, turnLostAt: T + 30 * MIN })),
+        { itemId: "ana", queueId: "care", at: T + H, last: true as const },
+      ],
+    });
+    d = withItem(d, "ana", { state: "left_queue", exitReason: "last_call", attendedIn: ["triage"] });
+    const entries = inQueue(["ana", "bruno"]).map((e) =>
+      e.id === "ent-ana" ? { ...e, state: "closed_without_care" as const } : e,
+    );
+    const closed = apply(close(d, entries, T + 5 * H, WITHOUT_NOTICE));
+    expect(closed.day.closing?.noShows).toContain("ana");
+    const unrelated = { start: T + 3 * H, end: T + 3 * H + 10 * MIN, reason: "x" };
+    const kept = apply(registerContingency(closed.day, closed.entries, unrelated, T + 6 * H));
+    expect(ent(kept.entries, "ent-ana").state).toBe("closed_without_care");
+    expect(kept.day.closing?.noShows).toContain("ana");
+    // A queda das 11:10 às 11:20 cai dentro do prazo da última chamada (11:00 às 11:30): ela tinha mais 10 min.
+    const inside = { start: T + H + 10 * MIN, end: T + H + 20 * MIN, reason: "x" };
+    expect(
+      ent(apply(registerContingency(closed.day, closed.entries, inside, T + 6 * H)).entries, "ent-ana").state,
+    ).toBe("reassigned");
+  });
+
+  it("AD-100/RN-CONT-03: a queda registrada com a sessão aberta também apaga a falta da última chamada", () => {
+    let d = alreadyNotified(dayWith(["ana"]), "ana", T);
+    d = freeze({
+      ...d,
+      comeNow: [
+        ...(d.comeNow ?? []).map((a) => ({ ...a, turnLostAt: T + 30 * MIN })),
+        { itemId: "ana", queueId: "care", at: T + H, last: true as const },
+      ],
+    });
+    d = withItem(d, "ana", { state: "left_queue", exitReason: "last_call" });
+    const entries = inQueue(["ana"]).map((e) => ({ ...e, state: "closed_without_care" as const }));
+    // A recepção registra a queda das 11:10 às 11:20 às 11:40, com a sessão ainda aberta.
+    const inside = { start: T + H + 10 * MIN, end: T + H + 20 * MIN, reason: "x" };
+    const open = apply(registerContingency(d, entries, inside, T + H + 40 * MIN));
+    const r = close(open.day, open.entries, T + 5 * H, WITHOUT_NOTICE);
+    const closed = apply(r);
+    expect(closed.day.closing?.noShows).toEqual([]);
+    expect(ent(closed.entries, "ent-ana").state).toBe("reassigned");
+    expect(r.ok && r.events.map((e) => e.kind)).toEqual(expect.arrayContaining(["no_show_voided", "reassigned"]));
+    // Uma queda fora do prazo dela não muda nada.
+    const outside = { start: T + 3 * H, end: T + 3 * H + 10 * MIN, reason: "x" };
+    const kept = apply(registerContingency(d, entries, outside, T + 4 * H));
+    expect(apply(close(kept.day, kept.entries, T + 5 * H, WITHOUT_NOTICE)).day.closing?.noShows).toEqual(["ana"]);
+  });
+
+  it("AD-100/RN-CONT-03: a queda que já estendeu o prazo da última chamada não apaga a falta de quem não veio nele", () => {
+    let d = alreadyNotified(dayWith(["ana"]), "ana", T);
+    d = freeze({
+      ...d,
+      comeNow: [
+        ...(d.comeNow ?? []).map((a) => ({ ...a, turnLostAt: T + 30 * MIN })),
+        { itemId: "ana", queueId: "care", at: T + H, last: true as const },
+      ],
+      // A queda das 11:10 às 11:20, registrada antes de o prazo acabar: ele vai das 11:30 às 11:40.
+      contingencies: [{ start: T + H + 10 * MIN, end: T + H + 20 * MIN, reason: "x" }],
+    } as SessionDay);
+    expect(turnLostNotices(d, T + H + 35 * MIN, { manualMode: false }).events).toEqual([]);
+    const gone = turnLostNotices(d, T + H + 41 * MIN, { manualMode: false });
+    expect(item(gone.day, "ana").exitReason).toBe("last_call");
+    const entries = inQueue(["ana"]).map((e) => ({ ...e, state: "closed_without_care" as const }));
+    const closed = apply(close(gone.day, entries, T + 5 * H, WITHOUT_NOTICE));
+    expect(closed.day.closing?.noShows).toEqual(["ana"]);
+    expect(ent(closed.entries, "ent-ana").state).toBe("closed_without_care");
+    // Registrada de novo depois do encerramento, a mesma queda também não muda nada.
+    const again = { start: T + H + 10 * MIN, end: T + H + 20 * MIN, reason: "x" };
+    expect(ent(apply(registerContingency(closed.day, closed.entries, again, T + 6 * H)).entries, "ent-ana").state).toBe(
+      "closed_without_care",
+    );
   });
 
   it("RN-CHAM-02: atendido na última etapa → Concluída", () => {

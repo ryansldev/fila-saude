@@ -12,11 +12,19 @@ const positioned = (position: number, present = false): Situation => ({
 describe("a aba hoje", () => {
   it("perdeu a vez: a faixa diz isso, e o QR fica (se vier, vai para o fim da fila)", () => {
     expect(ticketCardFor({ ticket: "V-001", itemState: "remote" }, { kind: "lost" })).toEqual({
-      banner: "você perdeu a vez",
+      banner: "você foi para o fim da fila",
       ticket: "V-001",
       button: "qr",
     });
-    expect(rowFor({ kind: "lost" })).toEqual({ box: null, sentence: "perdeu a vez" });
+    expect(rowFor({ kind: "lost" })).toEqual({ box: null, sentence: "fim da fila" });
+  });
+
+  it("AD-100: a última chamada vira a faixa 'última chamada!', com o QR", () => {
+    const sit: Situation = { kind: "come", until: "11h30", last: true };
+    expect(ticketCardFor({ ticket: "V-001", itemState: "remote" }, sit)).toMatchObject({
+      banner: "última chamada!",
+      button: "qr",
+    });
   });
 
   it("o que pede ação agora vira o bilhete", () => {

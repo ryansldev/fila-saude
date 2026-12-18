@@ -1,9 +1,12 @@
 import { advancePauses, heldPause, type Pause, pausedBetween, queuePause, stopsForGood } from "./pause-time.ts";
 import {
   arrivalDeadlineEnd,
+  type ComeNowNotice,
   DEFAULT_CONFIG,
+  deadlineClock,
   eligible,
   extendedDeadlineEnd,
+  firstCallSpent,
   lateness,
   pathQueue,
   type QueueItem,
@@ -337,6 +340,7 @@ export function comeNowNotices(day: SessionDay, now: number, options: Options): 
     const minutes = e.kind === "come_now" ? 0 : known ? e.minutes : null;
     if (minutes === null || minutes >= deadlineMin) continue;
     fresh.push(i);
+    const last = lastCallReason(day, i);
     events.push({
       kind: "come_now",
       itemId: i.id,
@@ -350,14 +354,30 @@ export function comeNowNotices(day: SessionDay, now: number, options: Options): 
         losesTurn: !i.confirmedUrgency,
         // Quanto falta para a vez: o push diz "você é o próximo" ou "cerca de N min".
         minutes,
+        // AD-100: a última chamada, e por quê ("again": a vez chegou de novo; "left": depois de "Vou sair").
+        ...(last ? { last } : {}),
       },
     });
   }
   if (fresh.length === 0) return { day, events };
-  const ids = new Set(fresh.map((i) => i.id));
-  const kept = (day.comeNow ?? []).filter((a) => !ids.has(a.itemId));
-  const notified = { ...day, comeNow: [...kept, ...fresh.map((i) => ({ itemId: i.id, queueId: i.queueId, at: now }))] };
+  // AD-100: o histórico fica (as duas chances contam por fila); vale o mais recente.
+  const added: ComeNowNotice[] = fresh.map((i) =>
+    firstCallSpent(day, i)
+      ? { itemId: i.id, queueId: i.queueId, at: now, last: true }
+      : { itemId: i.id, queueId: i.queueId, at: now },
+  );
+  const notified = { ...day, comeNow: [...(day.comeNow ?? []), ...added] };
   return { day: { ...notified, rooms: waitedByScheduled(notified, fresh, now) }, events };
+}
+
+/** AD-100, Q5: por que este "venha agora" já é a última chamada; nulo na 1ª. */
+function lastCallReason(day: SessionDay, x: QueueItem): "again" | "left" | null {
+  if (!firstCallSpent(day, x)) return null;
+  const spent = (day.comeNow ?? []).filter(
+    (a) => a.itemId === x.id && a.queueId === x.queueId && (a.turnLostAt !== undefined || a.last),
+  );
+  const since = Math.max(...spent.map((a) => a.turnLostAt ?? a.at));
+  return x.leftAt !== null && x.leftAt > since ? "left" : "again";
 }
 
 /**
@@ -380,26 +400,67 @@ function waitedByScheduled(day: SessionDay, fresh: QueueItem[], now: number): Se
 }
 
 /**
- * AD-076: "perdeu a vez" para o remoto cujo prazo de chegada do "venha agora" acabou (fora de
- * contingência; urgência confirmada não perde a vez), uma vez por "venha agora". A hora do aviso fica no
- * registro do "venha agora" em `day.comeNow`. Com o sinal da unidade parado o atraso espera (PV5, `lateness`).
- * Em modo manual nada é enviado nem registrado.
+ * AD-076 e AD-100: o prazo do "venha agora" acabou. Na 1ª chamada, com a vez chegada e fora de contingência, a
+ * pessoa vai já para o fim (o próximo número), ainda em casa, com o push "perdeu a vez"; a urgência confirmada não
+ * vai para o fim e recebe na hora a última chamada, com outro prazo. Vencido o prazo da última chamada (pelo
+ * relógio, sem esperar a vez), sai da fila com falta "não veio na última chamada" (RN-FALTA-02). Com o sinal da
+ * unidade parado o atraso espera (PV5). Em modo manual nada é enviado nem registrado.
  */
 export function turnLostNotices(day: SessionDay, now: number, options: Options): { day: SessionDay; events: Event[] } {
   if (options.manualMode || day.state !== "open") return { day, events: [] };
   const events: Event[] = [];
-  const comeNow = (day.comeNow ?? []).map((a) => {
-    const i = day.items.find((x) => x.id === a.itemId);
-    if (a.turnLostAt !== undefined || !i || i.queueId !== a.queueId || i.confirmedUrgency) return a;
-    if (!turnPassed(day, i, now)) return a;
+  let d = day;
+  for (const id of day.items.map((i) => i.id)) {
+    const i = d.items.find((x) => x.id === id);
+    if (i?.state !== "remote") continue;
+    const notices = (d.comeNow ?? []).filter((a) => a.itemId === i.id && a.queueId === i.queueId);
+    const notice = notices.at(-1);
+    if (!notice || notice.turnLostAt !== undefined || (i.leftAt !== null && notice.at < i.leftAt)) continue;
+    if (notice.last) {
+      if (deadlineClock(d, i, now) !== "late") continue;
+      d = {
+        ...d,
+        comeNow: (d.comeNow ?? []).map((a) => (a === notice ? { ...a, missedAt: now } : a)),
+        items: d.items.map((x) => (x.id === i.id ? { ...x, state: "left_queue", exitReason: "last_call" } : x)),
+      };
+      const ids = { itemId: i.id, entryId: i.entryId, sessionId: d.sessionId };
+      events.push(
+        { kind: "last_call_missed", ...ids, data: { queueId: i.queueId, at: now, comeNowAt: notice.at } },
+        { kind: "no_show", ...ids, reason: "não veio na última chamada" },
+        { kind: "left_queue", ...ids },
+      );
+      continue;
+    }
+    if (!turnPassed(d, i, now)) continue;
+    const spent = (d.comeNow ?? []).map((a) => (a === notice ? { ...a, turnLostAt: now } : a));
+    if (i.confirmedUrgency) {
+      const deadlineMin = d.config.arrivalDeadlineMin ?? DEFAULT_CONFIG.arrivalDeadlineMin;
+      d = { ...d, comeNow: [...spent, { itemId: i.id, queueId: i.queueId, at: now, last: true }] };
+      // OC11: a pausa marcada espera o prazo novo, como num "venha agora".
+      d = { ...d, rooms: waitedByScheduled(d, [i], now) };
+      events.push({
+        kind: "come_now",
+        itemId: i.id,
+        entryId: i.entryId,
+        sessionId: d.sessionId,
+        data: { queueId: i.queueId, at: now, deadlineMin, losesTurn: false, minutes: 0, last: "kept" },
+      });
+      continue;
+    }
+    const number = d.nextNumber;
+    d = {
+      ...d,
+      comeNow: spent,
+      nextNumber: number + 1,
+      items: d.items.map((x) => (x.id === i.id ? { ...x, number } : x)),
+    };
     events.push({
       kind: "turn_lost",
       itemId: i.id,
       entryId: i.entryId,
-      sessionId: day.sessionId,
-      data: { queueId: a.queueId, at: now, comeNowAt: a.at },
+      sessionId: d.sessionId,
+      data: { queueId: i.queueId, at: now, comeNowAt: notice.at, number },
     });
-    return { ...a, turnLostAt: now };
-  });
-  return events.length === 0 ? { day, events } : { day: { ...day, comeNow }, events };
+  }
+  return events.length === 0 ? { day, events } : { day: d, events };
 }
