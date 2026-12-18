@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { PeriodPicker } from "@/components/ui/period-picker";
 import { PickCard } from "@/components/ui/pick-card";
+import { Segmented } from "@/components/ui/segmented";
 import { useCurrentUnit, userUnits } from "@/lib/current-unit";
 import {
   advanceRows,
@@ -94,7 +95,8 @@ export function IndicatorsView() {
       if (v === null) next.delete(k);
       else next.set(k, v);
     }
-    router.push(`${pathname}?${next.toString()}`);
+    // Trocar a unidade ou o período não volta ao topo: a pessoa continua onde estava.
+    router.push(`${pathname}?${next.toString()}`, { scroll: false });
   };
   const choices = [
     ...PRESETS.map((p) => ({ id: p.id as Choice, label: p.label })),
@@ -323,6 +325,11 @@ function Body({
   name: string;
   network: ReactNode;
 }) {
+  // Trocando de unidade ou de período, os números anteriores ficam (esmaecidos) até os novos chegarem: a página não
+  // encolhe nem pula. Os novos entram com um fade curto. (Ajuste de estado no render, o padrão do React para isso.)
+  const [last, setLast] = useState<{ m: Indicators; name: string } | null>(null);
+  const [tab, setTab] = useState<Tab>("todos");
+  if (q.detail && q.detail !== last?.m) setLast({ m: q.detail, name });
   // A rede continua com erro ou carregando: é por ela que a gestão troca de unidade.
   if (q.error)
     return (
@@ -334,83 +341,97 @@ function Body({
         {network}
       </>
     );
-  const m = q.detail;
-  if (!m)
+  const shown = last;
+  if (!shown)
     return (
       <>
         <Skeleton />
         {network}
       </>
     );
+  const { m } = shown;
+  const stale = q.detail === null;
+  const look = `motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-300 transition-opacity ${stale ? "opacity-50" : ""}`;
+  const key = `${shown.name}|${m.from}|${m.to}`;
   return (
     <>
-      <Summary m={m} name={name} />
+      <div key={`s${key}`} className={look} aria-busy={stale}>
+        <Summary m={m} name={shown.name} />
+      </div>
       {network ?? (m.now ? <Now now={m.now} /> : null)}
-      <nav aria-label="Seções dos indicadores" className="flex flex-wrap gap-2">
-        {GROUPS.map((g) => (
-          <a
-            key={g.id}
-            href={`#${g.id}`}
-            className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800 hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
-          >
-            {g.title}
-          </a>
-        ))}
-      </nav>
-      <Group id="procura">
-        <Demand m={m} />
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Services s={m.sections.services} />
-          <Advance a={m.sections.advance} />
+      <div key={`c${key}`} className={`flex flex-col gap-4 ${look}`} aria-busy={stale}>
+        <Segmented label="O que ver nos indicadores" options={TABS} current={tab} change={setTab} />
+        <div
+          key={tab}
+          className="flex flex-col gap-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200"
+        >
+          {tab === "todos" || tab === "procura" ? (
+            <Group id="procura" titled={tab === "todos"}>
+              <Demand m={m} />
+              <div className="grid gap-4 lg:grid-cols-2">
+                <Services s={m.sections.services} />
+                <Advance a={m.sections.advance} />
+              </div>
+            </Group>
+          ) : null}
+          {tab === "todos" || tab === "pessoas" ? (
+            <Group id="pessoas" titled={tab === "todos"}>
+              <div className="grid items-start gap-4 lg:grid-cols-2">
+                <section
+                  className="overflow-hidden rounded-2xl border border-slate-200 bg-white pt-3"
+                  aria-label="O que aconteceu com quem entrou"
+                >
+                  <InPeriod people={m.current.people} outside={m.sections.referredOutside} />
+                </section>
+                <Who w={m.sections.who} />
+              </div>
+            </Group>
+          ) : null}
+          {/* O cartão já se chama "Equipe e salas": o grupo não repete o título. */}
+          {tab === "todos" || tab === "equipe" ? (
+            <Group id="equipe" titled={false}>
+              <Team t={m.operations.team} />
+            </Group>
+          ) : null}
+          {tab === "todos" || tab === "sistema" ? (
+            <Group id="sistema" titled={tab === "todos"}>
+              <div className="grid gap-4 lg:grid-cols-2">
+                <SystemHealth s={m.operations.system} />
+                <Slots o={m.operations} />
+              </div>
+            </Group>
+          ) : null}
+          {tab === "todos" ? (
+            <section className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 px-5 py-4">
+              <h2 className="text-[17px] font-extrabold text-slate-700">Em breve</h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Tempo de atendimento na sala (falta guardar a hora do "Finalizar"), por que as pessoas desistem e
+                satisfação (NPS), as duas com uma pergunta no app.
+              </p>
+            </section>
+          ) : null}
         </div>
-      </Group>
-      <Group id="pessoas">
-        <div className="grid items-start gap-4 lg:grid-cols-2">
-          <section
-            className="overflow-hidden rounded-2xl border border-slate-200 bg-white pt-3"
-            aria-label="O que aconteceu com quem entrou"
-          >
-            <InPeriod people={m.current.people} outside={m.sections.referredOutside} />
-          </section>
-          <Who w={m.sections.who} />
-        </div>
-      </Group>
-      {/* O cartão já se chama "Equipe e salas": o grupo não repete o título. */}
-      <section id="equipe" className="scroll-mt-4 pt-2">
-        <Team t={m.operations.team} />
-      </section>
-      <Group id="sistema">
-        <div className="grid gap-4 lg:grid-cols-2">
-          <SystemHealth s={m.operations.system} />
-          <Slots o={m.operations} />
-        </div>
-      </Group>
-      <section className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 px-5 py-4">
-        <h2 className="text-[17px] font-extrabold text-slate-700">Em breve</h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Tempo de atendimento na sala (falta guardar a hora do "Finalizar"), por que as pessoas desistem e satisfação
-          (NPS), as duas com uma pergunta no app.
-        </p>
-      </section>
+      </div>
     </>
   );
 }
 
-/** Os grupos da tela, na ordem dos atalhos. */
+/** As abas dos indicadores: "Todos" mostra tudo; cada outra, só o seu grupo. */
 const GROUPS = [
-  { id: "procura", title: "Procura" },
-  { id: "pessoas", title: "Quem atendemos" },
-  { id: "equipe", title: "Equipe e salas" },
-  { id: "sistema", title: "O sistema e as vagas" },
-];
+  { id: "procura", label: "Procura" },
+  { id: "pessoas", label: "Quem atendemos" },
+  { id: "equipe", label: "Equipe e salas" },
+  { id: "sistema", label: "O sistema e as vagas" },
+] as const;
+type Tab = "todos" | (typeof GROUPS)[number]["id"];
+const TABS: { id: Tab; label: string }[] = [{ id: "todos", label: "Todos" }, ...GROUPS];
 
-function Group({ id, children }: { id: string; children: ReactNode }) {
-  const title = GROUPS.find((g) => g.id === id)?.title;
+/** Um grupo da aba; o título só em "Todos" (numa aba, o nome dela já diz). */
+function Group({ id, titled, children }: { id: Tab; titled: boolean; children: ReactNode }) {
+  const title = GROUPS.find((g) => g.id === id)?.label;
   return (
-    <section id={id} aria-labelledby={`${id}-titulo`} className="flex scroll-mt-4 flex-col gap-3">
-      <h2 id={`${id}-titulo`} className="pt-2 text-[22px] font-extrabold text-slate-900">
-        {title}
-      </h2>
+    <section aria-label={title} className="flex flex-col gap-3">
+      {titled ? <h2 className="pt-2 text-[22px] font-extrabold text-slate-900">{title}</h2> : null}
       {children}
     </section>
   );
