@@ -6,9 +6,10 @@ import { SmartphoneIcon } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { FormField, Notice, Text } from "@/components/form";
+import { PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
-import { LineTabs } from "@/components/ui/line-tabs";
 import { PeriodPicker } from "@/components/ui/period-picker";
+import { Segmented } from "@/components/ui/segmented";
 import { UnitPicker } from "@/components/ui/unit-picker";
 import { useCurrentUnit, userUnits } from "@/lib/current-unit";
 import {
@@ -47,15 +48,15 @@ import { useMe } from "@/lib/session";
 import { useQuery } from "@/lib/use-query";
 import { cn } from "@/lib/utils";
 
-// Direção "sóbria" (Linear, Stripe, Vercel): a variação é só texto colorido, sem pílula.
+// A variação é só texto colorido, sem pílula.
 const TONES: Record<Change["tone"], string> = {
   good: "text-emerald-700",
   bad: "text-red-700",
-  neutral: "text-neutral-500",
+  neutral: "text-slate-500",
 };
 
 function Box({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={cn("rounded-lg border border-neutral-200 bg-white p-5", className)}>{children}</section>;
+  return <section className={cn("rounded-lg border border-slate-200 bg-white p-5", className)}>{children}</section>;
 }
 
 /**
@@ -113,8 +114,9 @@ export function IndicatorsView() {
   ];
 
   return (
-    <div className="flex flex-col gap-5 font-[family-name:var(--font-geist)] text-[14px] text-neutral-900 [&_b]:font-semibold">
-      <Header
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Indicadores"
         // Com o seletor no cabeçalho, ele já diz o que a tela mostra.
         description={canNetwork || units.length > 1 ? undefined : unit ? `Mostrando: ${unit.name}.` : undefined}
         actions={
@@ -186,19 +188,6 @@ export function IndicatorsView() {
   );
 }
 
-/** O título da tela, mais leve que o `PageHeader` das outras (a direção sóbria dos Indicadores). */
-function Header({ description, actions }: { description?: string; actions: ReactNode }) {
-  return (
-    <header className="flex flex-wrap items-center justify-between gap-4">
-      <div className="flex flex-col gap-0.5">
-        <h1 className="text-[22px] font-semibold tracking-[-0.02em]">Indicadores</h1>
-        {description ? <p className="text-neutral-500">{description}</p> : null}
-      </div>
-      {actions}
-    </header>
-  );
-}
-
 /** IND-02: De e Até, com o erro no campo; a tela só muda com um período válido. */
 function CustomPeriod({
   initial,
@@ -230,7 +219,7 @@ function CustomPeriod({
       <FormField label="Até" error={errors.to}>
         <Text type="date" max={today} value={draft.to} onChange={(to) => setDraft({ ...draft, to })} />
       </FormField>
-      {compared ? <p className="text-sm text-neutral-500">Comparado com {compared}</p> : null}
+      {compared ? <p className="text-sm text-slate-500">Comparado com {compared}</p> : null}
       <Button type="submit">Aplicar</Button>
     </form>
   );
@@ -240,21 +229,21 @@ const PILL: Record<NetworkCard["waitTone"], string> = {
   good: "text-emerald-700",
   warn: "text-amber-700",
   bad: "text-red-700",
-  neutral: "text-neutral-900",
+  neutral: "text-slate-900",
 };
 
-const TH = "px-5 py-2.5 text-left text-xs font-medium text-neutral-500";
-const TD = "border-t border-neutral-100 px-5 py-3 tabular-nums";
+const TH = "px-5 py-2.5 text-left text-xs font-bold text-slate-500";
+const TD = "border-t border-slate-100 px-5 py-3 tabular-nums";
 
 /** O cabeçalho de um painel com tabela: título, a frase e uma nota à direita. */
 function PanelHead({ title, phrase, note }: { title: string; phrase?: string | null; note: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-neutral-200 px-5 py-4">
+    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200 px-5 py-4">
       <div>
-        <h2 className="text-[15px] font-semibold tracking-[-0.01em]">{title}</h2>
-        {phrase ? <p className="mt-0.5 text-[13px] text-neutral-500">{phrase}</p> : null}
+        <h2 className="text-[15px] font-extrabold">{title}</h2>
+        {phrase ? <p className="mt-0.5 text-[13px] text-slate-500">{phrase}</p> : null}
       </div>
-      <span className="flex items-center gap-1.5 text-xs text-neutral-500">{note}</span>
+      <span className="flex items-center gap-1.5 text-xs text-slate-500">{note}</span>
     </div>
   );
 }
@@ -287,12 +276,12 @@ function Network({ net, chosen }: { net: NetworkIndicators; chosen: string | nul
                 aria-current={c.id === chosen || undefined}
                 className={c.id === chosen ? "bg-[#f7faff]" : ""}
               >
-                <td className={`${TD} font-medium`}>{c.name}</td>
+                <td className={`${TD} font-bold`}>{c.name}</td>
                 <td className={TD}>
                   <span className="flex items-center gap-3">
-                    <span className="block h-1.5 w-40 flex-none rounded-full bg-neutral-100" aria-hidden>
+                    <span className="block h-1.5 w-40 flex-none rounded-full bg-slate-100" aria-hidden>
                       <i
-                        className={`block h-full rounded-full ${c.id === NETWORK ? "bg-neutral-900" : "bg-primary"}`}
+                        className={`block h-full rounded-full ${c.id === NETWORK ? "bg-slate-900" : "bg-primary"}`}
                         style={{ width: `${c.bar * 100}%` }}
                       />
                     </span>
@@ -310,7 +299,7 @@ function Network({ net, chosen }: { net: NetworkIndicators; chosen: string | nul
         </tbody>
       </table>
       {idle.length > 0 ? (
-        <p className="border-t border-neutral-100 px-5 py-3 text-[13px] text-neutral-500">
+        <p className="border-t border-slate-100 px-5 py-3 text-[13px] text-slate-500">
           Sem ninguém no período: {idle.map((c) => c.name).join(", ")}.
         </p>
       ) : null}
@@ -318,7 +307,7 @@ function Network({ net, chosen }: { net: NetworkIndicators; chosen: string | nul
   );
 }
 
-const LIVE_TONE = { good: "text-emerald-700", warn: "text-amber-700", neutral: "text-neutral-500" };
+const LIVE_TONE = { good: "text-emerald-700", warn: "text-amber-700", neutral: "text-slate-500" };
 const LIVE_NOTE = (
   <>
     <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
@@ -334,7 +323,7 @@ function LiveNetwork({ net }: { net: NetworkIndicators }) {
     <Box className="overflow-hidden p-0">
       <PanelHead title="Agora" note={LIVE_NOTE} />
       {live.active.length === 0 ? (
-        <p className="px-5 py-4 text-[13px] text-neutral-500">Nenhuma unidade atendendo agora.</p>
+        <p className="px-5 py-4 text-[13px] text-slate-500">Nenhuma unidade atendendo agora.</p>
       ) : (
         <table className="w-full">
           <thead>
@@ -348,7 +337,7 @@ function LiveNetwork({ net }: { net: NetworkIndicators }) {
           <tbody>
             {live.active.map((u) => (
               <tr key={u.id}>
-                <td className={`${TD} font-medium`}>
+                <td className={`${TD} font-bold`}>
                   {u.name}{" "}
                   <span className={`ml-1.5 text-xs font-normal ${LIVE_TONE[u.state.tone]}`}>{u.state.text}</span>
                 </td>
@@ -363,7 +352,7 @@ function LiveNetwork({ net }: { net: NetworkIndicators }) {
         </table>
       )}
       {live.idle.length > 0 && live.active.length > 0 ? (
-        <p className="border-t border-neutral-100 px-5 py-3 text-[13px] text-neutral-500">
+        <p className="border-t border-slate-100 px-5 py-3 text-[13px] text-slate-500">
           Sem atendimento agora: {live.idle.join(", ")}.
         </p>
       ) : null}
@@ -415,7 +404,7 @@ function Body({
       </div>
       {network ?? (m.now ? <Now now={m.now} /> : null)}
       <div key={`c${key}`} className={`flex flex-col gap-4 ${look}`} aria-busy={stale}>
-        <LineTabs label="O que ver nos indicadores" options={TABS} current={tab} change={setTab} />
+        <Segmented label="O que ver nos indicadores" options={TABS} current={tab} change={setTab} />
         <div
           key={tab}
           className="flex flex-col gap-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200"
@@ -433,7 +422,7 @@ function Body({
             <Group id="pessoas" titled={tab === "todos"}>
               <div className="grid items-start gap-4 lg:grid-cols-2">
                 <section
-                  className="overflow-hidden rounded-lg border border-neutral-200 bg-white pt-4"
+                  className="overflow-hidden rounded-lg border border-slate-200 bg-white pt-4"
                   aria-label="O que aconteceu com quem entrou"
                 >
                   <InPeriod people={m.current.people} outside={m.sections.referredOutside} />
@@ -457,9 +446,9 @@ function Body({
             </Group>
           ) : null}
           {tab === "todos" ? (
-            <section className="rounded-lg border border-dashed border-neutral-300 px-5 py-4">
-              <h2 className="text-[15px] font-semibold text-neutral-700">Em breve</h2>
-              <p className="mt-1 text-[13px] text-neutral-500">
+            <section className="rounded-lg border border-dashed border-slate-300 px-5 py-4">
+              <h2 className="text-[15px] font-extrabold text-slate-700">Em breve</h2>
+              <p className="mt-1 text-[13px] text-slate-500">
                 Tempo de atendimento na sala (falta guardar a hora do "Finalizar"), por que as pessoas desistem e
                 satisfação (NPS), as duas com uma pergunta no app.
               </p>
@@ -486,7 +475,7 @@ function Group({ id, titled, children }: { id: Tab; titled: boolean; children: R
   const title = GROUPS.find((g) => g.id === id)?.label;
   return (
     <section aria-label={title} className="flex flex-col gap-3">
-      {titled ? <h2 className="pt-3 text-[17px] font-semibold tracking-[-0.01em]">{title}</h2> : null}
+      {titled ? <h2 className="pt-3 text-[17px] font-extrabold">{title}</h2> : null}
       {children}
     </section>
   );
@@ -503,12 +492,12 @@ const KPIS: { card: CardId; label: string; unit: string; kind: ChangeKind; shape
 function Summary({ m, name }: { m: Indicators; name: string }) {
   return (
     <section aria-labelledby="resumo" className="flex flex-col gap-3">
-      <h2 id="resumo" className="max-w-[860px] text-[15px] font-normal text-neutral-600">
+      <h2 id="resumo" className="max-w-[860px] text-[15px] font-normal text-slate-600">
         {summaryHeadline(name, m)}
       </h2>
       <section
         aria-label="Números do período"
-        className="grid overflow-hidden rounded-lg border border-neutral-200 bg-white sm:grid-cols-2 xl:grid-cols-4"
+        className="grid overflow-hidden rounded-lg border border-slate-200 bg-white sm:grid-cols-2 xl:grid-cols-4"
       >
         {KPIS.map((c) => {
           const value = cardValue(m.current, c.card);
@@ -516,21 +505,21 @@ function Summary({ m, name }: { m: Indicators; name: string }) {
           return (
             <div
               key={c.card}
-              className="flex flex-col gap-1 border-neutral-200 px-5 pt-4 pb-3 max-xl:border-b xl:not-last:border-r sm:max-xl:odd:border-r"
+              className="flex flex-col gap-1 border-slate-200 px-5 pt-4 pb-3 max-xl:border-b xl:not-last:border-r sm:max-xl:odd:border-r"
             >
-              <p className="text-[13px] font-medium text-neutral-500">{c.label}</p>
+              <p className="text-[13px] font-bold text-slate-500">{c.label}</p>
               {value === null ? (
-                <span className="py-1.5 text-base text-neutral-500">sem medida</span>
+                <span className="py-1.5 text-base text-slate-500">sem medida</span>
               ) : (
-                <span className="text-[30px] leading-tight font-semibold tracking-[-0.02em] tabular-nums">
+                <span className="text-[30px] leading-tight font-extrabold tabular-nums">
                   {value.toLocaleString("pt-BR")}
-                  <span className="ml-0.5 text-base font-medium text-neutral-500">{c.unit.trim()}</span>
+                  <span className="ml-0.5 text-base font-bold text-slate-500">{c.unit.trim()}</span>
                 </span>
               )}
               {delta ? (
                 <span className="text-xs">
-                  <span className={`font-medium ${TONES[delta.tone]}`}>{delta.text}</span>{" "}
-                  <span className="text-neutral-500">{versus(m)}</span>
+                  <span className={`font-bold ${TONES[delta.tone]}`}>{delta.text}</span>{" "}
+                  <span className="text-slate-500">{versus(m)}</span>
                 </span>
               ) : null}
               <Trend
@@ -562,21 +551,21 @@ function Section({
   return (
     <Box className="px-5 py-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[15px] font-semibold tracking-[-0.01em]">{title}</h2>
-        {note ? <span className="text-xs text-neutral-500">{note}</span> : null}
+        <h2 className="text-[15px] font-extrabold">{title}</h2>
+        {note ? <span className="text-xs text-slate-500">{note}</span> : null}
       </div>
-      {phrase ? <p className="mt-0.5 text-[13px] text-neutral-500">{phrase}</p> : null}
+      {phrase ? <p className="mt-0.5 text-[13px] text-slate-500">{phrase}</p> : null}
       <div className="mt-4">{children}</div>
     </Box>
   );
 }
 
 const HEAT = [
-  "bg-neutral-50 text-neutral-400",
-  "bg-[#e3eefa] text-neutral-700",
-  "bg-[#a9cbee] text-neutral-900",
-  "bg-[#4a90d9] text-white",
-  "bg-[#1a5fa8] text-white",
+  "bg-slate-50 text-slate-400",
+  "bg-[#e8f1fb] text-slate-700",
+  "bg-[#8cb9e6] text-[#0b2f52]",
+  "bg-[#1a73c8] text-white",
+  "bg-[#0f4a82] text-white",
 ];
 
 /** IND-07: quando a procura aperta. Num período, o mapa dia × hora; num dia só, as chegadas hora a hora. */
@@ -588,7 +577,7 @@ function Demand({ m }: { m: Indicators }) {
     return (
       <Section title="Quando a procura aperta" note="chegadas à unidade, hora a hora" phrase={demandReading(d)}>
         {rows.length === 0 ? (
-          <p className="text-sm text-neutral-500">Ninguém chegou à unidade no dia.</p>
+          <p className="text-sm text-slate-500">Ninguém chegou à unidade no dia.</p>
         ) : (
           <Trend
             points={(rows[0]?.cells ?? []).map((c) => ({ label: `${c.hour}h`, value: c.perDay }))}
@@ -606,11 +595,11 @@ function Demand({ m }: { m: Indicators }) {
       phrase={demandReading(d)}
     >
       {rows.length === 0 ? (
-        <p className="text-sm text-neutral-500">Ninguém chegou à unidade no período.</p>
+        <p className="text-sm text-slate-500">Ninguém chegou à unidade no período.</p>
       ) : (
         <>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[480px] border-separate border-spacing-1 text-xs text-neutral-500">
+            <table className="w-full min-w-[480px] border-separate border-spacing-1 text-xs text-slate-500">
               <caption className="sr-only">Chegadas por dia da semana e hora, média por dia</caption>
               <thead>
                 <tr>
@@ -625,13 +614,13 @@ function Demand({ m }: { m: Indicators }) {
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.weekday}>
-                    <th scope="row" className="w-11 text-left font-medium">
+                    <th scope="row" className="w-11 text-left font-bold">
                       {WEEKDAY_SHORT[r.weekday]}
                     </th>
                     {r.cells.map((c) => (
                       <td
                         key={c.hour}
-                        className={`h-[30px] rounded text-center font-medium tabular-nums ${HEAT[c.level]}`}
+                        className={`h-[30px] rounded text-center font-bold tabular-nums ${HEAT[c.level]}`}
                       >
                         {c.perDay === 0 ? "" : c.perDay.toLocaleString("pt-BR")}
                       </td>
@@ -641,7 +630,7 @@ function Demand({ m }: { m: Indicators }) {
               </tbody>
             </table>
           </div>
-          <div className="mt-2.5 flex items-center gap-2 text-xs text-neutral-500" aria-hidden>
+          <div className="mt-2.5 flex items-center gap-2 text-xs text-slate-500" aria-hidden>
             menos
             {HEAT.slice(1).map((c) => (
               <span key={c} className={`h-2.5 w-[18px] rounded-[3px] ${c}`} />
@@ -656,7 +645,7 @@ function Demand({ m }: { m: Indicators }) {
 
 function Bar({ share, tone = "bg-primary" }: { share: number; tone?: string }) {
   return (
-    <div className="h-1.5 overflow-hidden rounded-full bg-neutral-100" aria-hidden>
+    <div className="h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden>
       <i
         className={`block h-full rounded-full ${tone}`}
         style={{ width: `${Math.max(0, Math.min(1, share)) * 100}%` }}
@@ -671,7 +660,7 @@ function Services({ s }: { s: Indicators["sections"]["services"] }) {
   return (
     <Section title="Procura por serviço" phrase={servicesReading(s)}>
       {s.length === 0 ? (
-        <p className="text-sm text-neutral-500">Ninguém entrou numa fila no período.</p>
+        <p className="text-sm text-slate-500">Ninguém entrou numa fila no período.</p>
       ) : (
         <ul className="flex flex-col">
           {s.map((x) => (
@@ -683,7 +672,7 @@ function Services({ s }: { s: Indicators["sections"]["services"] }) {
               <Bar share={x.entered / max} />
               <span className="text-right tabular-nums">
                 <b>{x.entered.toLocaleString("pt-BR")}</b>{" "}
-                <span className="ml-1 text-xs text-neutral-500">
+                <span className="ml-1 text-xs text-slate-500">
                   {x.waitMin === null ? "espera sem medida" : `espera ${x.waitMin} min`}
                 </span>
               </span>
@@ -691,7 +680,7 @@ function Services({ s }: { s: Indicators["sections"]["services"] }) {
           ))}
         </ul>
       )}
-      <p className="mt-2 text-xs text-neutral-500">Pessoas e espera média de cada serviço.</p>
+      <p className="mt-2 text-xs text-slate-500">Pessoas e espera média de cada serviço.</p>
     </Section>
   );
 }
@@ -701,9 +690,9 @@ function Who({ w }: { w: Indicators["sections"]["who"] }) {
   const total = Object.values(w.risk).reduce((a, b) => a + b, 0);
   const urgent = w.risk.urgent + w.risk.very_urgent + w.risk.emergency;
   const risk = [
-    { label: "rotina", n: w.risk.routine, tone: "bg-[#a9cbee]" },
+    { label: "rotina", n: w.risk.routine, tone: "bg-[#8cb9e6]" },
     { label: "atenção", n: w.risk.attention, tone: "bg-amber-300" },
-    { label: "urgente", n: urgent, tone: "bg-orange-600" },
+    { label: "urgente", n: urgent, tone: "bg-[#993029]" },
   ].filter((r) => r.n > 0);
   const aged = Object.values(w.ages).reduce((a, b) => a + b, 0);
   const maxAge = Math.max(1, ...Object.values(w.ages));
@@ -711,19 +700,19 @@ function Who({ w }: { w: Indicators["sections"]["who"] }) {
   if (total === 0)
     return (
       <Section title="Risco, prioridade e idade">
-        <p className="text-sm text-neutral-500">Ninguém entrou numa fila no período.</p>
+        <p className="text-sm text-slate-500">Ninguém entrou numa fila no período.</p>
       </Section>
     );
   return (
     <Section title="Risco, prioridade e idade" phrase={whoReading(w)}>
-      <p className="mb-1.5 text-[13px] font-medium text-neutral-500">Classificação de risco</p>
+      <p className="mb-1.5 text-[13px] font-bold text-slate-500">Classificação de risco</p>
       {/* A barra só com a cor; os nomes e as % na legenda (uma fatia estreita cortava o texto). */}
       <div className="flex h-1.5 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
         {risk.map((r) => (
           <span key={r.label} className={r.tone} style={{ width: `${(r.n / total) * 100}%` }} />
         ))}
       </div>
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-neutral-600">
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-slate-600">
         {risk.map((r) => (
           <span key={r.label} className="flex items-center gap-1.5">
             <span className={`size-2 rounded-full ${r.tone}`} aria-hidden />
@@ -732,28 +721,28 @@ function Who({ w }: { w: Indicators["sections"]["who"] }) {
         ))}
       </div>
       <div className="mt-3 flex flex-wrap gap-2 text-[13px]">
-        <span className="text-neutral-600">
+        <span className="text-slate-600">
           <b>{w.legalPriority.toLocaleString("pt-BR")}</b> com prioridade legal
         </span>
-        <span className="text-neutral-600">
+        <span className="text-slate-600">
           <b>{w.urgencyConfirmed.toLocaleString("pt-BR")}</b> com urgência confirmada
         </span>
-        <span className="text-neutral-600">
+        <span className="text-slate-600">
           <b>{w.returning.toLocaleString("pt-BR")}</b> voltaram no período
         </span>
       </div>
       {aged > 0 ? (
         <>
-          <p className="mt-3.5 mb-1.5 text-[13px] font-medium text-neutral-500">Idade</p>
+          <p className="mt-3.5 mb-1.5 text-[13px] font-bold text-slate-500">Idade</p>
           <div className="flex h-24 items-end gap-2.5">
             {AGE_BANDS.map((b) => (
               <div key={b} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-                <span className="text-xs font-semibold">{pct(w.ages[b], aged)}</span>
+                <span className="text-xs font-extrabold">{pct(w.ages[b], aged)}</span>
                 <i
                   className={`block w-full max-w-12 rounded-t ${b === "60+" ? "bg-primary" : "bg-primary/30"}`}
                   style={{ height: `${(w.ages[b] / maxAge) * 56}px` }}
                 />
-                <span className="text-xs text-neutral-500">{b}</span>
+                <span className="text-xs text-slate-500">{b}</span>
               </div>
             ))}
           </div>
@@ -769,21 +758,21 @@ function Team({ t }: { t: Indicators["operations"]["team"] }) {
   return (
     <Section title="Equipe e salas" phrase={teamReading(t)}>
       {t.hours.length === 0 ? (
-        <p className="text-sm text-neutral-500">Nenhuma chegada nem chamada no período.</p>
+        <p className="text-sm text-slate-500">Nenhuma chegada nem chamada no período.</p>
       ) : (
         <div className="grid gap-6 md:grid-cols-2">
           <div>
-            <p className="text-[13px] font-medium text-neutral-500">Chegadas por hora, média por dia</p>
+            <p className="text-[13px] font-bold text-slate-500">Chegadas por hora, média por dia</p>
             <Trend points={points(t.arrivals)} unit="" label="Chegadas por hora" shape="bars" />
           </div>
           <div>
-            <p className="text-[13px] font-medium text-neutral-500">Salas chamando por hora, média por dia</p>
+            <p className="text-[13px] font-bold text-slate-500">Salas chamando por hora, média por dia</p>
             <Trend points={points(t.rooms)} unit="" label="Salas chamando por hora" shape="bars" />
           </div>
         </div>
       )}
       <p className="mt-3 text-[13px]">
-        <span className="text-neutral-600">
+        <span className="text-slate-600">
           <b>{t.breakMin.toLocaleString("pt-BR")} min</b> de pausa planejada nas sessões
         </span>
       </p>
@@ -797,7 +786,7 @@ function SystemHealth({ s }: { s: Indicators["operations"]["system"] }) {
     <Section title="O sistema está funcionando?">
       <ul>
         {systemRows(s).map((r) => (
-          <li key={r.label} className="flex items-center gap-2.5 border-t border-neutral-200 py-2.5 text-sm">
+          <li key={r.label} className="flex items-center gap-2.5 border-t border-slate-200 py-2.5 text-sm">
             <span className="flex-1">{r.label}</span>
             <b>{r.value}</b>
           </li>
@@ -817,7 +806,7 @@ function Slots({ o }: { o: Indicators["operations"] }) {
       phrase={idle === null ? null : `${idle}% das vagas das sessões ficaram sem ninguém.`}
     >
       {idle !== null ? (
-        <div className="mb-3 flex h-[22px] gap-0.5 overflow-hidden rounded text-xs font-medium">
+        <div className="mb-3 flex h-[22px] gap-0.5 overflow-hidden rounded text-xs font-bold">
           <span
             className="flex items-center bg-primary px-2 whitespace-nowrap text-white"
             style={{ width: `${100 - idle}%` }}
@@ -826,7 +815,7 @@ function Slots({ o }: { o: Indicators["operations"] }) {
           </span>
           {idle > 0 ? (
             <span
-              className="flex items-center bg-neutral-100 px-2 whitespace-nowrap text-neutral-700"
+              className="flex items-center bg-slate-100 px-2 whitespace-nowrap text-slate-700"
               style={{ width: `${idle}%` }}
             >
               ociosas {idle}%
@@ -834,9 +823,9 @@ function Slots({ o }: { o: Indicators["operations"] }) {
           ) : null}
         </div>
       ) : null}
-      <p className="mb-1.5 text-[13px] font-medium text-neutral-500">Lista de espera da agenda: dias até a vaga</p>
+      <p className="mb-1.5 text-[13px] font-bold text-slate-500">Lista de espera da agenda: dias até a vaga</p>
       {o.agenda.queues.length === 0 ? (
-        <p className="text-sm text-neutral-500">Ninguém saiu da lista de espera para uma vaga no período.</p>
+        <p className="text-sm text-slate-500">Ninguém saiu da lista de espera para uma vaga no período.</p>
       ) : (
         <ul>
           {o.agenda.queues.map((q) => (
@@ -851,10 +840,10 @@ function Slots({ o }: { o: Indicators["operations"] }) {
         </ul>
       )}
       <div className="mt-3 flex flex-wrap gap-2 text-[13px]">
-        <span className="text-neutral-600">
+        <span className="text-slate-600">
           <b>{o.agenda.refusals.toLocaleString("pt-BR")}</b> recusas de vaga
         </span>
-        <span className="text-neutral-600">
+        <span className="text-slate-600">
           <b>{o.agenda.askedStillNeed.toLocaleString("pt-BR")}</b> receberam o "ainda precisa?"
         </span>
       </div>
@@ -873,7 +862,7 @@ function Advance({ a }: { a: Indicators["sections"]["advance"] }) {
       phrase={total === 0 ? null : `${rows[0].pct}% se inscrevem no próprio dia.`}
     >
       {total === 0 ? (
-        <p className="text-sm text-neutral-500">Ninguém entrou numa fila no período.</p>
+        <p className="text-sm text-slate-500">Ninguém entrou numa fila no período.</p>
       ) : (
         <ul>
           {rows.map((r) => (
@@ -940,8 +929,8 @@ function Trend({
         aria-hidden="true"
         focusable="false"
       >
-        <line x1="0" y1={H - 1} x2={W} y2={H - 1} stroke="#ededed" strokeWidth="2" />
-        {small ? null : <line x1="0" y1={H / 2} x2={W} y2={H / 2} stroke="#ededed" strokeDasharray="4 6" />}
+        <line x1="0" y1={H - 1} x2={W} y2={H - 1} stroke="#e1e8ea" strokeWidth="2" />
+        {small ? null : <line x1="0" y1={H / 2} x2={W} y2={H / 2} stroke="#e1e8ea" strokeDasharray="4 6" />}
         {shape === "line"
           ? runs
               .filter((r) => r.length > 0)
@@ -998,11 +987,11 @@ function Trend({
         ))}
       </div>
       {shown ? (
-        <span className="pointer-events-none absolute -top-6 left-0 rounded-md bg-neutral-900 px-2 py-0.5 text-xs font-medium text-white">
+        <span className="pointer-events-none absolute -top-6 left-0 rounded-md bg-slate-900 px-2 py-0.5 text-xs font-bold text-white">
           {text(shown)}
         </span>
       ) : null}
-      <div className="flex justify-between text-[11px] text-neutral-400 tabular-nums" aria-hidden>
+      <div className="flex justify-between text-[11px] text-slate-400 tabular-nums" aria-hidden>
         <span>{points[0]?.label}</span>
         <span>{points.at(-1)?.label}</span>
       </div>
@@ -1022,12 +1011,12 @@ function Trend({
 }
 
 const OUTCOME_COLORS: Record<string, string> = {
-  attended: "#1a73c8",
-  inQueue: "#a9cbee",
-  noShows: "#c2410c",
-  cancelled: "#a3a3a3",
-  reassigned: "#d4d4d4",
-  otherExits: "#525252",
+  attended: "#2f9e44",
+  inQueue: "#1a73c8",
+  noShows: "#993029",
+  cancelled: "#8a9496",
+  reassigned: "#d9a400",
+  otherExits: "#3d4445",
 };
 
 /** IND-06: o que acontece agora na unidade (a tela busca de novo a cada minuto). */
@@ -1059,10 +1048,10 @@ function Now({ now }: { now: NonNullable<Indicators["now"]> }) {
       />
       <dl className="grid sm:grid-cols-2 xl:grid-cols-4">
         {cells.map((c) => (
-          <div key={c.label} className="flex flex-col gap-0.5 border-neutral-100 px-5 py-4 xl:not-last:border-r">
-            <dt className="text-[13px] text-neutral-500">{c.label}</dt>
-            <dd className="text-[22px] font-semibold tracking-[-0.02em] tabular-nums">{c.value}</dd>
-            {c.note ? <dd className="text-xs text-neutral-500">{c.note}</dd> : null}
+          <div key={c.label} className="flex flex-col gap-0.5 border-slate-100 px-5 py-4 xl:not-last:border-r">
+            <dt className="text-[13px] text-slate-500">{c.label}</dt>
+            <dd className="text-[22px] font-extrabold tabular-nums">{c.value}</dd>
+            {c.note ? <dd className="text-xs text-slate-500">{c.note}</dd> : null}
           </div>
         ))}
       </dl>
@@ -1083,11 +1072,11 @@ function InPeriod({
   return (
     <div>
       {people.entered === 0 ? (
-        <p className="px-5 pb-4 text-sm text-neutral-500">Ninguém entrou numa fila no período.</p>
+        <p className="px-5 pb-4 text-sm text-slate-500">Ninguém entrou numa fila no período.</p>
       ) : (
         <>
-          <p className="px-5 pb-1.5 text-[13px] text-neutral-500">
-            O que aconteceu com as <b className="text-neutral-900">{people.entered.toLocaleString("pt-BR")}</b> pessoas
+          <p className="px-5 pb-1.5 text-[13px] text-slate-500">
+            O que aconteceu com as <b className="text-slate-900">{people.entered.toLocaleString("pt-BR")}</b> pessoas
             que entraram
           </p>
           <div className="mx-5 my-2 flex h-1.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
@@ -1101,32 +1090,29 @@ function InPeriod({
           </div>
           <ul>
             {list.map((o) => (
-              <li key={o.key} className="flex items-center gap-2.5 border-t border-neutral-100 px-5 py-2.5 text-sm">
+              <li key={o.key} className="flex items-center gap-2.5 border-t border-slate-100 px-5 py-2.5 text-sm">
                 <span className="size-2 flex-none rounded-full" style={{ background: OUTCOME_COLORS[o.key] }} />
                 <span className="flex-1">{o.label}</span>
                 <span className="tabular-nums">{o.count.toLocaleString("pt-BR")}</span>
-                <span className="w-14 text-right text-neutral-500 tabular-nums">{o.pct}</span>
+                <span className="w-14 text-right text-slate-500 tabular-nums">{o.pct}</span>
               </li>
             ))}
           </ul>
           {sent ? (
-            <div className="flex flex-col gap-2 border-t border-neutral-100 px-5 py-3 text-sm">
+            <div className="flex flex-col gap-2 border-t border-slate-100 px-5 py-3 text-sm">
               <p>
                 <b>{sent.total.toLocaleString("pt-BR")}</b> dos atendidos encaminhados para fora da unidade
               </p>
               <ul className="flex flex-wrap gap-1.5">
                 {sent.rows.map((o) => (
-                  <li
-                    key={o.label}
-                    className="rounded border border-neutral-200 px-1.5 py-0.5 text-xs text-neutral-600"
-                  >
+                  <li key={o.label} className="rounded border border-slate-200 px-1.5 py-0.5 text-xs text-slate-600">
                     {o.label}: {o.count.toLocaleString("pt-BR")}
                   </li>
                 ))}
               </ul>
             </div>
           ) : null}
-          <p className="flex items-center gap-2.5 border-t border-neutral-100 px-5 py-3 text-[13px] text-neutral-600">
+          <p className="flex items-center gap-2.5 border-t border-slate-100 px-5 py-3 text-[13px] text-slate-600">
             <SmartphoneIcon className="size-4" aria-hidden />
             {people.viaApp.toLocaleString("pt-BR")} entraram pelo app
           </p>
@@ -1140,15 +1126,15 @@ function InPeriod({
 function Skeleton() {
   return (
     <div
-      className="flex flex-col gap-5 rounded-lg border border-neutral-200 bg-white p-5"
+      className="flex flex-col gap-5 rounded-lg border border-slate-200 bg-white p-5"
       role="status"
       aria-busy="true"
       aria-label="Carregando os indicadores"
     >
-      <div className="h-7 w-2/3 rounded bg-neutral-100" />
+      <div className="h-7 w-2/3 rounded bg-slate-100" />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[0, 1, 2, 3].map((k) => (
-          <div key={k} className="h-[130px] rounded bg-neutral-50" />
+          <div key={k} className="h-[130px] rounded bg-slate-50" />
         ))}
       </div>
     </div>
