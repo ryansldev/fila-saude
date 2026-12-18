@@ -275,7 +275,7 @@ function Network({ net, chosen }: { net: NetworkIndicators; chosen: string | nul
               <tr
                 key={c.id}
                 aria-current={c.id === chosen || undefined}
-                className={c.id === chosen ? "bg-[#f7faff]" : ""}
+                className={`transition-colors duration-150 ease-[ease] ${c.id === chosen ? "bg-[#f7faff]" : ""}`}
               >
                 <td className={`${TD} font-bold`}>{c.name}</td>
                 <td className={`${TD} ds-num`}>
@@ -396,7 +396,8 @@ function Body({
     );
   const { m } = shown;
   const stale = q.detail === null;
-  const look = `motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-300 transition-opacity ${stale ? "opacity-50" : ""}`;
+  // Os números novos entram com `.ds-enter` (do design system); os antigos esmaecem enquanto os novos chegam.
+  const look = `ds-enter transition-opacity duration-150 ${stale ? "opacity-50" : ""}`;
   const key = `${shown.name}|${m.from}|${m.to}`;
   return (
     <>
@@ -406,10 +407,7 @@ function Body({
       {network ?? (m.now ? <Now now={m.now} /> : null)}
       <div key={`c${key}`} className={`flex flex-col gap-4 ${look}`} aria-busy={stale}>
         <Segmented label="O que ver nos indicadores" options={TABS} current={tab} change={setTab} />
-        <div
-          key={tab}
-          className="flex flex-col gap-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200"
-        >
+        <div key={tab} className="ds-fade flex flex-col gap-4">
           {tab === "todos" || tab === "procura" ? (
             <Group id="procura" titled={tab === "todos"}>
               <Demand m={m} />

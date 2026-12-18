@@ -34,6 +34,25 @@ describe("tokens.css do painel", () => {
     expect(css).not.toMatch(/\.ds-small\{[^}]*font-size/);
   });
 
+  it("movimento: a curva ease-out forte, o popover que nasce do gatilho e a entrada de conteúdo, com movimento reduzido só no fade", () => {
+    const raw = generateCss();
+    const css = without(raw);
+    expect(css).toContain("--ds-ease-out:cubic-bezier(0.23,1,0.32,1)");
+    // Popover (Base UI): escala a partir do gatilho, só opacity e transform, 200ms na entrada e 150ms na saída.
+    expect(css).toMatch(/\.ds-pop\{[^}]*transform-origin:var\(--transform-origin\)/);
+    expect(css).toMatch(/\.ds-pop\{[^}]*transition:opacity200msvar\(--ds-ease-out\),transform200msvar\(--ds-ease-out\)/);
+    expect(css).toMatch(/\.ds-pop\[data-starting-style\],\.ds-pop\[data-ending-style\]\{opacity:0;transform:scale\(0\.96\)/);
+    expect(css).toMatch(/\.ds-pop\[data-ending-style\]\{transition-duration:150ms/);
+    // Conteúdo que troca: sobe 2px e aparece em 250ms; a aba, só o fade em 150ms.
+    expect(css).toMatch(/\.ds-enter\{animation:ds-enter250msvar\(--ds-ease-out\)backwards/);
+    expect(css).toMatch(/\.ds-fade\{animation:ds-fade150msvar\(--ds-ease-out\)backwards/);
+    expect(css).not.toContain("transition:all");
+    // Movimento reduzido: sem deslocamento nem escala, o fade fica.
+    const reduced = without(raw.slice(raw.indexOf("@media (prefers-reduced-motion: reduce)")));
+    expect(reduced).toMatch(/\.ds-pop\[data-starting-style\],\.ds-pop\[data-ending-style\]\{transform:none/);
+    expect(reduced).toMatch(/\.ds-enter\{animation-name:ds-fade/);
+  });
+
   it("o tokens.css versionado está em dia (senão: npm run design:gen)", () => {
     const file = readFileSync(new URL("../tokens.css", import.meta.url), "utf8");
     expect(file, "rode npm run design:gen").toBe(generateCss());

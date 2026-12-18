@@ -59,7 +59,7 @@ export function UnitPicker({
         <Popover.Positioner side="bottom" align="end" sideOffset={8} className="z-50">
           <Popover.Popup
             aria-label="Escolher o que mostrar"
-            className="flex max-h-[min(420px,70vh)] w-[300px] max-w-[calc(100vw-2rem)] flex-col gap-0.5 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-lg outline-none"
+            className="flex max-h-[min(420px,70vh)] w-[300px] max-w-[calc(100vw-2rem)] flex-col gap-0.5 overflow-y-auto ds-pop rounded-2xl border border-slate-200 bg-white p-2 shadow-lg outline-none"
           >
             {first ? (
               <>

@@ -6,6 +6,7 @@
   --ds-line: #e1e8ea;
   --ds-danger: #993029;
   --ds-success: #2f9e44;
+  --ds-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 @layer components {
 .ds-btn {
@@ -18,6 +19,17 @@
 .ds-btn > span { overflow: hidden; text-overflow: ellipsis; }
 .ds-num { font-family: var(--font-geist), Geist, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 .ds-small { font-family: var(--font-geist), Geist, system-ui, sans-serif; }
+.ds-pop { transform-origin: var(--transform-origin); transition: opacity 200ms var(--ds-ease-out), transform 200ms var(--ds-ease-out); }
+.ds-pop[data-starting-style], .ds-pop[data-ending-style] { opacity: 0; transform: scale(0.96); }
+.ds-pop[data-ending-style] { transition-duration: 150ms; }
+.ds-enter { animation: ds-enter 250ms var(--ds-ease-out) backwards; }
+.ds-fade { animation: ds-fade 150ms var(--ds-ease-out) backwards; }
+@keyframes ds-enter { from { opacity: 0; transform: translateY(2px); } }
+@keyframes ds-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ds-pop[data-starting-style], .ds-pop[data-ending-style] { transform: none; }
+  .ds-enter { animation-name: ds-fade; }
+}
 .ds-btn-primary { background: #1a73c8; border-color: #1a73c8; border-bottom-color: #145a9b; color: #ffffff; font-weight: 800; }
 .ds-btn-secondary { background: #ffffff; border-color: #e1e8ea; border-bottom-color: #e1e8ea; color: #1a73c8; font-weight: 800; }
 .ds-btn-success { background: #2f9e44; border-color: #2f9e44; border-bottom-color: #237a34; color: #ffffff; font-weight: 800; }

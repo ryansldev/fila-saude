@@ -37,3 +37,15 @@ export const FONT = {
 } as const;
 
 export const DISABLED_OPACITY = 0.45;
+
+/**
+ * Movimento (Emil Kowalski, skill `animate`): curva ease-out forte para entrar e sair; durações dentro do orçamento de
+ * UI (popover 200ms, saída 150ms, conteúdo que troca 250ms, fade de aba 150ms).
+ */
+export const MOTION = {
+  easeOut: "cubic-bezier(0.23, 1, 0.32, 1)",
+  popIn: 200,
+  popOut: 150,
+  enter: 250,
+  fade: 150,
+} as const;

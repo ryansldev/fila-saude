@@ -40,7 +40,7 @@ export function PeriodPicker<T extends string>({
         <Popover.Positioner side="bottom" align="end" sideOffset={8} className="z-50">
           <Popover.Popup
             aria-label="Escolher o período"
-            className="flex w-[460px] max-w-[calc(100vw-2rem)] flex-wrap rounded-2xl border border-slate-200 bg-white shadow-lg outline-none"
+            className="flex w-[460px] max-w-[calc(100vw-2rem)] flex-wrap ds-pop rounded-2xl border border-slate-200 bg-white shadow-lg outline-none"
           >
             <div className="flex flex-[0_0_170px] flex-col gap-0.5 border-r border-slate-200 p-2">
               {options.map((o) => (
