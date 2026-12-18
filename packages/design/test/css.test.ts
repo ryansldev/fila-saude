@@ -21,6 +21,13 @@ describe("tokens.css do painel", () => {
     expect(css.indexOf(".ds-btn-default {")).toBeGreaterThan(layer);
   });
 
+  it("números e dados em Geist com algarismos de mesma largura; o resto continua em Nunito", () => {
+    const css = without(generateCss());
+    expect(css).toMatch(/\.ds-num\{[^}]*font-family:var\(--font-geist\)/);
+    expect(css).toMatch(/\.ds-num\{[^}]*font-variant-numeric:tabular-nums/);
+    expect(css).toMatch(/\.ds-btn\{[^}]*font-family:var\(--font-nunito\)/);
+  });
+
   it("o tokens.css versionado está em dia (senão: npm run design:gen)", () => {
     const file = readFileSync(new URL("../tokens.css", import.meta.url), "utf8");
     expect(file, "rode npm run design:gen").toBe(generateCss());

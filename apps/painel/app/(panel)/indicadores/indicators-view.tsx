@@ -233,7 +233,8 @@ const PILL: Record<NetworkCard["waitTone"], string> = {
 };
 
 const TH = "px-5 py-2.5 text-left text-xs font-bold text-slate-500";
-const TD = "border-t border-slate-100 px-5 py-3 tabular-nums";
+const TD = "border-t border-slate-100 px-5 py-3";
+const NUM = `${TD} ds-num text-right`;
 
 /** O cabeçalho de um painel com tabela: título, a frase e uma nota à direita. */
 function PanelHead({ title, phrase, note }: { title: string; phrase?: string | null; note: ReactNode }) {
@@ -277,7 +278,7 @@ function Network({ net, chosen }: { net: NetworkIndicators; chosen: string | nul
                 className={c.id === chosen ? "bg-[#f7faff]" : ""}
               >
                 <td className={`${TD} font-bold`}>{c.name}</td>
-                <td className={TD}>
+                <td className={`${TD} ds-num`}>
                   <span className="flex items-center gap-3">
                     <span className="block h-1.5 w-40 flex-none rounded-full bg-slate-100" aria-hidden>
                       <i
@@ -288,10 +289,8 @@ function Network({ net, chosen }: { net: NetworkIndicators; chosen: string | nul
                     {c.attended.toLocaleString("pt-BR")}
                   </span>
                 </td>
-                <td className={`${TD} text-right ${PILL[c.waitTone]}`}>
-                  {c.wait === null ? "sem medida" : `${c.wait} min`}
-                </td>
-                <td className={`${TD} text-right ${PILL[c.noShowsTone]}`}>
+                <td className={`${NUM} ${PILL[c.waitTone]}`}>{c.wait === null ? "sem medida" : `${c.wait} min`}</td>
+                <td className={`${NUM} ${PILL[c.noShowsTone]}`}>
                   {c.noShows === null ? "sem medida" : `${c.noShows}%`}
                 </td>
               </tr>
@@ -341,11 +340,11 @@ function LiveNetwork({ net }: { net: NetworkIndicators }) {
                   {u.name}{" "}
                   <span className={`ml-1.5 text-xs font-normal ${LIVE_TONE[u.state.tone]}`}>{u.state.text}</span>
                 </td>
-                <td className={`${TD} text-right`}>{u.waiting}</td>
-                <td className={`${TD} text-right ${u.state.tone === "warn" ? LIVE_TONE.warn : ""}`}>
+                <td className={NUM}>{u.waiting}</td>
+                <td className={`${NUM} ${u.state.tone === "warn" ? LIVE_TONE.warn : ""}`}>
                   {u.roomsCalling} de {u.roomsOpen}
                 </td>
-                <td className={`${TD} text-right`}>{u.averageMin === null ? "sem medida" : `${u.averageMin} min`}</td>
+                <td className={NUM}>{u.averageMin === null ? "sem medida" : `${u.averageMin} min`}</td>
               </tr>
             ))}
           </tbody>
@@ -511,7 +510,7 @@ function Summary({ m, name }: { m: Indicators; name: string }) {
               {value === null ? (
                 <span className="py-1.5 text-base text-slate-500">sem medida</span>
               ) : (
-                <span className="text-[30px] leading-tight font-extrabold tabular-nums">
+                <span className="text-[30px] leading-tight font-bold ds-num">
                   {value.toLocaleString("pt-BR")}
                   <span className="ml-0.5 text-base font-bold text-slate-500">{c.unit.trim()}</span>
                 </span>
@@ -618,10 +617,7 @@ function Demand({ m }: { m: Indicators }) {
                       {WEEKDAY_SHORT[r.weekday]}
                     </th>
                     {r.cells.map((c) => (
-                      <td
-                        key={c.hour}
-                        className={`h-[30px] rounded text-center font-bold tabular-nums ${HEAT[c.level]}`}
-                      >
+                      <td key={c.hour} className={`h-[30px] rounded text-center font-bold ds-num ${HEAT[c.level]}`}>
                         {c.perDay === 0 ? "" : c.perDay.toLocaleString("pt-BR")}
                       </td>
                     ))}
@@ -670,7 +666,7 @@ function Services({ s }: { s: Indicators["sections"]["services"] }) {
             >
               <span>{x.name}</span>
               <Bar share={x.entered / max} />
-              <span className="text-right tabular-nums">
+              <span className="text-right ds-num">
                 <b>{x.entered.toLocaleString("pt-BR")}</b>{" "}
                 <span className="ml-1 text-xs text-slate-500">
                   {x.waitMin === null ? "espera sem medida" : `espera ${x.waitMin} min`}
@@ -716,7 +712,7 @@ function Who({ w }: { w: Indicators["sections"]["who"] }) {
         {risk.map((r) => (
           <span key={r.label} className="flex items-center gap-1.5">
             <span className={`size-2 rounded-full ${r.tone}`} aria-hidden />
-            {r.label} <b className="tabular-nums">{pct(r.n, total)}</b>
+            {r.label} <b className="ds-num">{pct(r.n, total)}</b>
           </span>
         ))}
       </div>
@@ -737,7 +733,7 @@ function Who({ w }: { w: Indicators["sections"]["who"] }) {
           <div className="flex h-24 items-end gap-2.5">
             {AGE_BANDS.map((b) => (
               <div key={b} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-                <span className="text-xs font-extrabold">{pct(w.ages[b], aged)}</span>
+                <span className="ds-num text-xs font-extrabold">{pct(w.ages[b], aged)}</span>
                 <i
                   className={`block w-full max-w-12 rounded-t ${b === "60+" ? "bg-primary" : "bg-primary/30"}`}
                   style={{ height: `${(w.ages[b] / maxAge) * 56}px` }}
@@ -788,7 +784,7 @@ function SystemHealth({ s }: { s: Indicators["operations"]["system"] }) {
         {systemRows(s).map((r) => (
           <li key={r.label} className="flex items-center gap-2.5 border-t border-slate-200 py-2.5 text-sm">
             <span className="flex-1">{r.label}</span>
-            <b>{r.value}</b>
+            <b className="ds-num">{r.value}</b>
           </li>
         ))}
       </ul>
@@ -832,7 +828,7 @@ function Slots({ o }: { o: Indicators["operations"] }) {
             <li key={q.queueId} className="grid grid-cols-[150px_minmax(0,1fr)_70px] items-center gap-2.5 py-1 text-sm">
               <span>{q.name}</span>
               <Bar share={q.averageDays / maxDays} />
-              <b className="text-right">
+              <b className="ds-num text-right">
                 {q.averageDays.toLocaleString("pt-BR")} {q.averageDays === 1 ? "dia" : "dias"}
               </b>
             </li>
@@ -869,7 +865,7 @@ function Advance({ a }: { a: Indicators["sections"]["advance"] }) {
             <li key={r.label} className="grid grid-cols-[130px_minmax(0,1fr)_46px] items-center gap-2.5 py-1.5 text-sm">
               <span>{r.label}</span>
               <Bar share={r.pct / max} />
-              <b className="text-right">{r.pct}%</b>
+              <b className="ds-num text-right">{r.pct}%</b>
             </li>
           ))}
         </ul>
@@ -991,7 +987,7 @@ function Trend({
           {text(shown)}
         </span>
       ) : null}
-      <div className="flex justify-between text-[11px] text-slate-400 tabular-nums" aria-hidden>
+      <div className="flex justify-between text-[11px] text-slate-400 ds-num" aria-hidden>
         <span>{points[0]?.label}</span>
         <span>{points.at(-1)?.label}</span>
       </div>
@@ -1050,7 +1046,7 @@ function Now({ now }: { now: NonNullable<Indicators["now"]> }) {
         {cells.map((c) => (
           <div key={c.label} className="flex flex-col gap-0.5 border-slate-100 px-5 py-4 xl:not-last:border-r">
             <dt className="text-[13px] text-slate-500">{c.label}</dt>
-            <dd className="text-[22px] font-extrabold tabular-nums">{c.value}</dd>
+            <dd className="text-[22px] font-bold ds-num">{c.value}</dd>
             {c.note ? <dd className="text-xs text-slate-500">{c.note}</dd> : null}
           </div>
         ))}
@@ -1093,8 +1089,8 @@ function InPeriod({
               <li key={o.key} className="flex items-center gap-2.5 border-t border-slate-100 px-5 py-2.5 text-sm">
                 <span className="size-2 flex-none rounded-full" style={{ background: OUTCOME_COLORS[o.key] }} />
                 <span className="flex-1">{o.label}</span>
-                <span className="tabular-nums">{o.count.toLocaleString("pt-BR")}</span>
-                <span className="w-14 text-right text-slate-500 tabular-nums">{o.pct}</span>
+                <span className="ds-num">{o.count.toLocaleString("pt-BR")}</span>
+                <span className="w-14 text-right text-slate-500 ds-num">{o.pct}</span>
               </li>
             ))}
           </ul>

@@ -48,7 +48,7 @@ Fonte única, em TypeScript (`tokens.ts`), consumida:
 
 Conteúdo mínimo:
 - **Cores de marca e de estado:** ação `#1a73c8` (pressionado `#185b9a`, sombra `#145a9b`), tinta, tinta suave, linha, superfícies, sucesso, perigo, aviso. Valores de hoje do app (`COR` em `apps/mobile/src/components/ui.tsx`).
-- **Fonte:** Nunito (600, 700, 800).
+- **Fonte:** Nunito (600, 700, 800). No painel, **números e dados** (valores grandes, células de número das tabelas, mapas, contagens) em **Geist** com algarismos de mesma largura: a classe `.ds-num` (AD-102). Títulos, rótulos, nomes e textos continuam em Nunito.
 - **Botão:** variações, densidades, tamanhos, estados (abaixo).
 - **Cantos e espaçamentos** usados pelos botões e cartões.
 
