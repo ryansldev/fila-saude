@@ -5,6 +5,7 @@ import {
   BellOff,
   Building2,
   ChevronRight,
+  CircleCheck,
   CreditCard,
   Ellipsis,
   FileText,
@@ -732,7 +733,12 @@ export function DayTicketCard({
   const b = ticketCardFor(en, sit);
   return (
     <View style={[{ backgroundColor: COLOR.surface, borderRadius: 22, overflow: "hidden" }, SHADOW]}>
-      <TicketBandRow text={b.banner} background={COLOR.action} onMore={onMore} />
+      <TicketBandRow
+        text={b.banner}
+        background={b.done ? COLOR.call : COLOR.action}
+        Icon={b.done ? CircleCheck : undefined}
+        onMore={b.done ? undefined : onMore}
+      />
       <Tappable onOpen={onOpen} en={en} style={{ paddingHorizontal: 18, paddingTop: 14, paddingBottom: 16, gap: 2 }}>
         <Text style={{ fontFamily: FONT.extra, fontSize: 21, lineHeight: 27, color: COLOR.ink }}>
           {en.queue.toLowerCase()}
@@ -744,7 +750,28 @@ export function DayTicketCard({
       </Tappable>
       <Perforation />
       <View style={{ alignItems: "center", gap: 10, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 18 }}>
-        {b.ticket ? (
+        {b.done ? (
+          <>
+            {b.done.split("\n").map((line, i) => (
+              <Text
+                key={line}
+                style={{
+                  fontFamily: i === 0 ? FONT.extra : FONT.bold,
+                  fontSize: i === 0 ? 18 : 16,
+                  color: i === 0 ? COLOR.successInk : COLOR.inkMuted,
+                  textAlign: "center",
+                }}
+              >
+                {line}
+              </Text>
+            ))}
+            <Button
+              text="ver no histórico"
+              variant="text"
+              onPress={() => router.push({ pathname: "/atendimentos", params: { aba: "historico" } })}
+            />
+          </>
+        ) : b.ticket ? (
           <>
             <Text style={{ fontFamily: FONT.extra, fontSize: 13, letterSpacing: 1.2, color: COLOR.inkMuted }}>
               SUA SENHA

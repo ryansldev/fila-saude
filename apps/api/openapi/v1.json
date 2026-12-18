@@ -704,6 +704,7 @@
                           { "type": "null" }
                         ]
                       },
+                      "attendedRoom": { "type": ["string", "null"] },
                       "pendingChecks": { "type": "array", "items": { "type": "string" } },
                       "arrivalDeadline": {
                         "anyOf": [
@@ -778,6 +779,7 @@
                       "itemState",
                       "estimate",
                       "call",
+                      "attendedRoom",
                       "pendingChecks",
                       "arrivalDeadline",
                       "callRound",

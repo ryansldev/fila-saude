@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { PatientTabs, useMyQueue } from "@/components/care";
@@ -12,7 +12,9 @@ type Tab = "upcoming" | "history";
  */
 export default function Appointments() {
   const f = useMyQueue();
-  const [tab, setTab] = useState<Tab>("upcoming");
+  // "ver no histórico" do bilhete verde abre direto o histórico.
+  const { aba } = useLocalSearchParams<{ aba?: string }>();
+  const [tab, setTab] = useState<Tab>(aba === "historico" ? "history" : "upcoming");
   const upcoming = f.list
     .filter((x) => x.summary.group === "upcoming" || x.summary.group === "no_date")
     .sort((a, b) => (a.en.session?.start ?? "9").localeCompare(b.en.session?.start ?? "9"));

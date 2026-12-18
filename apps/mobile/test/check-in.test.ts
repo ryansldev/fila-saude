@@ -39,6 +39,7 @@ const entry = (over: Partial<MyEntry> = {}): MyEntry => ({
   itemState: "present",
   estimate: { kind: "position", position: 3, minutes: 20 },
   call: null,
+  attendedRoom: null,
   pendingChecks: [],
   arrivalDeadline: null,
   callRound: null,

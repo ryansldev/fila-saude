@@ -28,6 +28,7 @@ const base: MyEntry = {
   itemState: "remote",
   estimate: null,
   call: null,
+  attendedRoom: null,
   pendingChecks: [],
   arrivalDeadline: null,
   callRound: null,

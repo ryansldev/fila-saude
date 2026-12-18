@@ -30,6 +30,7 @@ const base: MyEntry = {
   itemState: null,
   estimate: null,
   call: null,
+  attendedRoom: null,
   pendingChecks: [],
   arrivalDeadline: null,
   callRound: null,
