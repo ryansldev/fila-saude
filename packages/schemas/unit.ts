@@ -209,6 +209,16 @@ export const indicatorsQuerySchema = z
     path: ["to"],
   });
 
+/** IND-06: o que acontece agora numa unidade, sem nomes de pacientes. */
+const unitNowSchema = z.object({
+  waiting: count,
+  oldestMin: minutes.nullable(),
+  averageMin: minutes.nullable(),
+  roomsCalling: count,
+  roomsOpen: count,
+  calledToday: count,
+});
+
 /** As pessoas e a espera de um período ou de uma faixa dele; `averageMin` nulo sem medida. */
 const tallySchema = z.object({
   people: peopleSchema,
@@ -229,16 +239,7 @@ export const indicatorsSchema = z.object({
   previous: tallySchema,
   series: z.array(tallySchema.extend({ key: z.string() })),
   /** IND-06: o que acontece agora na unidade; só com hoje no período e uma unidade (na rede, nulo). */
-  now: z
-    .object({
-      waiting: count,
-      oldestMin: minutes.nullable(),
-      averageMin: minutes.nullable(),
-      roomsCalling: count,
-      roomsOpen: count,
-      calledToday: count,
-    })
-    .nullable(),
+  now: unitNowSchema.nullable(),
   /** IND-11 a IND-13: equipe e salas, o sistema e as vagas e a agenda. */
   operations: z.object({
     team: z.object({
@@ -297,6 +298,7 @@ export type Indicators = z.infer<typeof indicatorsSchema>;
 
 /** A rede (só a gestão da SMS): os indicadores somados e o período de cada unidade, as sem ninguém também. */
 export const networkIndicatorsSchema = indicatorsSchema.extend({
-  units: z.array(z.object({ id: z.string(), name: z.string(), current: tallySchema })),
+  /** Cada unidade com o seu período e o seu agora (nulo sem hoje no período), as sem ninguém também. */
+  units: z.array(z.object({ id: z.string(), name: z.string(), current: tallySchema, now: unitNowSchema.nullable() })),
 });
 export type NetworkIndicators = z.infer<typeof networkIndicatorsSchema>;

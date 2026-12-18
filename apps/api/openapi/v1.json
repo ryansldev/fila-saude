@@ -2066,9 +2066,44 @@
                             },
                             "required": ["people", "wait"],
                             "additionalProperties": false
+                          },
+                          "now": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "waiting": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  "oldestMin": {
+                                    "anyOf": [
+                                      { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "averageMin": {
+                                    "anyOf": [
+                                      { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "roomsCalling": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  "roomsOpen": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  "calledToday": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                                },
+                                "required": [
+                                  "waiting",
+                                  "oldestMin",
+                                  "averageMin",
+                                  "roomsCalling",
+                                  "roomsOpen",
+                                  "calledToday"
+                                ],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
-                        "required": ["id", "name", "current"],
+                        "required": ["id", "name", "current", "now"],
                         "additionalProperties": false
                       }
                     }

@@ -10,7 +10,6 @@ import { PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { PeriodPicker } from "@/components/ui/period-picker";
 import { PickCard } from "@/components/ui/pick-card";
-import { Segmented } from "@/components/ui/segmented";
 import { useCurrentUnit, userUnits } from "@/lib/current-unit";
 import {
   advanceRows,
@@ -24,6 +23,7 @@ import {
   demandReading,
   heatRows,
   idleSlots,
+  liveUnits,
   NETWORK,
   type NetworkCard,
   networkCards,
@@ -35,8 +35,8 @@ import {
   periodErrors,
   periodFromQuery,
   periodLabel,
-  reading,
   servicesReading,
+  summaryHeadline,
   systemRows,
   teamReading,
   versus,
@@ -128,19 +128,27 @@ export function IndicatorsView() {
           ) : null
         }
       />
-      {canNetwork && netQ.detail ? (
-        <Network
-          net={netQ.detail}
-          chosen={onNetwork ? NETWORK : current}
-          pick={(id) => {
-            if (id === NETWORK) return go({ escopo: NETWORK });
-            choose(id);
-            go({ escopo: null });
-          }}
-        />
-      ) : null}
       {unit || onNetwork ? (
-        <Body q={q} />
+        <Body
+          q={q}
+          name={onNetwork ? "A rede" : (unit?.name ?? "")}
+          network={
+            canNetwork && netQ.detail ? (
+              <>
+                <LiveNetwork net={netQ.detail} />
+                <Network
+                  net={netQ.detail}
+                  chosen={onNetwork ? NETWORK : current}
+                  pick={(id) => {
+                    if (id === NETWORK) return go({ escopo: NETWORK });
+                    choose(id);
+                    go({ escopo: null });
+                  }}
+                />
+              </>
+            ) : null
+          }
+        />
       ) : error ? (
         <Box className="flex flex-col items-start gap-3">
           <Notice text="Não foi possível carregar as unidades." />
@@ -199,126 +207,267 @@ const PILL: Record<NetworkCard["waitTone"], string> = {
   neutral: "bg-slate-100 text-slate-700",
 };
 
-/** IND-04: os cartões da rede (só a gestão da SMS). Escolher um muda a tela toda; o traço é a média da rede. */
+/**
+ * IND-04: a rede numa barra por unidade (só a gestão da SMS), da que mais atende, com o traço da média. Escolher uma
+ * linha muda a tela toda; as unidades sem ninguém no período ficam numa linha só, embaixo.
+ */
 function Network({ net, chosen, pick }: { net: NetworkIndicators; chosen: string | null; pick: (id: string) => void }) {
   const { cards, average } = networkCards(net);
   const phrase = networkReading(net);
+  const idle = cards.filter((c) => c.idle);
   return (
-    <Box className="px-5 py-4">
+    <Box className="flex flex-col gap-3 px-5 py-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[17px] font-extrabold text-slate-900">Unidades da rede, por atendimento</h2>
+        <h2 className="text-[19px] font-extrabold text-slate-900">{phrase ?? "Unidades da rede"}</h2>
         <span className="rounded-full bg-[#e8f1fb] px-2.5 py-0.5 text-xs font-extrabold text-[#145a9b]">
           só a gestão da SMS vê
         </span>
       </div>
-      <p className="mt-1.5 mb-3.5 text-sm text-slate-700">
-        {phrase ? `${phrase} ` : ""}Escolha uma unidade, ou a rede inteira, e a tela toda mostra os números dela. O
-        traço é a média da rede.
+      <p className="text-sm text-slate-500">
+        Escolha uma unidade, ou a rede inteira, e a tela toda mostra os números dela.
       </p>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
-        {cards.map((c) => (
-          <PickCard
-            key={c.id}
-            selected={c.id === chosen}
-            onClick={() => pick(c.id)}
-            className="flex flex-col gap-2 p-3.5"
-          >
-            <span className="flex items-center justify-between gap-1.5">
+      <div className="flex flex-col gap-1.5">
+        {cards
+          .filter((c) => !c.idle)
+          .map((c) => (
+            <PickCard
+              key={c.id}
+              selected={c.id === chosen}
+              onClick={() => pick(c.id)}
+              className="grid items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 md:grid-cols-[minmax(140px,220px)_minmax(0,1fr)_auto]"
+            >
               <b className="text-[15px]">{c.name}</b>
-              <span className="text-xs text-slate-500">{c.position}</span>
-            </span>
-            <span className="flex items-baseline gap-1.5">
-              <span className="text-[26px] font-extrabold">{c.attended.toLocaleString("pt-BR")}</span>
-              <span className="text-[13px] text-slate-500">atendidos</span>
-            </span>
-            <span className="relative block h-2.5 rounded-[5px] bg-slate-100" aria-hidden>
-              <i
-                className={`absolute inset-y-0 left-0 block rounded-[5px] ${c.id === NETWORK ? "bg-blue-900" : "bg-primary"}`}
-                style={{ width: `${c.bar * 100}%` }}
-              />
-              {c.id === NETWORK ? null : (
+              <span className="relative block h-2.5 rounded-[5px] bg-slate-100" aria-hidden>
                 <i
-                  className="absolute -inset-y-1 block border-l-2 border-dashed border-slate-900"
-                  style={{ left: `${average * 100}%` }}
+                  className={`absolute inset-y-0 left-0 block rounded-[5px] ${c.id === NETWORK ? "bg-blue-900" : "bg-primary"}`}
+                  style={{ width: `${c.bar * 100}%` }}
                 />
-              )}
-            </span>
-            <span className="flex flex-wrap gap-1.5 text-[13px]">
-              <span className={`rounded-full px-2.5 py-1 ${PILL[c.waitTone]}`}>
-                espera {c.wait === null ? "sem medida" : `${c.wait} min`}
+                {c.id === NETWORK ? null : (
+                  <i
+                    className="absolute -inset-y-1 block border-l-2 border-dashed border-slate-900"
+                    style={{ left: `${average * 100}%` }}
+                  />
+                )}
               </span>
-              <span className={`rounded-full px-2.5 py-1 ${PILL[c.noShowsTone]}`}>
-                faltas {c.noShows === null ? "sem medida" : `${c.noShows}%`}
+              <span className="flex flex-wrap gap-1.5 text-[13px]">
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-800">
+                  <b>{c.attended.toLocaleString("pt-BR")}</b> atendidos
+                </span>
+                <span className={`rounded-full px-2.5 py-1 ${PILL[c.waitTone]}`}>
+                  espera {c.wait === null ? "sem medida" : `${c.wait} min`}
+                </span>
+                <span className={`rounded-full px-2.5 py-1 ${PILL[c.noShowsTone]}`}>
+                  faltas {c.noShows === null ? "sem medida" : `${c.noShows}%`}
+                </span>
               </span>
-              <span className={`rounded-full px-2.5 py-1 ${PILL.neutral}`}>
-                app {c.app === null ? "sem medida" : `${c.app}%`}
-              </span>
-            </span>
-          </PickCard>
-        ))}
+            </PickCard>
+          ))}
       </div>
+      {idle.length > 0 ? (
+        <p className="text-sm text-slate-500">
+          Sem ninguém no período: {idle.map((c) => c.name).join(", ")}. O traço é a média da rede.
+        </p>
+      ) : (
+        <p className="text-sm text-slate-500">O traço é a média da rede.</p>
+      )}
     </Box>
   );
 }
 
-function Body({ q }: { q: { detail: Indicators | null; error: string | null; reload: () => void } }) {
+const LIVE_TONE = { good: PILL.good, warn: PILL.warn, neutral: PILL.neutral };
+
+/** O agora de cada unidade, sem nomes de pacientes (só a gestão da SMS; só com hoje no período). */
+function LiveNetwork({ net }: { net: NetworkIndicators }) {
+  const live = liveUnits(net);
+  if (!live) return null;
+  return (
+    <Box className="flex flex-col gap-3 px-5 py-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-[19px] font-extrabold text-slate-900">Agora, em cada unidade</h2>
+        <span className="text-[13px] text-slate-500">Atualiza a cada minuto. Sem nomes de pacientes.</span>
+      </div>
+      {live.active.length === 0 ? (
+        <p className="text-sm text-slate-500">Nenhuma unidade atendendo agora.</p>
+      ) : (
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-3">
+          {live.active.map((u) => (
+            <li key={u.id} className="flex flex-col gap-1.5 rounded-xl border border-slate-200 p-3.5">
+              <span className="flex items-start justify-between gap-2">
+                <b className="text-[15px]">{u.name}</b>
+                <span className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${LIVE_TONE[u.state.tone]}`}>
+                  {u.state.text}
+                </span>
+              </span>
+              <span className="text-[26px] leading-tight font-extrabold">{u.waiting} esperando</span>
+              <span className="text-sm text-slate-700">
+                {u.roomsCalling} de {u.roomsOpen} {u.roomsOpen === 1 ? "sala chamando" : "salas chamando"}
+                {u.averageMin === null ? "" : `, espera de ${u.averageMin} min hoje`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {live.idle.length > 0 && live.active.length > 0 ? (
+        <p className="text-sm text-slate-500">Sem atendimento agora: {live.idle.join(", ")}.</p>
+      ) : null}
+    </Box>
+  );
+}
+
+function Body({
+  q,
+  name,
+  network,
+}: {
+  q: { detail: Indicators | null; error: string | null; reload: () => void };
+  name: string;
+  network: ReactNode;
+}) {
+  // A rede continua com erro ou carregando: é por ela que a gestão troca de unidade.
   if (q.error)
     return (
-      <Box className="flex flex-col items-start gap-3">
-        <Notice text="Não foi possível carregar os indicadores." />
-        <Button onClick={q.reload}>Tentar de novo</Button>
-      </Box>
+      <>
+        <Box className="flex flex-col items-start gap-3">
+          <Notice text="Não foi possível carregar os indicadores." />
+          <Button onClick={q.reload}>Tentar de novo</Button>
+        </Box>
+        {network}
+      </>
     );
   const m = q.detail;
-  if (!m) return <Skeleton />;
+  if (!m)
+    return (
+      <>
+        <Skeleton />
+        {network}
+      </>
+    );
   return (
     <>
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <section className="grid gap-4 md:grid-cols-2" aria-label="Números do período">
-          {CARDS.map((c) => {
-            const value = cardValue(m.current, c.card);
-            const before = cardValue(m.previous, c.card);
-            return (
-              <Card
-                key={c.card}
-                label={c.label}
-                value={value}
-                unit={c.unit}
-                delta={change(value, before, c.kind)}
-                against={versus(m)}
-                phrase={reading(c.card, value, before, m.from === m.to)}
-                shape={c.shape}
-                trend={m.series.map((b) => ({ label: bucketLabel(b.key, m.bucket), value: cardValue(b, c.card) }))}
-              />
-            );
-          })}
-        </section>
-        <Aside m={m} />
-      </div>
-      <Demand m={m} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Services s={m.sections.services} />
-        <Who w={m.sections.who} />
-        <Advance a={m.sections.advance} />
-        <NextStep
-          title="Tempo de atendimento na sala"
-          text='Precisa guardar a hora do "Finalizar" de cada atendimento, que hoje o sistema não registra. Próximo passo.'
-        />
-      </div>
-      <Team t={m.operations.team} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <SystemHealth s={m.operations.system} />
-        <Slots o={m.operations} />
-        <NextStep
-          title="Por que desistem"
-          text='Precisa de uma pergunta de um toque no app ao desistir ("melhorei", "não consigo ir", "demorou demais"…). Próximo passo.'
-        />
-        <NextStep
-          title="Satisfação (NPS)"
-          text='Precisa de uma pergunta no app depois do atendimento ("de 0 a 10, quanto recomendaria?"). Próximo passo.'
-        />
-      </div>
+      <Summary m={m} name={name} />
+      {network ?? (m.now ? <Now now={m.now} /> : null)}
+      <nav aria-label="Seções dos indicadores" className="flex flex-wrap gap-2">
+        {GROUPS.map((g) => (
+          <a
+            key={g.id}
+            href={`#${g.id}`}
+            className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800 hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            {g.title}
+          </a>
+        ))}
+      </nav>
+      <Group id="procura">
+        <Demand m={m} />
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Services s={m.sections.services} />
+          <Advance a={m.sections.advance} />
+        </div>
+      </Group>
+      <Group id="pessoas">
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <section
+            className="overflow-hidden rounded-2xl border border-slate-200 bg-white pt-3"
+            aria-label="O que aconteceu com quem entrou"
+          >
+            <InPeriod people={m.current.people} outside={m.sections.referredOutside} />
+          </section>
+          <Who w={m.sections.who} />
+        </div>
+      </Group>
+      {/* O cartão já se chama "Equipe e salas": o grupo não repete o título. */}
+      <section id="equipe" className="scroll-mt-4 pt-2">
+        <Team t={m.operations.team} />
+      </section>
+      <Group id="sistema">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <SystemHealth s={m.operations.system} />
+          <Slots o={m.operations} />
+        </div>
+      </Group>
+      <section className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 px-5 py-4">
+        <h2 className="text-[17px] font-extrabold text-slate-700">Em breve</h2>
+        <p className="mt-1 text-sm text-slate-500">
+          Tempo de atendimento na sala (falta guardar a hora do "Finalizar"), por que as pessoas desistem e satisfação
+          (NPS), as duas com uma pergunta no app.
+        </p>
+      </section>
     </>
+  );
+}
+
+/** Os grupos da tela, na ordem dos atalhos. */
+const GROUPS = [
+  { id: "procura", title: "Procura" },
+  { id: "pessoas", title: "Quem atendemos" },
+  { id: "equipe", title: "Equipe e salas" },
+  { id: "sistema", title: "O sistema e as vagas" },
+];
+
+function Group({ id, children }: { id: string; children: ReactNode }) {
+  const title = GROUPS.find((g) => g.id === id)?.title;
+  return (
+    <section id={id} aria-labelledby={`${id}-titulo`} className="flex scroll-mt-4 flex-col gap-3">
+      <h2 id={`${id}-titulo`} className="pt-2 text-[22px] font-extrabold text-slate-900">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+const KPIS: { card: CardId; label: string; unit: string; kind: ChangeKind; shape: Shape }[] = [
+  { card: "attended", label: "Atendidos", unit: "", kind: "count", shape: "bars" },
+  { card: "wait", label: "Espera média por pessoa", unit: " min", kind: "wait", shape: "line" },
+  { card: "noShows", label: "Faltas", unit: "%", kind: "rate", shape: "bars" },
+  { card: "viaApp", label: "Entraram pelo app", unit: "%", kind: "share", shape: "line" },
+];
+
+/** O resumo do topo: a conclusão numa frase e os 4 números com a variação e a tendência. */
+function Summary({ m, name }: { m: Indicators; name: string }) {
+  return (
+    <section
+      aria-labelledby="resumo"
+      className="flex flex-col gap-5 rounded-2xl border border-[#cfe0f5] bg-white px-6 py-6"
+    >
+      <h2 id="resumo" className="max-w-[860px] text-[24px] leading-snug font-extrabold text-slate-900">
+        {summaryHeadline(name, m)}
+      </h2>
+      <section aria-label="Números do período" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {KPIS.map((c) => {
+          const value = cardValue(m.current, c.card);
+          const delta = change(value, cardValue(m.previous, c.card), c.kind);
+          return (
+            <div key={c.card} className="flex flex-col gap-1 rounded-xl bg-[#f6f9fd] px-4 pt-3.5 pb-2">
+              <p className="text-sm font-bold text-slate-500">{c.label}</p>
+              {value === null ? (
+                <span className="py-1.5 text-lg font-bold text-slate-500">sem medida</span>
+              ) : (
+                <span className="text-[34px] leading-tight font-extrabold tracking-tight text-slate-900">
+                  {value.toLocaleString("pt-BR")}
+                  {c.unit}
+                </span>
+              )}
+              {delta ? (
+                <span className="flex flex-col items-start gap-0.5">
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${TONES[delta.tone]}`}>
+                    {delta.text}
+                  </span>
+                  <span className="text-xs text-slate-500">{versus(m)}</span>
+                </span>
+              ) : null}
+              <Trend
+                points={m.series.map((b) => ({ label: bucketLabel(b.key, m.bucket), value: cardValue(b, c.card) }))}
+                unit={c.unit}
+                label={c.label}
+                shape={c.shape}
+                small
+              />
+            </div>
+          );
+        })}
+      </section>
+    </section>
   );
 }
 
@@ -478,12 +627,12 @@ function Who({ w }: { w: Indicators["sections"]["who"] }) {
   const pct = (n: number, of: number) => `${of === 0 ? 0 : Math.round((n / of) * 100)}%`;
   if (total === 0)
     return (
-      <Section title="Quem atendemos">
+      <Section title="Risco, prioridade e idade">
         <p className="text-sm text-slate-500">Ninguém entrou numa fila no período.</p>
       </Section>
     );
   return (
-    <Section title="Quem atendemos" phrase={whoReading(w)}>
+    <Section title="Risco, prioridade e idade" phrase={whoReading(w)}>
       <p className="mb-1.5 text-[13px] font-bold text-slate-500">Classificação de risco</p>
       {/* A barra só com a cor; os nomes e as % na legenda (uma fatia estreita cortava o texto). */}
       <div className="flex h-3 gap-0.5 overflow-hidden rounded-lg" aria-hidden="true">
@@ -527,16 +676,6 @@ function Who({ w }: { w: Indicators["sections"]["who"] }) {
         </>
       ) : null}
     </Section>
-  );
-}
-
-/** Um dado que ainda não existe: o cartão tracejado do protótipo, com o que falta para medir. */
-function NextStep({ title, text }: { title: string; text: string }) {
-  return (
-    <section className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 px-5 py-4">
-      <h2 className="text-[17px] font-extrabold text-slate-700">{title}</h2>
-      <p className="mt-1 text-sm text-slate-500">{text}</p>
-    </section>
   );
 }
 
@@ -668,59 +807,7 @@ function Advance({ a }: { a: Indicators["sections"]["advance"] }) {
 
 type CardId = Parameters<typeof cardValue>[1];
 type Shape = "line" | "bars";
-// Protótipo: espera e desistência são linhas (taxas que andam juntas); atendidos e faltas, barras (contagens).
-const CARDS: { card: CardId; label: string; unit: string; kind: ChangeKind; shape: Shape }[] = [
-  { card: "wait", label: "Espera média por pessoa", unit: " min", kind: "wait", shape: "line" },
-  { card: "attended", label: "Atendidos", unit: "", kind: "count", shape: "bars" },
-  { card: "cancelled", label: "Desistências", unit: "%", kind: "rate", shape: "line" },
-  { card: "noShows", label: "Faltas", unit: "%", kind: "rate", shape: "bars" },
-];
-
 type Point = { label: string; value: number | null };
-
-function Card({
-  label,
-  value,
-  unit,
-  delta,
-  against,
-  phrase,
-  shape,
-  trend,
-}: {
-  label: string;
-  value: number | null;
-  unit: string;
-  delta: Change | null;
-  against: string;
-  phrase: string | null;
-  shape: Shape;
-  trend: Point[];
-}) {
-  return (
-    <Box className="flex flex-col gap-1.5 px-5 py-4">
-      <p className="text-sm font-bold text-slate-500">{label}</p>
-      <div className="flex flex-wrap items-baseline gap-2">
-        {value === null ? (
-          <span className="py-1 text-lg font-bold text-slate-500">sem medida</span>
-        ) : (
-          <span className="text-[38px] leading-tight font-extrabold tracking-tight text-slate-900">
-            {value.toLocaleString("pt-BR")}
-            {unit}
-          </span>
-        )}
-        {delta ? (
-          <>
-            <span className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${TONES[delta.tone]}`}>{delta.text}</span>
-            <span className="text-sm text-slate-500">{against}</span>
-          </>
-        ) : null}
-      </div>
-      <Trend points={trend} unit={unit} label={label} shape={shape} />
-      {phrase ? <p className="mt-1 text-sm text-slate-700">{phrase}</p> : null}
-    </Box>
-  );
-}
 
 const W = 600;
 const H = 140;
@@ -730,7 +817,20 @@ const H = 140;
  * uma guia tracejada no meio. A faixa sem medida fica vazia. Passar o mouse mostra a faixa e o número; a tabela
  * escondida serve ao leitor de tela.
  */
-function Trend({ points, unit, label, shape }: { points: Point[]; unit: string; label: string; shape: Shape }) {
+function Trend({
+  points,
+  unit,
+  label,
+  shape,
+  small = false,
+}: {
+  points: Point[];
+  unit: string;
+  label: string;
+  shape: Shape;
+  small?: boolean;
+}) {
+  const height = small ? "h-[56px]" : "h-[120px]";
   const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(1, ...points.map((p) => p.value ?? 0)) * (shape === "line" ? 1.15 : 1);
   const n = Math.max(1, points.length);
@@ -752,7 +852,7 @@ function Trend({ points, unit, label, shape }: { points: Point[]; unit: string; 
       <svg
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="none"
-        className="block h-[120px] w-full"
+        className={`block ${height} w-full`}
         aria-hidden="true"
         focusable="false"
       >
@@ -807,7 +907,7 @@ function Trend({ points, unit, label, shape }: { points: Point[]; unit: string; 
         ) : null}
       </svg>
       {/* A dica é só do mouse; teclado e leitor de tela leem a tabela escondida logo abaixo. */}
-      <div className="absolute inset-x-0 top-0 flex h-[120px]" onMouseLeave={() => setHover(null)} aria-hidden>
+      <div className={`absolute inset-x-0 top-0 flex ${height}`} onMouseLeave={() => setHover(null)} aria-hidden>
         {points.map((p, i) => (
           // biome-ignore lint/a11y/noStaticElementInteractions: idem, a dica de cada faixa só para o mouse.
           <div key={p.label} className="h-full flex-1" onMouseEnter={() => setHover(i)} />
@@ -846,41 +946,12 @@ const OUTCOME_COLORS: Record<string, string> = {
   otherExits: "#3d4445",
 };
 
-/** A coluna ao lado dos cartões: "No período" e, com hoje no período e uma unidade, "Agora" (IND-05, IND-06). */
-function Aside({ m }: { m: Indicators }) {
-  const [tab, setTab] = useState<"period" | "now">("period");
-  const now = m.now;
-  return (
-    <aside className="overflow-hidden rounded-2xl border border-slate-200 bg-white" aria-label="Resumo do período">
-      <div className="p-3">
-        {now ? (
-          <Segmented
-            label="O que ver"
-            options={[
-              { id: "period", label: "No período" },
-              { id: "now", label: "Agora" },
-            ]}
-            current={tab}
-            change={setTab}
-          />
-        ) : (
-          <h2 className="px-1 pt-1 text-base font-extrabold text-slate-900">No período</h2>
-        )}
-      </div>
-      {now && tab === "now" ? (
-        <Now now={now} />
-      ) : (
-        <InPeriod people={m.current.people} outside={m.sections.referredOutside} />
-      )}
-    </aside>
-  );
-}
-
 /** IND-06: o que acontece agora na unidade (a tela busca de novo a cada minuto). */
 function Now({ now }: { now: NonNullable<Indicators["now"]> }) {
   const row = "flex justify-between border-t border-slate-200 pt-2.5 text-sm";
   return (
-    <div className="flex flex-col gap-3 px-4 pt-1 pb-4">
+    <Box className="flex flex-col gap-3 px-5 py-4">
+      <h2 className="text-[19px] font-extrabold text-slate-900">Agora</h2>
       <div className="rounded-xl bg-emerald-50 px-3.5 py-3 text-emerald-900">
         <b className="text-[26px]">{now.waiting}</b> esperando agora
         {now.oldestMin !== null ? (
@@ -902,7 +973,7 @@ function Now({ now }: { now: NonNullable<Indicators["now"]> }) {
         <b>{now.averageMin === null ? "sem medida" : `${now.averageMin} min`}</b>
       </p>
       <p className="text-xs text-slate-500">Atualiza a cada minuto. Só aparece com o dia de hoje no período.</p>
-    </div>
+    </Box>
   );
 }
 
@@ -973,28 +1044,21 @@ function InPeriod({
   );
 }
 
-/** O esqueleto dos 4 cartões e da coluna, sem nada girando. */
+/** O esqueleto do resumo, sem nada girando. */
 function Skeleton() {
   return (
     <div
-      className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]"
+      className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-6"
       role="status"
       aria-busy="true"
       aria-label="Carregando os indicadores"
     >
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="h-7 w-2/3 rounded bg-slate-100" />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[0, 1, 2, 3].map((k) => (
-          <Box key={k}>
-            <div className="h-4 w-32 rounded bg-slate-100" />
-            <div className="mt-3 h-12 w-24 rounded-lg bg-slate-100" />
-            <div className="mt-4 h-[120px] rounded-lg bg-slate-50" />
-          </Box>
+          <div key={k} className="h-[150px] rounded-xl bg-slate-50" />
         ))}
       </div>
-      <Box>
-        <div className="h-4 w-24 rounded bg-slate-100" />
-        <div className="mt-3 h-3 rounded bg-slate-100" />
-      </Box>
     </div>
   );
 }

@@ -200,9 +200,17 @@ function stats(r: Read, p: Period, timeZone: string, unitId?: string): Indicator
 export async function unitIndicators(ctx: ActionContext, unitId: string, p: Period): Promise<Indicators> {
   const u = await requireUnit(ctx.db, unitId);
   const r = await read(ctx, [u], { from: previousPeriod(p.from, p.to).from, to: p.to });
+  return { ...stats(r, p, u.timeZone), now: nowIn(ctx, r, p, u) };
+}
+
+/** IND-06: o agora da unidade, só com hoje (no fuso dela) no fim do período. */
+function nowIn(ctx: ActionContext, r: Read, p: Period, u: { id: string; timeZone: string }) {
   const today = localDate(ctx.now, u.timeZone);
-  const days = r.days.filter((d) => d.date === today).map((d) => d.day);
-  return { ...stats(r, p, u.timeZone), now: p.to === today ? unitNow(days, ctx.now) : null };
+  if (p.to !== today) return null;
+  return unitNow(
+    r.days.filter((d) => d.unitId === u.id && d.date === today).map((d) => d.day),
+    ctx.now,
+  );
 }
 
 /** AD-096: a rede (só a gestão da SMS): as unidades ativas somadas, no fuso do município, e cada uma. */
@@ -215,6 +223,11 @@ export async function networkIndicators(ctx: ActionContext, p: Period, timeZone:
   const r = await read(ctx, units, { from: previousPeriod(p.from, p.to).from, to: p.to });
   return {
     ...stats(r, p, timeZone),
-    units: units.map((u) => ({ id: u.id, name: u.name, current: stats(r, p, u.timeZone, u.id).current })),
+    units: units.map((u) => ({
+      id: u.id,
+      name: u.name,
+      current: stats(r, p, u.timeZone, u.id).current,
+      now: nowIn(ctx, r, p, u),
+    })),
   };
 }
