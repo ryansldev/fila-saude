@@ -7,7 +7,7 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!packages/design/tokens.css"]
+    "includes": ["**", "!packages/design/tokens.css", "!packages/design/web.css"]
   },
   "formatter": {
     "enabled": true,
