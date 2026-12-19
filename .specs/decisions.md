@@ -556,6 +556,12 @@ Você, 2026-12-18, na revisão dos Indicadores: "não precisa usar a Nunito em t
 
 **Por quê:** números alinhados e texto pequeno mais nítido nas telas de dados, sem perder a cara do produto, que fica na Nunito.
 
+### AD-103 · Um design system da web num pacote shadcn, com vitrine no site
+2026-12-19 · ativa · Muda: o kit por app do [design system](features/design-system/design.md) (cada app com a sua pasta `components/ui`)
+Você, 2026-12-19: "vamos fazer o DS completo do Fila Saúde [...] Todo o DS vai ser construido com base no shadcn e totalmente customizado". **Fica:** painel, TV e site usam um pacote só de componentes (shadcn sobre Base UI, customizado pelos tokens de `packages/design`); o app segue os mesmos tokens e princípios com o kit dele ("Web num pacote só"). A equipe vê o DS numa página `/design-system` do site, feita com os componentes reais ("Página no site"). Ao entrar o DS, as telas já usam só ele, sem kit velho ao lado; redesenhar o layout de cada tela é outra feature ("DS + troca nas telas"). [Plano](features/ds-web/plano.md).
+
+**Por quê:** um componente feito uma vez aparece igual em toda a web, e uma página nova sai montando peças prontas; dois kits lado a lado se afastam com o tempo, o problema que o design system veio resolver.
+
 ## Arquitetura
 
 As decisões PD-01..PD-13 estão na tabela de decisões do [plan](features/mvp-filas/plan.md#1-decisões-de-arquitetura), com o porquê de cada uma. Todas ativas.

@@ -1,0 +1,34 @@
+# Plano: o design system completo da web (painel, TV e site)
+
+> Branch `feat/design-system-web`. Pedido seu (2026-12-19): "vamos fazer o DS completo do Fila Saúde pra poder aplicar. [...] Nao só um protótipo, mas o DS efetivamente feito e BEM feito. Todo o DS vai ser construido com base no shadcn e totalmente customizado. Vamos comecar desde os principios e componentes mais básicos até o mais complexos." Base de hoje: [design.md](../design-system/design.md) (AD-102).
+
+## O que você decidiu
+
+- **Alcance: "Web num pacote só".** Painel, TV e site usam um pacote shadcn compartilhado. O app segue os mesmos tokens e princípios, com o kit dele alinhado (sem trocar para shadcn de React Native). (AD-103)
+- **Identidade: "Revisitar com protótipos".** Antes de qualquer componente, uma rodada de direções visuais publicadas (paleta, tipografia, cantos, relevo, densidade). A escolhida vira os tokens.
+- **Vitrine: "Página no site".** Uma rota `/design-system` no `apps/web`, ao lado das `/docs`, montada com os componentes reais: variações, estados e o código para copiar. (AD-103)
+- **Entrega: "DS + troca nas telas".** Uma PR (AD-099) com o DS completo e todas as telas do painel, da TV e do site já usando só ele. O layout de cada página não muda; o redesenho de cada tela vem depois, em features próprias. (AD-103)
+
+## Tarefas (dos princípios aos componentes mais complexos)
+
+0. **Direção visual (pergunta visual, com protótipo publicado).** Três direções sobre a mesma tela real (Indicadores e a estação), cada uma com paleta, tipografia, cantos, relevo e densidade. Você escolhe uma ou mistura. Pontos fixos que valem para qualquer uma: contraste AA, foco visível, as cinco cores do Manchester (AD-058), o Dr. Lino só em fundo branco ou cinza-claro.
+1. **Princípios.** Uma página curta (no `design.md` e na vitrine): para quem é cada superfície (equipe, TV a 3 m, site), hierarquia, densidade, tom das mensagens, movimento (AD-102 e o `MOTION`), acessibilidade.
+2. **Tokens completos em `packages/design`**, fonte única: cor (neutros em escala, marca, estados, risco), tipografia (escala com Nunito e Geist), espaço, raio, relevo e sombra, movimento, camadas e larguras. Saídas geradas: as variáveis CSS que o shadcn lê (`--background`, `--primary`…) e os valores do app. Teste junto: o contraste AA de cada par texto e fundo, e o CSS gerado em dia.
+3. **O pacote `packages/ui`.** Componentes shadcn (base-nova, Base UI) trazidos para o pacote e customizados pelos tokens, com `cva` para variações. Painel e site passam a importar dele. O teste `design-system.test.ts` passa a valer para os dois apps: nenhum `<button>` fora do pacote, nenhum componente de UI fora dele.
+4. **Primitivos:** Button (e só ícone), Link, Input, Textarea, Label, Field (erro por campo), Checkbox, Radio, Switch, Select, Combobox, Badge e pílula, Avatar, Separator, Skeleton, Spinner, Tooltip, Kbd.
+5. **Compostos:** Card, Dialog, AlertDialog, Sheet, Popover, Menu, Tabs e Segmented, Toast, Table, Alert e faixa de aviso, estado vazio, Calendar e seletor de data, seletor de período, seletor de unidade, busca e filtros, paginação.
+6. **Padrões de página:** a casca (menu lateral, cabeçalho, PageHeader), cartão de número (o dos Indicadores), base dos gráficos (cores e eixos), formulário (layout, erro, envio), item de lista. Peças do domínio sobre os primitivos: pílula de risco, cartão de sala, QR de entrada, Dr. Lino, a grade da TV.
+7. **Vitrine `/design-system`** no site: princípios, tokens (cores com o contraste, tipografia, espaço) e cada componente com as variações, os estados (foco, desabilitado, erro, carregando) e o código.
+8. **Troca nas telas:** painel, TV e site usam só o pacote. Somem `apps/painel/components/ui/` e `apps/web/components/ui/`, e o código órfão. O app alinha cores, tipografia, cantos e movimento pelos tokens novos, sem trocar o kit.
+9. **Fechamento:** os testes de todas as superfícies, `/review`, `/qa` (painel, TV, site e vitrine), `/gstack-ship`, este plano para o arquivo e o `STATE.md`.
+
+## Riscos
+
+- **Tamanho:** a troca nas telas toca quase todo o painel. Na ordem acima, cada tarefa fica verde antes da próxima. Se a demo de 31/01/2027 apertar, o que não estiver pronto fica na branch (AD-099, sem feature flag).
+- **Mudança de cara a cinco semanas da demo:** a direção da tarefa 0 é escolhida por você, vendo as telas reais.
+
+## Fora
+
+- Redesenho do layout das telas (features próprias, depois).
+- App com shadcn de React Native.
+- Modo escuro e temas por município (o token deixa isso possível, mas não entra).
