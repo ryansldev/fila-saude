@@ -2,13 +2,13 @@
 
 Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha curto (ver "Limpeza" no `CLAUDE.md` da raiz).
 
-## Onde estamos (2026-12-18)
+## Onde estamos (2026-12-19)
 
 - **v0.1 na `main`** (PR #33, fatias 0 a 4). Falta a fatia 5 (pré-cadastro).
 - **Docs públicas da API na `main`** (PR #34; AD-066 a AD-069): guias e a referência da API v1 em `/docs` do `apps/web`, gerada das rotas (`npm run docs:openapi`).
 - **Revisão de UI com o design system:** feita tela a tela no painel e no app ([features/design-system/](features/design-system/)); o site novo na `main` (PR #54).
-- **Revisão de UI da jornada da demo, parte 1 (painel do gestor):** Indicadores com resumo no topo e o agora de cada unidade sem nomes (AD-101), em `feat/manager-journey-ui` ([plano arquivado](arquivo/planos/painel-gestor-ui/plano.md)). Falta você clicar a tela como `gestor` e `gerente` e o merge da PR.
-- **Testes (2026-12-10):** API 618, domínio 710, painel 321, app 209, schemas 100, design 9, web 8; lint limpo. **Processo (AD-092, AD-093):** a IA decide com critério e lista o que decidiu ("Decidi sem perguntar") no relatório da entrega; perguntas só de produto, todas no começo; `/code-review` antes de cada commit.
+- **Revisão de UI da jornada da demo (painel do gestor, app do paciente, TV):** pronta em `feat/manager-journey-ui` (AD-101, AD-102; [plano arquivado](arquivo/planos/painel-gestor-ui/plano.md)). Falta você clicar os Indicadores como `gestor` e `gerente` e o merge da PR.
+- **Testes (2026-12-19):** API 644, domínio 773, painel 360, app 226, schemas 107, design 15, web 15; lint limpo. **Processo (AD-092, AD-093):** a IA decide com critério e lista o que decidiu ("Decidi sem perguntar") no relatório da entrega; perguntas só de produto, todas no começo.
 
 ## Esperando você
 
@@ -25,7 +25,7 @@ Ordem aprovada (você, 2026-12-09, pela matriz de Eisenhower; o critério de urg
 
 1. **Horário da unidade** e o tipo "unidade mista", em `feat/unit-hours` (RN-HOR-01..08, AD-091): pronto, verificado e com o roteiro clicado por você (2026-12-13) ([plano arquivado](arquivo/planos/mvp-filas/plano-horario.md)). Na `main` (PR #51).
 2. **Encaminhar para fora da unidade** (AD-088, RN-CHAM-04): na `main` (PR #64).
-3. **Revisão de UI da jornada da demo**, por partes: o site na `main` (PR #54); o painel do gestor na branch (acima); depois o app do paciente e a TV.
+3. **Revisão de UI da jornada da demo:** o site na `main` (PR #54); painel do gestor, app e TV na branch (acima).
 4. **Duas chamadas** (substitui a PA5, AD-100): na `main` (PR #65).
 5. **Salas:** a fatia 7 (transferência) e a limpeza do [plano](features/mvp-filas/plano-salas.md).
 6. **Segurança** (AD-086: pentest simulado, stress e correções). Vira urgente com um piloto assinado.
