@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { generateCss } from "../index.ts";
+import { generateCss, generateWebCss } from "../index.ts";
 
 const without = (s: string) => s.replace(/\s+/g, "");
 
@@ -64,6 +64,33 @@ describe("tokens.css do painel", () => {
     expect(css).toMatch(/@keyframesds-moment\{from\{opacity:0;transform:scale\(0\.96\)/);
     const reduced = without(raw.slice(raw.indexOf("@media (prefers-reduced-motion: reduce)")));
     expect(reduced).toMatch(/\.ds-moment\{animation-name:ds-fade/);
+  });
+
+  it("o tema da web (AD-104): as variáveis do shadcn saem dos tokens WEB, num arquivo à parte", () => {
+    const css = without(generateWebCss());
+    expect(without(generateCss())).not.toContain("--ds-web-");
+    expect(css).toContain("--ds-web-brand-600:#1f5fbf");
+    expect(css).toContain("--ds-web-risk-yellow:#f5c518");
+    expect(css).toMatch(/:root\{[^}]*--primary:var\(--ds-web-brand-600\)/);
+    expect(css).toMatch(/:root\{[^}]*--ring:var\(--ds-web-brand-600\)/);
+    expect(css).toMatch(/:root\{[^}]*--radius:8px/);
+  });
+
+  it("o Tailwind ganha as escalas do DS (cores, risco, fonte, texto, sombra) em @theme", () => {
+    const css = without(generateWebCss());
+    const theme = css.slice(css.indexOf("@themeinline{"));
+    expect(theme).toContain("--color-neutral-600:var(--ds-web-neutral-600)");
+    expect(theme).toContain("--color-risk-red:var(--ds-web-risk-red)");
+    expect(theme).toContain("--color-danger-ink:var(--ds-web-danger-ink)");
+    expect(theme).toContain("--text-base:14px");
+    expect(theme).toContain("--text-base--line-height:20px");
+    expect(theme).toContain("--shadow-xs:");
+    expect(theme).toContain("--font-brand:var(--font-nunito),Nunito");
+  });
+
+  it("o web.css versionado está em dia (senão: npm run design:gen)", () => {
+    const file = readFileSync(new URL("../web.css", import.meta.url), "utf8");
+    expect(file, "rode npm run design:gen").toBe(generateWebCss());
   });
 
   it("o tokens.css versionado está em dia (senão: npm run design:gen)", () => {

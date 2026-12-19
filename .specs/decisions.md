@@ -551,7 +551,7 @@ Você, 2026-12-18, na revisão de UI da jornada da demo, começando pelo painel 
 **Por quê:** quem decide a compra é a gestão; numa demo a tela precisa contar a história em segundos, e a SMS não precisa de dado de paciente para ver a unidade cheia.
 
 ### AD-102 · No painel, números, dados e texto pequeno em Geist; o resto em Nunito
-2026-12-18 · ativa · Muda: a fonte única do [design system](features/design-system/design.md) (Nunito em tudo)
+2026-12-18 · substituída por AD-104 · Muda: a fonte única do [design system](features/design-system/design.md) (Nunito em tudo)
 Você, 2026-12-18, na revisão dos Indicadores: "não precisa usar a Nunito em tudo, podemos usar a Geist também, mas não em todos os casos". **Fica:** valores, células de número, mapas e contagens em Geist (classe `.ds-num` do `packages/design`, com algarismos de mesma largura); títulos, rótulos, nomes de pessoas e unidades e textos em Nunito. Depois, no mesmo dia ("a Nunito não funciona muito bem com textos muito pequenos também"): texto de 13 px ou menos também em Geist (classe `.ds-small`). O app continua só em Nunito.
 
 **Por quê:** números alinhados e texto pequeno mais nítido nas telas de dados, sem perder a cara do produto, que fica na Nunito.
@@ -561,6 +561,12 @@ Você, 2026-12-18, na revisão dos Indicadores: "não precisa usar a Nunito em t
 Você, 2026-12-19: "vamos fazer o DS completo do Fila Saúde [...] Todo o DS vai ser construido com base no shadcn e totalmente customizado". **Fica:** painel, TV e site usam um pacote só de componentes (shadcn sobre Base UI, customizado pelos tokens de `packages/design`); o app segue os mesmos tokens e princípios com o kit dele ("Web num pacote só"). A equipe vê o DS numa página `/design-system` do site, feita com os componentes reais ("Página no site"). Ao entrar o DS, as telas já usam só ele, sem kit velho ao lado; redesenhar o layout de cada tela é outra feature ("DS + troca nas telas"). [Plano](features/ds-web/plano.md).
 
 **Por quê:** um componente feito uma vez aparece igual em toda a web, e uma página nova sai montando peças prontas; dois kits lado a lado se afastam com o tempo, o problema que o design system veio resolver.
+
+### AD-104 · A web na direção "Sóbrio": Inter, bordas finas, sem relevo
+2026-12-19 · ativa · Muda: AD-102 na web (a Geist e a Nunito no painel) e o relevo do botão do painel no [design system](features/design-system/design.md)
+Você, 2026-12-19, sobre as três direções do [canvas](https://claude.ai/artifact/K65jfXStebTM7hy9ssCEHk): "troca a Geist pela Inter", e depois "B". **Fica:** na web, Inter em toda a interface e Nunito só na marca; bordas de 1 px, sombra quase nula, cantos de 8 a 10 px, densidade de ferramenta; o azul `#1f5fbf`. Os princípios e os tokens estão no [design.md](features/design-system/design.md#a-web-a-partir-de-2026-12-19-ad-103-ad-104). O app não muda (Nunito e relevo).
+
+**Por quê:** quem opera a fila passa o dia na tela, e o dado precisa vir na frente; a marca fica no nome e no azul.
 
 ## Arquitetura
 
