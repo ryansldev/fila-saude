@@ -5,7 +5,7 @@
 ## O que você decidiu
 
 - **Alcance: "Web num pacote só".** Painel, TV e site usam um pacote shadcn compartilhado. O app segue os mesmos tokens e princípios, com o kit dele alinhado (sem trocar para shadcn de React Native). (AD-103)
-- **Identidade: "Revisitar com protótipos".** Antes de qualquer componente, uma rodada de direções visuais publicadas (paleta, tipografia, cantos, relevo, densidade). A escolhida vira os tokens.
+- **Identidade: "Revisitar com protótipos".** Antes de qualquer componente, uma rodada de direções visuais publicadas (paleta, tipografia, cantos, relevo, densidade). A escolhida vira os tokens. Nas direções (2026-12-19): "troca a Geist pela Inter", então números, dados e texto pequeno ficam em Inter, no lugar da Geist do AD-102 ([canvas](https://claude.ai/artifact/K65jfXStebTM7hy9ssCEHk)).
 - **Vitrine: "Página no site".** Uma rota `/design-system` no `apps/web`, ao lado das `/docs`, montada com os componentes reais: variações, estados e o código para copiar. (AD-103)
 - **Entrega: "DS + troca nas telas".** Uma PR (AD-099) com o DS completo e todas as telas do painel, da TV e do site já usando só ele. O layout de cada página não muda; o redesenho de cada tela vem depois, em features próprias. (AD-103)
 
