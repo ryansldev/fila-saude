@@ -3,29 +3,35 @@ import { useRender } from "@base-ui/react/use-render";
 import { cn } from "@fila-saude/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 
+/**
+ * A pílula de estado (AD-104): a palavra do estado sempre escrita, a cor só reforça. `risk-*` são as cinco cores do
+ * Manchester (AD-058), cheias, com o texto que passa AA.
+ */
 const badgeVariants = cva(
-  "group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
+  "inline-flex h-6 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-sm border border-transparent px-2 text-xs font-medium whitespace-nowrap focus-visible:ring-3 focus-visible:ring-ring/40 [&>svg]:pointer-events-none [&>svg]:size-3.5!",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
-        secondary: "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
-        destructive:
-          "bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
-        outline: "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
-        ghost: "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
-        link: "text-primary underline-offset-4 hover:underline",
+        neutral: "bg-neutral-100 text-neutral-700",
+        outline: "border-neutral-300 bg-card text-neutral-700",
+        info: "bg-info-bg text-info-ink",
+        success: "bg-success-bg text-success-ink",
+        warning: "bg-warning-bg text-warning-ink",
+        danger: "bg-danger-bg text-danger-ink",
+        "risk-red": "bg-risk-red text-risk-red-text",
+        "risk-orange": "bg-risk-orange text-risk-orange-text",
+        "risk-yellow": "bg-risk-yellow text-risk-yellow-text",
+        "risk-green": "bg-risk-green text-risk-green-text",
+        "risk-blue": "bg-risk-blue text-risk-blue-text",
       },
     },
-    defaultVariants: {
-      variant: "default",
-    },
+    defaultVariants: { variant: "neutral" },
   },
 );
 
 function Badge({
   className,
-  variant = "default",
+  variant = "neutral",
   render,
   ...props
 }: useRender.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {

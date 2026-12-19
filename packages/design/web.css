@@ -62,7 +62,7 @@
   --accent-foreground: var(--ds-web-neutral-900);
   --destructive: var(--ds-web-danger-solid);
   --border: var(--ds-web-neutral-200);
-  --input: var(--ds-web-neutral-300);
+  --input: var(--ds-web-neutral-500);
   --ring: var(--ds-web-brand-600);
   --chart-1: var(--ds-web-brand-600);
   --chart-2: var(--ds-web-brand-200);

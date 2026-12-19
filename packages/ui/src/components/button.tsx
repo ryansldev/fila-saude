@@ -13,10 +13,12 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary: "border-brand-700 bg-primary text-primary-foreground shadow-xs hover:bg-brand-700",
-        secondary: "border-input bg-card text-foreground shadow-xs hover:bg-neutral-50 aria-expanded:bg-neutral-50",
+        secondary:
+          "border-neutral-300 bg-card text-foreground shadow-xs hover:bg-neutral-50 aria-expanded:bg-neutral-50",
         success: "border-success-solid bg-success-solid text-white shadow-xs hover:brightness-95",
         danger: "border-danger-solid bg-danger-solid text-white shadow-xs hover:brightness-95",
-        outlineDanger: "border-input bg-card text-danger-ink shadow-xs hover:bg-danger-bg hover:border-danger-border",
+        outlineDanger:
+          "border-neutral-300 bg-card text-danger-ink shadow-xs hover:bg-danger-bg hover:border-danger-border",
         text: "text-brand-700 hover:bg-neutral-100",
         dangerText: "text-danger-ink hover:bg-danger-bg",
       },

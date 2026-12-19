@@ -1,6 +1,7 @@
 import { contrast, WEB } from "@fila-saude/design";
 import { Button } from "@fila-saude/ui/components/button";
 import { PhoneIcon, PlusIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
+import { FormSections } from "./forms";
 import { Example, Section } from "./showcase";
 
 const SECTIONS = [
@@ -8,6 +9,9 @@ const SECTIONS = [
   ["cores", "Cores"],
   ["tipografia", "Tipografia"],
   ["botoes", "Botões"],
+  ["campos", "Campos"],
+  ["selecao", "Seleção"],
+  ["estados", "Pílulas e avisos"],
 ] as const;
 
 const PRINCIPLES = [
@@ -171,6 +175,7 @@ export default function DesignSystemPage() {
             </Button>
           </Example>
         </Section>
+        <FormSections />
       </main>
     </div>
   );
