@@ -541,6 +541,21 @@ Você, 2026-12-09 (Q1 a Q6 do [plano](arquivo/planos/duas-chamadas/plano.md)). *
 
 **Por quê:** pela AD-076 a urgência que não chegava podia segurar a fila sem limite (PA5) e quem perdia o prazo só ia para o fim ao chegar; duas chamadas para todos dão a mesma regra simples a quem está em casa e a quem está na sala.
 
+### AD-101 · Indicadores do gestor: resumo no topo e o agora de cada unidade, sem nomes
+2026-12-18 · ativa · Muda: AD-096 (a ordem da tela dos Indicadores)
+Você, 2026-12-18, na revisão de UI da jornada da demo, começando pelo painel do gestor ([plano](arquivo/planos/painel-gestor-ui/plano.md), [protótipo](https://claude.ai/artifact/6bPQvUjWZ3y38NQN1w3MGe), "bem melhor"). **Fica:**
+- a tela abre com uma frase que conclui o período e 4 números (atendidos, espera, faltas, pelo app) com a variação; embaixo, o agora, a rede numa barra por unidade e as seções com atalhos;
+- a gestão da SMS vê o **agora de cada unidade sem nomes** (quantos esperam, salas chamando, espera de hoje) e continua sem "Atendimentos do dia";
+- os cartões de "próximo passo" viram um só, "Em breve", no fim.
+
+**Por quê:** quem decide a compra é a gestão; numa demo a tela precisa contar a história em segundos, e a SMS não precisa de dado de paciente para ver a unidade cheia.
+
+### AD-102 · No painel, números, dados e texto pequeno em Geist; o resto em Nunito
+2026-12-18 · ativa · Muda: a fonte única do [design system](features/design-system/design.md) (Nunito em tudo)
+Você, 2026-12-18, na revisão dos Indicadores: "não precisa usar a Nunito em tudo, podemos usar a Geist também, mas não em todos os casos". **Fica:** valores, células de número, mapas e contagens em Geist (classe `.ds-num` do `packages/design`, com algarismos de mesma largura); títulos, rótulos, nomes de pessoas e unidades e textos em Nunito. Depois, no mesmo dia ("a Nunito não funciona muito bem com textos muito pequenos também"): texto de 13 px ou menos também em Geist (classe `.ds-small`). O app continua só em Nunito.
+
+**Por quê:** números alinhados e texto pequeno mais nítido nas telas de dados, sem perder a cara do produto, que fica na Nunito.
+
 ## Arquitetura
 
 As decisões PD-01..PD-13 estão na tabela de decisões do [plan](features/mvp-filas/plan.md#1-decisões-de-arquitetura), com o porquê de cada uma. Todas ativas.

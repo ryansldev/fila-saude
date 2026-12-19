@@ -23,9 +23,11 @@ Ao abrir o app, ver **o que fazer agora** e **a senha**, sem ler nada mais.
   - em casa (na fila, "venha agora"): **cheguei: ler o QR** (`principal`);
   - alocada para confirmar: **vou, confirmar** (`principal`);
   - na unidade, na recepção ou sem senha ainda: sem botão (a frase da faixa basta; sem senha, o lugar dela diz "a senha sai quando a fila abrir").
+  - **atendido hoje** (revisão de UI da demo, 2026-12-18, opção A): a faixa fica **verde**, com o check, "atendido!" e sem o "⋯"; no lugar da senha, "atendimento concluído." e a sala embaixo; o link **ver no histórico** (`texto`). Fica no "hoje" até o fim do dia;
+  - chamado para a sala, depois de fechar o aviso verde: a faixa diz "é a sua vez!" e a sala.
 - **"⋯"** abre a gaveta com o que hoje fica embaixo do cartão: ver o caminho do dia (abre o atendimento), vou sair um pouco, meus sintomas pioraram, não posso nesta data, não vou poder ir — só as que valem na situação.
 - **"também hoje":** os outros atendimentos do dia, **uma linha cada**: o quadrado com a posição ("2º") ou um ícone, o serviço e uma frase curta ("cerca de 10 min", "a fila abre às 16h"); tocar abre o atendimento.
-- **Ordem** (quem vira o bilhete): venha agora → mostre na recepção → na unidade → na fila em casa (a menor posição primeiro) → sem previsão → para confirmar → aguardando a fila abrir → o resto.
+- **Ordem** (quem vira o bilhete): é a sua vez → venha agora → mostre na recepção → atendido hoje → na unidade → na fila em casa (a menor posição primeiro) → sem previsão → para confirmar → aguardando a fila abrir → o resto.
 - **Sem atendimento hoje:** o cumprimento diz "hoje está livre."; o próximo atendimento, se houver, numa linha; senão, **ver as unidades** (`secundario`).
 - **Abas:** "atendimentos" ganha um **número** com os atendimentos de outros dias e da lista de espera; sai o cartão "mais 1 atendimento" e a seção "unidades perto de você".
 - **Nomes de pessoas sempre com a primeira letra maiúscula** no app inteiro ("Bruno", "Ana Souza"), mesmo com o resto em minúsculas.

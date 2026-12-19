@@ -115,6 +115,16 @@ describe("IND-06: agora", () => {
     expect(past.body.now).toBeNull();
     expect((await network(management)).body.now).toBeNull();
   });
+
+  it("na rede, cada unidade traz o seu agora, sem nomes; sem hoje no período, nada", async () => {
+    const r = await network(management);
+    const byId = new Map(r.body.units.map((u: { id: string }) => [u.id, u]));
+    expect(byId.get(c.unitId)).toMatchObject({ now: { waiting: 0, calledToday: 0 } });
+    expect(byId.get(otherUnit)).toMatchObject({ now: { waiting: 0, roomsCalling: 0, roomsOpen: 0 } });
+    expect(JSON.stringify(r.body.units)).not.toContain("Ana");
+    const past = await network(management, "?from=2026-01-05&to=2026-01-11");
+    expect(past.body.units.every((u: { now: unknown }) => u.now === null)).toBe(true);
+  });
 });
 
 describe("IND-11 a IND-13: a operação", () => {

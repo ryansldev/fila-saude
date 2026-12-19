@@ -7,6 +7,7 @@ import {
   demandReading,
   heatRows,
   idleSlots,
+  liveUnits,
   networkCards,
   networkReading,
   outcomes,
@@ -17,9 +18,9 @@ import {
   periodLabel,
   presetRange,
   rate,
-  reading,
   servicesReading,
   shiftDay,
+  summaryHeadline,
   systemRows,
   teamReading,
   versus,
@@ -114,7 +115,7 @@ describe("porcentagens e variação", () => {
   });
 });
 
-describe("tendência e frase de leitura (IND-03)", () => {
+describe("tendência (IND-03)", () => {
   const t = (p: Partial<Record<string, number>>, averageMin: number | null) => ({
     people: {
       entered: 0,
@@ -131,14 +132,14 @@ describe("tendência e frase de leitura (IND-03)", () => {
   });
 
   it("o número de cada cartão numa faixa; a faixa sem ninguém fica sem medida", () => {
-    const busy = t({ entered: 10, attended: 8, cancelled: 1, noShows: 2 }, 22);
+    const busy = t({ entered: 10, attended: 8, viaApp: 6, noShows: 2 }, 22);
     expect([
       cardValue(busy, "wait"),
       cardValue(busy, "attended"),
-      cardValue(busy, "cancelled"),
+      cardValue(busy, "viaApp"),
       cardValue(busy, "noShows"),
-    ]).toEqual([22, 8, 10, 20]);
-    expect(cardValue(t({}, null), "cancelled")).toBeNull();
+    ]).toEqual([22, 8, 60, 20]);
+    expect(cardValue(t({}, null), "viaApp")).toBeNull();
     expect(cardValue(t({}, null), "attended")).toBe(0);
   });
 
@@ -147,21 +148,6 @@ describe("tendência e frase de leitura (IND-03)", () => {
     expect(bucketLabel("2026-12-04", "day")).toBe("4/12");
     expect(bucketLabel("2026-12-07", "week")).toBe("semana de 7/12");
     expect(bucketLabel("2026-03", "month")).toBe("mar. de 2026");
-  });
-
-  it("a frase diz para onde o número foi, com a medida de cada cartão", () => {
-    expect(reading("wait", 14, 20, false)).toBe("A espera caiu 6 min em relação ao período anterior.");
-    expect(reading("attended", 120, 100, false)).toBe("Os atendimentos subiram 20% em relação ao período anterior.");
-    expect(reading("cancelled", 9, 12, true)).toBe(
-      "A desistência caiu 3 pontos em relação ao mesmo dia da semana passada.",
-    );
-    expect(reading("noShows", 5, 5, false)).toBe("As faltas não mudaram em relação ao período anterior.");
-    expect(reading("noShows", 8, 9, false)).toBe("As faltas caíram 1 ponto em relação ao período anterior.");
-  });
-
-  it("sem base para comparar, sem frase", () => {
-    expect(reading("wait", null, 10, false)).toBeNull();
-    expect(reading("attended", 5, 0, false)).toBeNull();
   });
 });
 
@@ -209,6 +195,14 @@ describe("a rede (IND-04)", () => {
     people: people(attended, entered, noShows),
     wait: { averageMin: wait, calledFromHome: 0 },
   });
+  const live = (waiting: number, roomsCalling: number, roomsOpen: number) => ({
+    waiting,
+    oldestMin: null,
+    averageMin: waiting > 0 ? 12 : null,
+    roomsCalling,
+    roomsOpen,
+    calledToday: 0,
+  });
   const net = {
     from: "2026-12-08",
     to: "2026-12-14",
@@ -240,9 +234,9 @@ describe("a rede (IND-04)", () => {
       advance: { sameDay: 0, oneDay: 0, twoToThree: 0, fourOrMore: 0 },
     },
     units: [
-      { id: "b", name: "UBS Bela Vista", current: tally(20, 22, 30, 3) },
-      { id: "a", name: "UBS Centro", current: tally(40, 48, 15, 1) },
-      { id: "c", name: "UBS Nova", current: tally(0, 0, null) },
+      { id: "b", name: "UBS Bela Vista", current: tally(20, 22, 30, 3), now: live(3, 0, 1) },
+      { id: "a", name: "UBS Centro", current: tally(40, 48, 15, 1), now: live(5, 2, 3) },
+      { id: "c", name: "UBS Nova", current: tally(0, 0, null), now: live(0, 0, 0) },
     ],
   };
 
@@ -270,6 +264,37 @@ describe("a rede (IND-04)", () => {
   it("a frase diz quem atende mais e quem espera mais", () => {
     expect(networkReading(net)).toBe("UBS Centro atende mais gente; UBS Bela Vista tem a maior espera (30 min).");
     expect(networkReading({ ...net, units: net.units.slice(1) })).toBeNull();
+  });
+
+  it("a unidade sem ninguém no período fica marcada para ir à linha de baixo", () => {
+    expect(networkCards(net).cards.map((c) => c.idle)).toEqual([false, false, false, true]);
+  });
+
+  it("agora: as unidades com gente ou sala aberta, da mais cheia, e as outras numa linha; sem hoje, nada", () => {
+    const r = liveUnits(net);
+    expect(r?.active.map((u) => [u.name, u.waiting, u.state.text])).toEqual([
+      ["UBS Centro", 5, "chamando"],
+      ["UBS Bela Vista", 3, "sem sala chamando"],
+    ]);
+    expect(r?.idle).toEqual(["UBS Nova"]);
+    expect(liveUnits({ ...net, units: net.units.map((u) => ({ ...u, now: null })) })).toBeNull();
+  });
+
+  it("o resumo do topo diz atendidos com a variação, a espera e as faltas", () => {
+    expect(summaryHeadline("A rede", net)).toBe(
+      "A rede atendeu 60 pessoas de 8 de dez. a 14 de dez., 20% a mais que no período anterior. A espera média foi de 20 min, e 6% faltaram.",
+    );
+    const day = { ...net, from: "2026-12-14", previous: tally(60, 60, null) };
+    expect(summaryHeadline("UBS Centro", day)).toMatch(
+      /^UBS Centro atendeu 60 pessoas em 14 de dez\., o mesmo que no mesmo dia/,
+    );
+    expect(summaryHeadline("UBS Nova", { ...net, current: tally(0, 0, null) })).toBe(
+      "UBS Nova: ninguém entrou numa fila de 8 de dez. a 14 de dez.",
+    );
+  });
+
+  it("pelo app: subir é bom, em pontos", () => {
+    expect(change(60, 50, "share")).toEqual({ text: "+10 p.p.", tone: "good" });
   });
 });
 

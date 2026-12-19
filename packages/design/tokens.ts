@@ -28,7 +28,7 @@ export const COLOR = {
   whiteShadow: "#d9e2e4",
 } as const;
 
-/** Nunito nos dois: nomes das famílias carregadas pelo app (expo-google-fonts). */
+/** Nunito nos dois (no painel, números e dados em Geist, `.ds-num`, e texto de 13 px ou menos, `.ds-small`): nomes das famílias do app (expo-google-fonts). */
 export const FONT = {
   regular: "Nunito_400Regular",
   semi: "Nunito_600SemiBold",
@@ -37,3 +37,20 @@ export const FONT = {
 } as const;
 
 export const DISABLED_OPACITY = 0.45;
+
+const EASE_OUT_POINTS = [0.23, 1, 0.32, 1] as const;
+
+/**
+ * Movimento (Emil Kowalski, skills `animate` e `animate-expo`): curva ease-out forte para entrar e sair, em CSS
+ * (`easeOut`) e em números para o `Easing.bezier` do app (`easeOutPoints`); durações dentro do orçamento de UI
+ * (popover 200ms, saída 150ms, conteúdo que troca 250ms, momento raro do app 300ms com a senha 60ms depois).
+ */
+export const MOTION = {
+  easeOut: `cubic-bezier(${EASE_OUT_POINTS.join(", ")})`,
+  easeOutPoints: EASE_OUT_POINTS,
+  popIn: 200,
+  popOut: 150,
+  enter: 250,
+  moment: 300,
+  stagger: 60,
+} as const;

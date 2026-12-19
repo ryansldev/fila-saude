@@ -15,7 +15,7 @@ import { Banner, Button, COLOR, FONT, Loading, Mascot, Screen, Small } from "@/c
 import { firstName } from "@/lib/account";
 import { dayGreeting, dayParts, hour } from "@/lib/dates";
 import { useSession } from "@/lib/session";
-import { sortForDay } from "@/lib/today";
+import { onTodayTab, sortForDay } from "@/lib/today";
 
 /**
  * Hoje (aba principal, design de 2026-11-16): o atendimento que mais pede ação vira o bilhete, com a
@@ -31,7 +31,7 @@ export default function Today() {
   } | null>(null);
   if (f.turn) return <YourTurn ticket={f.turn.ticket} room={f.turn.room} close={f.turn.dismiss} />;
 
-  const fromToday = sortForDay(f.list.filter((x) => x.summary.group === "today"));
+  const fromToday = sortForDay(f.list.filter((x) => onTodayTab(x, Date.now())));
   const [ticketCard, ...also] = fromToday;
   const next = f.list
     .filter((x) => x.summary.group === "upcoming" && x.en.session)

@@ -9,8 +9,8 @@ import { FormField, Notice, Text } from "@/components/form";
 import { PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { PeriodPicker } from "@/components/ui/period-picker";
-import { PickCard } from "@/components/ui/pick-card";
 import { Segmented } from "@/components/ui/segmented";
+import { UnitPicker } from "@/components/ui/unit-picker";
 import { useCurrentUnit, userUnits } from "@/lib/current-unit";
 import {
   advanceRows,
@@ -24,6 +24,7 @@ import {
   demandReading,
   heatRows,
   idleSlots,
+  liveUnits,
   NETWORK,
   type NetworkCard,
   networkCards,
@@ -35,8 +36,8 @@ import {
   periodErrors,
   periodFromQuery,
   periodLabel,
-  reading,
   servicesReading,
+  summaryHeadline,
   systemRows,
   teamReading,
   versus,
@@ -45,15 +46,17 @@ import {
 } from "@/lib/indicators";
 import { useMe } from "@/lib/session";
 import { useQuery } from "@/lib/use-query";
+import { cn } from "@/lib/utils";
 
+// A variação é só texto colorido, sem pílula.
 const TONES: Record<Change["tone"], string> = {
-  good: "bg-emerald-50 text-emerald-800",
-  bad: "bg-red-50 text-red-800",
-  neutral: "bg-slate-100 text-slate-700",
+  good: "text-emerald-700",
+  bad: "text-red-700",
+  neutral: "text-slate-500",
 };
 
 function Box({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-2xl border border-slate-200 bg-white p-6 ${className}`}>{children}</section>;
+  return <section className={cn("rounded-lg border border-slate-200 bg-white p-5", className)}>{children}</section>;
 }
 
 /**
@@ -81,6 +84,14 @@ export function IndicatorsView() {
   );
   const netQ = useQuery<NetworkIndicators>(canNetwork && range ? `/v1/panel/indicators?${range}` : null, every);
   const q = onNetwork ? netQ : unitQ;
+  // No seletor, as unidades sem ninguém no período ficam apagadas ("sem dados").
+  const idleUnits = new Set(
+    netQ.detail
+      ? networkCards(netQ.detail)
+          .cards.filter((c) => c.idle)
+          .map((c) => c.id)
+      : [],
+  );
   const [open, setOpen] = useState(false);
   // Mudou o endereço (voltar do navegador, outro atalho): a janela do período fecha.
   const search = params.toString();
@@ -94,7 +105,8 @@ export function IndicatorsView() {
       if (v === null) next.delete(k);
       else next.set(k, v);
     }
-    router.push(`${pathname}?${next.toString()}`);
+    // Trocar a unidade ou o período não volta ao topo: a pessoa continua onde estava.
+    router.push(`${pathname}?${next.toString()}`, { scroll: false });
   };
   const choices = [
     ...PRESETS.map((p) => ({ id: p.id as Choice, label: p.label })),
@@ -102,45 +114,66 @@ export function IndicatorsView() {
   ];
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Indicadores"
-        description={onNetwork ? "Mostrando: toda a rede." : unit ? `Mostrando: ${unit.name}.` : undefined}
+        // Com o seletor no cabeçalho, ele já diz o que a tela mostra.
+        description={canNetwork || units.length > 1 ? undefined : unit ? `Mostrando: ${unit.name}.` : undefined}
         actions={
           period && selected && today ? (
-            <PeriodPicker
-              label={choices.find((c) => c.id === selected.choice)?.label ?? ""}
-              range={periodLabel(period)}
-              options={choices}
-              current={selected.choice}
-              pick={(id) => (id === CUSTOM ? undefined : go({ periodo: id, de: null, ate: null }))}
-              open={open}
-              onOpenChange={setOpen}
-            >
-              <CustomPeriod
-                key={`${period.from}${period.to}`}
-                initial={period}
-                today={today}
-                compared={q.detail ? periodLabel({ from: q.detail.previousFrom, to: q.detail.previousTo }) : null}
-                onApply={(p) => go({ periodo: CUSTOM, de: p.from, ate: p.to })}
-              />
-            </PeriodPicker>
+            <div className="flex flex-wrap items-center gap-2">
+              {canNetwork || units.length > 1 ? (
+                <UnitPicker
+                  first={
+                    canNetwork ? { id: NETWORK, label: "Toda a rede", hint: `${units.length} unidades` } : undefined
+                  }
+                  options={units.map((u) => ({
+                    id: u.id,
+                    label: u.name,
+                    muted: idleUnits.has(u.id) ? "sem dados" : undefined,
+                  }))}
+                  current={onNetwork ? NETWORK : (current ?? "")}
+                  pick={(id) => {
+                    if (id === NETWORK) return go({ escopo: NETWORK });
+                    choose(id);
+                    go({ escopo: null });
+                  }}
+                />
+              ) : null}
+              <PeriodPicker
+                label={choices.find((c) => c.id === selected.choice)?.label ?? ""}
+                range={periodLabel(period)}
+                options={choices}
+                current={selected.choice}
+                pick={(id) => (id === CUSTOM ? undefined : go({ periodo: id, de: null, ate: null }))}
+                open={open}
+                onOpenChange={setOpen}
+              >
+                <CustomPeriod
+                  key={`${period.from}${period.to}`}
+                  initial={period}
+                  today={today}
+                  compared={q.detail ? periodLabel({ from: q.detail.previousFrom, to: q.detail.previousTo }) : null}
+                  onApply={(p) => go({ periodo: CUSTOM, de: p.from, ate: p.to })}
+                />
+              </PeriodPicker>
+            </div>
           ) : null
         }
       />
-      {canNetwork && netQ.detail ? (
-        <Network
-          net={netQ.detail}
-          chosen={onNetwork ? NETWORK : current}
-          pick={(id) => {
-            if (id === NETWORK) return go({ escopo: NETWORK });
-            choose(id);
-            go({ escopo: null });
-          }}
-        />
-      ) : null}
       {unit || onNetwork ? (
-        <Body q={q} />
+        <Body
+          q={q}
+          name={onNetwork ? "A rede" : (unit?.name ?? "")}
+          network={
+            canNetwork && netQ.detail ? (
+              <>
+                <LiveNetwork net={netQ.detail} />
+                <Network net={netQ.detail} chosen={onNetwork ? NETWORK : current} />
+              </>
+            ) : null
+          }
+        />
       ) : error ? (
         <Box className="flex flex-col items-start gap-3">
           <Notice text="Não foi possível carregar as unidades." />
@@ -193,132 +226,313 @@ function CustomPeriod({
 }
 
 const PILL: Record<NetworkCard["waitTone"], string> = {
-  good: "bg-emerald-50 text-emerald-800",
-  warn: "bg-amber-50 text-amber-900",
-  bad: "bg-red-50 text-red-800",
-  neutral: "bg-slate-100 text-slate-700",
+  good: "text-emerald-700",
+  warn: "text-amber-700",
+  bad: "text-red-700",
+  neutral: "text-slate-900",
 };
 
-/** IND-04: os cartões da rede (só a gestão da SMS). Escolher um muda a tela toda; o traço é a média da rede. */
-function Network({ net, chosen, pick }: { net: NetworkIndicators; chosen: string | null; pick: (id: string) => void }) {
-  const { cards, average } = networkCards(net);
-  const phrase = networkReading(net);
+const TH = "px-5 py-2.5 text-left text-xs font-bold text-slate-500 ds-small";
+const TD = "border-t border-slate-100 px-5 py-3";
+const NUM = `${TD} ds-num text-right`;
+
+/** O cabeçalho de um painel com tabela: título, a frase e uma nota à direita. */
+function PanelHead({ title, phrase, note }: { title: string; phrase?: string | null; note: ReactNode }) {
   return (
-    <Box className="px-5 py-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[17px] font-extrabold text-slate-900">Unidades da rede, por atendimento</h2>
-        <span className="rounded-full bg-[#e8f1fb] px-2.5 py-0.5 text-xs font-extrabold text-[#145a9b]">
-          só a gestão da SMS vê
-        </span>
+    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200 px-5 py-4">
+      <div>
+        <h2 className="text-[15px] font-extrabold">{title}</h2>
+        {phrase ? <p className="mt-0.5 text-[13px] text-slate-500 ds-small">{phrase}</p> : null}
       </div>
-      <p className="mt-1.5 mb-3.5 text-sm text-slate-700">
-        {phrase ? `${phrase} ` : ""}Escolha uma unidade, ou a rede inteira, e a tela toda mostra os números dela. O
-        traço é a média da rede.
-      </p>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
-        {cards.map((c) => (
-          <PickCard
-            key={c.id}
-            selected={c.id === chosen}
-            onClick={() => pick(c.id)}
-            className="flex flex-col gap-2 p-3.5"
-          >
-            <span className="flex items-center justify-between gap-1.5">
-              <b className="text-[15px]">{c.name}</b>
-              <span className="text-xs text-slate-500">{c.position}</span>
-            </span>
-            <span className="flex items-baseline gap-1.5">
-              <span className="text-[26px] font-extrabold">{c.attended.toLocaleString("pt-BR")}</span>
-              <span className="text-[13px] text-slate-500">atendidos</span>
-            </span>
-            <span className="relative block h-2.5 rounded-[5px] bg-slate-100" aria-hidden>
-              <i
-                className={`absolute inset-y-0 left-0 block rounded-[5px] ${c.id === NETWORK ? "bg-blue-900" : "bg-primary"}`}
-                style={{ width: `${c.bar * 100}%` }}
-              />
-              {c.id === NETWORK ? null : (
-                <i
-                  className="absolute -inset-y-1 block border-l-2 border-dashed border-slate-900"
-                  style={{ left: `${average * 100}%` }}
-                />
-              )}
-            </span>
-            <span className="flex flex-wrap gap-1.5 text-[13px]">
-              <span className={`rounded-full px-2.5 py-1 ${PILL[c.waitTone]}`}>
-                espera {c.wait === null ? "sem medida" : `${c.wait} min`}
-              </span>
-              <span className={`rounded-full px-2.5 py-1 ${PILL[c.noShowsTone]}`}>
-                faltas {c.noShows === null ? "sem medida" : `${c.noShows}%`}
-              </span>
-              <span className={`rounded-full px-2.5 py-1 ${PILL.neutral}`}>
-                app {c.app === null ? "sem medida" : `${c.app}%`}
-              </span>
-            </span>
-          </PickCard>
-        ))}
-      </div>
+      <span className="flex items-center gap-1.5 text-xs text-slate-500 ds-small">{note}</span>
+    </div>
+  );
+}
+
+/**
+ * IND-04: a comparação da rede numa tabela (só a gestão da SMS), da que mais atende, com uma barra fina dos atendidos.
+ * Só leitura: a unidade se escolhe no cabeçalho. As sem ninguém no período ficam numa linha só, embaixo.
+ */
+function Network({ net, chosen }: { net: NetworkIndicators; chosen: string | null }) {
+  const { cards } = networkCards(net);
+  const idle = cards.filter((c) => c.idle);
+  return (
+    <Box className="overflow-hidden p-0">
+      <PanelHead title="Comparação na rede" phrase={networkReading(net)} note="só a gestão da SMS vê" />
+      <table className="w-full">
+        <thead>
+          <tr>
+            <th className={TH}>Unidade</th>
+            <th className={TH}>Atendidos</th>
+            <th className={`${TH} text-right`}>Espera</th>
+            <th className={`${TH} text-right`}>Faltas</th>
+          </tr>
+        </thead>
+        <tbody>
+          {cards
+            .filter((c) => !c.idle)
+            .map((c) => (
+              <tr
+                key={c.id}
+                aria-current={c.id === chosen || undefined}
+                className={`transition-colors duration-150 ease-[ease] ${c.id === chosen ? "bg-[#f7faff]" : ""}`}
+              >
+                <td className={`${TD} font-bold`}>{c.name}</td>
+                <td className={`${TD} ds-num`}>
+                  <span className="flex items-center gap-3">
+                    <span className="block h-1.5 w-40 flex-none rounded-full bg-slate-100" aria-hidden>
+                      <i
+                        className={`block h-full rounded-full ${c.id === NETWORK ? "bg-slate-900" : "bg-primary"}`}
+                        style={{ width: `${c.bar * 100}%` }}
+                      />
+                    </span>
+                    {c.attended.toLocaleString("pt-BR")}
+                  </span>
+                </td>
+                <td className={`${NUM} ${PILL[c.waitTone]}`}>{c.wait === null ? "sem medida" : `${c.wait} min`}</td>
+                <td className={`${NUM} ${PILL[c.noShowsTone]}`}>
+                  {c.noShows === null ? "sem medida" : `${c.noShows}%`}
+                </td>
+              </tr>
+            ))}
+        </tbody>
+      </table>
+      {idle.length > 0 ? (
+        <p className="border-t border-slate-100 px-5 py-3 text-[13px] text-slate-500 ds-small">
+          Sem ninguém no período: {idle.map((c) => c.name).join(", ")}.
+        </p>
+      ) : null}
     </Box>
   );
 }
 
-function Body({ q }: { q: { detail: Indicators | null; error: string | null; reload: () => void } }) {
+const LIVE_TONE = { good: "text-emerald-700", warn: "text-amber-700", neutral: "text-slate-500" };
+const LIVE_NOTE = (
+  <>
+    <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
+    atualiza a cada minuto, sem nomes de pacientes
+  </>
+);
+
+/** O agora de cada unidade, sem nomes de pacientes (só a gestão da SMS; só com hoje no período). */
+function LiveNetwork({ net }: { net: NetworkIndicators }) {
+  const live = liveUnits(net);
+  if (!live) return null;
+  return (
+    <Box className="overflow-hidden p-0">
+      <PanelHead title="Agora" note={LIVE_NOTE} />
+      {live.active.length === 0 ? (
+        <p className="px-5 py-4 text-[13px] text-slate-500 ds-small">Nenhuma unidade atendendo agora.</p>
+      ) : (
+        <table className="w-full">
+          <thead>
+            <tr>
+              <th className={TH}>Unidade</th>
+              <th className={`${TH} text-right`}>Esperando</th>
+              <th className={`${TH} text-right`}>Salas chamando</th>
+              <th className={`${TH} text-right`}>Espera hoje</th>
+            </tr>
+          </thead>
+          <tbody>
+            {live.active.map((u) => (
+              <tr key={u.id}>
+                <td className={`${TD} font-bold`}>
+                  {u.name}{" "}
+                  <span className={`ml-1.5 text-xs font-normal ${LIVE_TONE[u.state.tone]} ds-small`}>
+                    {u.state.text}
+                  </span>
+                </td>
+                <td className={NUM}>{u.waiting}</td>
+                <td className={`${NUM} ${u.state.tone === "warn" ? LIVE_TONE.warn : ""}`}>
+                  {u.roomsCalling} de {u.roomsOpen}
+                </td>
+                <td className={NUM}>{u.averageMin === null ? "sem medida" : `${u.averageMin} min`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {live.idle.length > 0 && live.active.length > 0 ? (
+        <p className="border-t border-slate-100 px-5 py-3 text-[13px] text-slate-500 ds-small">
+          Sem atendimento agora: {live.idle.join(", ")}.
+        </p>
+      ) : null}
+    </Box>
+  );
+}
+
+function Body({
+  q,
+  name,
+  network,
+}: {
+  q: { detail: Indicators | null; error: string | null; reload: () => void };
+  name: string;
+  network: ReactNode;
+}) {
+  // Trocando de unidade ou de período, os números anteriores ficam (esmaecidos) até os novos chegarem: a página não
+  // encolhe nem pula. Os novos entram com um fade curto. (Ajuste de estado no render, o padrão do React para isso.)
+  const [last, setLast] = useState<{ m: Indicators; name: string } | null>(null);
+  const [tab, setTab] = useState<Tab>("todos");
+  if (q.detail && q.detail !== last?.m) setLast({ m: q.detail, name });
+  // A rede continua com erro ou carregando: é por ela que a gestão troca de unidade.
   if (q.error)
     return (
-      <Box className="flex flex-col items-start gap-3">
-        <Notice text="Não foi possível carregar os indicadores." />
-        <Button onClick={q.reload}>Tentar de novo</Button>
-      </Box>
+      <>
+        <Box className="flex flex-col items-start gap-3">
+          <Notice text="Não foi possível carregar os indicadores." />
+          <Button onClick={q.reload}>Tentar de novo</Button>
+        </Box>
+        {network}
+      </>
     );
-  const m = q.detail;
-  if (!m) return <Skeleton />;
+  const shown = last;
+  if (!shown)
+    return (
+      <>
+        <Skeleton />
+        {network}
+      </>
+    );
+  const { m } = shown;
+  const stale = q.detail === null;
+  // Os números novos entram com `.ds-enter` (do design system); os antigos esmaecem enquanto os novos chegam.
+  const look = `ds-enter transition-opacity duration-150 ease-(--ds-ease-out) ${stale ? "opacity-50" : ""}`;
+  const key = `${shown.name}|${m.from}|${m.to}`;
   return (
     <>
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <section className="grid gap-4 md:grid-cols-2" aria-label="Números do período">
-          {CARDS.map((c) => {
-            const value = cardValue(m.current, c.card);
-            const before = cardValue(m.previous, c.card);
-            return (
-              <Card
-                key={c.card}
-                label={c.label}
-                value={value}
-                unit={c.unit}
-                delta={change(value, before, c.kind)}
-                against={versus(m)}
-                phrase={reading(c.card, value, before, m.from === m.to)}
-                shape={c.shape}
-                trend={m.series.map((b) => ({ label: bucketLabel(b.key, m.bucket), value: cardValue(b, c.card) }))}
-              />
-            );
-          })}
-        </section>
-        <Aside m={m} />
+      <div key={`s${key}`} className={look} aria-busy={stale}>
+        <Summary m={m} name={shown.name} />
       </div>
-      <Demand m={m} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Services s={m.sections.services} />
-        <Who w={m.sections.who} />
-        <Advance a={m.sections.advance} />
-        <NextStep
-          title="Tempo de atendimento na sala"
-          text='Precisa guardar a hora do "Finalizar" de cada atendimento, que hoje o sistema não registra. Próximo passo.'
-        />
-      </div>
-      <Team t={m.operations.team} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <SystemHealth s={m.operations.system} />
-        <Slots o={m.operations} />
-        <NextStep
-          title="Por que desistem"
-          text='Precisa de uma pergunta de um toque no app ao desistir ("melhorei", "não consigo ir", "demorou demais"…). Próximo passo.'
-        />
-        <NextStep
-          title="Satisfação (NPS)"
-          text='Precisa de uma pergunta no app depois do atendimento ("de 0 a 10, quanto recomendaria?"). Próximo passo.'
-        />
+      {network ?? (m.now ? <Now now={m.now} /> : null)}
+      <div key={`c${key}`} className={`flex flex-col gap-4 ${look}`} aria-busy={stale}>
+        <Segmented label="O que ver nos indicadores" options={TABS} current={tab} change={setTab} />
+        <div key={tab} className="flex flex-col gap-4">
+          {tab === "todos" || tab === "procura" ? (
+            <Group id="procura" titled={tab === "todos"}>
+              <Demand m={m} />
+              <div className="grid gap-4 lg:grid-cols-2">
+                <Services s={m.sections.services} />
+                <Advance a={m.sections.advance} />
+              </div>
+            </Group>
+          ) : null}
+          {tab === "todos" || tab === "pessoas" ? (
+            <Group id="pessoas" titled={tab === "todos"}>
+              <div className="grid items-start gap-4 lg:grid-cols-2">
+                <section
+                  className="overflow-hidden rounded-lg border border-slate-200 bg-white pt-4"
+                  aria-label="O que aconteceu com quem entrou"
+                >
+                  <InPeriod people={m.current.people} outside={m.sections.referredOutside} />
+                </section>
+                <Who w={m.sections.who} />
+              </div>
+            </Group>
+          ) : null}
+          {/* O cartão já se chama "Equipe e salas": o grupo não repete o título. */}
+          {tab === "todos" || tab === "equipe" ? (
+            <Group id="equipe" titled={false}>
+              <Team t={m.operations.team} />
+            </Group>
+          ) : null}
+          {tab === "todos" || tab === "sistema" ? (
+            <Group id="sistema" titled={tab === "todos"}>
+              <div className="grid gap-4 lg:grid-cols-2">
+                <SystemHealth s={m.operations.system} />
+                <Slots o={m.operations} />
+              </div>
+            </Group>
+          ) : null}
+          {tab === "todos" ? (
+            <section className="rounded-lg border border-dashed border-slate-300 px-5 py-4">
+              <h2 className="text-[15px] font-extrabold text-slate-700">Em breve</h2>
+              <p className="mt-1 text-[13px] text-slate-500 ds-small">
+                Tempo de atendimento na sala (falta guardar a hora do "Finalizar"), por que as pessoas desistem e
+                satisfação (NPS), as duas com uma pergunta no app.
+              </p>
+            </section>
+          ) : null}
+        </div>
       </div>
     </>
+  );
+}
+
+/** As abas dos indicadores: "Todos" mostra tudo; cada outra, só o seu grupo. */
+const GROUPS = [
+  { id: "procura", label: "Procura" },
+  { id: "pessoas", label: "Quem atendemos" },
+  { id: "equipe", label: "Equipe e salas" },
+  { id: "sistema", label: "O sistema e as vagas" },
+] as const;
+type Tab = "todos" | (typeof GROUPS)[number]["id"];
+const TABS: { id: Tab; label: string }[] = [{ id: "todos", label: "Todos" }, ...GROUPS];
+
+/** Um grupo da aba; o título só em "Todos" (numa aba, o nome dela já diz). */
+function Group({ id, titled, children }: { id: Tab; titled: boolean; children: ReactNode }) {
+  const title = GROUPS.find((g) => g.id === id)?.label;
+  return (
+    <section aria-label={title} className="flex flex-col gap-3">
+      {titled ? <h2 className="pt-3 text-[17px] font-extrabold">{title}</h2> : null}
+      {children}
+    </section>
+  );
+}
+
+const KPIS: { card: CardId; label: string; unit: string; kind: ChangeKind; shape: Shape }[] = [
+  { card: "attended", label: "Atendidos", unit: "", kind: "count", shape: "bars" },
+  { card: "wait", label: "Espera média por pessoa", unit: " min", kind: "wait", shape: "line" },
+  { card: "noShows", label: "Faltas", unit: "%", kind: "rate", shape: "bars" },
+  { card: "viaApp", label: "Entraram pelo app", unit: "%", kind: "share", shape: "line" },
+];
+
+/** O resumo do topo: a conclusão numa frase e os 4 números com a variação e a tendência, num painel só. */
+function Summary({ m, name }: { m: Indicators; name: string }) {
+  return (
+    <section aria-labelledby="resumo" className="flex flex-col gap-3">
+      <h2 id="resumo" className="max-w-[860px] text-[15px] font-normal text-slate-600">
+        {summaryHeadline(name, m)}
+      </h2>
+      <section
+        aria-label="Números do período"
+        className="grid overflow-hidden rounded-lg border border-slate-200 bg-white sm:grid-cols-2 xl:grid-cols-4"
+      >
+        {KPIS.map((c) => {
+          const value = cardValue(m.current, c.card);
+          const delta = change(value, cardValue(m.previous, c.card), c.kind);
+          return (
+            <div
+              key={c.card}
+              className="flex flex-col gap-1 border-slate-200 px-5 pt-4 pb-3 max-xl:border-b xl:not-last:border-r sm:max-xl:odd:border-r"
+            >
+              <p className="text-[13px] font-bold text-slate-500 ds-small">{c.label}</p>
+              {value === null ? (
+                <span className="py-1.5 text-base text-slate-500">sem medida</span>
+              ) : (
+                <span className="text-[30px] leading-tight font-bold ds-num">
+                  {value.toLocaleString("pt-BR")}
+                  <span className="ml-0.5 text-base font-bold text-slate-500">{c.unit.trim()}</span>
+                </span>
+              )}
+              {delta ? (
+                <span className="text-xs ds-small">
+                  <span className={`font-bold ${TONES[delta.tone]}`}>{delta.text}</span>{" "}
+                  <span className="text-slate-500">{versus(m)}</span>
+                </span>
+              ) : null}
+              <Trend
+                points={m.series.map((b) => ({ label: bucketLabel(b.key, m.bucket), value: cardValue(b, c.card) }))}
+                unit={c.unit}
+                label={c.label}
+                shape={c.shape}
+                small
+              />
+            </div>
+          );
+        })}
+      </section>
+    </section>
   );
 }
 
@@ -336,11 +550,11 @@ function Section({
   return (
     <Box className="px-5 py-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[17px] font-extrabold text-slate-900">{title}</h2>
-        {note ? <span className="text-[13px] text-slate-500">{note}</span> : null}
+        <h2 className="text-[15px] font-extrabold">{title}</h2>
+        {note ? <span className="text-xs text-slate-500 ds-small">{note}</span> : null}
       </div>
-      {phrase ? <p className="mt-1 text-sm text-slate-700">{phrase}</p> : null}
-      <div className="mt-3">{children}</div>
+      {phrase ? <p className="mt-0.5 text-[13px] text-slate-500 ds-small">{phrase}</p> : null}
+      <div className="mt-4">{children}</div>
     </Box>
   );
 }
@@ -384,7 +598,7 @@ function Demand({ m }: { m: Indicators }) {
       ) : (
         <>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[480px] border-separate border-spacing-1 text-xs text-slate-500">
+            <table className="w-full min-w-[480px] border-separate border-spacing-1 text-xs text-slate-500 ds-small">
               <caption className="sr-only">Chegadas por dia da semana e hora, média por dia</caption>
               <thead>
                 <tr>
@@ -403,7 +617,7 @@ function Demand({ m }: { m: Indicators }) {
                       {WEEKDAY_SHORT[r.weekday]}
                     </th>
                     {r.cells.map((c) => (
-                      <td key={c.hour} className={`h-[30px] rounded-md text-center font-extrabold ${HEAT[c.level]}`}>
+                      <td key={c.hour} className={`h-[30px] rounded text-center font-bold ds-num ${HEAT[c.level]}`}>
                         {c.perDay === 0 ? "" : c.perDay.toLocaleString("pt-BR")}
                       </td>
                     ))}
@@ -412,7 +626,7 @@ function Demand({ m }: { m: Indicators }) {
               </tbody>
             </table>
           </div>
-          <div className="mt-2.5 flex items-center gap-2 text-xs text-slate-500" aria-hidden>
+          <div className="mt-2.5 flex items-center gap-2 text-xs text-slate-500 ds-small" aria-hidden>
             menos
             {HEAT.slice(1).map((c) => (
               <span key={c} className={`h-2.5 w-[18px] rounded-[3px] ${c}`} />
@@ -427,8 +641,11 @@ function Demand({ m }: { m: Indicators }) {
 
 function Bar({ share, tone = "bg-primary" }: { share: number; tone?: string }) {
   return (
-    <div className="h-3 overflow-hidden rounded-md bg-slate-100" aria-hidden>
-      <i className={`block h-full rounded-md ${tone}`} style={{ width: `${Math.max(0, Math.min(1, share)) * 100}%` }} />
+    <div className="h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden>
+      <i
+        className={`block h-full rounded-full ${tone}`}
+        style={{ width: `${Math.max(0, Math.min(1, share)) * 100}%` }}
+      />
     </div>
   );
 }
@@ -449,9 +666,9 @@ function Services({ s }: { s: Indicators["sections"]["services"] }) {
             >
               <span>{x.name}</span>
               <Bar share={x.entered / max} />
-              <span className="text-right font-extrabold">
-                {x.entered.toLocaleString("pt-BR")}{" "}
-                <span className="rounded-full bg-[#e8f1fb] px-2 py-px text-xs font-bold text-[#145a9b]">
+              <span className="text-right ds-num">
+                <b>{x.entered.toLocaleString("pt-BR")}</b>{" "}
+                <span className="ml-1 text-xs text-slate-500 ds-small">
                   {x.waitMin === null ? "espera sem medida" : `espera ${x.waitMin} min`}
                 </span>
               </span>
@@ -459,7 +676,7 @@ function Services({ s }: { s: Indicators["sections"]["services"] }) {
           ))}
         </ul>
       )}
-      <p className="mt-2 text-xs text-slate-500">Pessoas e espera média de cada serviço.</p>
+      <p className="mt-2 text-xs text-slate-500 ds-small">Pessoas e espera média de cada serviço.</p>
     </Section>
   );
 }
@@ -469,74 +686,65 @@ function Who({ w }: { w: Indicators["sections"]["who"] }) {
   const total = Object.values(w.risk).reduce((a, b) => a + b, 0);
   const urgent = w.risk.urgent + w.risk.very_urgent + w.risk.emergency;
   const risk = [
-    { label: "rotina", n: w.risk.routine, tone: "bg-[#e8f1fb] text-[#145a9b]" },
-    { label: "atenção", n: w.risk.attention, tone: "bg-[#fffae8] text-[#66520a]" },
-    { label: "urgente", n: urgent, tone: "bg-[#fef2f1] text-[#993029]" },
+    { label: "rotina", n: w.risk.routine, tone: "bg-[#8cb9e6]" },
+    { label: "atenção", n: w.risk.attention, tone: "bg-amber-300" },
+    { label: "urgente", n: urgent, tone: "bg-[#993029]" },
   ].filter((r) => r.n > 0);
   const aged = Object.values(w.ages).reduce((a, b) => a + b, 0);
   const maxAge = Math.max(1, ...Object.values(w.ages));
   const pct = (n: number, of: number) => `${of === 0 ? 0 : Math.round((n / of) * 100)}%`;
   if (total === 0)
     return (
-      <Section title="Quem atendemos">
+      <Section title="Risco, prioridade e idade">
         <p className="text-sm text-slate-500">Ninguém entrou numa fila no período.</p>
       </Section>
     );
   return (
-    <Section title="Quem atendemos" phrase={whoReading(w)}>
-      <p className="mb-1.5 text-[13px] font-bold text-slate-500">Classificação de risco</p>
+    <Section title="Risco, prioridade e idade" phrase={whoReading(w)}>
+      <p className="mb-1.5 text-[13px] font-bold text-slate-500 ds-small">Classificação de risco</p>
       {/* A barra só com a cor; os nomes e as % na legenda (uma fatia estreita cortava o texto). */}
-      <div className="flex h-3 gap-0.5 overflow-hidden rounded-lg" aria-hidden="true">
+      <div className="flex h-1.5 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
         {risk.map((r) => (
           <span key={r.label} className={r.tone} style={{ width: `${(r.n / total) * 100}%` }} />
         ))}
       </div>
-      <div className="mt-2 flex flex-wrap gap-2 text-xs font-extrabold">
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-slate-600 ds-small">
         {risk.map((r) => (
-          <span key={r.label} className={`rounded-full px-2.5 py-1 ${r.tone}`}>
-            {r.label} {pct(r.n, total)}
+          <span key={r.label} className="flex items-center gap-1.5">
+            <span className={`size-2 rounded-full ${r.tone}`} aria-hidden />
+            {r.label} <b className="ds-num">{pct(r.n, total)}</b>
           </span>
         ))}
       </div>
-      <div className="mt-3 flex flex-wrap gap-2 text-[13px]">
-        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">
+      <div className="mt-3 flex flex-wrap gap-2 text-[13px] ds-small">
+        <span className="text-slate-600">
           <b>{w.legalPriority.toLocaleString("pt-BR")}</b> com prioridade legal
         </span>
-        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">
+        <span className="text-slate-600">
           <b>{w.urgencyConfirmed.toLocaleString("pt-BR")}</b> com urgência confirmada
         </span>
-        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">
+        <span className="text-slate-600">
           <b>{w.returning.toLocaleString("pt-BR")}</b> voltaram no período
         </span>
       </div>
       {aged > 0 ? (
         <>
-          <p className="mt-3.5 mb-1.5 text-[13px] font-bold text-slate-500">Idade</p>
+          <p className="mt-3.5 mb-1.5 text-[13px] font-bold text-slate-500 ds-small">Idade</p>
           <div className="flex h-24 items-end gap-2.5">
             {AGE_BANDS.map((b) => (
               <div key={b} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-                <span className="text-xs font-extrabold">{pct(w.ages[b], aged)}</span>
+                <span className="ds-num text-xs font-extrabold">{pct(w.ages[b], aged)}</span>
                 <i
-                  className={`block w-full max-w-12 rounded-t-lg rounded-b-sm ${b === "60+" ? "bg-primary" : "bg-primary/35"}`}
+                  className={`block w-full max-w-12 rounded-t ${b === "60+" ? "bg-primary" : "bg-primary/30"}`}
                   style={{ height: `${(w.ages[b] / maxAge) * 56}px` }}
                 />
-                <span className="text-xs text-slate-500">{b}</span>
+                <span className="text-xs text-slate-500 ds-small">{b}</span>
               </div>
             ))}
           </div>
         </>
       ) : null}
     </Section>
-  );
-}
-
-/** Um dado que ainda não existe: o cartão tracejado do protótipo, com o que falta para medir. */
-function NextStep({ title, text }: { title: string; text: string }) {
-  return (
-    <section className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 px-5 py-4">
-      <h2 className="text-[17px] font-extrabold text-slate-700">{title}</h2>
-      <p className="mt-1 text-sm text-slate-500">{text}</p>
-    </section>
   );
 }
 
@@ -550,17 +758,17 @@ function Team({ t }: { t: Indicators["operations"]["team"] }) {
       ) : (
         <div className="grid gap-6 md:grid-cols-2">
           <div>
-            <p className="text-[13px] font-bold text-slate-500">Chegadas por hora, média por dia</p>
+            <p className="text-[13px] font-bold text-slate-500 ds-small">Chegadas por hora, média por dia</p>
             <Trend points={points(t.arrivals)} unit="" label="Chegadas por hora" shape="bars" />
           </div>
           <div>
-            <p className="text-[13px] font-bold text-slate-500">Salas chamando por hora, média por dia</p>
+            <p className="text-[13px] font-bold text-slate-500 ds-small">Salas chamando por hora, média por dia</p>
             <Trend points={points(t.rooms)} unit="" label="Salas chamando por hora" shape="bars" />
           </div>
         </div>
       )}
-      <p className="mt-3 text-[13px]">
-        <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-900">
+      <p className="mt-3 text-[13px] ds-small">
+        <span className="text-slate-600">
           <b>{t.breakMin.toLocaleString("pt-BR")} min</b> de pausa planejada nas sessões
         </span>
       </p>
@@ -576,7 +784,7 @@ function SystemHealth({ s }: { s: Indicators["operations"]["system"] }) {
         {systemRows(s).map((r) => (
           <li key={r.label} className="flex items-center gap-2.5 border-t border-slate-200 py-2.5 text-sm">
             <span className="flex-1">{r.label}</span>
-            <b>{r.value}</b>
+            <b className="ds-num">{r.value}</b>
           </li>
         ))}
       </ul>
@@ -594,7 +802,7 @@ function Slots({ o }: { o: Indicators["operations"] }) {
       phrase={idle === null ? null : `${idle}% das vagas das sessões ficaram sem ninguém.`}
     >
       {idle !== null ? (
-        <div className="mb-3 flex h-[26px] gap-0.5 overflow-hidden rounded-lg text-xs font-extrabold">
+        <div className="mb-3 flex h-[22px] gap-0.5 overflow-hidden rounded text-xs font-bold ds-small">
           <span
             className="flex items-center bg-primary px-2 whitespace-nowrap text-white"
             style={{ width: `${100 - idle}%` }}
@@ -611,7 +819,7 @@ function Slots({ o }: { o: Indicators["operations"] }) {
           ) : null}
         </div>
       ) : null}
-      <p className="mb-1.5 text-[13px] font-bold text-slate-500">Lista de espera da agenda: dias até a vaga</p>
+      <p className="mb-1.5 text-[13px] font-bold text-slate-500 ds-small">Lista de espera da agenda: dias até a vaga</p>
       {o.agenda.queues.length === 0 ? (
         <p className="text-sm text-slate-500">Ninguém saiu da lista de espera para uma vaga no período.</p>
       ) : (
@@ -620,18 +828,18 @@ function Slots({ o }: { o: Indicators["operations"] }) {
             <li key={q.queueId} className="grid grid-cols-[150px_minmax(0,1fr)_70px] items-center gap-2.5 py-1 text-sm">
               <span>{q.name}</span>
               <Bar share={q.averageDays / maxDays} />
-              <b className="text-right">
+              <b className="ds-num text-right">
                 {q.averageDays.toLocaleString("pt-BR")} {q.averageDays === 1 ? "dia" : "dias"}
               </b>
             </li>
           ))}
         </ul>
       )}
-      <div className="mt-3 flex flex-wrap gap-2 text-[13px]">
-        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">
+      <div className="mt-3 flex flex-wrap gap-2 text-[13px] ds-small">
+        <span className="text-slate-600">
           <b>{o.agenda.refusals.toLocaleString("pt-BR")}</b> recusas de vaga
         </span>
-        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">
+        <span className="text-slate-600">
           <b>{o.agenda.askedStillNeed.toLocaleString("pt-BR")}</b> receberam o "ainda precisa?"
         </span>
       </div>
@@ -657,7 +865,7 @@ function Advance({ a }: { a: Indicators["sections"]["advance"] }) {
             <li key={r.label} className="grid grid-cols-[130px_minmax(0,1fr)_46px] items-center gap-2.5 py-1.5 text-sm">
               <span>{r.label}</span>
               <Bar share={r.pct / max} />
-              <b className="text-right">{r.pct}%</b>
+              <b className="ds-num text-right">{r.pct}%</b>
             </li>
           ))}
         </ul>
@@ -668,59 +876,7 @@ function Advance({ a }: { a: Indicators["sections"]["advance"] }) {
 
 type CardId = Parameters<typeof cardValue>[1];
 type Shape = "line" | "bars";
-// Protótipo: espera e desistência são linhas (taxas que andam juntas); atendidos e faltas, barras (contagens).
-const CARDS: { card: CardId; label: string; unit: string; kind: ChangeKind; shape: Shape }[] = [
-  { card: "wait", label: "Espera média por pessoa", unit: " min", kind: "wait", shape: "line" },
-  { card: "attended", label: "Atendidos", unit: "", kind: "count", shape: "bars" },
-  { card: "cancelled", label: "Desistências", unit: "%", kind: "rate", shape: "line" },
-  { card: "noShows", label: "Faltas", unit: "%", kind: "rate", shape: "bars" },
-];
-
 type Point = { label: string; value: number | null };
-
-function Card({
-  label,
-  value,
-  unit,
-  delta,
-  against,
-  phrase,
-  shape,
-  trend,
-}: {
-  label: string;
-  value: number | null;
-  unit: string;
-  delta: Change | null;
-  against: string;
-  phrase: string | null;
-  shape: Shape;
-  trend: Point[];
-}) {
-  return (
-    <Box className="flex flex-col gap-1.5 px-5 py-4">
-      <p className="text-sm font-bold text-slate-500">{label}</p>
-      <div className="flex flex-wrap items-baseline gap-2">
-        {value === null ? (
-          <span className="py-1 text-lg font-bold text-slate-500">sem medida</span>
-        ) : (
-          <span className="text-[38px] leading-tight font-extrabold tracking-tight text-slate-900">
-            {value.toLocaleString("pt-BR")}
-            {unit}
-          </span>
-        )}
-        {delta ? (
-          <>
-            <span className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${TONES[delta.tone]}`}>{delta.text}</span>
-            <span className="text-sm text-slate-500">{against}</span>
-          </>
-        ) : null}
-      </div>
-      <Trend points={trend} unit={unit} label={label} shape={shape} />
-      {phrase ? <p className="mt-1 text-sm text-slate-700">{phrase}</p> : null}
-    </Box>
-  );
-}
 
 const W = 600;
 const H = 140;
@@ -730,7 +886,20 @@ const H = 140;
  * uma guia tracejada no meio. A faixa sem medida fica vazia. Passar o mouse mostra a faixa e o número; a tabela
  * escondida serve ao leitor de tela.
  */
-function Trend({ points, unit, label, shape }: { points: Point[]; unit: string; label: string; shape: Shape }) {
+function Trend({
+  points,
+  unit,
+  label,
+  shape,
+  small = false,
+}: {
+  points: Point[];
+  unit: string;
+  label: string;
+  shape: Shape;
+  small?: boolean;
+}) {
+  const height = small ? "h-[40px]" : "h-[120px]";
   const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(1, ...points.map((p) => p.value ?? 0)) * (shape === "line" ? 1.15 : 1);
   const n = Math.max(1, points.length);
@@ -752,12 +921,12 @@ function Trend({ points, unit, label, shape }: { points: Point[]; unit: string; 
       <svg
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="none"
-        className="block h-[120px] w-full"
+        className={`block ${height} w-full`}
         aria-hidden="true"
         focusable="false"
       >
         <line x1="0" y1={H - 1} x2={W} y2={H - 1} stroke="#e1e8ea" strokeWidth="2" />
-        <line x1="0" y1={H / 2} x2={W} y2={H / 2} stroke="#e1e8ea" strokeDasharray="4 6" />
+        {small ? null : <line x1="0" y1={H / 2} x2={W} y2={H / 2} stroke="#e1e8ea" strokeDasharray="4 6" />}
         {shape === "line"
           ? runs
               .filter((r) => r.length > 0)
@@ -773,7 +942,7 @@ function Trend({ points, unit, label, shape }: { points: Point[]; unit: string; 
                       points={pts}
                       fill="none"
                       className="stroke-primary"
-                      strokeWidth="3"
+                      strokeWidth="1.75"
                       strokeLinejoin="round"
                       strokeLinecap="round"
                       vectorEffect="non-scaling-stroke"
@@ -789,8 +958,8 @@ function Trend({ points, unit, label, shape }: { points: Point[]; unit: string; 
                   y={y(p.value).toFixed(1)}
                   width={barW.toFixed(1)}
                   height={(H - 2 - y(p.value)).toFixed(1)}
-                  rx={Math.min(10, barW / 2)}
-                  className={hover === i ? "fill-primary" : "fill-primary/35"}
+                  rx={Math.min(3, barW / 2)}
+                  className={hover === i ? "fill-primary" : "fill-primary/30"}
                 />
               ),
             )}
@@ -807,18 +976,18 @@ function Trend({ points, unit, label, shape }: { points: Point[]; unit: string; 
         ) : null}
       </svg>
       {/* A dica é só do mouse; teclado e leitor de tela leem a tabela escondida logo abaixo. */}
-      <div className="absolute inset-x-0 top-0 flex h-[120px]" onMouseLeave={() => setHover(null)} aria-hidden>
+      <div className={`absolute inset-x-0 top-0 flex ${height}`} onMouseLeave={() => setHover(null)} aria-hidden>
         {points.map((p, i) => (
           // biome-ignore lint/a11y/noStaticElementInteractions: idem, a dica de cada faixa só para o mouse.
           <div key={p.label} className="h-full flex-1" onMouseEnter={() => setHover(i)} />
         ))}
       </div>
       {shown ? (
-        <span className="pointer-events-none absolute -top-6 left-0 rounded-md bg-slate-900 px-2 py-0.5 text-xs font-bold text-white">
+        <span className="pointer-events-none absolute -top-6 left-0 rounded-md bg-slate-900 px-2 py-0.5 text-xs font-bold text-white ds-small">
           {text(shown)}
         </span>
       ) : null}
-      <div className="flex justify-between text-[11px] text-slate-500" aria-hidden>
+      <div className="flex justify-between text-[11px] text-slate-400 ds-num" aria-hidden>
         <span>{points[0]?.label}</span>
         <span>{points.at(-1)?.label}</span>
       </div>
@@ -846,63 +1015,43 @@ const OUTCOME_COLORS: Record<string, string> = {
   otherExits: "#3d4445",
 };
 
-/** A coluna ao lado dos cartões: "No período" e, com hoje no período e uma unidade, "Agora" (IND-05, IND-06). */
-function Aside({ m }: { m: Indicators }) {
-  const [tab, setTab] = useState<"period" | "now">("period");
-  const now = m.now;
-  return (
-    <aside className="overflow-hidden rounded-2xl border border-slate-200 bg-white" aria-label="Resumo do período">
-      <div className="p-3">
-        {now ? (
-          <Segmented
-            label="O que ver"
-            options={[
-              { id: "period", label: "No período" },
-              { id: "now", label: "Agora" },
-            ]}
-            current={tab}
-            change={setTab}
-          />
-        ) : (
-          <h2 className="px-1 pt-1 text-base font-extrabold text-slate-900">No período</h2>
-        )}
-      </div>
-      {now && tab === "now" ? (
-        <Now now={now} />
-      ) : (
-        <InPeriod people={m.current.people} outside={m.sections.referredOutside} />
-      )}
-    </aside>
-  );
-}
-
 /** IND-06: o que acontece agora na unidade (a tela busca de novo a cada minuto). */
 function Now({ now }: { now: NonNullable<Indicators["now"]> }) {
-  const row = "flex justify-between border-t border-slate-200 pt-2.5 text-sm";
+  const cells = [
+    {
+      label: "Esperando agora",
+      value: `${now.waiting}`,
+      note: now.oldestMin !== null ? `a mais antiga há ${now.oldestMin} min` : null,
+    },
+    { label: "Salas chamando", value: `${now.roomsCalling} de ${now.roomsOpen}`, note: null },
+    { label: "Chamados hoje", value: `${now.calledToday}`, note: null },
+    {
+      label: "Espera agora, na média",
+      value: now.averageMin === null ? "sem medida" : `${now.averageMin} min`,
+      note: null,
+    },
+  ];
   return (
-    <div className="flex flex-col gap-3 px-4 pt-1 pb-4">
-      <div className="rounded-xl bg-emerald-50 px-3.5 py-3 text-emerald-900">
-        <b className="text-[26px]">{now.waiting}</b> esperando agora
-        {now.oldestMin !== null ? (
-          <span className="block text-[13px]">a mais antiga há {now.oldestMin} min</span>
-        ) : null}
-      </div>
-      <p className={row}>
-        <span>Salas chamando</span>
-        <b>
-          {now.roomsCalling} de {now.roomsOpen}
-        </b>
-      </p>
-      <p className={row}>
-        <span>Chamados hoje</span>
-        <b>{now.calledToday}</b>
-      </p>
-      <p className={row}>
-        <span>Espera agora, na média</span>
-        <b>{now.averageMin === null ? "sem medida" : `${now.averageMin} min`}</b>
-      </p>
-      <p className="text-xs text-slate-500">Atualiza a cada minuto. Só aparece com o dia de hoje no período.</p>
-    </div>
+    <Box className="overflow-hidden p-0">
+      <PanelHead
+        title="Agora"
+        note={
+          <>
+            <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
+            atualiza a cada minuto, só com o dia de hoje no período
+          </>
+        }
+      />
+      <dl className="grid sm:grid-cols-2 xl:grid-cols-4">
+        {cells.map((c) => (
+          <div key={c.label} className="flex flex-col gap-0.5 border-slate-100 px-5 py-4 xl:not-last:border-r">
+            <dt className="text-[13px] text-slate-500 ds-small">{c.label}</dt>
+            <dd className="text-[22px] font-bold ds-num">{c.value}</dd>
+            {c.note ? <dd className="text-xs text-slate-500 ds-small">{c.note}</dd> : null}
+          </div>
+        ))}
+      </dl>
+    </Box>
   );
 }
 
@@ -919,14 +1068,14 @@ function InPeriod({
   return (
     <div>
       {people.entered === 0 ? (
-        <p className="p-4 text-sm text-slate-500">Ninguém entrou numa fila no período.</p>
+        <p className="px-5 pb-4 text-sm text-slate-500">Ninguém entrou numa fila no período.</p>
       ) : (
         <>
-          <p className="px-4 pt-1 pb-1.5 text-sm text-slate-500">
+          <p className="px-5 pb-1.5 text-[13px] text-slate-500 ds-small">
             O que aconteceu com as <b className="text-slate-900">{people.entered.toLocaleString("pt-BR")}</b> pessoas
             que entraram
           </p>
-          <div className="mx-4 my-1.5 flex h-3 gap-0.5 overflow-hidden rounded-md" aria-hidden>
+          <div className="mx-5 my-2 flex h-1.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
             {list.map((o) => (
               <i
                 key={o.key}
@@ -937,25 +1086,24 @@ function InPeriod({
           </div>
           <ul>
             {list.map((o) => (
-              <li key={o.key} className="flex items-center gap-2.5 border-t border-slate-200 px-4 py-2.5 text-sm">
-                <span className="size-2.5 flex-none rounded-[3px]" style={{ background: OUTCOME_COLORS[o.key] }} />
-                <b className="min-w-[52px] text-primary">{o.count.toLocaleString("pt-BR")}</b>
+              <li key={o.key} className="flex items-center gap-2.5 border-t border-slate-100 px-5 py-2.5 text-sm">
+                <span className="size-2 flex-none rounded-full" style={{ background: OUTCOME_COLORS[o.key] }} />
                 <span className="flex-1">{o.label}</span>
-                <span className="text-slate-500">{o.pct}</span>
+                <span className="ds-num">{o.count.toLocaleString("pt-BR")}</span>
+                <span className="w-14 text-right text-slate-500 ds-num">{o.pct}</span>
               </li>
             ))}
           </ul>
           {sent ? (
-            <div className="flex flex-col gap-2 border-t border-slate-200 px-4 py-3 text-sm">
+            <div className="flex flex-col gap-2 border-t border-slate-100 px-5 py-3 text-sm">
               <p>
-                <b className="text-primary">{sent.total.toLocaleString("pt-BR")}</b> dos atendidos encaminhados para
-                fora da unidade
+                <b>{sent.total.toLocaleString("pt-BR")}</b> dos atendidos encaminhados para fora da unidade
               </p>
               <ul className="flex flex-wrap gap-1.5">
                 {sent.rows.map((o) => (
                   <li
                     key={o.label}
-                    className="rounded-full border border-[#fed7aa] bg-[#fff7ed] px-2.5 py-0.5 text-xs font-extrabold text-[#9a3412]"
+                    className="rounded border border-slate-200 px-1.5 py-0.5 text-xs text-slate-600 ds-small"
                   >
                     {o.label}: {o.count.toLocaleString("pt-BR")}
                   </li>
@@ -963,7 +1111,7 @@ function InPeriod({
               </ul>
             </div>
           ) : null}
-          <p className="flex items-center gap-2.5 border-t border-slate-200 bg-emerald-50 px-4 py-3 text-sm font-extrabold text-emerald-900">
+          <p className="flex items-center gap-2.5 border-t border-slate-100 px-5 py-3 text-[13px] text-slate-600 ds-small">
             <SmartphoneIcon className="size-4" aria-hidden />
             {people.viaApp.toLocaleString("pt-BR")} entraram pelo app
           </p>
@@ -973,28 +1121,21 @@ function InPeriod({
   );
 }
 
-/** O esqueleto dos 4 cartões e da coluna, sem nada girando. */
+/** O esqueleto do resumo, sem nada girando. */
 function Skeleton() {
   return (
     <div
-      className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]"
+      className="flex flex-col gap-5 rounded-lg border border-slate-200 bg-white p-5"
       role="status"
       aria-busy="true"
       aria-label="Carregando os indicadores"
     >
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="h-7 w-2/3 rounded bg-slate-100" />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[0, 1, 2, 3].map((k) => (
-          <Box key={k}>
-            <div className="h-4 w-32 rounded bg-slate-100" />
-            <div className="mt-3 h-12 w-24 rounded-lg bg-slate-100" />
-            <div className="mt-4 h-[120px] rounded-lg bg-slate-50" />
-          </Box>
+          <div key={k} className="h-[130px] rounded bg-slate-50" />
         ))}
       </div>
-      <Box>
-        <div className="h-4 w-24 rounded bg-slate-100" />
-        <div className="mt-3 h-3 rounded bg-slate-100" />
-      </Box>
     </div>
   );
 }

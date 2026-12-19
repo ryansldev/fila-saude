@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Situation } from "@/lib/texts";
-import { rowFor, sortForDay, tabCount, ticketCardFor } from "@/lib/today";
+import { onTodayTab, rowFor, sortForDay, tabCount, ticketCardFor } from "@/lib/today";
 
 const positioned = (position: number, present = false): Situation => ({
   kind: "position",
@@ -17,6 +17,53 @@ describe("a aba hoje", () => {
       button: "qr",
     });
     expect(rowFor({ kind: "lost" })).toEqual({ box: null, sentence: "fim da fila" });
+  });
+
+  it("chamada para a sala: depois de fechar o aviso verde, o bilhete diz 'é a sua vez!' e a sala", () => {
+    const sit: Situation = { kind: "turn", ticket: "CU-001", room: "Sala de curativo" };
+    expect(ticketCardFor({ ticket: "CU-001", itemState: "present" }, sit)).toEqual({
+      banner: "é a sua vez! sala de curativo",
+      ticket: "CU-001",
+      button: null,
+    });
+    expect(ticketCardFor({ ticket: "CU-001", itemState: "present" }, { ...sit, room: null }).banner).toBe(
+      "é a sua vez!",
+    );
+  });
+
+  it("atendido hoje: o bilhete fica em verde, com a sala, até o fim do dia", () => {
+    const sit: Situation = { kind: "completed" };
+    expect(
+      ticketCardFor({ ticket: "CU-001", itemState: "done_in_queue", attendedRoom: "Sala de curativo" }, sit),
+    ).toEqual({
+      banner: "atendido!",
+      ticket: null,
+      button: null,
+      done: "atendimento concluído.\nsala de curativo",
+    });
+    expect(ticketCardFor({ ticket: "CU-001", itemState: "done_in_queue", attendedRoom: null }, sit).done).toBe(
+      "atendimento concluído.",
+    );
+    expect(rowFor(sit)).toEqual({ box: null, sentence: "atendido" });
+  });
+
+  it("atendido hoje fica na aba 'hoje'; o de ontem, não; e quem pede ação vem antes", () => {
+    const now = Date.parse("2026-12-18T16:20:00.000Z");
+    const day = (start: string) => ({ session: { start }, timeZone: "America/Sao_Paulo" });
+    const done = {
+      en: day("2026-12-18T15:00:00.000Z"),
+      sit: { kind: "completed" } as Situation,
+      summary: { group: "closed" },
+    };
+    const yesterday = { ...done, en: day("2026-12-17T15:00:00.000Z") };
+    const left = { ...done, sit: { kind: "left" } as Situation };
+    expect(onTodayTab(done, now)).toBe(true);
+    expect(onTodayTab(yesterday, now)).toBe(false);
+    expect(onTodayTab(left, now)).toBe(false);
+    expect(onTodayTab({ ...left, summary: { group: "today" } }, now)).toBe(true);
+    const come = { sit: { kind: "come" } as Situation };
+    const notOpen = { sit: { kind: "confirmed" } as Situation };
+    expect(sortForDay([notOpen, done, come]).map((x) => x.sit.kind)).toEqual(["come", "completed", "confirmed"]);
   });
 
   it("AD-100: a última chamada vira a faixa 'última chamada!', com o QR", () => {

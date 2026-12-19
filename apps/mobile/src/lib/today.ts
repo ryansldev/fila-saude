@@ -1,3 +1,4 @@
+import { isToday } from "@/lib/dates";
 import type { Situation } from "@/lib/texts";
 
 /** Quem vira o bilhete da aba "hoje": o que mais pede ação agora vem primeiro. */
@@ -9,6 +10,9 @@ function weight(sit: Situation): number {
       return 1;
     case "reception":
       return 2;
+    // Atendido hoje: antes do que ainda espera em casa, para o bilhete verde fechar a história (opção A).
+    case "completed":
+      return 2.5;
     case "position":
       return sit.present ? 3 : 4;
     case "lost":
@@ -33,10 +37,28 @@ export function sortForDay<T extends { sit: Situation }>(items: T[]): T[] {
   return [...items].sort((a, b) => weight(a.sit) - weight(b.sit) || positionOf(a.sit) - positionOf(b.sit));
 }
 
-export type TicketCard = { banner: string; ticket: string | null; button: "qr" | "confirm" | null };
+export type TicketCard = {
+  banner: string;
+  ticket: string | null;
+  button: "qr" | "confirm" | null;
+  /** Atendido: a frase do bilhete verde, no lugar da senha. */
+  done?: string;
+};
+
+/** A aba "hoje": o que é de hoje e o que foi atendido hoje (o bilhete verde fica até o fim do dia). */
+export function onTodayTab(
+  x: { en: { session: { start: string } | null; timeZone: string }; sit: Situation; summary: { group: string } },
+  now: number,
+): boolean {
+  if (x.summary.group === "today") return true;
+  return x.sit.kind === "completed" && x.en.session !== null && isToday(x.en.session.start, now, x.en.timeZone);
+}
 
 /** O bilhete: a faixa com o que fazer, a senha (se já tem) e o botão da situação. */
-export function ticketCardFor(en: { ticket: string | null; itemState: string | null }, sit: Situation): TicketCard {
+export function ticketCardFor(
+  en: { ticket: string | null; itemState: string | null; attendedRoom?: string | null },
+  sit: Situation,
+): TicketCard {
   const atHome = en.itemState === "remote";
   const qr = atHome ? ("qr" as const) : null;
   switch (sit.kind) {
@@ -45,6 +67,20 @@ export function ticketCardFor(en: { ticket: string | null; itemState: string | n
         banner: sit.last ? "última chamada!" : sit.overdue ? "venha o quanto antes!" : "venha agora!",
         ticket: en.ticket,
         button: qr,
+      };
+    case "turn":
+      return {
+        banner: sit.room ? `é a sua vez! ${sit.room.toLowerCase()}` : "é a sua vez!",
+        ticket: en.ticket,
+        button: null,
+      };
+    case "completed":
+      return {
+        banner: "atendido!",
+        ticket: null,
+        button: null,
+        // A sala numa linha própria: "na consultório 1" erraria o gênero.
+        done: en.attendedRoom ? `atendimento concluído.\n${en.attendedRoom.toLowerCase()}` : "atendimento concluído.",
       };
     case "reception":
       return { banner: "mostre na recepção", ticket: en.ticket, button: null };
@@ -106,6 +142,8 @@ export function rowFor(sit: Situation): { box: string | null; sentence: string }
       return { box: null, sentence: "confirme a sua data" };
     case "turn":
       return { box: null, sentence: "é a sua vez" };
+    case "completed":
+      return { box: null, sentence: "atendido" };
     case "reserve":
       return { box: null, sentence: "na reserva: se alguém desistir, a vaga é sua" };
     case "late":

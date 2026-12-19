@@ -106,8 +106,11 @@ export function rate(part: number, entered: number): number | null {
   return entered === 0 ? null : Math.round((part / entered) * 100);
 }
 
-/** `wait`: minutos, subir é ruim; `count`: atendidos, em %, subir é bom; `rate`: % de quem entrou, em pontos, subir é ruim. */
-export type ChangeKind = "wait" | "count" | "rate";
+/**
+ * `wait`: minutos, subir é ruim; `count`: atendidos, em %, subir é bom; `rate`: % de quem entrou, em pontos, subir é
+ * ruim; `share`: % de quem entrou, em pontos, subir é bom (pelo app).
+ */
+export type ChangeKind = "wait" | "count" | "rate" | "share";
 export type Change = { text: string; tone: "good" | "bad" | "neutral" };
 
 const signed = (n: number, unit: string) => `${n > 0 ? "+" : "−"}${Math.abs(n)}${unit}`;
@@ -119,7 +122,7 @@ export function change(current: number | null, previous: number | null, kind: Ch
   const diff = kind === "count" ? Math.round(((current - previous) / previous) * 100) : current - previous;
   if (diff === 0) return { text: "igual", tone: "neutral" };
   const up = diff > 0;
-  const tone = kind === "count" ? (up ? "good" : "bad") : up ? "bad" : "good";
+  const tone = kind === "count" || kind === "share" ? (up ? "good" : "bad") : up ? "bad" : "good";
   return { text: signed(diff, kind === "wait" ? " min" : kind === "count" ? "%" : " p.p."), tone };
 }
 
@@ -127,7 +130,7 @@ type Tally = Indicators["current"];
 type Bucket = Indicators["bucket"];
 
 /** O número de cada cartão numa faixa: espera em minutos, atendidos, ou a % de quem entrou. */
-export function cardValue(t: Tally, card: "wait" | "attended" | "cancelled" | "noShows"): number | null {
+export function cardValue(t: Tally, card: "wait" | "attended" | "noShows" | "viaApp"): number | null {
   if (card === "wait") return t.wait.averageMin;
   if (card === "attended") return t.people.attended;
   return rate(t.people[card], t.people.entered);
@@ -141,35 +144,6 @@ export function bucketLabel(key: string, bucket: Bucket): string {
   if (bucket === "month") return `${MONTHS[Number(key.slice(5, 7)) - 1]} de ${key.slice(0, 4)}`;
   const day = `${Number(key.slice(8, 10))}/${Number(key.slice(5, 7))}`;
   return bucket === "week" ? `semana de ${day}` : day;
-}
-
-const SUBJECTS: Record<"wait" | "attended" | "cancelled" | "noShows", string> = {
-  wait: "A espera",
-  attended: "Os atendimentos",
-  cancelled: "A desistência",
-  noShows: "As faltas",
-};
-
-/**
- * A frase de leitura do cartão (IND-03): para onde o número foi em relação ao período anterior. Um dia só compara
- * com o mesmo dia da semana anterior. Sem base para comparar, nada.
- */
-export function reading(
-  card: "wait" | "attended" | "cancelled" | "noShows",
-  current: number | null,
-  previous: number | null,
-  oneDay: boolean,
-): string | null {
-  if (current === null || previous === null) return null;
-  if (card === "attended" && previous === 0) return null;
-  const subject = SUBJECTS[card];
-  const plural = card === "attended" || card === "noShows";
-  const against = oneDay ? "em relação ao mesmo dia da semana passada" : "em relação ao período anterior";
-  const diff = card === "attended" ? Math.round(((current - previous) / previous) * 100) : current - previous;
-  if (diff === 0) return `${subject} não ${plural ? "mudaram" : "mudou"} ${against}.`;
-  const verb = diff > 0 ? (plural ? "subiram" : "subiu") : plural ? "caíram" : "caiu";
-  const unit = card === "wait" ? " min" : card === "attended" ? "%" : Math.abs(diff) === 1 ? " ponto" : " pontos";
-  return `${subject} ${verb} ${Math.abs(diff)}${unit} ${against}.`;
 }
 
 /** Com o que a variação compara (ao lado da pílula): "que no mesmo dia da semana passada" ou "que em 1 a 14 de nov.". */
@@ -216,6 +190,8 @@ export type NetworkCard = {
   noShows: number | null;
   noShowsTone: "bad" | "neutral";
   app: number | null;
+  /** Unidade sem ninguém no período: a tela a junta numa linha só. */
+  idle: boolean;
 };
 
 /**
@@ -250,6 +226,7 @@ export function networkCards(net: NetworkIndicators): { cards: NetworkCard[]; av
       noShows,
       noShowsTone: !own && noShows !== null && netNoShows !== null && noShows > netNoShows * 1.5 ? "bad" : "neutral",
       app: rate(t.people.viaApp, t.people.entered),
+      idle: !own && t.people.entered === 0,
     };
   };
   const n = units.length;
@@ -393,4 +370,63 @@ export function outsideRows(
   const rows = OUTSIDE_LABELS.filter(([k]) => counts[k] > 0).map(([k, label]) => ({ label, count: counts[k] }));
   if (rows.length === 0) return null;
   return { total: rows.reduce((a, r) => a + r.count, 0), rows };
+}
+
+/**
+ * O resumo do topo (revisão de UI do gestor): a conclusão do período numa frase, com o nome da unidade ou da rede.
+ * Atendidos com a variação, depois a espera e as faltas; o que não tem medida fica de fora.
+ */
+export function summaryHeadline(name: string, m: Indicators): string {
+  const p = m.current.people;
+  const when = m.from === m.to ? `em ${periodLabel(m)}` : `de ${periodLabel(m)}`;
+  // A data abreviada já termina em ponto ("dez."): não repete.
+  const end = (t: string) => (t.endsWith(".") ? t : `${t}.`);
+  if (p.entered === 0) return end(`${name}: ninguém entrou numa fila ${when}`);
+  const against = m.from === m.to ? "no mesmo dia da semana passada" : "no período anterior";
+  const n = p.attended;
+  let first = `${name} atendeu ${n.toLocaleString("pt-BR")} ${n === 1 ? "pessoa" : "pessoas"} ${when}`;
+  const delta = change(n, m.previous.people.attended, "count");
+  if (delta?.text === "igual") first += `, o mesmo que ${against}`;
+  else if (delta) first += `, ${delta.text.slice(1)} ${delta.tone === "good" ? "a mais" : "a menos"} que ${against}`;
+  const rest = [
+    m.current.wait.averageMin === null ? null : `a espera média foi de ${m.current.wait.averageMin} min`,
+    p.noShows === 0 ? null : `${rate(p.noShows, p.entered)}% faltaram`,
+  ].filter((x) => x !== null);
+  return rest.length === 0 ? end(first) : `${end(first)} ${capital(rest.join(", e "))}.`;
+}
+
+export type LiveUnit = {
+  id: string;
+  name: string;
+  waiting: number;
+  roomsCalling: number;
+  roomsOpen: number;
+  averageMin: number | null;
+  /** "chamando" com sala chamando; "sem sala chamando" com gente esperando e nenhuma sala chamando. */
+  state: { text: string; tone: "good" | "warn" | "neutral" };
+};
+
+/**
+ * O agora de cada unidade, sem nomes (revisão de UI do gestor): as que têm gente ou sala aberta, da que tem mais
+ * gente esperando para a que tem menos, e os nomes das outras numa linha. Nulo sem hoje no período.
+ */
+export function liveUnits(net: NetworkIndicators): { active: LiveUnit[]; idle: string[] } | null {
+  if (net.units.every((u) => u.now === null)) return null;
+  const active: LiveUnit[] = [];
+  const idle: string[] = [];
+  for (const u of [...net.units].sort((a, b) => (b.now?.waiting ?? 0) - (a.now?.waiting ?? 0))) {
+    const now = u.now;
+    if (!now || (now.waiting === 0 && now.roomsOpen === 0)) {
+      idle.push(u.name);
+      continue;
+    }
+    const state: LiveUnit["state"] =
+      now.roomsCalling > 0
+        ? { text: "chamando", tone: "good" }
+        : now.waiting > 0
+          ? { text: "sem sala chamando", tone: "warn" }
+          : { text: "aberta", tone: "neutral" };
+    active.push({ id: u.id, name: u.name, ...now, state });
+  }
+  return { active, idle };
 }

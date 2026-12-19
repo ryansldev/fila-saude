@@ -45,19 +45,21 @@ export function TvPanel({
           aria-live="assertive"
           className={cn(
             CARD,
-            "flex min-w-0 flex-col items-center justify-center gap-[0.8vw] px-[2vw]",
+            // O azul entra em 200ms em vez de piscar; a senha nova cresce (`.ds-moment`, abaixo).
+            "flex min-w-0 flex-col items-center justify-center gap-[0.8vw] px-[2vw] transition-colors duration-200 ease-(--ds-ease-out)",
             current && "border-[var(--ds-action)] border-b-[var(--ds-action-shadow)] bg-[var(--ds-action)] text-white",
           )}
         >
           <p className={cn(LABEL, current && "text-[#cfe2f6]")}>chamando agora</p>
           {current ? (
-            <>
+            // A cada chamada (e rechamada: outro id) a senha e a sala entram de novo.
+            <div key={current.id} className="ds-moment flex max-w-full flex-col items-center gap-[0.8vw]">
               <p className="max-w-full truncate text-[11vw] leading-none font-black tracking-wide">{current.ticket}</p>
               <p className="flex max-w-full items-center gap-[1vw] text-[3.6vw] font-black">
                 <ArrowRightIcon className="size-[3.4vw] shrink-0" aria-hidden />
                 <span className="truncate">{current.destination.toLowerCase()}</span>
               </p>
-            </>
+            </div>
           ) : (
             <>
               <p className="text-[3.6vw] font-black">
@@ -73,7 +75,7 @@ export function TvPanel({
             {last.map((c) => (
               <li
                 key={c.id}
-                className="flex items-baseline justify-between gap-[1vw] border-[#eef2f3] border-t-[0.12vw] py-[0.9vw] first:border-t-0"
+                className="ds-enter flex items-baseline justify-between gap-[1vw] border-[#eef2f3] border-t-[0.12vw] py-[0.9vw] first:border-t-0"
               >
                 <span className="text-[2.1vw] font-black">{c.ticket}</span>
                 <span className="truncate text-[1.5vw] font-bold text-slate-500">{c.destination.toLowerCase()}</span>

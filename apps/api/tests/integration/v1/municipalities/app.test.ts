@@ -205,6 +205,15 @@ describe("app do paciente na API (T3.2, T3.3, T3.4)", () => {
       itemState: "called",
       estimate: { kind: "called" },
       call: { room: "Sala 1" },
+      attendedRoom: null,
+    });
+    // Atendida: a chamada sai e fica a sala onde foi atendida, para o bilhete verde do "hoje".
+    expect((await c.request("POST", `/v1/panel/rooms/${c.e1}/finish`, c.nurse, {})).status).toBe(200);
+    r = await app("GET", `${m()}/mine`, ana.cookie);
+    expect(r.body.find((e: { person: string }) => e.person === "Ana Paciente")).toMatchObject({
+      itemState: "done_in_queue",
+      call: null,
+      attendedRoom: "Sala 1",
     });
   });
 });

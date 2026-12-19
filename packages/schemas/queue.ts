@@ -414,6 +414,8 @@ export const myEntrySchema = z.object({
   itemState: itemStateSchema.nullable(),
   estimate: estimateSchema.nullable(),
   call: z.object({ room: z.string(), at: z.iso.datetime() }).nullable(),
+  /** Atendida nesta etapa: a sala da última chamada, para o bilhete verde do "hoje". `null` fora disso. */
+  attendedRoom: z.string().nullable(),
   pendingChecks: z.array(z.string()),
   /**
    * RN-ETA-03/RN-ETA-06 (AD-080): o "venha agora" desta etapa já saiu e a pessoa ainda está em casa: até quando

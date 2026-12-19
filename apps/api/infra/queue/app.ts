@@ -279,6 +279,7 @@ export async function mine(
         item?.state === "called" && last
           ? { room: roomNames.get(last.roomId) ?? "", at: new Date(last.at).toISOString() }
           : null,
+      attendedRoom: item?.state === "done_in_queue" && last ? (roomNames.get(last.roomId) ?? null) : null,
       pendingChecks: item?.state === "remote" ? item.pendingChecks : [],
       queueId: srv.id,
       unitId: u.id,
