@@ -1,7 +1,6 @@
 import { cn } from "@fila-saude/ui/lib/utils";
-import { ArrowLeftIcon, ArrowRightIcon, ChevronRightIcon } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
+import { DocArticle } from "@/components/doc-shell/article";
 import { Code } from "./code";
 import { findPage } from "./nav";
 
@@ -18,45 +17,17 @@ export function DocPage({ slug, children }: { slug: string; children: ReactNode 
   const found = findPage(slug);
   if (!found) return null;
   const { page, prev, next } = found;
+  const link = (p: typeof prev) => (p ? { title: p.title, href: `/design-system/${p.slug}` } : null);
   return (
-    <article className="min-w-0">
-      <nav aria-label="Trilha" className="flex items-center gap-1.5 text-sm text-neutral-600">
-        <Link href="/design-system" className="hover:text-foreground">
-          Design system
-        </Link>
-        <ChevronRightIcon className="size-3.5" aria-hidden />
-        <span>{page.group.title}</span>
-        <ChevronRightIcon className="size-3.5" aria-hidden />
-        <span className="font-medium text-foreground">{page.title}</span>
-      </nav>
-      <h1 className="mt-4 text-3xl font-semibold tracking-tight">{page.title}</h1>
-      <p className="mt-3 max-w-2xl text-md text-neutral-600">{page.lead}</p>
-      <div className="mt-10 flex flex-col gap-14">{children}</div>
-      <div className="mt-16 grid gap-4 border-t border-border pt-8 sm:grid-cols-2">
-        {prev ? <PagerLink href={prev.slug} label="Anterior" title={prev.title} dir="prev" /> : <span />}
-        {next ? <PagerLink href={next.slug} label="Próxima" title={next.title} dir="next" /> : null}
-      </div>
-    </article>
-  );
-}
-
-function PagerLink({ href, label, title, dir }: { href: string; label: string; title: string; dir: "prev" | "next" }) {
-  const Icon = dir === "prev" ? ArrowLeftIcon : ArrowRightIcon;
-  return (
-    <Link
-      href={`/design-system/${href}`}
-      className={cn(
-        "group flex flex-col gap-1 rounded-lg border border-border bg-card p-4 shadow-xs transition-colors hover:border-neutral-300 hover:bg-neutral-50",
-        dir === "next" && "items-end text-right",
-      )}
+    <DocArticle
+      crumbs={[{ title: "Design system", href: "/design-system" }, { title: page.group.title }, { title: page.title }]}
+      title={page.title}
+      lead={page.lead}
+      prev={link(prev)}
+      next={link(next)}
     >
-      <span className="flex items-center gap-1.5 text-sm text-neutral-600">
-        {dir === "prev" ? <Icon className="size-3.5" aria-hidden /> : null}
-        {label}
-        {dir === "next" ? <Icon className="size-3.5" aria-hidden /> : null}
-      </span>
-      <span className="font-medium text-foreground">{title}</span>
-    </Link>
+      <div className="flex flex-col gap-14">{children}</div>
+    </DocArticle>
   );
 }
 

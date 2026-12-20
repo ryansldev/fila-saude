@@ -2,71 +2,19 @@
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
 @import "fumadocs-openapi/css/preset.css";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 /* O tema do design system da web (AD-104): tokens, Inter e as classes do `@fila-saude/ui`. */
 @import "@fila-saude/design/web.css";
 @source "../../../../packages/ui/src";
+@source "../../components/doc-shell";
 
-/* As docs no estilo limpo do design system da web (`.specs/features/design-system/docs.md`): borda de 1 px,
+/* As docs com a casca da vitrine do design system (`components/doc-shell`) e o conteúdo no estilo limpo da web (`.specs/features/design-system/docs.md`): borda de 1 px,
    sombra quase nula, cantos de 8 a 10 px, cor forte só onde pede ação. As cores do Fumadocs vêm dos tokens
    (variáveis no <html> do layout das docs). */
 
-/* ---------- topo ---------- */
-/* A busca: o campo cinza-claro, com a borda dos controles. */
-:where(#nd-notebook-layout header) button[data-search-full],
-:where(#nd-notebook-layout header) button[data-search] {
-  border: 1px solid var(--color-input);
-  border-radius: var(--radius-md);
-  background: var(--color-neutral-50);
-  box-shadow: none;
-}
-/* As abas (guias e a referência de cada versão): a ativa em cinza-claro, sem sublinhado. */
-:where(#nd-notebook-layout header) a.border-b-2 {
-  align-self: center;
-  height: 30px;
-  margin-block: 0;
-  padding-inline: 12px;
-  font-size: var(--text-base);
-  border-bottom: 0;
-  border-radius: var(--radius-md);
-  font-weight: 500;
-  color: var(--color-neutral-600);
-}
-:where(#nd-notebook-layout header) a.border-b-2:hover {
-  background: var(--color-neutral-100);
-  color: var(--color-neutral-900);
-}
-:where(#nd-notebook-layout header) a.border-b-2.text-fd-primary {
-  background: var(--color-neutral-100);
-  color: var(--color-neutral-900);
-}
-
-/* ---------- menu ---------- */
-:where(#nd-sidebar, #nd-sidebar-mobile) p {
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--color-neutral-900);
-}
-:where(#nd-sidebar, #nd-sidebar-mobile) a {
-  border-radius: var(--radius-md);
-  font-size: var(--text-base);
-  font-weight: 400;
-  color: var(--color-neutral-600);
-}
-:where(#nd-sidebar, #nd-sidebar-mobile) a:hover {
-  background: var(--color-neutral-100);
-  color: var(--color-neutral-900);
-}
-:where(#nd-sidebar, #nd-sidebar-mobile) a[data-active="true"] {
-  background: var(--color-neutral-100);
-  color: var(--color-neutral-900);
-  font-weight: 500;
-}
-:where(#nd-sidebar a[data-active="true"], #nd-sidebar-mobile a[data-active="true"]) svg {
-  color: var(--color-neutral-900);
-}
-
-/* ---------- cabeçalho da página ---------- */
-/* A seção acima do título: texto pequeno em cinza, como a trilha da vitrine. */
+/* ---------- cabeçalho da introdução ---------- */
+/* A seção acima do título do herói: texto pequeno em cinza, como a trilha. */
 .docs-eyebrow {
   display: inline-block;
   align-self: flex-start;
@@ -74,7 +22,6 @@
   font-weight: 500;
   color: var(--color-neutral-600);
 }
-:where(#nd-page) h1,
 .docs-hero-title {
   font-weight: 600;
   font-size: var(--text-3xl);
@@ -83,13 +30,13 @@
   color: var(--color-neutral-900);
 }
 .docs-lead {
-  max-width: 44rem;
+  max-width: 42rem;
   font-size: var(--text-md);
   line-height: 1.6;
   color: var(--color-neutral-600);
 }
-:where(#nd-page) h2,
-:where(#nd-page) h3 {
+:where(.docs-prose) h2,
+:where(.docs-prose) h3 {
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--color-neutral-900);
@@ -281,7 +228,7 @@
 }
 
 /* ---------- código: borda fina, cabeçalho cinza-claro, abas como o segmentado ---------- */
-:where(#nd-page) figure.shiki,
+:where(.docs-prose) figure.shiki,
 .docs-guide div:has(> [role="tablist"]) {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -314,32 +261,11 @@
 }
 
 /* ---------- tabelas ---------- */
-:where(#nd-page) table {
+:where(.docs-prose) table {
   border-radius: var(--radius-lg);
   overflow: hidden;
 }
-:where(#nd-page) th {
+:where(.docs-prose) th {
   font-weight: 500;
   color: var(--color-neutral-600);
-}
-
-/* ---------- anterior / próxima: os cartões da vitrine ---------- */
-:where(#nd-page) [class~="@container"].grid > a {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-xs);
-}
-:where(#nd-page) [class~="@container"].grid > a:hover {
-  border-color: var(--color-neutral-300);
-  background: var(--color-neutral-50);
-}
-:where(#nd-page) [class~="@container"].grid > a p:first-child {
-  font-weight: 600;
-  color: var(--color-neutral-900);
-}
-
-/* ---------- sumário: a ativa com a barra escura, como "Nesta página" da vitrine ---------- */
-:where(#nd-toc) a[data-active="true"] {
-  font-weight: 500;
-  color: var(--color-neutral-900);
 }

@@ -1,13 +1,15 @@
 import { WEB } from "@fila-saude/design";
-import { DocsLayout } from "fumadocs-ui/layouts/notebook";
 import { RootProvider } from "fumadocs-ui/provider/next";
 import type { Metadata } from "next";
 import { Inter, Nunito } from "next/font/google";
 import type { CSSProperties, ReactNode } from "react";
+import { DocShell } from "@/components/doc-shell/shell";
+import { DocsSearch } from "@/components/docs/search";
+import { CURRENT_API_VERSION } from "@/lib/api-versions";
 import { PT_BR, PT_BR_API } from "@/lib/docs-i18n";
-import { baseOptions, docsOptions } from "@/lib/layout.shared";
+import { docsTabs } from "@/lib/docs-nav";
+import { DocsActions } from "@/lib/layout.shared";
 import { siteMetadata } from "@/lib/site-metadata";
-import { source } from "@/lib/source";
 import "./docs.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -43,25 +45,26 @@ const theme = {
   "--color-fd-ring": WEB.brand[600],
 } as CSSProperties;
 
-// DOC1: as docs têm o próprio layout raiz (o CSS do Fumadocs não entra na landing; a troca entre os
+// DOC1: as docs têm o próprio layout raiz, com a mesma casca da vitrine do design system (`components/doc-shell`) (o CSS do Fumadocs não entra na landing; a troca entre os
 // dois recarrega a página, ver route-groups do Next).
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-BR" className={`${inter.variable} ${nunito.variable}`} style={theme} suppressHydrationWarning>
-      <body className="flex min-h-screen flex-col">
+      <body className="antialiased">
         <RootProvider
           theme={{ forcedTheme: "light" }}
           search={{ options: { api: "/api/search" } }}
           i18n={{ locale: "pt-BR", translations: { ...PT_BR, ...PT_BR_API } }}
         >
-          <DocsLayout
-            tree={source.getPageTree()}
-            tabMode="navbar"
-            nav={{ ...baseOptions().nav, mode: "top" }}
-            {...docsOptions()}
+          <DocShell
+            home="/docs"
+            label={CURRENT_API_VERSION}
+            search={<DocsSearch />}
+            actions={<DocsActions />}
+            tabs={docsTabs()}
           >
             {children}
-          </DocsLayout>
+          </DocShell>
         </RootProvider>
       </body>
     </html>

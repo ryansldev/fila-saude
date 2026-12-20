@@ -6,7 +6,17 @@ import { useEffect, useState } from "react";
 
 type Entry = { id: string; title: string; level: 2 | 3 };
 
-/** "Nesta página": lê os títulos marcados com `data-toc` e acompanha o que está na tela. */
+// O texto do título sem o que é só para leitor de tela ou decoração (ex.: o "copiar o link" da âncora).
+function headingText(el: HTMLElement) {
+  const copy = el.cloneNode(true) as HTMLElement;
+  for (const hidden of copy.querySelectorAll(".sr-only, [aria-hidden='true']")) hidden.remove();
+  return copy.textContent?.trim() ?? "";
+}
+
+/**
+ * "Nesta página": lê os títulos (h2 e h3 com `id`) do artigo e acompanha o que está na tela. O texto vem de
+ * `data-toc`, se houver, ou do próprio título.
+ */
 export function Toc() {
   const pathname = usePathname();
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -14,8 +24,14 @@ export function Toc() {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: relê os títulos a cada página nova.
   useEffect(() => {
-    const els = [...document.querySelectorAll<HTMLElement>("[data-toc]")];
-    setEntries(els.map((el) => ({ id: el.id, title: el.dataset.toc ?? "", level: el.tagName === "H2" ? 2 : 3 })));
+    const els = [...document.querySelectorAll<HTMLElement>("[data-doc-article] :is(h2, h3)[id]")];
+    setEntries(
+      els.map((el) => ({
+        id: el.id,
+        title: el.dataset.toc ?? headingText(el),
+        level: el.tagName === "H2" ? 2 : 3,
+      })),
+    );
     setActive(els[0]?.id ?? null);
     const observer = new IntersectionObserver(
       (seen) => {

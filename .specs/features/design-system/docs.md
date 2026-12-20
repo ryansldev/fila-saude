@@ -28,6 +28,7 @@ Pedido seu: "replique esse mesmo estilo mais limpo nas /docs", o da vitrine do d
 - Título em semibold, a seção acima dele em texto pequeno cinza. Cartões, código, fluxo, passos e anterior/próxima com borda de 1 px, cantos de 8 a 10 px e sombra quase nula.
 - Avisos com o `Alert` do kit; botões do herói com `buttonVariants`.
 - Os títulos seguem em minúsculas, como estão no conteúdo.
+- **Mesma casca da vitrine** (seu pedido, 2026-12-20: "puxa o layout da pagina de DS pra de docs"): `apps/web/components/doc-shell`, usado pelas `/docs` e pelo `/design-system`. Topo com a marca, a pílula, a busca no centro e as abas embaixo; menu lateral por grupo (no celular, num painel); trilha, título e subtítulo; "Nesta página" à direita; anterior e próxima em cartões. Nas docs, as abas e o menu saem da árvore do Fumadocs, a busca é a dele, e a referência da API ocupa a largura toda (sem "Nesta página"). O conteúdo das duas não mudou.
 
 ## O desenho (2026-11-18; o estilo acima vale por cima)
 
