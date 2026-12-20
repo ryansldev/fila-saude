@@ -69,7 +69,10 @@ describe("tokens.css do painel", () => {
   it("o tema da web (AD-104): as variáveis do shadcn saem dos tokens WEB, num arquivo à parte", () => {
     const css = without(generateWebCss());
     expect(without(generateCss())).not.toContain("--ds-web-");
-    expect(css).toContain("--ds-web-brand-600:#1f5fbf");
+    // O azul do Fila Saúde (AD-105): a ação da web é a mesma do app e do painel.
+    expect(css).toContain("--ds-web-brand-500:#2e86de");
+    expect(css).toContain("--ds-web-brand-600:#1a73c8");
+    expect(css).toContain("--ds-web-brand-700:#185b9a");
     expect(css).toContain("--ds-web-risk-yellow:#f5c518");
     expect(css).toMatch(/:root\{[^}]*--primary:var\(--ds-web-brand-600\)/);
     expect(css).toMatch(/:root\{[^}]*--ring:var\(--ds-web-brand-600\)/);

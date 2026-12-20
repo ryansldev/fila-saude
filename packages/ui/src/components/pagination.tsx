@@ -1,38 +1,37 @@
 import { Button } from "@fila-saude/ui/components/button";
 import { cn } from "@fila-saude/ui/lib/utils";
-import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
+import { ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon } from "lucide-react";
 import type * as React from "react";
 
+/**
+ * A paginação: primeira, anterior, os números, próxima e última. As setas têm borda (botão secundário compacto);
+ * os números são só texto, e a página atual fica no azul claro. Tudo com 32 px, a altura de controle compacto.
+ */
 function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
-  return (
-    <nav
-      aria-label="pagination"
-      data-slot="pagination"
-      className={cn("mx-auto flex w-full justify-center", className)}
-      {...props}
-    />
-  );
+  return <nav aria-label="Paginação" data-slot="pagination" className={cn("flex", className)} {...props} />;
 }
 
 function PaginationContent({ className, ...props }: React.ComponentProps<"ul">) {
-  return <ul data-slot="pagination-content" className={cn("flex items-center gap-0.5", className)} {...props} />;
+  return <ul data-slot="pagination-content" className={cn("flex items-center gap-1", className)} {...props} />;
 }
 
 function PaginationItem({ ...props }: React.ComponentProps<"li">) {
   return <li data-slot="pagination-item" {...props} />;
 }
 
-type PaginationLinkProps = {
-  isActive?: boolean;
-} & Pick<React.ComponentProps<typeof Button>, "size"> &
-  React.ComponentProps<"a">;
+type PaginationLinkProps = { isActive?: boolean } & React.ComponentProps<"a">;
 
-function PaginationLink({ className, isActive, size = "icon", ...props }: PaginationLinkProps) {
+/** Um número de página. */
+function PaginationLink({ className, isActive, ...props }: PaginationLinkProps) {
   return (
     <Button
-      variant={isActive ? "secondary" : "text"}
-      size={size}
-      className={cn(!isActive && "text-foreground", className)}
+      variant="text"
+      size="iconCompact"
+      className={cn(
+        "ds-num min-w-8 px-1.5 text-sm text-neutral-600 hover:text-foreground",
+        isActive && "bg-brand-50 font-semibold text-brand-700 hover:bg-brand-50 hover:text-brand-700",
+        className,
+      )}
       nativeButton={false}
       render={
         <a aria-current={isActive ? "page" : undefined} data-slot="pagination-link" data-active={isActive} {...props} />
@@ -41,41 +40,56 @@ function PaginationLink({ className, isActive, size = "icon", ...props }: Pagina
   );
 }
 
-function PaginationPrevious({
+type ArrowProps = React.ComponentProps<"a"> & { disabled?: boolean };
+
+function Arrow({
+  label,
+  icon: Icon,
+  disabled,
   className,
-  text = "Anterior",
   ...props
-}: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
+}: ArrowProps & { label: string; icon: React.ComponentType }) {
   return (
-    <PaginationLink aria-label="Página anterior" size="default" className={cn("pl-1.5!", className)} {...props}>
-      <ChevronLeftIcon data-icon="inline-start" />
-      <span className="hidden sm:block">{text}</span>
-    </PaginationLink>
+    <Button
+      variant="secondary"
+      size="iconCompact"
+      aria-label={label}
+      className={cn("text-neutral-700", disabled && "pointer-events-none opacity-50", className)}
+      nativeButton={false}
+      render={
+        <a aria-disabled={disabled || undefined} data-slot="pagination-link" {...props}>
+          <Icon />
+        </a>
+      }
+    />
   );
 }
 
-function PaginationNext({
-  className,
-  text = "Próxima",
-  ...props
-}: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
-  return (
-    <PaginationLink aria-label="Próxima página" size="default" className={cn("pr-1.5!", className)} {...props}>
-      <span className="hidden sm:block">{text}</span>
-      <ChevronRightIcon data-icon="inline-end" />
-    </PaginationLink>
-  );
+function PaginationFirst(props: ArrowProps) {
+  return <Arrow label="Primeira página" icon={ChevronsLeftIcon} {...props} />;
 }
 
+function PaginationPrevious(props: ArrowProps) {
+  return <Arrow label="Página anterior" icon={ChevronLeftIcon} {...props} />;
+}
+
+function PaginationNext(props: ArrowProps) {
+  return <Arrow label="Próxima página" icon={ChevronRightIcon} {...props} />;
+}
+
+function PaginationLast(props: ArrowProps) {
+  return <Arrow label="Última página" icon={ChevronsRightIcon} {...props} />;
+}
+
+/** As páginas escondidas entre os números. */
 function PaginationEllipsis({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
-      aria-hidden
       data-slot="pagination-ellipsis"
-      className={cn("flex size-8 items-center justify-center [&_svg:not([class*='size-'])]:size-4", className)}
+      className={cn("flex size-8 items-center justify-center text-sm text-neutral-600", className)}
       {...props}
     >
-      <MoreHorizontalIcon />
+      <span aria-hidden>…</span>
       <span className="sr-only">Mais páginas</span>
     </span>
   );
@@ -85,7 +99,9 @@ export {
   Pagination,
   PaginationContent,
   PaginationEllipsis,
+  PaginationFirst,
   PaginationItem,
+  PaginationLast,
   PaginationLink,
   PaginationNext,
   PaginationPrevious,

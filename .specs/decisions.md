@@ -564,9 +564,15 @@ Você, 2026-12-19: "vamos fazer o DS completo do Fila Saúde [...] Todo o DS vai
 
 ### AD-104 · A web na direção "Sóbrio": Inter, bordas finas, sem relevo
 2026-12-19 · ativa · Muda: AD-102 na web (a Geist e a Nunito no painel) e o relevo do botão do painel no [design system](features/design-system/design.md)
-Você, 2026-12-19, sobre as três direções do [canvas](https://claude.ai/artifact/K65jfXStebTM7hy9ssCEHk): "troca a Geist pela Inter", e depois "B". **Fica:** na web, Inter em toda a interface e Nunito só na marca; bordas de 1 px, sombra quase nula, cantos de 8 a 10 px, densidade de ferramenta; o azul `#1f5fbf`. Os princípios e os tokens estão no [design.md](features/design-system/design.md#a-web-a-partir-de-2026-12-19-ad-103-ad-104). O app não muda (Nunito e relevo).
+Você, 2026-12-19, sobre as três direções do [canvas](https://claude.ai/artifact/K65jfXStebTM7hy9ssCEHk): "troca a Geist pela Inter", e depois "B". **Fica:** na web, Inter em toda a interface e Nunito só na marca; bordas de 1 px, sombra quase nula, cantos de 8 a 10 px, densidade de ferramenta; o azul `#1f5fbf` (trocado pelo azul do Fila Saúde na AD-105). Os princípios e os tokens estão no [design.md](features/design-system/design.md#a-web-a-partir-de-2026-12-19-ad-103-ad-104). O app não muda (Nunito e relevo).
 
 **Por quê:** quem opera a fila passa o dia na tela, e o dado precisa vir na frente; a marca fica no nome e no azul.
+
+### AD-105 · A web usa o azul do Fila Saúde
+2026-12-20 · ativa · Muda: o azul `#1f5fbf` da AD-104
+Você, 2026-12-20, na vitrine do design system: "tem que sempre usar o azul do fila saude". **Fica:** a escala azul da web sai do `COLOR` de `packages/design/tokens.ts`, o mesmo do app e do painel: a marca (logo, ícone) é `#2e86de`, a ação (botão, link, foco) é `#1a73c8` e o pressionado é `#185b9a`; os passos do meio são só tons entre eles. Nenhuma tela inventa outro azul; o teste do `packages/design` trava isso.
+
+**Por quê:** o azul é a marca; um tom diferente na web faz o site, o painel e o app parecerem produtos diferentes.
 
 ## Arquitetura
 

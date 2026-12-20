@@ -1,10 +1,20 @@
 import { describe, expect, it } from "vitest";
+import { COLOR } from "../tokens.ts";
 import { contrast, READABLE, WEB } from "../web.ts";
 
 describe("contraste (WCAG 2.1)", () => {
   it("preto no branco é 21 e a mesma cor é 1", () => {
     expect(contrast("#000000", "#ffffff")).toBeCloseTo(21, 1);
     expect(contrast("#1f5fbf", "#1f5fbf")).toBeCloseTo(1, 5);
+  });
+
+  it("o azul da web é o do Fila Saúde (AD-105): o mesmo `COLOR` do app e do painel", () => {
+    expect(WEB.brand[50]).toBe(COLOR.primary50);
+    expect(WEB.brand[500]).toBe(COLOR.primary500);
+    expect(WEB.brand[600]).toBe(COLOR.action);
+    expect(WEB.brand[700]).toBe(COLOR.actionPressed);
+    expect(WEB.brand[900]).toBe(COLOR.primary900);
+    expect(WEB.info.solid).toBe(COLOR.action);
   });
 
   it("a ordem das cores não muda o resultado", () => {

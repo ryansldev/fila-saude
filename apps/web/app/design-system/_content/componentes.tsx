@@ -55,10 +55,21 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@fila-saude/ui/
 import { Input } from "@fila-saude/ui/components/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@fila-saude/ui/components/input-group";
 import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "@fila-saude/ui/components/item";
+import {
   Pagination,
   PaginationContent,
   PaginationEllipsis,
+  PaginationFirst,
   PaginationItem,
+  PaginationLast,
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
@@ -318,7 +329,10 @@ export function PilulasEAvisos() {
 
 export function Cartoes() {
   return (
-    <DocSection title="Cartão com rodapé">
+    <DocSection
+      title="Cartão com rodapé"
+      lead="Junta o que é de um assunto só (aqui, uma fila) e as ações sobre ele. Um número solto não pede cartão."
+    >
       <Example
         code={`<Card>\n  <CardHeader>\n    <CardTitle>…</CardTitle>\n    <CardDescription>…</CardDescription>\n    <CardAction><Badge variant="success">aberta</Badge></CardAction>\n  </CardHeader>\n  <CardContent>…</CardContent>\n  <CardFooter>…</CardFooter>\n</Card>`}
       >
@@ -330,7 +344,7 @@ export function Cartoes() {
               <Badge variant="success">aberta</Badge>
             </CardAction>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-col gap-4">
             <dl className="grid grid-cols-3 divide-x divide-border rounded-md border border-border">
               {[
                 ["Na fila", "12", ""],
@@ -346,9 +360,34 @@ export function Cartoes() {
                 </div>
               ))}
             </dl>
+            <div className="flex flex-col gap-1">
+              <div className="text-sm font-medium text-neutral-600">Próximos a chamar</div>
+              <ItemGroup className="gap-0">
+                {ROWS.map((r) => (
+                  <Item
+                    key={r.ticket}
+                    size="xs"
+                    className="rounded-none border-x-0 border-t-0 border-b-border px-0 py-2.5 last:border-b-0"
+                  >
+                    <ItemMedia>
+                      <Badge variant="outline" className="ds-num w-16 justify-center">
+                        {r.ticket}
+                      </Badge>
+                    </ItemMedia>
+                    <ItemContent>
+                      <ItemTitle className="text-base">{r.name}</ItemTitle>
+                      <ItemDescription>Na fila há {r.wait}</ItemDescription>
+                    </ItemContent>
+                    <ItemActions>
+                      <Badge variant={r.risk}>{r.riskLabel}</Badge>
+                    </ItemActions>
+                  </Item>
+                ))}
+              </ItemGroup>
+            </div>
           </CardContent>
           <CardFooter className="justify-end gap-2">
-            <Button variant="secondary">Ver fila</Button>
+            <Button variant="secondary">Ver a fila inteira</Button>
             <Button icon={PhoneIcon}>Chamar próximo</Button>
           </CardFooter>
         </Card>
@@ -550,7 +589,7 @@ export function Tabela() {
       <DocSection title="Tabela com paginação">
         <Example
           className="flex-col items-stretch"
-          code={`<Table>\n  <TableHeader>…</TableHeader>\n  <TableBody>…</TableBody>\n</Table>`}
+          code={`<Card className="gap-0 py-0">\n  <Table>…</Table>\n  <CardFooter className="justify-between">\n    <span>Página 1 de 25</span>\n    <Pagination>\n      <PaginationContent>\n        <PaginationItem><PaginationFirst href="…" disabled /></PaginationItem>\n        <PaginationItem><PaginationPrevious href="…" disabled /></PaginationItem>\n        <PaginationItem><PaginationLink href="…" isActive>1</PaginationLink></PaginationItem>\n        <PaginationItem><PaginationEllipsis /></PaginationItem>\n        <PaginationItem><PaginationNext href="…" /></PaginationItem>\n        <PaginationItem><PaginationLast href="…" /></PaginationItem>\n      </PaginationContent>\n    </Pagination>\n    <Select>…</Select>\n  </CardFooter>\n</Card>`}
         >
           <Card className="gap-0 py-0">
             <Table>
@@ -577,28 +616,56 @@ export function Tabela() {
                 ))}
               </TableBody>
             </Table>
+            <CardFooter className="flex-wrap justify-between gap-3 py-2.5">
+              <span className="ds-num text-sm text-neutral-600">Página 1 de 25</span>
+              <Pagination>
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationFirst href="#tabela-com-paginacao" disabled />
+                  </PaginationItem>
+                  <PaginationItem>
+                    <PaginationPrevious href="#tabela-com-paginacao" disabled />
+                  </PaginationItem>
+                  <PaginationItem>
+                    <PaginationLink href="#tabela-com-paginacao" isActive>
+                      1
+                    </PaginationLink>
+                  </PaginationItem>
+                  <PaginationItem>
+                    <PaginationLink href="#tabela-com-paginacao">2</PaginationLink>
+                  </PaginationItem>
+                  <PaginationItem>
+                    <PaginationLink href="#tabela-com-paginacao">3</PaginationLink>
+                  </PaginationItem>
+                  <PaginationItem>
+                    <PaginationEllipsis />
+                  </PaginationItem>
+                  <PaginationItem>
+                    <PaginationLink href="#tabela-com-paginacao">25</PaginationLink>
+                  </PaginationItem>
+                  <PaginationItem>
+                    <PaginationNext href="#tabela-com-paginacao" />
+                  </PaginationItem>
+                  <PaginationItem>
+                    <PaginationLast href="#tabela-com-paginacao" />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+              <div className="flex items-center gap-2 text-sm text-neutral-600">
+                <span id="ds-por-pagina">Linhas por página</span>
+                <Select defaultValue="10">
+                  <SelectTrigger size="sm" aria-labelledby="ds-por-pagina" className="ds-num">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="10">10</SelectItem>
+                    <SelectItem value="25">25</SelectItem>
+                    <SelectItem value="50">50</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardFooter>
           </Card>
-          <Pagination>
-            <PaginationContent>
-              <PaginationItem>
-                <PaginationPrevious href="#tabela-com-paginacao" />
-              </PaginationItem>
-              <PaginationItem>
-                <PaginationLink href="#tabela-com-paginacao" isActive>
-                  1
-                </PaginationLink>
-              </PaginationItem>
-              <PaginationItem>
-                <PaginationLink href="#tabela-com-paginacao">2</PaginationLink>
-              </PaginationItem>
-              <PaginationItem>
-                <PaginationEllipsis />
-              </PaginationItem>
-              <PaginationItem>
-                <PaginationNext href="#tabela-com-paginacao" />
-              </PaginationItem>
-            </PaginationContent>
-          </Pagination>
         </Example>
       </DocSection>
       <DocSection title="Estado vazio" lead="Diz por que está vazio e o que acontece a seguir.">

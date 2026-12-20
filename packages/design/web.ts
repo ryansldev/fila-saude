@@ -1,3 +1,5 @@
+import { COLOR } from "./tokens.ts";
+
 /**
  * Tokens da web (painel, TV e site), direção B "Sóbrio" (AD-104): Inter na interface, Nunito só na marca, bordas de
  * 1 px, sombra quase nula, cantos de 8 a 10 px. Fonte única: o CSS que o shadcn e o Tailwind leem é gerado daqui
@@ -18,21 +20,25 @@ export const WEB = {
     800: "#2b3440",
     900: "#18212b",
   },
+  /**
+   * O azul do Fila Saúde (AD-105), o mesmo `COLOR` do app e do painel: 500 é a marca (logo, ícone), 600 a ação
+   * (botão, link, foco), 700 o pressionado. 100, 200 e 800 são os passos entre eles.
+   */
   brand: {
-    50: "#eef4fc",
-    100: "#d9e6f8",
-    200: "#b4cdf1",
-    500: "#2f72d6",
-    600: "#1f5fbf",
-    700: "#174a96",
-    800: "#123b78",
-    900: "#0d2b57",
+    50: COLOR.primary50,
+    100: "#d3e7f7",
+    200: "#a9cdef",
+    500: COLOR.primary500,
+    600: COLOR.action,
+    700: COLOR.actionPressed,
+    800: "#12446f",
+    900: COLOR.primary900,
   },
   /** Estados: fundo suave, borda, texto e a cor cheia (com texto branco). */
   success: { bg: "#ecf8f0", border: "#b7e3c6", ink: "#0f7a3d", solid: "#1d7a3e" },
   warning: { bg: "#fff6e0", border: "#f5d48a", ink: "#8a5300", solid: "#975a00" },
   danger: { bg: "#fdeceb", border: "#f5c2bd", ink: "#b42318", solid: "#c0262d" },
-  info: { bg: "#eef4fc", border: "#b4cdf1", ink: "#174a96", solid: "#1f5fbf" },
+  info: { bg: COLOR.primary50, border: "#a9cdef", ink: COLOR.actionPressed, solid: COLOR.action },
   /** As cinco cores do Manchester (AD-058), com o texto que passa AA sobre cada uma. */
   risk: {
     red: { solid: "#c0262d", text: "#ffffff" },

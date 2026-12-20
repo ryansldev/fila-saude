@@ -9,7 +9,7 @@ function Logo({ className, title = "Fila Saúde" }: { className?: string; title?
       viewBox="0 0 64 64"
       fill="none"
       data-slot="logo"
-      className={cn("size-7 shrink-0 text-primary", className)}
+      className={cn("size-7 shrink-0 text-brand-500", className)}
       role="img"
       aria-label={title}
     >
