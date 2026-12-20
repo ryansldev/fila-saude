@@ -10,7 +10,7 @@ import {
 } from "@fila-saude/ui/components/combobox";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { SearchAdornments } from "@/components/doc-shell/search-field";
+import { SearchAddons } from "@/components/doc-shell/search-field";
 import { PAGES } from "./nav";
 
 type Item = { value: string; label: string; group: string };
@@ -38,16 +38,15 @@ export function Search() {
       onValueChange={(i) => i && router.push(`/design-system/${i.value}`)}
       value={null}
     >
-      <div className="relative w-full max-w-sm">
-        <ComboboxInput
-          ref={input}
-          placeholder="Buscar no design system"
-          aria-label="Buscar no design system"
-          showTrigger={false}
-          className="w-full bg-neutral-50 shadow-none [&_input]:pr-16 [&_input]:pl-8"
-        />
-        <SearchAdornments />
-      </div>
+      <ComboboxInput
+        ref={input}
+        placeholder="Buscar no design system"
+        aria-label="Buscar no design system"
+        showTrigger={false}
+        className="w-full max-w-sm"
+      >
+        <SearchAddons />
+      </ComboboxInput>
       <ComboboxContent>
         <ComboboxEmpty>Nada com esse nome.</ComboboxEmpty>
         <ComboboxList>

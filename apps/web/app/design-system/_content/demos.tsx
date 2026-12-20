@@ -19,10 +19,10 @@ import { toast } from "sonner";
 
 const UNITS = ["UBS Centro", "UBS Jardim das Flores", "Policlínica Norte", "UBS Vila Nova"];
 
-/** O seletor de período (segmentado). */
+/** O seletor de período (segmentado): a mesma cara das abas, mas filtra a visão em vez de trocar de assunto. */
 export function Segmented() {
   return (
-    <ToggleGroup variant="outline" spacing={0} defaultValue={["hoje"]} aria-label="Período">
+    <ToggleGroup variant="segmented" defaultValue={["hoje"]} aria-label="Período">
       <ToggleGroupItem value="hoje">Hoje</ToggleGroupItem>
       <ToggleGroupItem value="7d">7 dias</ToggleGroupItem>
       <ToggleGroupItem value="30d">30 dias</ToggleGroupItem>
@@ -31,10 +31,10 @@ export function Segmented() {
 }
 
 /** O seletor de unidade: lista com busca. */
-export function UnitSelect() {
+export function UnitSelect({ className = "w-56" }: { className?: string }) {
   return (
     <Combobox items={UNITS} defaultValue={UNITS[0]}>
-      <ComboboxInput placeholder="Escolha a unidade" aria-label="Unidade" className="w-56" />
+      <ComboboxInput placeholder="Escolha a unidade" aria-label="Unidade" className={className} />
       <ComboboxContent>
         <ComboboxEmpty>Nenhuma unidade com esse nome.</ComboboxEmpty>
         <ComboboxList>

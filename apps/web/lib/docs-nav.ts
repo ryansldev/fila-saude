@@ -59,7 +59,12 @@ export function docsPlace(url: string, section?: string) {
   const path = findPath(tree.children, (n) => n.type === "page" && n.url === url) ?? [];
   const all = path.filter((n): n is Folder => n.type === "folder");
   // A trilha começa na aba (a pasta-raiz): as pastas acima dela só organizam os arquivos.
-  const folders = all.slice(Math.max(0, all.findIndex((f) => f.root)));
+  const folders = all.slice(
+    Math.max(
+      0,
+      all.findIndex((f) => f.root),
+    ),
+  );
   const tab = folders.find((f) => f.root);
   const crumbs: Crumb[] = [{ title: "Docs", href: "/docs" }, ...folders.map((f) => ({ title: f.name }))];
   if (section) crumbs.push({ title: section });

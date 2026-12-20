@@ -1,3 +1,4 @@
+import { Card, CardDescription, CardHeader, CardTitle } from "@fila-saude/ui/components/card";
 import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
 import { DocArticle } from "@/components/doc-shell/article";
@@ -26,22 +27,22 @@ export default function DesignSystemHome() {
             </h2>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {g.pages.map((p) => (
-                <Link
-                  key={p.slug}
-                  href={`/design-system/${p.slug}`}
-                  className="group flex flex-col gap-3 rounded-lg border border-border bg-card p-5 shadow-xs transition-colors hover:border-neutral-300 hover:bg-neutral-50"
-                >
-                  <span className="flex size-9 items-center justify-center rounded-md border border-border bg-neutral-50 text-neutral-700">
-                    <p.icon className="size-4" aria-hidden />
-                  </span>
-                  <span className="flex items-center gap-1.5 font-semibold text-foreground">
-                    {p.title}
-                    <ArrowRightIcon
-                      className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100"
-                      aria-hidden
-                    />
-                  </span>
-                  <span className="text-base text-neutral-600">{p.lead}</span>
+                <Link key={p.slug} href={`/design-system/${p.slug}`} className="group">
+                  <Card className="h-full transition-colors group-hover:border-neutral-300 group-hover:bg-neutral-50">
+                    <CardHeader className="gap-3">
+                      <span className="flex size-9 items-center justify-center rounded-md border border-border bg-neutral-50 text-neutral-700">
+                        <p.icon className="size-4" aria-hidden />
+                      </span>
+                      <CardTitle className="flex items-center gap-1.5 text-base">
+                        {p.title}
+                        <ArrowRightIcon
+                          className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100"
+                          aria-hidden
+                        />
+                      </CardTitle>
+                      <CardDescription className="text-base">{p.lead}</CardDescription>
+                    </CardHeader>
+                  </Card>
                 </Link>
               ))}
             </div>

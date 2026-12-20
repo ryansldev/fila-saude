@@ -1,7 +1,9 @@
 import { contrast, WEB } from "@fila-saude/design";
 import { Badge } from "@fila-saude/ui/components/badge";
 import { Button } from "@fila-saude/ui/components/button";
+import { Card, CardDescription, CardHeader, CardTitle } from "@fila-saude/ui/components/card";
 import { Input } from "@fila-saude/ui/components/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@fila-saude/ui/components/input-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@fila-saude/ui/components/table";
 import { PlusIcon, SearchIcon } from "lucide-react";
 import { DocSection, Example } from "../_shell/doc";
@@ -31,24 +33,30 @@ export function Principios() {
       <DocSection title="Para quem é cada tela">
         <div className="grid gap-4 sm:grid-cols-3">
           {SURFACES.map(([title, text]) => (
-            <div key={title} className="rounded-lg border border-border bg-card p-5 shadow-xs">
-              <div className="font-semibold">{title}</div>
-              <p className="mt-1.5 text-base text-neutral-600">{text}</p>
-            </div>
+            <Card key={title}>
+              <CardHeader>
+                <CardTitle className="text-base">{title}</CardTitle>
+                <CardDescription className="text-base">{text}</CardDescription>
+              </CardHeader>
+            </Card>
           ))}
         </div>
       </DocSection>
       <DocSection title="As regras">
         <ol className="grid gap-4 sm:grid-cols-2">
           {PRINCIPLES.map(([title, text], i) => (
-            <li key={title} className="flex gap-4 rounded-lg border border-border bg-card p-5 shadow-xs">
-              <span className="ds-num flex size-7 shrink-0 items-center justify-center rounded-md bg-neutral-100 text-sm font-semibold">
-                {i + 1}
-              </span>
-              <div>
-                <div className="font-semibold">{title}</div>
-                <p className="mt-1 text-base text-neutral-600">{text}</p>
-              </div>
+            <li key={title}>
+              <Card className="h-full">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2.5 text-base">
+                    <Badge variant="outline" className="ds-num">
+                      {i + 1}
+                    </Badge>
+                    {title}
+                  </CardTitle>
+                  <CardDescription className="text-base">{text}</CardDescription>
+                </CardHeader>
+              </Card>
             </li>
           ))}
         </ol>
@@ -59,16 +67,16 @@ export function Principios() {
 
 function Swatch({ name, value, on }: { name: string; value: string; on: string }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
+    <Card size="sm" className="gap-0 pt-0">
       <div className="h-16" style={{ background: value }} />
-      <div className="flex flex-col gap-0.5 px-3 py-2.5">
-        <div className="text-sm font-medium">{name}</div>
-        <div className="ds-num flex justify-between text-xs text-neutral-600">
+      <CardHeader className="pt-2.5">
+        <CardTitle>{name}</CardTitle>
+        <CardDescription className="ds-num flex justify-between text-xs">
           <span>{value}</span>
           <span>{contrast(value, on).toFixed(1)}:1</span>
-        </div>
-      </div>
-    </div>
+        </CardDescription>
+      </CardHeader>
+    </Card>
   );
 }
 
@@ -124,7 +132,7 @@ export function Cores() {
 export function Tipografia() {
   return (
     <DocSection title="Escala" lead="Tamanho e altura da linha em px. O corpo é o base (14/20).">
-      <div className="overflow-hidden rounded-lg border border-border bg-card shadow-xs">
+      <Card className="gap-0 py-0">
         {Object.entries(WEB.text)
           .reverse()
           .map(([k, [size, line]]) => (
@@ -137,7 +145,7 @@ export function Tipografia() {
               </span>
             </div>
           ))}
-      </div>
+      </Card>
     </DocSection>
   );
 }
@@ -162,12 +170,14 @@ export function Medidas() {
         title="Mesma altura na mesma linha"
         lead="Tudo o que é controle tem 36 px, o mesmo canto de 8 px e a mesma borda. Lado a lado, as bordas se alinham."
       >
-        <Example code={`<Input /> <UnitSelect /> <Segmented /> <Button variant="secondary" /> <Button />`}>
-          <div className="relative w-36">
-            <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-neutral-600" />
-            <Input placeholder="Buscar" aria-label="Buscar" className="pl-8" />
-          </div>
-          <UnitSelect />
+        <Example code={`<InputGroup /> <UnitSelect /> <Segmented /> <Button variant="secondary" /> <Button />`}>
+          <InputGroup className="w-32">
+            <InputGroupAddon>
+              <SearchIcon />
+            </InputGroupAddon>
+            <InputGroupInput placeholder="Buscar" aria-label="Buscar" />
+          </InputGroup>
+          <UnitSelect className="w-44" />
           <Segmented />
           <Button variant="secondary" size="icon" icon={PlusIcon} aria-label="Adicionar" />
           <Button>Chamar próximo</Button>
@@ -184,15 +194,9 @@ export function Medidas() {
         lead="Controle: borda neutral-500 (3:1 contra o branco, o fundo e o rodapé) e sombra xs. Superfície: borda neutral-200 e sombra xs; o que flutua (menu, janela) leva sombra md ou lg."
       >
         <Example>
-          <div className="flex h-9 items-center rounded-md border border-input bg-card px-3 text-base shadow-xs">
-            controle
-          </div>
-          <div className="flex h-20 w-40 items-center justify-center rounded-lg border border-border bg-card text-base shadow-xs">
-            superfície
-          </div>
-          <div className="flex h-20 w-40 items-center justify-center rounded-lg border border-border bg-popover text-base shadow-lg">
-            flutua
-          </div>
+          <Input placeholder="controle" aria-label="Controle" className="w-36" />
+          <Card className="h-20 w-40 items-center justify-center">superfície</Card>
+          <Card className="h-20 w-40 items-center justify-center bg-popover shadow-lg">flutua</Card>
           <Badge variant="neutral">pílula</Badge>
         </Example>
       </DocSection>
@@ -202,7 +206,7 @@ export function Medidas() {
 
 function Rules({ head, rows }: { head: readonly string[]; rows: readonly (readonly string[])[] }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card shadow-xs">
+    <Card className="gap-0 py-0">
       <Table>
         <TableHeader>
           <TableRow>
@@ -223,6 +227,6 @@ function Rules({ head, rows }: { head: readonly string[]; rows: readonly (readon
           ))}
         </TableBody>
       </Table>
-    </div>
+    </Card>
   );
 }

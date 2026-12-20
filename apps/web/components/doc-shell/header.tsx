@@ -4,7 +4,7 @@ import { Badge } from "@fila-saude/ui/components/badge";
 import { BrandMark } from "@fila-saude/ui/components/brand";
 import { Button } from "@fila-saude/ui/components/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@fila-saude/ui/components/sheet";
-import { cn } from "@fila-saude/ui/lib/utils";
+import { Tabs, TabsList, TabsTrigger } from "@fila-saude/ui/components/tabs";
 import { MenuIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -57,24 +57,18 @@ export function Header({
         <div className="flex min-w-0 flex-1 justify-center max-md:justify-end">{search}</div>
         {actions ? <div className="flex shrink-0 items-center gap-2 max-md:hidden">{actions}</div> : null}
       </div>
-      <nav
-        aria-label="Seções"
-        className="mx-auto flex h-11 max-w-[1400px] items-center gap-1 overflow-x-auto px-4 sm:px-6"
-      >
-        {tabs.map((t) => (
-          <Link
-            key={t.href}
-            href={t.href}
-            aria-current={active === t ? "page" : undefined}
-            className={cn(
-              "shrink-0 rounded-md px-3 py-1.5 text-base font-medium text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-foreground",
-              active === t && "bg-neutral-100 text-foreground",
-            )}
-          >
-            {t.title}
-          </Link>
-        ))}
-      </nav>
+      <div className="mx-auto flex h-12 max-w-[1400px] items-center overflow-x-auto px-4 sm:px-6">
+        {/* As abas do kit (as mesmas das páginas), cada uma um link. */}
+        <Tabs value={active?.href ?? null}>
+          <TabsList aria-label="Seções">
+            {tabs.map((t) => (
+              <TabsTrigger key={t.href} value={t.href} nativeButton={false} render={<Link href={t.href} />}>
+                {t.title}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      </div>
     </header>
   );
 }

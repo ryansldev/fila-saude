@@ -14,6 +14,14 @@ import {
 } from "@fila-saude/ui/components/alert-dialog";
 import { Badge } from "@fila-saude/ui/components/badge";
 import { DrLino } from "@fila-saude/ui/components/brand";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@fila-saude/ui/components/breadcrumb";
 import { Button } from "@fila-saude/ui/components/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@fila-saude/ui/components/card";
 import { Checkbox } from "@fila-saude/ui/components/checkbox";
@@ -200,36 +208,45 @@ export function Selecao() {
   return (
     <>
       <DocSection title="Caixa" lead="Para várias escolhas independentes.">
-        <Example code={`<Checkbox id="prioridade" />`}>
+        <Example
+          code={`<Field orientation="horizontal">\n  <Checkbox id="prioridade" />\n  <FieldLabel htmlFor="prioridade">Prioridade legal</FieldLabel>\n</Field>`}
+        >
           <div className="flex flex-col gap-3">
-            <label htmlFor="ds-c1" className="flex items-center gap-2.5 text-base">
-              <Checkbox id="ds-c1" defaultChecked /> Prioridade legal
-            </label>
-            <label htmlFor="ds-c2" className="flex items-center gap-2.5 text-base">
-              <Checkbox id="ds-c2" /> Gestante
-            </label>
+            <Field orientation="horizontal">
+              <Checkbox id="ds-c1" defaultChecked />
+              <FieldLabel htmlFor="ds-c1">Prioridade legal</FieldLabel>
+            </Field>
+            <Field orientation="horizontal">
+              <Checkbox id="ds-c2" />
+              <FieldLabel htmlFor="ds-c2">Gestante</FieldLabel>
+            </Field>
           </div>
         </Example>
       </DocSection>
       <DocSection title="Bolinha" lead="Para uma escolha entre poucas opções, todas à vista.">
         <Example
-          code={`<RadioGroup defaultValue="manha" className="w-auto">\n  <RadioGroupItem value="manha" />\n</RadioGroup>`}
+          code={`<RadioGroup defaultValue="manha" className="w-auto">\n  <Field orientation="horizontal">\n    <RadioGroupItem id="manha" value="manha" />\n    <FieldLabel htmlFor="manha">Manhã</FieldLabel>\n  </Field>\n</RadioGroup>`}
         >
           <RadioGroup defaultValue="manha" className="w-auto">
-            <label htmlFor="ds-r1" className="flex items-center gap-2.5 text-base">
-              <RadioGroupItem id="ds-r1" value="manha" /> Manhã
-            </label>
-            <label htmlFor="ds-r2" className="flex items-center gap-2.5 text-base">
-              <RadioGroupItem id="ds-r2" value="tarde" /> Tarde
-            </label>
+            <Field orientation="horizontal">
+              <RadioGroupItem id="ds-r1" value="manha" />
+              <FieldLabel htmlFor="ds-r1">Manhã</FieldLabel>
+            </Field>
+            <Field orientation="horizontal">
+              <RadioGroupItem id="ds-r2" value="tarde" />
+              <FieldLabel htmlFor="ds-r2">Tarde</FieldLabel>
+            </Field>
           </RadioGroup>
         </Example>
       </DocSection>
       <DocSection title="Chave" lead="Liga e desliga na hora, sem botão de salvar.">
-        <Example code={`<Switch id="inscricoes" />`}>
-          <label htmlFor="ds-s1" className="flex items-center gap-2.5 text-base">
-            <Switch id="ds-s1" defaultChecked /> Aceitar inscrições pelo app
-          </label>
+        <Example
+          code={`<Field orientation="horizontal">\n  <Switch id="inscricoes" />\n  <FieldLabel htmlFor="inscricoes">Aceitar inscrições pelo app</FieldLabel>\n</Field>`}
+        >
+          <Field orientation="horizontal" className="w-auto">
+            <Switch id="ds-s1" defaultChecked />
+            <FieldLabel htmlFor="ds-s1">Aceitar inscrições pelo app</FieldLabel>
+          </Field>
         </Example>
       </DocSection>
     </>
@@ -425,7 +442,10 @@ export function Sobreposicoes() {
 export function Navegacao() {
   return (
     <>
-      <DocSection title="Abas" lead="Trocam de assunto dentro da mesma tela.">
+      <DocSection
+        title="Abas"
+        lead="Trocam de assunto dentro da mesma tela. O topo destas páginas usa as mesmas, com um link em cada."
+      >
         <Example
           code={`<Tabs defaultValue="fila">\n  <TabsList>\n    <TabsTrigger value="fila">Fila</TabsTrigger>\n  </TabsList>\n</Tabs>`}
         >
@@ -447,8 +467,31 @@ export function Navegacao() {
           </Tabs>
         </Example>
       </DocSection>
+      <DocSection title="Trilha" lead="Mostra onde a página está; o último passo é a página atual, sem link.">
+        <Example
+          code={`<Breadcrumb>\n  <BreadcrumbList>\n    <BreadcrumbItem>\n      <BreadcrumbLink href="/unidades">Unidades</BreadcrumbLink>\n    </BreadcrumbItem>\n    <BreadcrumbSeparator />\n    <BreadcrumbItem>\n      <BreadcrumbPage>UBS Centro</BreadcrumbPage>\n    </BreadcrumbItem>\n  </BreadcrumbList>\n</Breadcrumb>`}
+        >
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink href="#trilha">Unidades</BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbLink href="#trilha">UBS Centro</BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage>Acolhimento</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+        </Example>
+      </DocSection>
       <DocSection title="Barra de filtros" lead="Busca primeiro, depois unidade e período. Tudo na mesma altura.">
-        <Example code={`<InputGroup>…</InputGroup>\n<UnitSelect />\n<Segmented />`}>
+        <Example
+          code={`<InputGroup>…</InputGroup>\n<UnitSelect />\n<ToggleGroup variant="segmented" defaultValue={["hoje"]}>\n  <ToggleGroupItem value="hoje">Hoje</ToggleGroupItem>\n</ToggleGroup>`}
+        >
           <InputGroup className="w-60">
             <InputGroupAddon>
               <SearchIcon />
@@ -491,7 +534,7 @@ export function Tabela() {
           className="flex-col items-stretch"
           code={`<Table>\n  <TableHeader>…</TableHeader>\n  <TableBody>…</TableBody>\n</Table>`}
         >
-          <div className="overflow-hidden rounded-lg border border-border bg-card">
+          <Card className="gap-0 py-0">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -516,7 +559,7 @@ export function Tabela() {
                 ))}
               </TableBody>
             </Table>
-          </div>
+          </Card>
           <Pagination>
             <PaginationContent>
               <PaginationItem>

@@ -9,6 +9,8 @@ const toggleVariants = cva(
   {
     variants: {
       variant: {
+        // Só dentro do `ToggleGroup`: o segmentado, com a mesma cara das abas (`TabsList`).
+        segmented: "",
         default: "bg-transparent",
         outline: "border border-input bg-card shadow-xs hover:bg-neutral-50",
       },

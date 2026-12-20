@@ -42,6 +42,8 @@ function ToggleGroup({
       style={{ "--gap": spacing } as React.CSSProperties}
       className={cn(
         "group/toggle-group flex w-fit flex-row items-center gap-[--spacing(var(--gap))] rounded-md data-vertical:flex-col data-vertical:items-stretch",
+        // O segmentado: o trilho cinza e a opção escolhida em branco, como as abas.
+        "data-[variant=segmented]:h-9 data-[variant=segmented]:gap-0 data-[variant=segmented]:bg-muted data-[variant=segmented]:p-[3px]",
         className,
       )}
       {...props}
@@ -74,6 +76,7 @@ function ToggleGroupItem({
           variant: context.variant || variant,
           size: context.size || size,
         }),
+        "group-data-[variant=segmented]/toggle-group:h-full group-data-[variant=segmented]/toggle-group:rounded-sm group-data-[variant=segmented]/toggle-group:border group-data-[variant=segmented]/toggle-group:border-transparent group-data-[variant=segmented]/toggle-group:px-2.5 group-data-[variant=segmented]/toggle-group:text-muted-foreground group-data-[variant=segmented]/toggle-group:hover:bg-transparent group-data-[variant=segmented]/toggle-group:hover:text-foreground group-data-[variant=segmented]/toggle-group:data-pressed:border-border group-data-[variant=segmented]/toggle-group:data-pressed:bg-background group-data-[variant=segmented]/toggle-group:data-pressed:text-foreground group-data-[variant=segmented]/toggle-group:data-pressed:shadow-xs",
         className,
       )}
       {...props}
