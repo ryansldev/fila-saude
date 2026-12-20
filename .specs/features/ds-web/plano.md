@@ -32,6 +32,8 @@
 - **Pílulas arredondadas:** as de estado com um ponto antes da palavra; as de risco com fundo claro na cor do Manchester, o ponto na cor cheia e o texto escuro (a cor chapada fica para a TV, se ela pedir).
 - **Avisos:** cartão branco com uma barra de 4 px na cor do estado e o ícone na mesma cor; título escuro, descrição em cinza.
 - **Logo e Dr. Lino no pacote** (`brand.tsx`), já na tarefa 6: o topo da vitrine usa o logo, e o estado vazio, o Dr. Lino.
+- **`buttonVariants` direto num link** (sem o componente `Button`) não funde as classes: a borda transparente da base saiu da base e foi para as variações de texto, para o secundário mostrar a borda também num `<a>`.
+- **As `/docs` no estilo limpo** (seu pedido, 2026-12-20): ver [docs.md](../design-system/docs.md). Os títulos seguem em minúsculas, como estão no conteúdo.
 
 ## Riscos
 

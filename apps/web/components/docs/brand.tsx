@@ -1,23 +1,12 @@
-import { COLOR, LINO_SVG } from "@fila-saude/design";
+import { Alert, AlertDescription, AlertTitle } from "@fila-saude/ui/components/alert";
+import { DrLino } from "@fila-saude/ui/components/brand";
+import { buttonVariants } from "@fila-saude/ui/components/button";
 import { ArrowRight, CircleCheck, Info, OctagonX, TriangleExclamationPoint } from "lucide-react";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 
-// Os componentes das docs com a cara do Fila Saúde (`.specs/features/design-system/docs.md`). Botões com as
-// classes do kit (`.ds-btn-*`); cores dos tokens do `packages/design`.
-
-// O Dr. Lino do pacote de design. O jaleco é transparente: o fundo é sempre branco.
-function DrLino({ className }: { className?: string }) {
-  return (
-    <div
-      className={`bg-white [&>svg]:block [&>svg]:h-auto [&>svg]:w-full ${className ?? ""}`}
-      role="img"
-      aria-label="Dr. Lino"
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: SVG fixo do pacote de design.
-      dangerouslySetInnerHTML={{ __html: LINO_SVG }}
-    />
-  );
-}
+// Os componentes das docs no design system da web (AD-103, AD-104): botões, avisos e o Dr. Lino do
+// `@fila-saude/ui`; o resto nas classes `docs-*` de `app/docs/docs.css`.
 
 type Action = { href: string; label: string };
 
@@ -53,11 +42,11 @@ export function Hero({
           <DrLino className="docs-hero-lino-sm" />
         </div>
         <div className="flex flex-wrap gap-2.5">
-          <Link href={primary.href} className="ds-btn ds-btn-primary ds-btn-default">
+          <Link href={primary.href} className={buttonVariants()}>
             {primary.label}
           </Link>
           {secondary ? (
-            <Link href={secondary.href} className="ds-btn ds-btn-secondary ds-btn-default">
+            <Link href={secondary.href} className={buttonVariants({ variant: "secondary" })}>
               {secondary.label}
             </Link>
           ) : null}
@@ -68,7 +57,7 @@ export function Hero({
   );
 }
 
-// O fluxo em blocos com relevo, número em pílula e setas.
+// O fluxo: etapas com borda fina, o número em pílula e setas.
 export function Flow({ steps }: { steps: string[] }) {
   return (
     <div className="not-prose docs-flow">
@@ -85,7 +74,7 @@ export function Flow({ steps }: { steps: string[] }) {
   );
 }
 
-// Cartão branco com relevo de 5 px e o ícone num quadrado azul-claro. Com `href`, o cartão é o link.
+// Cartão branco com borda fina e o ícone num quadrado cinza-claro. Com `href`, o cartão é o link.
 export function Card({
   title,
   href,
@@ -117,13 +106,13 @@ export function Cards({ children }: { children: ReactNode }) {
 }
 
 const CALLOUT = {
-  info: { background: COLOR.primary50, color: COLOR.primary900, icon: Info, tint: COLOR.action },
-  warn: { background: COLOR.warningBg, color: COLOR.warningInk, icon: TriangleExclamationPoint, tint: COLOR.yellow },
-  error: { background: COLOR.dangerBg, color: COLOR.dangerInk, icon: OctagonX, tint: COLOR.dangerInk },
-  success: { background: COLOR.successBg, color: COLOR.successInk, icon: CircleCheck, tint: COLOR.green },
+  info: { variant: "info", icon: Info },
+  warn: { variant: "warning", icon: TriangleExclamationPoint },
+  error: { variant: "danger", icon: OctagonX },
+  success: { variant: "success", icon: CircleCheck },
 } as const;
 
-// Aviso nas cores de estado do DS, com o ícone num quadrado branco.
+// Aviso: o `Alert` do kit, com a barra e o ícone na cor do estado.
 export function Callout({
   type = "info",
   title,
@@ -136,14 +125,12 @@ export function Callout({
   const tone = CALLOUT[type === "warning" ? "warn" : type];
   const Icon = tone.icon;
   return (
-    <div className="docs-callout" style={{ background: tone.background, color: tone.color }}>
-      <span className="docs-callout-icon" style={{ color: tone.tint }}>
-        <Icon className="size-4" aria-hidden="true" />
-      </span>
-      <div className="min-w-0">
-        {title ? <span className="mb-0.5 block font-extrabold">{title}</span> : null}
-        <div className="prose-no-margin [&_a]:text-inherit [&_a]:underline [&_code]:bg-white/60">{children}</div>
-      </div>
-    </div>
+    <Alert variant={tone.variant} className="not-prose my-6">
+      <Icon aria-hidden="true" />
+      {title ? <AlertTitle>{title}</AlertTitle> : null}
+      <AlertDescription className="[&_a]:text-foreground [&_code]:rounded [&_code]:bg-neutral-100 [&_code]:px-1 [&_code]:font-mono [&_code]:text-sm">
+        {children}
+      </AlertDescription>
+    </Alert>
   );
 }

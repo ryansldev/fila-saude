@@ -2,181 +2,176 @@
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
 @import "fumadocs-openapi/css/preset.css";
-/* Os botões do kit (`.ds-btn-*`), os mesmos do painel. */
-@import "@fila-saude/design/tokens.css";
+/* O tema do design system da web (AD-104): tokens, Inter e as classes do `@fila-saude/ui`. */
+@import "@fila-saude/design/web.css";
+@source "../../../../packages/ui/src";
 
-/* As docs com a estrutura do AbacatePay e o jeito Fila Saúde (`.specs/features/design-system/docs.md`).
-   As cores vêm do `packages/design` (variáveis no <html> do layout das docs). */
-@theme {
-  --font-sans: var(--font-nunito), Nunito, system-ui, sans-serif;
-}
+/* As docs no estilo limpo do design system da web (`.specs/features/design-system/docs.md`): borda de 1 px,
+   sombra quase nula, cantos de 8 a 10 px, cor forte só onde pede ação. As cores do Fumadocs vêm dos tokens
+   (variáveis no <html> do layout das docs). */
 
 /* ---------- topo ---------- */
-.docs-version {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 999px;
-  padding: 2px 10px;
-  font-size: 0.8125rem;
-  font-weight: 800;
-  background: var(--color-fd-secondary);
-  color: var(--color-fd-primary);
-  border: 1.5px solid var(--color-fd-border);
-}
-/* A busca com a borda do DS. */
+/* A busca: o campo cinza-claro, com a borda dos controles. */
 :where(#nd-notebook-layout header) button[data-search-full],
 :where(#nd-notebook-layout header) button[data-search] {
-  border-width: 2px;
-  border-color: var(--color-fd-border);
-  border-radius: 12px;
-  background: var(--color-fd-card);
-  font-weight: 600;
+  border: 1px solid var(--color-input);
+  border-radius: var(--radius-md);
+  background: var(--color-neutral-50);
+  box-shadow: none;
 }
-/* As abas (guias e a referência de cada versão): extrabold; a ativa (a única em `text-fd-primary`) com
-   sublinhado grosso. */
+/* As abas (guias e a referência de cada versão): a ativa em cinza-claro, sem sublinhado. */
 :where(#nd-notebook-layout header) a.border-b-2 {
-  font-weight: 800;
+  align-self: center;
+  height: 30px;
+  margin-block: 0;
+  padding-inline: 12px;
+  font-size: var(--text-base);
+  border-bottom: 0;
+  border-radius: var(--radius-md);
+  font-weight: 500;
+  color: var(--color-neutral-600);
+}
+:where(#nd-notebook-layout header) a.border-b-2:hover {
+  background: var(--color-neutral-100);
+  color: var(--color-neutral-900);
 }
 :where(#nd-notebook-layout header) a.border-b-2.text-fd-primary {
-  border-bottom-width: 3px;
+  background: var(--color-neutral-100);
+  color: var(--color-neutral-900);
 }
 
 /* ---------- menu ---------- */
 :where(#nd-sidebar, #nd-sidebar-mobile) p {
-  font-size: 0.78rem;
-  font-weight: 800;
-  color: var(--color-fd-muted-foreground);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-neutral-900);
 }
 :where(#nd-sidebar, #nd-sidebar-mobile) a {
-  font-weight: 700;
-  border: 2px solid transparent;
-  border-bottom-width: 3px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-base);
+  font-weight: 400;
+  color: var(--color-neutral-600);
 }
-/* O item ativo vira um botão azul com relevo, como o principal do kit. */
+:where(#nd-sidebar, #nd-sidebar-mobile) a:hover {
+  background: var(--color-neutral-100);
+  color: var(--color-neutral-900);
+}
 :where(#nd-sidebar, #nd-sidebar-mobile) a[data-active="true"] {
-  background: var(--color-fd-primary);
-  color: var(--color-fd-background);
-  border-color: var(--color-fd-primary);
-  border-bottom-color: var(--ds-action-shadow);
-  font-weight: 800;
+  background: var(--color-neutral-100);
+  color: var(--color-neutral-900);
+  font-weight: 500;
 }
-:where(#nd-sidebar a[data-active="true"], #nd-sidebar-mobile a[data-active="true"]) :is(svg, span) {
-  color: var(--color-fd-background);
+:where(#nd-sidebar a[data-active="true"], #nd-sidebar-mobile a[data-active="true"]) svg {
+  color: var(--color-neutral-900);
 }
 
 /* ---------- cabeçalho da página ---------- */
+/* A seção acima do título: texto pequeno em cinza, como a trilha da vitrine. */
 .docs-eyebrow {
   display: inline-block;
   align-self: flex-start;
-  border-radius: 999px;
-  padding: 3px 12px;
-  font-size: 0.8125rem;
-  font-weight: 800;
-  background: var(--color-fd-secondary);
-  color: var(--color-fd-primary);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-neutral-600);
 }
 :where(#nd-page) h1,
 .docs-hero-title {
-  font-weight: 900;
-  font-size: 2.5rem;
-  line-height: 1.08;
+  font-weight: 600;
+  font-size: var(--text-3xl);
+  line-height: var(--text-3xl--line-height);
   letter-spacing: -0.02em;
-  color: var(--color-fd-foreground);
+  color: var(--color-neutral-900);
 }
 .docs-lead {
   max-width: 44rem;
-  font-size: 1.125rem;
+  font-size: var(--text-md);
   line-height: 1.6;
-  color: var(--color-fd-muted-foreground);
+  color: var(--color-neutral-600);
 }
 :where(#nd-page) h2,
 :where(#nd-page) h3 {
-  font-weight: 900;
+  font-weight: 600;
   letter-spacing: -0.01em;
-  color: var(--color-fd-foreground);
+  color: var(--color-neutral-900);
 }
 
-/* ---------- herói da introdução ---------- */
+/* ---------- herói da introdução: o Dr. Lino sobre branco, a fala num balão azul bem claro ---------- */
 .docs-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 210px;
-  gap: 1.75rem;
+  grid-template-columns: minmax(0, 1fr) 190px;
+  gap: 2rem;
   align-items: center;
-  padding-bottom: 1.75rem;
+  padding-bottom: 2rem;
   margin-bottom: 0.5rem;
-  border-bottom: 2px solid var(--color-fd-muted);
+  border-bottom: 1px solid var(--color-border);
 }
 .docs-hero .docs-eyebrow {
   margin-bottom: 0.75rem;
 }
 .docs-hero-title {
   margin: 0 0 0.6rem;
+  font-size: var(--text-display);
+  line-height: var(--text-display--line-height);
 }
 .docs-hero .docs-lead {
-  margin: 0 0 1rem;
+  margin: 0 0 1.25rem;
 }
 .docs-hero-lino {
-  width: 210px;
+  width: 190px;
 }
 .docs-hero-talk {
   display: flex;
   align-items: flex-end;
   gap: 0.75rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.5rem;
 }
 .docs-hero-lino-sm {
   display: none;
-  width: 92px;
+  width: 84px;
   flex-shrink: 0;
 }
-/* O balão suave do kit (o mesmo `Bubble` do painel, `#eef5fa`): sem borda nem relevo, pontinha virada para o
-   Dr. Lino. */
 .docs-bubble {
   position: relative;
   max-width: 28rem;
-  border-radius: 22px;
-  padding: 1rem 1.25rem;
-  background: #eef5fa;
-  color: var(--color-fd-secondary-foreground);
+  border-radius: var(--radius-lg);
+  padding: 0.875rem 1.125rem;
+  background: var(--color-brand-50);
+  color: var(--color-neutral-900);
 }
 .docs-bubble::after {
   content: "";
   position: absolute;
-  right: -10px;
-  bottom: 22px;
-  border: 10px solid transparent;
+  right: -8px;
+  bottom: 20px;
+  border: 8px solid transparent;
   border-right: 0;
-  border-left-color: #eef5fa;
+  border-left-color: var(--color-brand-50);
 }
 .docs-bubble strong {
   display: block;
-  font-size: 1.2rem;
-  font-weight: 800;
+  font-size: var(--text-lg);
+  font-weight: 600;
 }
 .docs-bubble span {
   display: block;
-  margin-top: 0.3rem;
-  font-size: 1rem;
-  font-weight: 600;
+  margin-top: 0.25rem;
+  font-size: var(--text-base);
   line-height: 1.55;
-  color: var(--color-fd-secondary-foreground);
+  color: var(--color-neutral-700);
 }
 @media (max-width: 767px) {
   .docs-hero {
     grid-template-columns: minmax(0, 1fr);
   }
   .docs-hero-title {
-    font-size: 1.9rem;
+    font-size: var(--text-3xl);
+    line-height: var(--text-3xl--line-height);
   }
   .docs-hero-lino {
     display: none;
   }
   .docs-hero-lino-sm {
     display: block;
-  }
-  .docs-hero .ds-btn {
-    width: 100%;
   }
 }
 
@@ -192,13 +187,14 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.6rem 0.9rem;
-  border: 2px solid var(--color-fd-border);
-  border-bottom-width: 4px;
-  border-radius: 14px;
-  background: var(--color-fd-background);
-  font-size: 0.875rem;
-  font-weight: 800;
+  height: 36px;
+  padding: 0 0.875rem 0 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+  box-shadow: var(--shadow-xs);
+  font-size: var(--text-base);
+  font-weight: 500;
   white-space: nowrap;
 }
 .docs-flow-step i {
@@ -207,153 +203,143 @@
   justify-content: center;
   width: 22px;
   height: 22px;
-  border-radius: 999px;
-  background: var(--color-fd-secondary);
-  color: var(--color-fd-primary);
-  font-size: 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-neutral-100);
+  color: var(--color-neutral-700);
+  font-size: var(--text-xs);
   font-style: normal;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .docs-flow-arrow {
   width: 16px;
   height: 16px;
-  color: var(--color-fd-primary);
+  color: var(--color-neutral-400);
 }
 
-/* ---------- cartões ---------- */
+/* ---------- cartões: os da capa da vitrine ---------- */
 .docs-card {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.375rem;
   height: 100%;
-  padding: 1.15rem;
-  border: 2px solid var(--color-fd-border);
-  border-bottom-width: 5px;
-  border-radius: 18px;
-  background: var(--color-fd-background);
+  padding: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-card);
+  box-shadow: var(--shadow-xs);
   text-decoration: none;
 }
 .docs-card-link {
-  transition: transform 120ms;
+  transition:
+    background-color 150ms,
+    border-color 150ms;
 }
 .docs-card-link:hover {
-  transform: translateY(-2px);
-  border-color: var(--color-fd-ring);
+  border-color: var(--color-neutral-300);
+  background: var(--color-neutral-50);
 }
 .docs-card-tile {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
-  margin-bottom: 0.3rem;
-  border-radius: 12px;
-  background: var(--color-fd-secondary);
-  color: var(--color-fd-primary);
+  width: 36px;
+  height: 36px;
+  margin-bottom: 0.375rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-neutral-50);
+  color: var(--color-neutral-700);
 }
 .docs-card-tile svg {
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
 }
 .docs-card-title {
-  font-size: 1.05rem;
-  font-weight: 900;
-  color: var(--color-fd-foreground);
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--color-neutral-900);
 }
 .docs-card-text {
-  font-size: 0.92rem;
+  font-size: var(--text-base);
   line-height: 1.55;
-  color: var(--color-fd-muted-foreground);
+  color: var(--color-neutral-600);
 }
 
-/* ---------- avisos ---------- */
-.docs-callout {
-  display: flex;
-  gap: 0.75rem;
-  margin: 1.5rem 0;
-  padding: 0.9rem 1.1rem;
-  border-radius: 18px;
-  font-size: 0.95rem;
-  line-height: 1.6;
-}
-.docs-callout-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
-  background: var(--color-fd-background);
-}
-
-/* ---------- passos: o número num círculo azul com relevo ---------- */
+/* ---------- passos: o número num quadrado cinza-claro ---------- */
 .fd-step::before {
-  font-weight: 900;
-  color: var(--color-fd-background);
-  background-color: var(--color-fd-primary);
-  border-bottom: 3px solid var(--ds-action-shadow);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-neutral-900);
+  background-color: var(--color-neutral-100);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
 }
 .fd-steps {
-  border-color: var(--color-fd-border);
-  border-inline-start-width: 2px;
+  border-color: var(--color-border);
+  border-inline-start-width: 1px;
 }
 
-/* ---------- código: borda clara com relevo (guias e referência); abas em pílula (guias) ---------- */
-:where(#nd-page) figure.shiki {
-  border: 2px solid var(--color-fd-border);
-  border-bottom-width: 4px;
-  border-radius: 16px;
-}
-.docs-guide figure.shiki,
+/* ---------- código: borda fina, cabeçalho cinza-claro, abas como o segmentado ---------- */
+:where(#nd-page) figure.shiki,
 .docs-guide div:has(> [role="tablist"]) {
-  border: 2px solid var(--color-fd-border);
-  border-bottom-width: 4px;
-  border-radius: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
 }
 .docs-guide div:has(> [role="tablist"]) figure.shiki {
   border: 0;
   border-radius: 0;
+  box-shadow: none;
 }
 .docs-guide [role="tablist"] {
   gap: 0.25rem;
-  padding: 0.4rem 0.5rem;
-  background: var(--color-fd-card);
-  border-bottom: 2px solid var(--color-fd-muted);
+  padding: 0.375rem 0.5rem;
+  background: var(--color-neutral-50);
+  border-bottom: 1px solid var(--color-border);
 }
 .docs-guide [role="tab"] {
-  border-radius: 9px;
-  padding: 0.3rem 0.7rem;
-  font-weight: 800;
+  border-radius: var(--radius-sm);
+  padding: 0.25rem 0.625rem;
+  font-weight: 500;
   border-bottom: 0;
 }
 .docs-guide [role="tab"][data-active],
 .docs-guide [role="tab"][aria-selected="true"] {
-  background: var(--color-fd-background);
-  color: var(--color-fd-primary);
-  box-shadow: 0 0 0 2px var(--color-fd-border);
+  background: var(--color-card);
+  color: var(--color-neutral-900);
+  box-shadow:
+    0 0 0 1px var(--color-border),
+    var(--shadow-xs);
 }
 
 /* ---------- tabelas ---------- */
 :where(#nd-page) table {
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
   overflow: hidden;
 }
 :where(#nd-page) th {
-  font-weight: 800;
+  font-weight: 500;
+  color: var(--color-neutral-600);
 }
 
-/* ---------- anterior / próxima: cartões com relevo ---------- */
+/* ---------- anterior / próxima: os cartões da vitrine ---------- */
 :where(#nd-page) [class~="@container"].grid > a {
-  border: 2px solid var(--color-fd-border);
-  border-bottom-width: 4px;
-  border-radius: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+:where(#nd-page) [class~="@container"].grid > a:hover {
+  border-color: var(--color-neutral-300);
+  background: var(--color-neutral-50);
 }
 :where(#nd-page) [class~="@container"].grid > a p:first-child {
-  font-weight: 900;
-  color: var(--color-fd-primary);
+  font-weight: 600;
+  color: var(--color-neutral-900);
 }
 
-/* ---------- sumário ---------- */
+/* ---------- sumário: a ativa com a barra escura, como "Nesta página" da vitrine ---------- */
 :where(#nd-toc) a[data-active="true"] {
-  font-weight: 800;
+  font-weight: 500;
+  color: var(--color-neutral-900);
 }

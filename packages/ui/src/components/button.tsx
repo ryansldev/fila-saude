@@ -8,7 +8,7 @@ import { Loader2Icon, type LucideIcon } from "lucide-react";
  * azul; pressionado desce 1 px; desabilitado esmaece. As variações têm os mesmos nomes do botão do app.
  */
 const buttonVariants = cva(
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-transparent font-medium whitespace-nowrap transition-[background-color,border-color,color,box-shadow] duration-150 outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:border-ring active:not-disabled:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md border font-medium whitespace-nowrap transition-[background-color,border-color,color,box-shadow] duration-150 outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:border-ring active:not-disabled:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -17,8 +17,8 @@ const buttonVariants = cva(
         success: "border-success-solid bg-success-solid text-white shadow-xs hover:brightness-95",
         danger: "border-danger-solid bg-danger-solid text-white shadow-xs hover:brightness-95",
         outlineDanger: "border-input bg-card text-danger-ink shadow-xs hover:bg-danger-bg hover:border-danger-border",
-        text: "text-brand-700 hover:bg-neutral-100",
-        dangerText: "text-danger-ink hover:bg-danger-bg",
+        text: "border-transparent text-brand-700 hover:bg-neutral-100",
+        dangerText: "border-transparent text-danger-ink hover:bg-danger-bg",
       },
       size: {
         default: "h-9 px-3.5 text-base",
