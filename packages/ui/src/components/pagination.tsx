@@ -1,10 +1,10 @@
 import { Button } from "@fila-saude/ui/components/button";
 import { cn } from "@fila-saude/ui/lib/utils";
-import { ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon } from "lucide-react";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import type * as React from "react";
 
 /**
- * A paginação: primeira, anterior, os números, próxima e última. As setas têm borda (botão secundário compacto);
+ * A paginação: anterior, poucos números (a primeira, a vizinha da atual e a última) e próxima. As setas têm borda (botão secundário compacto);
  * os números são só texto, e a página atual fica no azul claro. Tudo com 32 px, a altura de controle compacto.
  */
 function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
@@ -65,20 +65,12 @@ function Arrow({
   );
 }
 
-function PaginationFirst(props: ArrowProps) {
-  return <Arrow label="Primeira página" icon={ChevronsLeftIcon} {...props} />;
-}
-
 function PaginationPrevious(props: ArrowProps) {
   return <Arrow label="Página anterior" icon={ChevronLeftIcon} {...props} />;
 }
 
 function PaginationNext(props: ArrowProps) {
   return <Arrow label="Próxima página" icon={ChevronRightIcon} {...props} />;
-}
-
-function PaginationLast(props: ArrowProps) {
-  return <Arrow label="Última página" icon={ChevronsRightIcon} {...props} />;
 }
 
 /** As páginas escondidas entre os números. */
@@ -99,9 +91,7 @@ export {
   Pagination,
   PaginationContent,
   PaginationEllipsis,
-  PaginationFirst,
   PaginationItem,
-  PaginationLast,
   PaginationLink,
   PaginationNext,
   PaginationPrevious,

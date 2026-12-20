@@ -67,15 +67,14 @@ import {
   Pagination,
   PaginationContent,
   PaginationEllipsis,
-  PaginationFirst,
   PaginationItem,
-  PaginationLast,
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
 } from "@fila-saude/ui/components/pagination";
 import { RadioGroup, RadioGroupItem } from "@fila-saude/ui/components/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@fila-saude/ui/components/select";
+import { Separator } from "@fila-saude/ui/components/separator";
 import {
   Sheet,
   SheetContent,
@@ -589,7 +588,7 @@ export function Tabela() {
       <DocSection title="Tabela com paginação">
         <Example
           className="flex-col items-stretch"
-          code={`<Card className="gap-0 py-0">\n  <Table>…</Table>\n  <CardFooter className="justify-between">\n    <span>Página 1 de 25</span>\n    <Pagination>\n      <PaginationContent>\n        <PaginationItem><PaginationFirst href="…" disabled /></PaginationItem>\n        <PaginationItem><PaginationPrevious href="…" disabled /></PaginationItem>\n        <PaginationItem><PaginationLink href="…" isActive>1</PaginationLink></PaginationItem>\n        <PaginationItem><PaginationEllipsis /></PaginationItem>\n        <PaginationItem><PaginationNext href="…" /></PaginationItem>\n        <PaginationItem><PaginationLast href="…" /></PaginationItem>\n      </PaginationContent>\n    </Pagination>\n    <Select>…</Select>\n  </CardFooter>\n</Card>`}
+          code={`<Card className="gap-0 py-0">\n  <Table>…</Table>\n  <CardFooter className="justify-between">\n    <div>Linhas por página <Select>…</Select> · Página 1 de 25</div>\n    <Pagination>\n      <PaginationContent>\n        <PaginationItem><PaginationPrevious href="…" disabled /></PaginationItem>\n        <PaginationItem><PaginationLink href="…" isActive>1</PaginationLink></PaginationItem>\n        <PaginationItem><PaginationLink href="…">2</PaginationLink></PaginationItem>\n        <PaginationItem><PaginationEllipsis /></PaginationItem>\n        <PaginationItem><PaginationLink href="…">25</PaginationLink></PaginationItem>\n        <PaginationItem><PaginationNext href="…" /></PaginationItem>\n      </PaginationContent>\n    </Pagination>\n  </CardFooter>\n</Card>`}
         >
           <Card className="gap-0 py-0">
             <Table>
@@ -617,12 +616,25 @@ export function Tabela() {
               </TableBody>
             </Table>
             <CardFooter className="flex-wrap justify-between gap-3 py-2.5">
-              <span className="ds-num text-sm text-neutral-600">Página 1 de 25</span>
+              <div className="flex items-center gap-3 text-sm text-neutral-600">
+                <span className="flex items-center gap-2">
+                  <span id="ds-por-pagina">Linhas por página</span>
+                  <Select defaultValue="10">
+                    <SelectTrigger size="sm" aria-labelledby="ds-por-pagina" className="ds-num">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="10">10</SelectItem>
+                      <SelectItem value="25">25</SelectItem>
+                      <SelectItem value="50">50</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </span>
+                <Separator orientation="vertical" className="h-4" />
+                <span className="ds-num">Página 1 de 25</span>
+              </div>
               <Pagination>
                 <PaginationContent>
-                  <PaginationItem>
-                    <PaginationFirst href="#tabela-com-paginacao" disabled />
-                  </PaginationItem>
                   <PaginationItem>
                     <PaginationPrevious href="#tabela-com-paginacao" disabled />
                   </PaginationItem>
@@ -635,9 +647,6 @@ export function Tabela() {
                     <PaginationLink href="#tabela-com-paginacao">2</PaginationLink>
                   </PaginationItem>
                   <PaginationItem>
-                    <PaginationLink href="#tabela-com-paginacao">3</PaginationLink>
-                  </PaginationItem>
-                  <PaginationItem>
                     <PaginationEllipsis />
                   </PaginationItem>
                   <PaginationItem>
@@ -646,24 +655,8 @@ export function Tabela() {
                   <PaginationItem>
                     <PaginationNext href="#tabela-com-paginacao" />
                   </PaginationItem>
-                  <PaginationItem>
-                    <PaginationLast href="#tabela-com-paginacao" />
-                  </PaginationItem>
                 </PaginationContent>
               </Pagination>
-              <div className="flex items-center gap-2 text-sm text-neutral-600">
-                <span id="ds-por-pagina">Linhas por página</span>
-                <Select defaultValue="10">
-                  <SelectTrigger size="sm" aria-labelledby="ds-por-pagina" className="ds-num">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="10">10</SelectItem>
-                    <SelectItem value="25">25</SelectItem>
-                    <SelectItem value="50">50</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
             </CardFooter>
           </Card>
         </Example>
