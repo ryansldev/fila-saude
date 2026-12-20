@@ -7,6 +7,7 @@
 - **Alcance: "Web num pacote só".** Painel, TV e site usam um pacote shadcn compartilhado. O app segue os mesmos tokens e princípios, com o kit dele alinhado (sem trocar para shadcn de React Native). (AD-103)
 - **Identidade: "Revisitar com protótipos".** Antes de qualquer componente, uma rodada de direções visuais publicadas (paleta, tipografia, cantos, relevo, densidade). A escolhida vira os tokens: "B" (AD-104). Nas direções (2026-12-19): "troca a Geist pela Inter", então números, dados e texto pequeno ficam em Inter, no lugar da Geist do AD-102 ([canvas](https://claude.ai/artifact/K65jfXStebTM7hy9ssCEHk)).
 - **Vitrine: "Página no site".** Uma rota `/design-system` no `apps/web`, ao lado das `/docs`, montada com os componentes reais: variações, estados e o código para copiar. (AD-103)
+- **Vitrine só em dev, com cara de docs** (2026-12-20): "deixe a página de design-system somente disponível em dev"; o layout segue a referência que você mandou (topo com busca e abas, menu lateral por grupo, trilha, "Nesta página" à direita), uma página por assunto. Sobre os componentes: "não está consistente visualmente".
 - **Entrega: "DS + troca nas telas".** Uma PR (AD-099) com o DS completo e todas as telas do painel, da TV e do site já usando só ele. O layout de cada página não muda; o redesenho de cada tela vem depois, em features próprias. (AD-103)
 
 ## Tarefas (dos princípios aos componentes mais complexos)
@@ -21,6 +22,12 @@
 7. **Vitrine `/design-system`** no site: princípios, tokens (cores com o contraste, tipografia, espaço) e cada componente com as variações, os estados (foco, desabilitado, erro, carregando) e o código.
 8. **Troca nas telas:** painel, TV e site usam só o pacote. Somem `apps/painel/components/ui/` e `apps/web/components/ui/`, e o código órfão. O app alinha cores, tipografia, cantos e movimento pelos tokens novos, sem trocar o kit.
 9. **Fechamento:** os testes de todas as superfícies, `/review`, `/qa` (painel, TV, site e vitrine), `/gstack-ship`, este plano para o arquivo e o `STATE.md`.
+
+## Decidido na execução
+
+- **Uma medida por tipo de peça** (página "Medidas" da vitrine): controle com 36 px (compacto 32, grande 44), texto de 14 px, canto de 8 px; superfície com 10 px; pílula com 6 px. Abas, segmentado, botão só de ícone e o botão dentro da busca entraram nessa régua.
+- **Uma borda para todo controle**, inclusive o botão secundário: `neutral-500`, clareado para `#868f9b`, que ainda passa 3:1 no branco, no fundo da página e no rodapé (testado). Desabilitado igual em todos: fundo cinza-claro e esmaecido.
+- **Em produção, a vitrine é 404 sem nada do conteúdo:** o layout, as páginas e o título checam o ambiente, e as páginas não são geradas no build.
 
 ## Riscos
 

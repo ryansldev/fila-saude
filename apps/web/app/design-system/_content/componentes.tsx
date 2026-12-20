@@ -1,0 +1,553 @@
+import { Alert, AlertDescription, AlertTitle } from "@fila-saude/ui/components/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@fila-saude/ui/components/alert-dialog";
+import { Badge } from "@fila-saude/ui/components/badge";
+import { Button } from "@fila-saude/ui/components/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@fila-saude/ui/components/card";
+import { Checkbox } from "@fila-saude/ui/components/checkbox";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@fila-saude/ui/components/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@fila-saude/ui/components/dropdown-menu";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@fila-saude/ui/components/empty";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@fila-saude/ui/components/field";
+import { Input } from "@fila-saude/ui/components/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@fila-saude/ui/components/input-group";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@fila-saude/ui/components/pagination";
+import { RadioGroup, RadioGroupItem } from "@fila-saude/ui/components/radio-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@fila-saude/ui/components/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@fila-saude/ui/components/sheet";
+import { Switch } from "@fila-saude/ui/components/switch";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@fila-saude/ui/components/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@fila-saude/ui/components/tabs";
+import { Textarea } from "@fila-saude/ui/components/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@fila-saude/ui/components/tooltip";
+import {
+  CircleAlertIcon,
+  CircleCheckIcon,
+  EllipsisIcon,
+  InfoIcon,
+  PhoneIcon,
+  PlusIcon,
+  RotateCcwIcon,
+  SearchIcon,
+  Trash2Icon,
+  TriangleAlertIcon,
+} from "lucide-react";
+import { DocSection, Example } from "../_shell/doc";
+import { DatePicker, Segmented, ToastDemo, UnitSelect } from "./demos";
+
+export function Botoes() {
+  return (
+    <>
+      <DocSection
+        title="Variações"
+        lead="Principal, secundário e texto; verde e vermelho só para confirmar e encerrar."
+      >
+        <Example
+          code={`<Button icon={PhoneIcon}>Chamar próximo</Button>\n<Button variant="secondary">Chamar de novo</Button>\n<Button variant="text">Ver histórico</Button>`}
+        >
+          <Button icon={PhoneIcon}>Chamar próximo</Button>
+          <Button variant="secondary" icon={RotateCcwIcon}>
+            Chamar de novo
+          </Button>
+          <Button variant="text">Ver histórico</Button>
+        </Example>
+        <Example
+          code={`<Button variant="success">Marcar presente</Button>\n<Button variant="danger">Encerrar fila</Button>\n<Button variant="outlineDanger" icon={Trash2Icon}>Remover</Button>\n<Button variant="dangerText">Não veio</Button>`}
+        >
+          <Button variant="success">Marcar presente</Button>
+          <Button variant="danger">Encerrar fila</Button>
+          <Button variant="outlineDanger" icon={Trash2Icon}>
+            Remover
+          </Button>
+          <Button variant="dangerText">Não veio</Button>
+        </Example>
+      </DocSection>
+      <DocSection
+        title="Tamanhos"
+        lead="Grande (44), padrão (36) e compacto (32); só ícone com o rótulo em aria-label."
+      >
+        <Example
+          code={`<Button size="large">Grande</Button>\n<Button size="compact">Compacto</Button>\n<Button size="icon" variant="secondary" icon={PlusIcon} aria-label="Adicionar" />`}
+        >
+          <Button size="large">Grande</Button>
+          <Button>Padrão</Button>
+          <Button size="compact">Compacto</Button>
+          <Button size="icon" variant="secondary" icon={PlusIcon} aria-label="Adicionar" />
+          <Button size="iconCompact" variant="secondary" icon={PlusIcon} aria-label="Adicionar" />
+        </Example>
+      </DocSection>
+      <DocSection title="Estados" lead="Carregando avisa o leitor de tela e não aceita clique; desabilitado esmaece.">
+        <Example code={`<Button loading>Salvar</Button>\n<Button disabled>Salvar</Button>`}>
+          <Button loading>Salvar</Button>
+          <Button disabled>Salvar</Button>
+          <Button variant="secondary" disabled>
+            Cancelar
+          </Button>
+        </Example>
+      </DocSection>
+    </>
+  );
+}
+
+const QUEUES = [
+  { value: "acolhimento", label: "Acolhimento" },
+  { value: "vacina", label: "Vacina" },
+  { value: "odontologia", label: "Odontologia" },
+];
+
+export function Campos() {
+  return (
+    <>
+      <DocSection title="Texto e lista" lead="Rótulo em cima, ajuda embaixo em cinza.">
+        <Example
+          className="justify-stretch"
+          code={`<Field>\n  <FieldLabel htmlFor="nome">Nome da fila</FieldLabel>\n  <Input id="nome" />\n  <FieldDescription>Aparece no app e na TV.</FieldDescription>\n</Field>`}
+        >
+          <div className="grid w-full max-w-xl gap-6 sm:grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="ds-nome">Nome da fila</FieldLabel>
+              <Input id="ds-nome" defaultValue="Acolhimento" />
+              <FieldDescription>Aparece no app e na TV.</FieldDescription>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="ds-fila">Fila</FieldLabel>
+              <Select items={QUEUES} defaultValue="acolhimento">
+                <SelectTrigger id="ds-fila" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {QUEUES.map((q) => (
+                    <SelectItem key={q.value} value={q.value}>
+                      {q.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field className="sm:col-span-2">
+              <FieldLabel htmlFor="ds-obs">Observação</FieldLabel>
+              <Textarea id="ds-obs" placeholder="Ex.: trazer o cartão do SUS" />
+            </Field>
+          </div>
+        </Example>
+      </DocSection>
+      <DocSection title="Erro por campo" lead="O erro fica no campo que errou e diz o que fazer.">
+        <Example
+          code={`<Field data-invalid>\n  <FieldLabel htmlFor="vagas">Vagas por sessão</FieldLabel>\n  <Input id="vagas" aria-invalid />\n  <FieldError>Use pelo menos 1 vaga.</FieldError>\n</Field>`}
+        >
+          <Field data-invalid className="w-full max-w-xs">
+            <FieldLabel htmlFor="ds-vagas">Vagas por sessão</FieldLabel>
+            <Input id="ds-vagas" defaultValue="0" aria-invalid inputMode="numeric" />
+            <FieldError>Use pelo menos 1 vaga.</FieldError>
+          </Field>
+        </Example>
+      </DocSection>
+      <DocSection title="Desabilitado" lead="Fundo cinza-claro e esmaecido, igual ao botão.">
+        <Example code={`<Field data-disabled>\n  <Input disabled />\n</Field>`}>
+          <Field data-disabled className="w-full max-w-xs">
+            <FieldLabel htmlFor="ds-off">Unidade</FieldLabel>
+            <Input id="ds-off" defaultValue="UBS Centro" disabled />
+          </Field>
+        </Example>
+      </DocSection>
+    </>
+  );
+}
+
+export function Selecao() {
+  return (
+    <>
+      <DocSection title="Caixa" lead="Para várias escolhas independentes.">
+        <Example code={`<Checkbox id="prioridade" />`}>
+          <div className="flex flex-col gap-3">
+            <label htmlFor="ds-c1" className="flex items-center gap-2.5 text-base">
+              <Checkbox id="ds-c1" defaultChecked /> Prioridade legal
+            </label>
+            <label htmlFor="ds-c2" className="flex items-center gap-2.5 text-base">
+              <Checkbox id="ds-c2" /> Gestante
+            </label>
+          </div>
+        </Example>
+      </DocSection>
+      <DocSection title="Bolinha" lead="Para uma escolha entre poucas opções, todas à vista.">
+        <Example code={`<RadioGroup defaultValue="manha">\n  <RadioGroupItem value="manha" />\n</RadioGroup>`}>
+          <RadioGroup defaultValue="manha">
+            <label htmlFor="ds-r1" className="flex items-center gap-2.5 text-base">
+              <RadioGroupItem id="ds-r1" value="manha" /> Manhã
+            </label>
+            <label htmlFor="ds-r2" className="flex items-center gap-2.5 text-base">
+              <RadioGroupItem id="ds-r2" value="tarde" /> Tarde
+            </label>
+          </RadioGroup>
+        </Example>
+      </DocSection>
+      <DocSection title="Chave" lead="Liga e desliga na hora, sem botão de salvar.">
+        <Example code={`<Switch id="inscricoes" />`}>
+          <label htmlFor="ds-s1" className="flex items-center gap-2.5 text-base">
+            <Switch id="ds-s1" defaultChecked /> Aceitar inscrições pelo app
+          </label>
+        </Example>
+      </DocSection>
+    </>
+  );
+}
+
+export function PilulasEAvisos() {
+  return (
+    <>
+      <DocSection title="Pílulas de estado">
+        <Example code={`<Badge variant="success">chamando</Badge>`}>
+          <Badge>aguardando</Badge>
+          <Badge variant="outline">agendado</Badge>
+          <Badge variant="info">na unidade</Badge>
+          <Badge variant="success">chamando</Badge>
+          <Badge variant="warning">sem sala chamando</Badge>
+          <Badge variant="danger">saiu da fila</Badge>
+        </Example>
+      </DocSection>
+      <DocSection title="Pílulas de risco">
+        <Example code={`<Badge variant="risk-yellow">urgente</Badge>`}>
+          <Badge variant="risk-red">emergência</Badge>
+          <Badge variant="risk-orange">muito urgente</Badge>
+          <Badge variant="risk-yellow">urgente</Badge>
+          <Badge variant="risk-green">pouco urgente</Badge>
+          <Badge variant="risk-blue">não urgente</Badge>
+        </Example>
+      </DocSection>
+      <DocSection title="Avisos" lead="Título curto com o fato; a descrição diz o que acontece agora.">
+        <Example
+          className="justify-stretch"
+          code={`<Alert variant="warning">\n  <TriangleAlertIcon />\n  <AlertTitle>…</AlertTitle>\n  <AlertDescription>…</AlertDescription>\n</Alert>`}
+        >
+          <div className="grid w-full gap-3">
+            <Alert variant="info">
+              <InfoIcon />
+              <AlertTitle>A sessão abre às 7h</AlertTitle>
+              <AlertDescription>Quem se inscreveu pelo app recebe o aviso para sair de casa.</AlertDescription>
+            </Alert>
+            <Alert variant="success">
+              <CircleCheckIcon />
+              <AlertTitle>Fila salva</AlertTitle>
+              <AlertDescription>As mudanças valem a partir da próxima sessão.</AlertDescription>
+            </Alert>
+            <Alert variant="warning">
+              <TriangleAlertIcon />
+              <AlertTitle>Sem internet há 3 minutos</AlertTitle>
+              <AlertDescription>As chamadas seguem pela recepção; o app avisa quando voltar.</AlertDescription>
+            </Alert>
+            <Alert variant="danger">
+              <CircleAlertIcon />
+              <AlertTitle>Não deu para encerrar a fila</AlertTitle>
+              <AlertDescription>Ainda há 2 pessoas chamadas. Finalize ou marque falta antes.</AlertDescription>
+            </Alert>
+          </div>
+        </Example>
+      </DocSection>
+    </>
+  );
+}
+
+export function Cartoes() {
+  return (
+    <DocSection title="Cartão com rodapé">
+      <Example
+        code={`<Card>\n  <CardHeader>\n    <CardTitle>…</CardTitle>\n    <CardDescription>…</CardDescription>\n  </CardHeader>\n  <CardContent>…</CardContent>\n  <CardFooter>…</CardFooter>\n</Card>`}
+      >
+        <Card className="w-full max-w-sm">
+          <CardHeader>
+            <CardTitle>Acolhimento</CardTitle>
+            <CardDescription>Sessão da manhã, sala 2</CardDescription>
+          </CardHeader>
+          <CardContent className="flex gap-10">
+            <div>
+              <div className="ds-num text-2xl font-semibold">12</div>
+              <div className="text-sm text-neutral-600">na fila</div>
+            </div>
+            <div>
+              <div className="ds-num text-2xl font-semibold">17 min</div>
+              <div className="text-sm text-neutral-600">espera média</div>
+            </div>
+          </CardContent>
+          <CardFooter className="justify-end gap-2">
+            <Button variant="text">Ver fila</Button>
+            <Button>Chamar próximo</Button>
+          </CardFooter>
+        </Card>
+      </Example>
+    </DocSection>
+  );
+}
+
+export function Sobreposicoes() {
+  return (
+    <>
+      <DocSection title="Janela" lead="Uma tarefa curta sem sair da tela.">
+        <Example
+          code={`<Dialog>\n  <DialogTrigger render={<Button variant="secondary" />}>Editar fila</DialogTrigger>\n  <DialogContent>…</DialogContent>\n</Dialog>`}
+        >
+          <Dialog>
+            <DialogTrigger render={<Button variant="secondary" />}>Editar fila</DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Editar fila</DialogTitle>
+                <DialogDescription>As mudanças valem a partir da próxima sessão.</DialogDescription>
+              </DialogHeader>
+              <Field>
+                <FieldLabel htmlFor="ds-dlg-nome">Nome da fila</FieldLabel>
+                <Input id="ds-dlg-nome" defaultValue="Acolhimento" />
+              </Field>
+              <DialogFooter>
+                <DialogClose render={<Button variant="secondary" />}>Cancelar</DialogClose>
+                <DialogClose render={<Button />}>Salvar</DialogClose>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </Example>
+      </DocSection>
+      <DocSection title="Confirmação" lead="Só para o que não volta atrás. O botão repete o verbo.">
+        <Example
+          code={`<AlertDialog>\n  <AlertDialogTrigger render={<Button variant="outlineDanger" />}>Encerrar fila</AlertDialogTrigger>\n  <AlertDialogContent>…</AlertDialogContent>\n</AlertDialog>`}
+        >
+          <AlertDialog>
+            <AlertDialogTrigger render={<Button variant="outlineDanger" />}>Encerrar fila</AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Encerrar a fila de hoje?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  As 4 pessoas que ainda esperam recebem o aviso de que a fila fechou. Não dá para desfazer.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Voltar</AlertDialogCancel>
+                <AlertDialogAction variant="danger">Encerrar fila</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </Example>
+      </DocSection>
+      <DocSection title="Painel lateral" lead="Detalhes de um item sem perder a lista.">
+        <Example
+          code={`<Sheet>\n  <SheetTrigger render={<Button variant="secondary" />}>Ver detalhes</SheetTrigger>\n  <SheetContent>…</SheetContent>\n</Sheet>`}
+        >
+          <Sheet>
+            <SheetTrigger render={<Button variant="secondary" />}>Ver detalhes</SheetTrigger>
+            <SheetContent>
+              <SheetHeader>
+                <SheetTitle>Ana Souza</SheetTitle>
+                <SheetDescription>Senha A-014 · Acolhimento</SheetDescription>
+              </SheetHeader>
+              <div className="flex flex-col gap-3 px-4 text-base">
+                <Badge variant="risk-yellow" className="w-fit">
+                  urgente
+                </Badge>
+                <p className="text-neutral-600">Na fila há 17 minutos. Avisada pelo app às 8h02.</p>
+              </div>
+            </SheetContent>
+          </Sheet>
+        </Example>
+      </DocSection>
+      <DocSection
+        title="Menu, data e dica"
+        lead="O menu guarda as ações raras; a dica explica um termo, nunca uma ação."
+      >
+        <Example code={`<DropdownMenu>…</DropdownMenu>\n<DatePicker />\n<Tooltip>…</Tooltip>`}>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={<Button variant="secondary" size="icon" icon={EllipsisIcon} aria-label="Mais ações" />}
+            />
+            <DropdownMenuContent className="w-48">
+              <DropdownMenuItem>Editar fila</DropdownMenuItem>
+              <DropdownMenuItem>Duplicar</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive">Encerrar fila</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <DatePicker />
+          <Tooltip>
+            <TooltipTrigger render={<Button variant="text" />}>Espera média</TooltipTrigger>
+            <TooltipContent>Da entrada na fila até a chamada, nas últimas 2 horas.</TooltipContent>
+          </Tooltip>
+        </Example>
+      </DocSection>
+      <DocSection title="Aviso rápido" lead="Confirma o que acabou de acontecer e some sozinho.">
+        <Example code={`toast.success("Fila salva")`}>
+          <ToastDemo />
+        </Example>
+      </DocSection>
+    </>
+  );
+}
+
+export function Navegacao() {
+  return (
+    <>
+      <DocSection title="Abas" lead="Trocam de assunto dentro da mesma tela.">
+        <Example
+          code={`<Tabs defaultValue="fila">\n  <TabsList>\n    <TabsTrigger value="fila">Fila</TabsTrigger>\n  </TabsList>\n</Tabs>`}
+        >
+          <Tabs defaultValue="fila" className="items-center">
+            <TabsList>
+              <TabsTrigger value="fila">Fila</TabsTrigger>
+              <TabsTrigger value="chamados">Chamados</TabsTrigger>
+              <TabsTrigger value="atendidos">Atendidos</TabsTrigger>
+            </TabsList>
+            <TabsContent value="fila" className="pt-2 text-neutral-600">
+              12 pessoas esperando.
+            </TabsContent>
+            <TabsContent value="chamados" className="pt-2 text-neutral-600">
+              2 pessoas chamadas.
+            </TabsContent>
+            <TabsContent value="atendidos" className="pt-2 text-neutral-600">
+              31 atendidos hoje.
+            </TabsContent>
+          </Tabs>
+        </Example>
+      </DocSection>
+      <DocSection title="Barra de filtros" lead="Busca primeiro, depois unidade e período. Tudo na mesma altura.">
+        <Example code={`<InputGroup>…</InputGroup>\n<UnitSelect />\n<Segmented />`}>
+          <InputGroup className="w-60">
+            <InputGroupAddon>
+              <SearchIcon />
+            </InputGroupAddon>
+            <InputGroupInput placeholder="Buscar por nome ou senha" aria-label="Buscar" />
+          </InputGroup>
+          <UnitSelect />
+          <Segmented />
+        </Example>
+      </DocSection>
+    </>
+  );
+}
+
+const ROWS = [
+  {
+    ticket: "A-014",
+    name: "Ana Souza",
+    queue: "Acolhimento",
+    risk: "risk-yellow",
+    riskLabel: "urgente",
+    wait: "17 min",
+  },
+  {
+    ticket: "A-015",
+    name: "João Pereira",
+    queue: "Acolhimento",
+    risk: "risk-green",
+    riskLabel: "pouco urgente",
+    wait: "12 min",
+  },
+  { ticket: "V-003", name: "Maria Lima", queue: "Vacina", risk: "risk-blue", riskLabel: "não urgente", wait: "8 min" },
+] as const;
+
+export function Tabela() {
+  return (
+    <>
+      <DocSection title="Tabela com paginação">
+        <Example
+          className="flex-col items-stretch"
+          code={`<Table>\n  <TableHeader>…</TableHeader>\n  <TableBody>…</TableBody>\n</Table>`}
+        >
+          <div className="overflow-hidden rounded-lg border border-border bg-card">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Senha</TableHead>
+                  <TableHead>Nome</TableHead>
+                  <TableHead>Fila</TableHead>
+                  <TableHead>Risco</TableHead>
+                  <TableHead className="text-right">Espera</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {ROWS.map((r) => (
+                  <TableRow key={r.ticket}>
+                    <TableCell className="ds-num font-medium">{r.ticket}</TableCell>
+                    <TableCell>{r.name}</TableCell>
+                    <TableCell className="text-neutral-600">{r.queue}</TableCell>
+                    <TableCell>
+                      <Badge variant={r.risk}>{r.riskLabel}</Badge>
+                    </TableCell>
+                    <TableCell className="ds-num text-right">{r.wait}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          <Pagination>
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious href="#tabela-com-paginacao" />
+              </PaginationItem>
+              <PaginationItem>
+                <PaginationLink href="#tabela-com-paginacao" isActive>
+                  1
+                </PaginationLink>
+              </PaginationItem>
+              <PaginationItem>
+                <PaginationLink href="#tabela-com-paginacao">2</PaginationLink>
+              </PaginationItem>
+              <PaginationItem>
+                <PaginationEllipsis />
+              </PaginationItem>
+              <PaginationItem>
+                <PaginationNext href="#tabela-com-paginacao" />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        </Example>
+      </DocSection>
+      <DocSection title="Estado vazio" lead="Diz por que está vazio e o que acontece a seguir.">
+        <Example
+          className="items-stretch"
+          code={`<Empty>\n  <EmptyHeader>\n    <EmptyTitle>…</EmptyTitle>\n    <EmptyDescription>…</EmptyDescription>\n  </EmptyHeader>\n</Empty>`}
+        >
+          <Empty className="bg-card">
+            <EmptyHeader>
+              <EmptyTitle>Ninguém na fila agora</EmptyTitle>
+              <EmptyDescription>Quem se inscrever pelo app ou pela recepção aparece aqui na hora.</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        </Example>
+      </DocSection>
+    </>
+  );
+}
