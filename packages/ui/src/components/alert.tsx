@@ -3,15 +3,15 @@ import { cva, type VariantProps } from "class-variance-authority";
 import type * as React from "react";
 
 const alertVariants = cva(
-  "group/alert relative grid w-full gap-0.5 rounded-lg border px-3.5 py-3 text-left text-base has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
+  "group/alert relative grid w-full gap-0.5 overflow-hidden rounded-lg border border-border bg-card py-3 pr-4 pl-5 text-left text-base text-foreground shadow-xs before:absolute before:inset-y-0 before:left-0 before:w-1 has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-neutral-600 *:[svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        neutral: "border-border bg-card text-card-foreground",
-        info: "border-info-border bg-info-bg text-info-ink",
-        success: "border-success-border bg-success-bg text-success-ink",
-        warning: "border-warning-border bg-warning-bg text-warning-ink",
-        danger: "border-danger-border bg-danger-bg text-danger-ink",
+        neutral: "before:bg-neutral-300",
+        info: "before:bg-info-solid *:[svg]:text-info-solid",
+        success: "before:bg-success-solid *:[svg]:text-success-solid",
+        warning: "before:bg-warning-solid *:[svg]:text-warning-solid",
+        danger: "before:bg-danger-solid *:[svg]:text-danger-solid",
       },
     },
     defaultVariants: { variant: "neutral" },
@@ -35,7 +35,7 @@ function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="alert-title"
       className={cn(
-        "font-medium group-has-[>svg]/alert:col-start-2 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground",
+        "font-semibold group-has-[>svg]/alert:col-start-2 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground",
         className,
       )}
       {...props}
@@ -48,7 +48,7 @@ function AlertDescription({ className, ...props }: React.ComponentProps<"div">) 
     <div
       data-slot="alert-description"
       className={cn(
-        "text-base text-pretty group-data-[variant=neutral]/alert:text-muted-foreground [&_a]:underline [&_a]:underline-offset-3 [&_p:not(:last-child)]:mb-4",
+        "text-base text-pretty text-neutral-600 [&_a]:underline [&_a]:underline-offset-3 [&_p:not(:last-child)]:mb-4",
         className,
       )}
       {...props}

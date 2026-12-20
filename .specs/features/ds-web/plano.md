@@ -28,6 +28,10 @@
 - **Uma medida por tipo de peça** (página "Medidas" da vitrine): controle com 36 px (compacto 32, grande 44), texto de 14 px, canto de 8 px; superfície com 10 px; pílula com 6 px. Abas, segmentado, botão só de ícone e o botão dentro da busca entraram nessa régua.
 - **Uma borda para todo controle**, inclusive o botão secundário: `neutral-500`, clareado para `#868f9b`, que ainda passa 3:1 no branco, no fundo da página e no rodapé (testado). Desabilitado igual em todos: fundo cinza-claro e esmaecido.
 - **Em produção, a vitrine é 404 sem nada do conteúdo:** o layout, as páginas e o título checam o ambiente, e as páginas não são geradas no build.
+- **Gatilho com `render={<Button/>}` só em componente de cliente.** Numa página de servidor, o botão chega pronto ao gatilho e perde o texto. Marcar o botão como cliente resolveria, mas aí `icon={Icone}` deixaria de funcionar em página de servidor (e o nome das props precisa seguir o do painel e do app). A vitrine segue isso; a regra vale na troca das telas (tarefa 8).
+- **Pílulas arredondadas:** as de estado com um ponto antes da palavra; as de risco com fundo claro na cor do Manchester, o ponto na cor cheia e o texto escuro (a cor chapada fica para a TV, se ela pedir).
+- **Avisos:** cartão branco com uma barra de 4 px na cor do estado e o ícone na mesma cor; título escuro, descrição em cinza.
+- **Logo e Dr. Lino no pacote** (`brand.tsx`), já na tarefa 6: o topo da vitrine usa o logo, e o estado vazio, o Dr. Lino.
 
 ## Riscos
 

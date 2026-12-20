@@ -1,3 +1,5 @@
+"use client";
+
 import { Alert, AlertDescription, AlertTitle } from "@fila-saude/ui/components/alert";
 import {
   AlertDialog,
@@ -11,6 +13,7 @@ import {
   AlertDialogTrigger,
 } from "@fila-saude/ui/components/alert-dialog";
 import { Badge } from "@fila-saude/ui/components/badge";
+import { DrLino } from "@fila-saude/ui/components/brand";
 import { Button } from "@fila-saude/ui/components/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@fila-saude/ui/components/card";
 import { Checkbox } from "@fila-saude/ui/components/checkbox";
@@ -209,8 +212,10 @@ export function Selecao() {
         </Example>
       </DocSection>
       <DocSection title="Bolinha" lead="Para uma escolha entre poucas opções, todas à vista.">
-        <Example code={`<RadioGroup defaultValue="manha">\n  <RadioGroupItem value="manha" />\n</RadioGroup>`}>
-          <RadioGroup defaultValue="manha">
+        <Example
+          code={`<RadioGroup defaultValue="manha" className="w-auto">\n  <RadioGroupItem value="manha" />\n</RadioGroup>`}
+        >
+          <RadioGroup defaultValue="manha" className="w-auto">
             <label htmlFor="ds-r1" className="flex items-center gap-2.5 text-base">
               <RadioGroupItem id="ds-r1" value="manha" /> Manhã
             </label>
@@ -538,10 +543,11 @@ export function Tabela() {
       <DocSection title="Estado vazio" lead="Diz por que está vazio e o que acontece a seguir.">
         <Example
           className="items-stretch"
-          code={`<Empty>\n  <EmptyHeader>\n    <EmptyTitle>…</EmptyTitle>\n    <EmptyDescription>…</EmptyDescription>\n  </EmptyHeader>\n</Empty>`}
+          code={`<Empty>\n  <EmptyHeader>\n    <DrLino className="w-20" />\n    <EmptyTitle>…</EmptyTitle>\n    <EmptyDescription>…</EmptyDescription>\n  </EmptyHeader>\n</Empty>`}
         >
           <Empty className="bg-card">
             <EmptyHeader>
+              <DrLino className="mb-2 w-20" />
               <EmptyTitle>Ninguém na fila agora</EmptyTitle>
               <EmptyDescription>Quem se inscrever pelo app ou pela recepção aparece aqui na hora.</EmptyDescription>
             </EmptyHeader>

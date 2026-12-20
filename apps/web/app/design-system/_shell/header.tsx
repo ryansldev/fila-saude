@@ -1,6 +1,7 @@
 "use client";
 
 import { Badge } from "@fila-saude/ui/components/badge";
+import { BrandMark } from "@fila-saude/ui/components/brand";
 import {
   Combobox,
   ComboboxContent,
@@ -82,7 +83,7 @@ export function Header() {
     <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-6 px-6">
         <Link href="/design-system" className="flex shrink-0 items-center gap-2.5">
-          <span className="font-brand text-xl font-black text-foreground">fila saúde</span>
+          <BrandMark />
           <Badge variant="outline">design system</Badge>
         </Link>
         <div className="flex flex-1 justify-center">
