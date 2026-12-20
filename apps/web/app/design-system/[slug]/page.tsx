@@ -12,6 +12,7 @@ import {
   Tabela,
 } from "../_content/componentes";
 import { Cores, Medidas, Principios, Tipografia } from "../_content/fundamentos";
+import { Casca, FormularioELista, NumerosEGraficos, PecasDoDominio } from "../_content/padroes";
 import { devOnly, IS_DEV } from "../_shell/dev-only";
 import { DocPage } from "../_shell/doc";
 import { findPage, PAGES } from "../_shell/nav";
@@ -29,6 +30,10 @@ const CONTENT: Record<string, ComponentType> = {
   sobreposicoes: Sobreposicoes,
   "navegacao-e-filtros": Navegacao,
   "tabela-e-estado-vazio": Tabela,
+  "casca-e-cabecalho": Casca,
+  "numeros-e-graficos": NumerosEGraficos,
+  "formulario-e-lista": FormularioELista,
+  "pecas-do-dominio": PecasDoDominio,
 };
 
 export function generateStaticParams() {

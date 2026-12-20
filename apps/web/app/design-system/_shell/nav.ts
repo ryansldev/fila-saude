@@ -1,11 +1,15 @@
 import {
   BellIcon,
+  ChartLineIcon,
   CompassIcon,
   FormInputIcon,
+  HeartPulseIcon,
   LayersIcon,
+  ListChecksIcon,
   type LucideIcon,
   MousePointerClickIcon,
   PaletteIcon,
+  PanelLeftIcon,
   PanelsTopLeftIcon,
   RulerIcon,
   SparklesIcon,
@@ -17,7 +21,7 @@ import {
 export type DocPage = { slug: string; title: string; lead: string; icon: LucideIcon };
 export type DocGroup = { id: string; title: string; pages: DocPage[] };
 
-/** As páginas da vitrine (AD-103), na ordem do menu: dos fundamentos aos componentes mais complexos. */
+/** As páginas da vitrine (AD-103), na ordem do menu: dos fundamentos aos padrões de página. */
 export const GROUPS: DocGroup[] = [
   {
     id: "fundamentos",
@@ -100,6 +104,36 @@ export const GROUPS: DocGroup[] = [
         title: "Tabela e estado vazio",
         lead: "Cabeçalho discreto, linhas de 40 px, números alinhados. Sem dado, a tela diz por quê e o que fazer.",
         icon: TableIcon,
+      },
+    ],
+  },
+  {
+    id: "padroes",
+    title: "Padrões",
+    pages: [
+      {
+        slug: "casca-e-cabecalho",
+        title: "Casca e cabeçalho",
+        lead: "O menu lateral fixo, o conteúdo ao lado e, no topo de cada tela, o nome, para que ela serve e as ações.",
+        icon: PanelLeftIcon,
+      },
+      {
+        slug: "numeros-e-graficos",
+        title: "Números e gráficos",
+        lead: "O número grande com a variação, uma série por gráfico na cor da marca e o número exato sempre ao alcance.",
+        icon: ChartLineIcon,
+      },
+      {
+        slug: "formulario-e-lista",
+        title: "Formulário e lista",
+        lead: "Um campo por linha, o erro no campo que errou; na lista, o escolhido em azul claro.",
+        icon: ListChecksIcon,
+      },
+      {
+        slug: "pecas-do-dominio",
+        title: "Peças do domínio",
+        lead: "O que é só do Fila Saúde, montado sobre o kit: a cor do risco, a sala, o QR de entrada, o Dr. Lino e a TV.",
+        icon: HeartPulseIcon,
       },
     ],
   },

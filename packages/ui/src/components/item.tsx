@@ -24,8 +24,9 @@ function ItemSeparator({ className, ...props }: React.ComponentProps<typeof Sepa
   return <Separator data-slot="item-separator" orientation="horizontal" className={cn("my-2", className)} {...props} />;
 }
 
+// Num link ou botão (`render`), o item reage ao mouse; com `aria-current`, fica marcado em azul claro (a sessão escolhida).
 const itemVariants = cva(
-  "group/item flex w-full flex-wrap items-center rounded-lg border text-sm transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40 [a]:transition-colors [a]:hover:bg-muted",
+  "group/item flex w-full flex-wrap items-center rounded-lg border text-sm transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40 [a]:transition-colors [a]:hover:bg-muted [button]:cursor-pointer [button]:text-left [button]:hover:bg-muted [&[aria-current]]:border-brand-200 [&[aria-current]]:bg-brand-50",
   {
     variants: {
       variant: {

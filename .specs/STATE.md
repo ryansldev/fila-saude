@@ -8,8 +8,8 @@ Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha c
 - **Docs públicas da API na `main`** (PR #34; AD-066 a AD-069): guias e a referência da API v1 em `/docs` do `apps/web`, gerada das rotas (`npm run docs:openapi`).
 - **Revisão de UI com o design system:** feita tela a tela no painel e no app ([features/design-system/](features/design-system/)); o site novo na `main` (PR #54).
 - **Revisão de UI da jornada da demo** (painel do gestor, app, TV) na `main` (PR #66; AD-101, AD-102).
-- **Design system completo da web** (AD-103), em `feat/design-system-web`: [plano](features/ds-web/plano.md). Direção "B" escolhida (AD-104); tokens, pacote `packages/ui`, primitivos e compostos prontos, numa régua só de medidas; a vitrine `/design-system` virou docs (uma página por assunto) e só abre em dev; as `/docs` usam a mesma casca e o mesmo estilo. Próximo: a tarefa 6, os padrões de página.
-- **Testes (2026-12-19):** API 644, domínio 773, painel 360, app 226, schemas 107, design 15, web 15; lint limpo. **Processo (AD-092, AD-093):** a IA decide com critério e lista o que decidiu ("Decidi sem perguntar") no relatório da entrega; perguntas só de produto, todas no começo.
+- **Design system completo da web** (AD-103), em `feat/design-system-web`: [plano](features/ds-web/plano.md). Direção "B" escolhida (AD-104); tokens, pacote `packages/ui`, primitivos e compostos prontos, numa régua só de medidas; a vitrine `/design-system` virou docs (uma página por assunto) e só abre em dev; as `/docs` usam a mesma casca e o mesmo estilo; os padrões de página (tarefa 6) estão no kit, com o grupo "Padrões" na vitrine. Próximo: a tarefa 8, a troca nas telas.
+- **Testes (2026-12-19):** API 644, domínio 773, painel 360, app 226, schemas 107, design 15, web 15, ui 2; lint limpo. **Processo (AD-092, AD-093):** a IA decide com critério e lista o que decidiu ("Decidi sem perguntar") no relatório da entrega; perguntas só de produto, todas no começo.
 
 ## Esperando você
 
