@@ -91,6 +91,7 @@ export function generateWebCss(): string {
 
   l.push(
     "@layer base {",
+    "  *, ::before, ::after { border-color: var(--border); }",
     "  body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); }",
     "  .ds-num { font-variant-numeric: tabular-nums; }",
     "}",

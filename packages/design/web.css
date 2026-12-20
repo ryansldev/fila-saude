@@ -189,6 +189,7 @@
   --shadow-lg: 0 12px 32px rgba(16, 24, 40, 0.12), 0 4px 8px rgba(16, 24, 40, 0.04);
 }
 @layer base {
+  *, ::before, ::after { border-color: var(--border); }
   body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); }
   .ds-num { font-variant-numeric: tabular-nums; }
 }

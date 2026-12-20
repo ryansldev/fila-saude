@@ -1,6 +1,7 @@
 import { contrast, WEB } from "@fila-saude/design";
 import { Button } from "@fila-saude/ui/components/button";
 import { PhoneIcon, PlusIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
+import { CompositeSections } from "./composites";
 import { FormSections } from "./forms";
 import { Example, Section } from "./showcase";
 
@@ -12,6 +13,10 @@ const SECTIONS = [
   ["campos", "Campos"],
   ["selecao", "Seleção"],
   ["estados", "Pílulas e avisos"],
+  ["cartoes", "Cartões"],
+  ["sobreposicoes", "Sobreposições"],
+  ["navegacao", "Navegação e filtros"],
+  ["tabela", "Tabela e estado vazio"],
 ] as const;
 
 const PRINCIPLES = [
@@ -176,6 +181,7 @@ export default function DesignSystemPage() {
           </Example>
         </Section>
         <FormSections />
+        <CompositeSections />
       </main>
     </div>
   );
