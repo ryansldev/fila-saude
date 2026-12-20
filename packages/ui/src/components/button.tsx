@@ -16,7 +16,7 @@ const buttonVariants = cva(
         secondary: "border-input bg-card text-foreground shadow-xs hover:bg-neutral-50 aria-expanded:bg-neutral-50",
         success: "border-success-solid bg-success-solid text-white shadow-xs hover:brightness-95",
         danger: "border-danger-solid bg-danger-solid text-white shadow-xs hover:brightness-95",
-        outlineDanger: "border-input bg-card text-danger-ink shadow-xs hover:bg-danger-bg hover:border-danger-border",
+        outlineDanger: "border-danger-solid bg-card text-danger-ink shadow-xs hover:bg-danger-bg",
         text: "border-transparent text-brand-700 hover:bg-neutral-100",
         dangerText: "border-transparent text-danger-ink hover:bg-danger-bg",
       },

@@ -23,7 +23,15 @@ import {
   BreadcrumbSeparator,
 } from "@fila-saude/ui/components/breadcrumb";
 import { Button } from "@fila-saude/ui/components/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@fila-saude/ui/components/card";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@fila-saude/ui/components/card";
 import { Checkbox } from "@fila-saude/ui/components/checkbox";
 import {
   Dialog,
@@ -312,26 +320,36 @@ export function Cartoes() {
   return (
     <DocSection title="Cartão com rodapé">
       <Example
-        code={`<Card>\n  <CardHeader>\n    <CardTitle>…</CardTitle>\n    <CardDescription>…</CardDescription>\n  </CardHeader>\n  <CardContent>…</CardContent>\n  <CardFooter>…</CardFooter>\n</Card>`}
+        code={`<Card>\n  <CardHeader>\n    <CardTitle>…</CardTitle>\n    <CardDescription>…</CardDescription>\n    <CardAction><Badge variant="success">aberta</Badge></CardAction>\n  </CardHeader>\n  <CardContent>…</CardContent>\n  <CardFooter>…</CardFooter>\n</Card>`}
       >
-        <Card className="w-full max-w-sm">
+        <Card className="w-full max-w-md">
           <CardHeader>
             <CardTitle>Acolhimento</CardTitle>
             <CardDescription>Sessão da manhã, sala 2</CardDescription>
+            <CardAction>
+              <Badge variant="success">aberta</Badge>
+            </CardAction>
           </CardHeader>
-          <CardContent className="flex gap-10">
-            <div>
-              <div className="ds-num text-2xl font-semibold">12</div>
-              <div className="text-sm text-neutral-600">na fila</div>
-            </div>
-            <div>
-              <div className="ds-num text-2xl font-semibold">17 min</div>
-              <div className="text-sm text-neutral-600">espera média</div>
-            </div>
+          <CardContent>
+            <dl className="grid grid-cols-3 divide-x divide-border rounded-md border border-border">
+              {[
+                ["Na fila", "12", ""],
+                ["Espera média", "17", "min"],
+                ["Atendidos", "31", ""],
+              ].map(([label, value, unit]) => (
+                <div key={label} className="flex flex-col gap-1 px-3 py-2.5">
+                  <dt className="text-sm text-neutral-600">{label}</dt>
+                  <dd className="ds-num text-xl font-semibold tracking-tight">
+                    {value}
+                    {unit ? <span className="ml-1 text-sm font-medium text-neutral-600">{unit}</span> : null}
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </CardContent>
           <CardFooter className="justify-end gap-2">
-            <Button variant="text">Ver fila</Button>
-            <Button>Chamar próximo</Button>
+            <Button variant="secondary">Ver fila</Button>
+            <Button icon={PhoneIcon}>Chamar próximo</Button>
           </CardFooter>
         </Card>
       </Example>
