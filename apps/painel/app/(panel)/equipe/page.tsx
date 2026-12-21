@@ -2,6 +2,8 @@
 
 import { assignmentUnitKey } from "@fila-saude/domain";
 import { assignmentsSchema, staffUserInputSchema } from "@fila-saude/schemas/user";
+import { Button } from "@fila-saude/ui/components/button";
+import { TableCell, TableRow } from "@fila-saude/ui/components/table";
 import { PlusIcon, XIcon } from "lucide-react";
 import { Fragment, type ReactNode, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
@@ -18,8 +20,6 @@ import {
   Text,
 } from "@/components/form";
 import { PageHeader, RowActions } from "@/components/page";
-import { Button } from "@/components/ui/button";
-import { TableCell, TableRow } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { useApi } from "@/lib/api-context";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";

@@ -1,8 +1,8 @@
 "use client";
 
+import { Button } from "@fila-saude/ui/components/button";
 import { PlusIcon, XIcon } from "lucide-react";
 import { Text } from "@/components/form";
-import { Button } from "@/components/ui/button";
 import { addInterval, canAddInterval, DAYS, type DayKey, intervalKey, type Time } from "@/lib/forms/time";
 
 /**

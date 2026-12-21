@@ -18,12 +18,12 @@ export function ProtectedContent({
   const destination = panelMenu(profiles)[0];
   return (
     <div className="flex max-w-lg flex-col gap-3">
-      <h1 className="text-2xl font-bold text-gray-900">Sem acesso</h1>
-      <p className="text-gray-700">Esta página não faz parte das suas permissões no painel.</p>
+      <h1 className="text-2xl font-bold text-neutral-900">Sem acesso</h1>
+      <p className="text-neutral-700">Esta página não faz parte das suas permissões no painel.</p>
       {destination ? (
         <Link
           href={destination.href}
-          className="self-start rounded-lg px-3 py-2 font-medium text-primary hover:bg-gray-100"
+          className="self-start rounded-lg px-3 py-2 font-medium text-primary hover:bg-neutral-100"
         >
           Ir para {destination.label}
         </Link>

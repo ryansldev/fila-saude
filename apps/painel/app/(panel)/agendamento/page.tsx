@@ -1,6 +1,7 @@
 "use client";
 
 import type { CallListItem, QueueWaitlist, SessionAllocation } from "@fila-saude/schemas/queue";
+import { Button } from "@fila-saude/ui/components/button";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import { Notice, Selection, SidePanel } from "@/components/form";
@@ -10,7 +11,6 @@ import type { Answer } from "@/components/scheduling/kinds";
 import { SessionSlots } from "@/components/scheduling/session-slots";
 import { SlotBars } from "@/components/scheduling/slot-bars";
 import { Suggestion } from "@/components/scheduling/suggestion";
-import { Button } from "@/components/ui/button";
 import { ListItem } from "@/components/ui/list-item";
 import { Segmented } from "@/components/ui/segmented";
 import { useToast } from "@/components/ui/toast";

@@ -1,9 +1,9 @@
 "use client";
 
+import { Button } from "@fila-saude/ui/components/button";
 import { type FormEvent, useCallback, useState } from "react";
 import { FormField, Password, Text } from "@/components/form";
 import { Turnstile } from "@/components/turnstile";
-import { Button } from "@/components/ui/button";
 import { type LoginError, useLogin } from "@/lib/session";
 
 const MESSAGES: Record<LoginError, string> = {

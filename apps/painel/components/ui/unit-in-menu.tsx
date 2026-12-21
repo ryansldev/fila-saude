@@ -31,7 +31,7 @@ export function UnitInMenu() {
   const several = all.length > 1;
   const content = (
     <>
-      <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary">
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-primary">
         <Building2Icon className="size-4" aria-hidden />
       </span>
       <span className="min-w-0 flex-1 truncate text-left text-sm font-extrabold text-slate-900">
@@ -44,7 +44,7 @@ export function UnitInMenu() {
     </>
   );
   const cssClass =
-    "mx-3 mb-3 flex items-center gap-2 rounded-xl border-2 border-b-[3px] border-[var(--ds-line)] bg-white px-2 py-1.5";
+    "mx-3 mb-3 flex items-center gap-2 rounded-xl border-2 border-b-[3px] border-border bg-white px-2 py-1.5";
   return (
     <>
       {several ? (
@@ -55,7 +55,7 @@ export function UnitInMenu() {
           onClick={() => setOpen(true)}
           className={cn(
             cssClass,
-            "transition-colors hover:border-slate-300 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--ds-action)]",
+            "transition-colors hover:border-slate-300 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary",
           )}
         >
           {content}
@@ -81,16 +81,14 @@ export function UnitInMenu() {
                   }}
                   className={cn(
                     "grid w-full grid-cols-[40px_1fr_auto] items-start gap-3 rounded-2xl border-2 border-b-4 p-4 text-left transition-colors",
-                    "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--ds-action)]",
-                    chosen
-                      ? "border-[var(--ds-action)] bg-primary-50"
-                      : "border-[var(--ds-line)] bg-white hover:border-slate-300",
+                    "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                    chosen ? "border-primary bg-brand-50" : "border-border bg-white hover:border-slate-300",
                   )}
                 >
                   <span
                     className={cn(
                       "flex size-10 items-center justify-center rounded-xl",
-                      chosen ? "bg-[var(--ds-action)] text-white" : "bg-primary-50 text-primary",
+                      chosen ? "bg-primary text-white" : "bg-brand-50 text-primary",
                     )}
                   >
                     <Building2Icon className="size-5" aria-hidden />

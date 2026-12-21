@@ -1,5 +1,5 @@
+import { Button } from "@fila-saude/ui/components/button";
 import { SearchIcon, XIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 /** Campo de busca do design system: lupa à esquerda, limpar à direita (e Esc limpa). */
 export function Search({
@@ -28,7 +28,7 @@ export function Search({
         onKeyDown={(e) => {
           if (e.key === "Escape") onChange("");
         }}
-        className="h-10 w-full rounded-[10px] border-2 border-[var(--ds-line)] bg-white pr-10 pl-9 text-sm font-semibold text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-400 focus-visible:border-[var(--ds-action)] [&::-webkit-search-cancel-button]:hidden"
+        className="h-10 w-full rounded-[10px] border-2 border-border bg-white pr-10 pl-9 text-sm font-semibold text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-400 focus-visible:border-primary [&::-webkit-search-cancel-button]:hidden"
       />
       {value ? (
         <Button

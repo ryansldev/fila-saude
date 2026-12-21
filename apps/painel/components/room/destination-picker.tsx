@@ -83,7 +83,7 @@ export function DestinationPicker({
                     <>
                       {destinationLabel(destinations, c)}
                       {common.has(c) ? (
-                        <span className="rounded-full border border-[#cfe3f7] bg-[#eaf3fc] px-2.5 text-xs font-extrabold text-[var(--ds-action)]">
+                        <span className="rounded-full border border-[#cfe3f7] bg-[#eaf3fc] px-2.5 text-xs font-extrabold text-primary">
                           a mais comum
                         </span>
                       ) : null}

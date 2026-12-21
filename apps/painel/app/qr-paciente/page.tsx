@@ -71,7 +71,7 @@ export default function PatientQr() {
                 <ol className="flex flex-col gap-[1.1vw]">
                   {STEPS.map((p, i) => (
                     <li key={p} className="flex items-center gap-[0.7vw] text-[1.2vw] font-bold text-[#1f2d36]">
-                      <span className="flex size-[1.8vw] shrink-0 items-center justify-center rounded-full border-b-[3px] border-[var(--ds-action-shadow)] bg-[var(--ds-action)] text-[0.85em] font-black text-white">
+                      <span className="flex size-[1.8vw] shrink-0 items-center justify-center rounded-full border-b-[3px] border-brand-700 bg-primary text-[0.85em] font-black text-white">
                         {i + 1}
                       </span>
                       {p}

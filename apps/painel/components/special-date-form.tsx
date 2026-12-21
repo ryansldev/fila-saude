@@ -2,9 +2,9 @@
 
 import type { SpecialDate } from "@fila-saude/domain";
 import { SPECIAL_DATE_NAME_MAX } from "@fila-saude/schemas/unit";
+import { Button } from "@fila-saude/ui/components/button";
 import { useState } from "react";
 import { FormField, Selection, Text } from "@/components/form";
-import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import {
   type DateLink,
@@ -65,7 +65,7 @@ export function SpecialDateForm({
   const set = (patch: Partial<Draft>) => setD({ ...d, ...patch });
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl bg-white p-3.5 outline-2 -outline-offset-2 outline-[var(--ds-action)]">
+    <div className="flex flex-col gap-4 rounded-xl bg-white p-3.5 outline-2 -outline-offset-2 outline-primary">
       <FormField label="Nome" error={errors.name}>
         <Text
           value={d.name}

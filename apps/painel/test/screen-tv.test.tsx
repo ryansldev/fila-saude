@@ -50,7 +50,7 @@ describe("TV branca (PainelDaTv)", () => {
       />,
     );
     const call = screen.getByRole("region", { name: "chamando agora" });
-    expect(call.className).toContain("bg-[var(--ds-action)]");
+    expect(call.className).toContain("bg-primary");
     expect(within(call).getByText("C-012")).toBeDefined();
     expect(within(call).getByText("consultório 3")).toBeDefined();
   });

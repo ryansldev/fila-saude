@@ -1,10 +1,10 @@
 "use client";
 
 import type { SpecialDate } from "@fila-saude/domain";
+import { Button } from "@fila-saude/ui/components/button";
 import { PlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { SpecialDateForm } from "@/components/special-date-form";
-import { Button } from "@/components/ui/button";
 import { draftFrom, EMPTY_DRAFT, saveSpecialDate } from "@/lib/forms/special-date";
 import { specialDateRows, specialDatesCount } from "@/lib/forms/time";
 

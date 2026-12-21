@@ -40,7 +40,7 @@ export const TRIAGE_COLORS: TriageColor[] = (
       description: "Muito urgente",
       tone: {
         dot: "bg-orange-500",
-        full: "border-orange-600 bg-orange-500 text-gray-950",
+        full: "border-orange-600 bg-orange-500 text-neutral-950",
       },
     },
     {
@@ -48,7 +48,7 @@ export const TRIAGE_COLORS: TriageColor[] = (
       color: "yellow",
       label: "Amarelo",
       description: "Urgente",
-      tone: { dot: "bg-amber-400", full: "border-amber-500 bg-amber-400 text-gray-950" },
+      tone: { dot: "bg-amber-400", full: "border-amber-500 bg-amber-400 text-neutral-950" },
     },
     {
       level: "attention",

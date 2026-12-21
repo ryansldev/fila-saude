@@ -1,13 +1,13 @@
 "use client";
 
 import { type RoomListItem, roomEditSchema, roomInputSchema } from "@fila-saude/schemas/room";
+import { Button } from "@fila-saude/ui/components/button";
+import { TableCell, TableRow } from "@fila-saude/ui/components/table";
 import { PlusIcon } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import { DataTable, ErrorRow, FormField, Notice, Section, SidePanel, Text } from "@/components/form";
 import { PageHeader, RowActions } from "@/components/page";
-import { Button } from "@/components/ui/button";
-import { TableCell, TableRow } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";

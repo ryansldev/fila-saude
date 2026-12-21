@@ -57,9 +57,9 @@ export function Combobox<T extends string>({
       <Base.Trigger
         aria-labelledby={`${labelledBy} ${current}`}
         className={cn(
-          "group flex w-full max-w-[480px] items-center gap-3 rounded-2xl border-2 border-b-4 border-[var(--ds-line)] bg-white py-2.5 pr-3.5 pl-2.5 text-left transition-colors",
-          "hover:border-slate-300 focus-visible:border-[var(--ds-action)] focus-visible:border-b-[#145a9b] focus-visible:shadow-[0_0_0_3px_#cfe3f7] focus-visible:outline-none",
-          "data-[popup-open]:border-[var(--ds-action)] data-[popup-open]:border-b-[#145a9b] data-[popup-open]:shadow-[0_0_0_3px_#cfe3f7]",
+          "group flex w-full max-w-[480px] items-center gap-3 rounded-2xl border-2 border-b-4 border-border bg-white py-2.5 pr-3.5 pl-2.5 text-left transition-colors",
+          "hover:border-slate-300 focus-visible:border-primary focus-visible:border-b-[#145a9b] focus-visible:shadow-[0_0_0_3px_#cfe3f7] focus-visible:outline-none",
+          "data-[popup-open]:border-primary data-[popup-open]:border-b-[#145a9b] data-[popup-open]:shadow-[0_0_0_3px_#cfe3f7]",
         )}
       >
         <Tile tone={chosen.tone}>{chosen.icon}</Tile>
@@ -76,7 +76,7 @@ export function Combobox<T extends string>({
       </Base.Trigger>
       <Base.Portal>
         <Base.Positioner sideOffset={8} className="z-50 outline-none">
-          <Base.Popup className="w-[var(--anchor-width)] overflow-hidden rounded-2xl border-2 border-b-4 border-[var(--ds-line)] bg-white shadow-[0_18px_40px_#0f172a2e] outline-none">
+          <Base.Popup className="w-[var(--anchor-width)] overflow-hidden rounded-2xl border-2 border-b-4 border-border bg-white shadow-[0_18px_40px_#0f172a2e] outline-none">
             <div className="relative px-2.5 pt-2.5 pb-1.5">
               <SearchIcon
                 className="pointer-events-none absolute top-1/2 left-6 size-[18px] -translate-y-[35%] text-slate-500"
@@ -85,7 +85,7 @@ export function Combobox<T extends string>({
               <Base.Input
                 aria-label={searchLabel}
                 placeholder={searchPlaceholder}
-                className="h-11 w-full rounded-xl border-2 border-transparent bg-slate-50 pr-3 pl-10 text-[15px] font-semibold text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-400 focus:border-[var(--ds-action)] focus:bg-white"
+                className="h-11 w-full rounded-xl border-2 border-transparent bg-slate-50 pr-3 pl-10 text-[15px] font-semibold text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-400 focus:border-primary focus:bg-white"
               />
             </div>
             <Base.Empty className="px-4 pb-3.5 pt-2 text-sm font-bold text-slate-600 empty:hidden">{empty}</Base.Empty>
@@ -95,9 +95,7 @@ export function Combobox<T extends string>({
                 const group = groupBefore?.(item);
                 return (
                   <Fragment key={item}>
-                    {item === separatorBefore ? (
-                      <Base.Separator className="mx-1 my-1.5 h-px bg-[var(--ds-line)]" />
-                    ) : null}
+                    {item === separatorBefore ? <Base.Separator className="mx-1 my-1.5 h-px bg-border" /> : null}
                     {group ? (
                       <div className="px-2 pt-2.5 pb-1 text-xs font-black text-slate-500" aria-hidden>
                         {group}
@@ -105,7 +103,7 @@ export function Combobox<T extends string>({
                     ) : null}
                     <Base.Item
                       value={item}
-                      className="flex cursor-pointer items-center gap-2.5 rounded-xl p-2 outline-none data-[highlighted]:bg-[#f1f6fb] data-[selected]:bg-primary-50"
+                      className="flex cursor-pointer items-center gap-2.5 rounded-xl p-2 outline-none data-[highlighted]:bg-[#f1f6fb] data-[selected]:bg-brand-50"
                     >
                       <Tile small tone={r.tone}>
                         {r.icon}
@@ -116,7 +114,7 @@ export function Combobox<T extends string>({
                         </span>
                         <small className="text-[12.5px] font-bold text-slate-600">{r.sub}</small>
                       </span>
-                      <Base.ItemIndicator className="text-[var(--ds-action)]">
+                      <Base.ItemIndicator className="text-primary">
                         <CheckIcon className="size-[18px]" strokeWidth={3} aria-hidden />
                       </Base.ItemIndicator>
                     </Base.Item>
@@ -142,7 +140,7 @@ function Tile({ small = false, tone, children }: { small?: boolean; tone?: Tone 
           ? "bg-slate-100 text-slate-600"
           : tone === "outside"
             ? "bg-[#fff7ed] text-[#c2410c]"
-            : "bg-primary-50 text-primary",
+            : "bg-brand-50 text-primary",
         small ? "size-[34px] rounded-[10px] [&_svg]:size-[17px]" : "size-10 rounded-xl [&_svg]:size-5",
       )}
       aria-hidden

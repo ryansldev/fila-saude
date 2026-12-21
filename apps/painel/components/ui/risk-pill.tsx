@@ -24,8 +24,8 @@ export function RiskPill({
       onClick={onClick}
       className={cn(
         "inline-flex items-center gap-2 rounded-full border-2 border-b-4 py-1.5 pr-4 pl-3 text-[15px] font-black transition",
-        "active:translate-y-px active:border-b-[3px] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--ds-action)]",
-        selected ? color.tone.full : "border-[var(--ds-line)] bg-white text-slate-900 hover:border-slate-300",
+        "active:translate-y-px active:border-b-[3px] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary",
+        selected ? color.tone.full : "border-border bg-white text-slate-900 hover:border-slate-300",
       )}
     >
       <span

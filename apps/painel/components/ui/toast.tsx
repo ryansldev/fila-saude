@@ -1,8 +1,8 @@
 "use client";
 
+import { Button } from "@fila-saude/ui/components/button";
 import { CheckIcon, InfoIcon, XIcon } from "lucide-react";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 // Avisos (AD-087, regra B): o resultado de uma ação (sucesso) e a informação que chega sozinha viram toast, no canto de
@@ -16,7 +16,7 @@ const MAX = 3;
 
 const STYLE = {
   ok: { icon: CheckIcon, box: "border-b-[#bfe5c7]", mark: "bg-[#eefaf0] text-[#2f9e44]", bar: "bg-[#2f9e44]" },
-  info: { icon: InfoIcon, box: "border-b-[#cfe3f7]", mark: "bg-primary-50 text-primary", bar: "bg-primary" },
+  info: { icon: InfoIcon, box: "border-b-[#cfe3f7]", mark: "bg-brand-50 text-primary", bar: "bg-primary" },
 } as const;
 
 type Toast = { ok: (text: string) => void; info: (text: string) => void };
@@ -67,7 +67,7 @@ function ToastCard({ item, onClose }: { item: Item; onClose: (id: number) => voi
     <div
       role="status"
       className={cn(
-        "pointer-events-auto flex items-start gap-3 rounded-2xl border-2 border-b-4 border-[var(--ds-line)] bg-white py-3 pr-2 pl-3.5 shadow-[0_10px_26px_#0f172a26] motion-safe:animate-[toast-in_.22s_ease-out]",
+        "pointer-events-auto flex items-start gap-3 rounded-2xl border-2 border-b-4 border-border bg-white py-3 pr-2 pl-3.5 shadow-[0_10px_26px_#0f172a26] motion-safe:animate-[toast-in_.22s_ease-out]",
         s.box,
       )}
     >

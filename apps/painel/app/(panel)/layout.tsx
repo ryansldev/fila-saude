@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@fila-saude/ui/components/button";
 import { CircleIcon, LogOutIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -9,7 +10,6 @@ import { Logo } from "@/components/logo";
 import { ProtectedContent } from "@/components/protected-content";
 import { MenuCounter } from "@/components/scheduling/menu-counter";
 import { SignalBand } from "@/components/signal-band";
-import { Button } from "@/components/ui/button";
 import { ToastProvider } from "@/components/ui/toast";
 import { UnitInMenu } from "@/components/ui/unit-in-menu";
 import { useApi } from "@/lib/api-context";
@@ -65,8 +65,8 @@ function Frame({ children }: { children: ReactNode }) {
     if (other) choose(other);
   }, [path, allProfiles, units, unitId, choose]);
 
-  if (me.state === "error") return <p className="p-8 text-gray-700">Não foi possível carregar. Tente de novo.</p>;
-  if (me.state !== "authenticated") return <p className="p-8 text-gray-500">Carregando...</p>;
+  if (me.state === "error") return <p className="p-8 text-neutral-700">Não foi possível carregar. Tente de novo.</p>;
+  if (me.state !== "authenticated") return <p className="p-8 text-neutral-500">Carregando...</p>;
 
   const profiles = profilesInUnit(me.me.profiles, unitId);
   const menu = panelMenu(profiles);
@@ -119,7 +119,7 @@ function Frame({ children }: { children: ReactNode }) {
           ))}
         </div>
         <div className="m-3 flex items-center gap-3 rounded-2xl border border-slate-200 p-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-50 text-sm font-extrabold text-primary-600">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-extrabold text-brand-600">
             {initials}
           </span>
           <div className="min-w-0 flex-1">

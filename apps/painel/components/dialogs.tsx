@@ -1,6 +1,5 @@
 "use client";
 
-import { createContext, type ReactNode, useCallback, useContext, useRef, useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -10,9 +9,10 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Textarea } from "@/components/ui/textarea";
+} from "@fila-saude/ui/components/alert-dialog";
+import { Field, FieldError, FieldLabel } from "@fila-saude/ui/components/field";
+import { Textarea } from "@fila-saude/ui/components/textarea";
+import { createContext, type ReactNode, useCallback, useContext, useRef, useState } from "react";
 
 // Confirmação e pergunta com motivo em diálogo do shadcn, no lugar de window.confirm/prompt.
 // Uso: `if (!(await confirmar({ titulo: "Encerrar a sessão?" }))) return;`

@@ -2,6 +2,7 @@
 
 import { type Channel, isInternal, type QueueSetup, sessionMode, type UnitHours } from "@fila-saude/domain";
 import type { Session, SessionInput } from "@fila-saude/schemas/session";
+import { Button } from "@fila-saude/ui/components/button";
 import {
   CalendarIcon,
   DoorOpenIcon,
@@ -20,7 +21,6 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FormField, Text } from "@/components/form";
 import { Bands } from "@/components/session/bands";
-import { Button } from "@/components/ui/button";
 import { OptionCard, SummaryRow, TagToggle } from "@/components/ui/option-card";
 import {
   Ask,
@@ -352,9 +352,9 @@ export function SessionWizard({
                   return (
                     <div
                       key={c}
-                      className="flex items-center gap-3.5 rounded-[18px] border-2 border-b-4 border-[var(--ds-line)] p-3.5"
+                      className="flex items-center gap-3.5 rounded-[18px] border-2 border-b-4 border-border p-3.5"
                     >
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary">
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-primary">
                         <ch.icon className="size-5" aria-hidden />
                       </span>
                       <span className="flex min-w-0 flex-1 flex-col">

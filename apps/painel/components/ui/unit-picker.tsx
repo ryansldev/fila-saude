@@ -1,9 +1,9 @@
 "use client";
 
 import { Popover } from "@base-ui/react/popover";
+import { Button } from "@fila-saude/ui/components/button";
 import { Building2Icon, CheckIcon, ChevronDownIcon } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
@@ -34,7 +34,7 @@ export function UnitPicker({
         pick(id);
       }}
       className={cn(
-        "flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--ds-action)]",
+        "flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary",
         id === current
           ? "bg-[#e8f1fb] text-[#145a9b]"
           : muted

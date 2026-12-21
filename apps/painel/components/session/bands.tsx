@@ -1,9 +1,9 @@
 "use client";
 
+import { Button } from "@fila-saude/ui/components/button";
 import { PlusIcon, XIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { FormField, Text } from "@/components/form";
-import { Button } from "@/components/ui/button";
 import { type BandInput, bandsProblem, editBand } from "@/lib/forms/session";
 
 /** RN-SES-06: o horário em faixas (até três, como o Google Agenda em cadeia); o vão entre duas é a pausa das salas. */

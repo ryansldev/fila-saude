@@ -23,8 +23,8 @@ export function PickCard({
       onClick={onClick}
       className={cn(
         "rounded-[14px] border-2 text-left text-slate-900 transition-colors",
-        "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--ds-action)]",
-        selected ? "border-[var(--ds-action)] bg-[#e8f1fb]" : "border-slate-200 bg-white hover:border-slate-300",
+        "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary",
+        selected ? "border-primary bg-[#e8f1fb]" : "border-slate-200 bg-white hover:border-slate-300",
         className,
       )}
     >

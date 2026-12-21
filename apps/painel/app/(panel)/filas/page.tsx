@@ -2,13 +2,13 @@
 
 import { OCCUPATIONS } from "@fila-saude/domain";
 import type { Queue } from "@fila-saude/schemas/queues";
+import { Button } from "@fila-saude/ui/components/button";
+import { TableCell, TableRow } from "@fila-saude/ui/components/table";
 import { CopyIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { DataTable, Notice } from "@/components/form";
 import { PageHeader, RowActions } from "@/components/page";
 import { QueueWizard, type WizardMode } from "@/components/queue/queue-wizard";
-import { Button } from "@/components/ui/button";
-import { TableCell, TableRow } from "@/components/ui/table";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { draftFromQueue, duplicateDraft, EMPTY_DRAFT, type QueueDraft } from "@/lib/forms/queue";

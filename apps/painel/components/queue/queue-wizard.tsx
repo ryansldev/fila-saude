@@ -2,6 +2,8 @@
 
 import { OCCUPATIONS, type Occupation } from "@fila-saude/domain";
 import type { QueueInput } from "@fila-saude/schemas/queues";
+import { Button, buttonVariants } from "@fila-saude/ui/components/button";
+import { Textarea } from "@fila-saude/ui/components/textarea";
 import {
   ArrowRightLeftIcon,
   ClockIcon,
@@ -19,10 +21,8 @@ import {
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FormField, Text } from "@/components/form";
-import { Button } from "@/components/ui/button";
 import { OptionCard, SummaryRow, TagToggle } from "@/components/ui/option-card";
 import { Segmented } from "@/components/ui/segmented";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Ask,
   BAR,
@@ -211,7 +211,7 @@ export function QueueWizard({
           <Button variant="secondary" onClick={onClose}>
             Voltar para as filas
           </Button>
-          <Link href="/sessoes" className="ds-btn ds-btn-primary ds-btn-default">
+          <Link href="/sessoes" className={buttonVariants()}>
             Abrir uma sessão
           </Link>
         </Done>
@@ -401,7 +401,7 @@ function Question({
             ))}
           </div>
           {d.channels.includes("app") ? (
-            <div className="flex flex-col gap-2 rounded-2xl border-2 border-dashed border-[var(--ds-line)] p-3">
+            <div className="flex flex-col gap-2 rounded-2xl border-2 border-dashed border-border p-3">
               <span className="font-extrabold">Pelo app, a pessoa precisa mostrar o papel da requisição?</span>
               <Segmented
                 label="Requisição pelo app"
@@ -420,7 +420,7 @@ function Question({
       return (
         <div className="flex flex-col gap-3">
           {d.channels.map((c) => (
-            <div key={c} className="flex flex-col gap-2 rounded-2xl border-2 border-[var(--ds-line)] p-3">
+            <div key={c} className="flex flex-col gap-2 rounded-2xl border-2 border-border p-3">
               <span className="font-extrabold">{ARRIVAL_LABEL[c]}</span>
               <Segmented
                 label={`Prazo de ${ARRIVAL_LABEL[c]}`}
@@ -443,9 +443,9 @@ function Question({
               onChange={(prefix) => set({ prefix: prefix.replace(/[^A-Za-z]/g, "").toUpperCase() })}
             />
           </FormField>
-          <div className="flex flex-col items-center gap-1 rounded-[20px] border-2 border-b-[5px] border-[var(--ds-line)] px-9 py-4">
+          <div className="flex flex-col items-center gap-1 rounded-[20px] border-2 border-b-[5px] border-border px-9 py-4">
             <small className="font-extrabold text-slate-500">a senha fica</small>
-            <b className="text-5xl leading-none font-black text-[var(--ds-action)]">{d.prefix || "T"}-001</b>
+            <b className="text-5xl leading-none font-black text-primary">{d.prefix || "T"}-001</b>
           </div>
         </div>
       );
@@ -620,7 +620,7 @@ function Summary({
                 onOpen={() => open("prefix")}
                 changed={changed.includes("prefix")}
               >
-                <span className="text-[var(--ds-action)]">
+                <span className="text-primary">
                   {d.prefix ? `${d.prefix}-001` : mode === "duplicate" ? "escolha a letra nova" : "falta a letra"}
                 </span>
               </SummaryRow>,

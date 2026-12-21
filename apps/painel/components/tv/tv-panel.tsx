@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 type Call = { id: string; ticket: string; destination: string };
 
-const CARD = "rounded-[1.6vw] border-[0.18vw] border-b-[0.45vw] border-[var(--ds-line)] bg-white";
+const CARD = "rounded-[1.6vw] border-[0.18vw] border-b-[0.45vw] border-border bg-white";
 const LABEL = "text-[1.25vw] font-extrabold tracking-[0.12em] text-slate-500 uppercase";
 
 // No fuso da unidade: aparelhos de TV costumam vir em UTC.
@@ -47,7 +47,7 @@ export function TvPanel({
             CARD,
             // O azul entra em 200ms em vez de piscar; a senha nova cresce (`.ds-moment`, abaixo).
             "flex min-w-0 flex-col items-center justify-center gap-[0.8vw] px-[2vw] transition-colors duration-200 ease-(--ds-ease-out)",
-            current && "border-[var(--ds-action)] border-b-[var(--ds-action-shadow)] bg-[var(--ds-action)] text-white",
+            current && "border-primary border-b-brand-700 bg-primary text-white",
           )}
         >
           <p className={cn(LABEL, current && "text-[#cfe2f6]")}>chamando agora</p>

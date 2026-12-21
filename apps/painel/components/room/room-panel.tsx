@@ -1,4 +1,5 @@
 import type { ApiRiskLevel, RoomCommand, RoomOperation } from "@fila-saude/schemas/queue";
+import { Button } from "@fila-saude/ui/components/button";
 import {
   ArrowRightIcon,
   CheckIcon,
@@ -18,7 +19,6 @@ import {
 import type { ReactNode } from "react";
 import { Notice } from "@/components/form";
 import { DestinationPicker } from "@/components/room/destination-picker";
-import { Button } from "@/components/ui/button";
 import { RiskPill } from "@/components/ui/risk-pill";
 import { type Choice, outsideKind } from "@/lib/forward";
 import { stopwatch } from "@/lib/queue";
@@ -72,7 +72,7 @@ function Pill({ icon, tone = "neutral", children }: { icon: ReactNode; tone?: To
 }
 type Tone = "neutral" | "alert" | "late" | "room";
 const TONES: Record<Tone, string> = {
-  neutral: "border-[var(--ds-line)] bg-white text-slate-700",
+  neutral: "border-border bg-white text-slate-700",
   alert: "border-amber-200 bg-amber-50 text-amber-900",
   late: "border-red-200 bg-red-50 text-red-800",
   room: "border-green-200 bg-green-50 text-green-800",
@@ -85,12 +85,12 @@ function RoomQueue({ op, now }: { op: RoomOperation; now: number }) {
   const old = oldestPill(op.oldest, now);
   const more = (n: number, shown: number) =>
     n > shown ? (
-      <span className="rounded-lg border border-[var(--ds-line)] px-2 py-1 text-xs font-bold">+{n - shown}</span>
+      <span className="rounded-lg border border-border px-2 py-1 text-xs font-bold">+{n - shown}</span>
     ) : null;
   return (
     <section
       aria-label="Fila da estação"
-      className="grid gap-4 rounded-2xl border border-[var(--ds-line)] bg-white px-4 py-3 md:grid-cols-[1.4fr_1fr]"
+      className="grid gap-4 rounded-2xl border border-border bg-white px-4 py-3 md:grid-cols-[1.4fr_1fr]"
     >
       <div className="flex flex-col gap-2">
         <h2 className="flex flex-wrap items-center gap-1.5 text-xs font-extrabold text-slate-900">
@@ -108,7 +108,7 @@ function RoomQueue({ op, now }: { op: RoomOperation; now: number }) {
           {op.upcoming.map((p) => (
             <li
               key={p.ticket}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--ds-line)] bg-white px-2 py-1 text-xs font-bold text-slate-900"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-white px-2 py-1 text-xs font-bold text-slate-900"
             >
               <span className="font-mono font-extrabold">{p.ticket}</span>
               {p.name}
@@ -154,7 +154,7 @@ function Tracejado({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-dashed border-slate-300 bg-white px-4 py-4">
-      <span className="flex size-10 items-center justify-center rounded-xl bg-primary-50 text-primary">{icon}</span>
+      <span className="flex size-10 items-center justify-center rounded-xl bg-brand-50 text-primary">{icon}</span>
       <div className="flex min-w-0 flex-1 flex-col">
         <p className="font-extrabold text-slate-900">{title}</p>
         {text ? <p className="text-sm text-slate-600">{text}</p> : null}
@@ -183,7 +183,7 @@ function Paused({
   const zone = op.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const pill = pausedPill(until, now, zone);
   return (
-    <div className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-b-4 border-[var(--ds-line)] bg-white px-5 py-4">
+    <div className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-b-4 border-border bg-white px-5 py-4">
       <span className="flex size-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
         <CoffeeIcon className="size-5" aria-hidden />
       </span>
@@ -408,7 +408,7 @@ function ManchesterColors() {
         </thead>
         <tbody>
           {TRIAGE_COLORS.map((c) => (
-            <tr key={c.level} className="border-b border-[var(--ds-line)]">
+            <tr key={c.level} className="border-b border-border">
               <td className="px-3 py-2 font-extrabold text-slate-900">
                 <span className={cn("mr-2 inline-block size-2.5 rounded-full", c.tone.dot)} aria-hidden />
                 {c.label}: {c.description.toLowerCase()}
@@ -451,7 +451,7 @@ function Called({
     <>
       <section
         aria-label="Paciente da estação"
-        className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-b-4 border-[var(--ds-line)] bg-white px-5 py-4"
+        className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-b-4 border-border bg-white px-5 py-4"
       >
         <div className="flex items-center gap-5">
           <span className="font-mono text-5xl font-black tracking-tight text-primary">{called.ticket}</span>
@@ -534,7 +534,7 @@ function Called({
       ) : (
         <section
           aria-label="Fechar o atendimento"
-          className="flex flex-col gap-3 rounded-2xl border border-[var(--ds-line)] bg-white p-4"
+          className="flex flex-col gap-3 rounded-2xl border border-border bg-white p-4"
         >
           {triage && classifies ? (
             <fieldset className="flex flex-col gap-3">

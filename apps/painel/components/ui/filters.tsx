@@ -36,10 +36,10 @@ export function Filters<T extends string>({
             key={id}
             className={cn(
               "inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border-2 border-b-[3px] px-3.5 text-sm font-bold transition-colors",
-              "has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--ds-action)]",
+              "has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary",
               chosen
-                ? "border-[var(--ds-action)] border-b-[var(--ds-action-shadow)] bg-[var(--ds-action)] text-white"
-                : "border-[var(--ds-line)] bg-white text-slate-800 hover:border-slate-300",
+                ? "border-primary border-b-brand-700 bg-primary text-white"
+                : "border-border bg-white text-slate-800 hover:border-slate-300",
               disabled && "cursor-not-allowed opacity-45",
             )}
           >

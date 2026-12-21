@@ -9,6 +9,7 @@ import type {
   StationRoom,
   StationRooms,
 } from "@fila-saude/schemas/queue";
+import { Button } from "@fila-saude/ui/components/button";
 import { ClockIcon, CoffeeIcon, DoorOpenIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
@@ -17,7 +18,6 @@ import { PageHeader } from "@/components/page";
 import { PausePanel } from "@/components/room/pause-panel";
 import { RoomPanel } from "@/components/room/room-panel";
 import { RoomPicker } from "@/components/room/room-picker";
-import { Button } from "@/components/ui/button";
 import { QueuePill, RoomTop } from "@/components/ui/room-card";
 import { useToast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api";
@@ -420,7 +420,7 @@ export default function Room() {
       <Notice text={errorAt("header")} />
       <Notice text={(mode === "in" ? op.error : null) ?? list.error ?? null} />
       {mode === "pick" ? (
-        <section className="flex flex-col gap-2 rounded-[18px] border border-[var(--ds-line)] bg-white p-5 sm:p-7">
+        <section className="flex flex-col gap-2 rounded-[18px] border border-border bg-white p-5 sm:p-7">
           <h2 className="text-xl font-black">Em qual sala você está?</h2>
           <p className="mb-4 max-w-[640px] text-slate-600">
             Escolha a sala onde está este computador. Aparecem primeiro as que chamam agora uma fila que você atende.
@@ -436,7 +436,7 @@ export default function Room() {
         </section>
       ) : null}
       {mode === "confirm" && savedRoom ? (
-        <section className="flex flex-col items-start gap-3 rounded-[18px] border border-[var(--ds-line)] bg-white p-5 sm:p-7">
+        <section className="flex flex-col items-start gap-3 rounded-[18px] border border-border bg-white p-5 sm:p-7">
           <h2 className="text-xl font-black">Você está na {savedRoom.name}?</h2>
           <p className="max-w-[640px] text-slate-600">
             É a sala guardada neste computador.

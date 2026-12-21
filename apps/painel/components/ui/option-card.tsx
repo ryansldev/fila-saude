@@ -34,18 +34,16 @@ export function OptionCard({
       onClick={onChoose}
       className={cn(
         "flex h-full w-full items-center gap-3.5 rounded-[20px] border-2 border-b-[5px] p-4 text-left transition-colors",
-        "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--ds-action)]",
+        "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary",
         "active:enabled:translate-y-0.5 active:enabled:border-b-[3px] disabled:cursor-not-allowed disabled:opacity-45",
-        checked
-          ? "border-[var(--ds-action)] border-b-[#145a9b] bg-[#f4f9fe]"
-          : "border-[var(--ds-line)] bg-white hover:border-slate-300",
+        checked ? "border-primary border-b-[#145a9b] bg-[#f4f9fe]" : "border-border bg-white hover:border-slate-300",
       )}
     >
       {Icon ? (
         <span
           className={cn(
             "flex size-10 shrink-0 items-center justify-center rounded-xl",
-            checked ? "bg-[var(--ds-action)] text-white" : "bg-primary-50 text-primary",
+            checked ? "bg-primary text-white" : "bg-brand-50 text-primary",
           )}
         >
           <Icon className="size-5" aria-hidden />
@@ -60,7 +58,7 @@ export function OptionCard({
         <span
           className={cn(
             "flex size-6 shrink-0 items-center justify-center rounded-lg border-2",
-            checked ? "border-[var(--ds-action)] bg-[var(--ds-action)]" : "border-[var(--ds-line)]",
+            checked ? "border-primary bg-primary" : "border-border",
           )}
           aria-hidden
         >
@@ -93,17 +91,17 @@ export function TagToggle({
       onClick={onToggle}
       className={cn(
         "inline-flex items-center gap-2 rounded-[14px] border-2 border-b-4 py-2 pr-3.5 pl-2.5 font-extrabold transition-colors",
-        "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--ds-action)]",
+        "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary",
         "active:enabled:translate-y-0.5 active:enabled:border-b-2 disabled:cursor-not-allowed disabled:opacity-50",
         pressed
-          ? "border-[var(--ds-action)] border-b-[#145a9b] bg-[#f4f9fe] text-[#0c2e4e]"
-          : "border-[var(--ds-line)] bg-white text-slate-900",
+          ? "border-primary border-b-[#145a9b] bg-[#f4f9fe] text-[#0c2e4e]"
+          : "border-border bg-white text-slate-900",
       )}
     >
       <span
         className={cn(
           "flex size-5.5 items-center justify-center rounded-md",
-          pressed ? "bg-[var(--ds-action)] text-white" : "bg-[#eef2f3] text-slate-500",
+          pressed ? "bg-primary text-white" : "bg-[#eef2f3] text-slate-500",
         )}
         aria-hidden
       >
@@ -140,15 +138,15 @@ export function SummaryRow({
       disabled={locked !== null}
       onClick={onOpen}
       className={cn(
-        "flex w-full items-center gap-3.5 border-t-2 border-[var(--ds-line)] px-4 py-3.5 text-left first:border-t-0",
-        "focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-[var(--ds-action)]",
+        "flex w-full items-center gap-3.5 border-t-2 border-border px-4 py-3.5 text-left first:border-t-0",
+        "focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-primary",
         changed ? "bg-[#f3fbf4]" : "bg-white enabled:hover:bg-[#f7fafb]",
       )}
     >
       <span
         className={cn(
           "flex size-10 shrink-0 items-center justify-center rounded-xl",
-          changed ? "bg-[#2f9e44] text-white" : "bg-primary-50 text-primary",
+          changed ? "bg-[#2f9e44] text-white" : "bg-brand-50 text-primary",
         )}
       >
         <Icon className="size-5" aria-hidden />

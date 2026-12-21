@@ -1,9 +1,9 @@
 "use client";
 
 import type { StationRoom, StationRooms } from "@fila-saude/schemas/queue";
+import { Button } from "@fila-saude/ui/components/button";
 import { useState } from "react";
 import { Notice } from "@/components/form";
-import { Button } from "@/components/ui/button";
 import { RoomChoice } from "@/components/ui/room-card";
 import { Search } from "@/components/ui/search";
 import { cardText, groupRooms, lockText, ROOMS_PER_GROUP } from "@/lib/station-rooms";

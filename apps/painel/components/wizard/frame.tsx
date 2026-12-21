@@ -1,9 +1,9 @@
 "use client";
 
+import { Button } from "@fila-saude/ui/components/button";
 import { Volume2Icon, VolumeXIcon, XIcon } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useState } from "react";
 import { Notice } from "@/components/form";
-import { Button } from "@/components/ui/button";
 import { Bubble, DrLino } from "@/components/ui/dr-lino";
 
 /**
@@ -112,7 +112,7 @@ export function WizardFrame({
         <Button variant="text" size="icon" icon={XIcon} aria-label="Sair sem salvar" onClick={onClose} />
         <div className="h-4 flex-1 overflow-hidden rounded-full bg-[#e9eef0]" aria-hidden>
           <div
-            className="h-full rounded-full bg-[var(--ds-action)] transition-[width] motion-reduce:transition-none"
+            className="h-full rounded-full bg-primary transition-[width] motion-reduce:transition-none"
             style={{ width: `${done ? 100 : ((index + 1) / total) * 100}%` }}
           />
         </div>
@@ -172,7 +172,7 @@ export function Done({ title, text, children }: { title: string; text: ReactNode
   );
 }
 
-export const BAR = "flex items-center justify-between gap-3 border-t-2 border-[var(--ds-line)] px-6 py-4";
+export const BAR = "flex items-center justify-between gap-3 border-t-2 border-border px-6 py-4";
 
 /** O elogio no rodapé ao continuar. */
 export function PraiseBar({ text }: { text: string }) {
@@ -185,9 +185,7 @@ export function PraiseBar({ text }: { text: string }) {
 
 export function Pill({ children }: { children: ReactNode }) {
   return (
-    <span className="rounded-full bg-primary-50 px-2.5 py-0.5 text-[13px] font-extrabold text-[#155fa6]">
-      {children}
-    </span>
+    <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-[13px] font-extrabold text-[#155fa6]">{children}</span>
   );
 }
 
@@ -198,7 +196,7 @@ export function SummaryGroups({ groups }: { groups: { title: string; rows: React
       {groups.map((g) => (
         <div key={g.title} className="flex flex-col gap-2">
           <h3 className="font-black">{g.title}</h3>
-          <div className="overflow-hidden rounded-[18px] border-2 border-b-4 border-[var(--ds-line)]">{g.rows}</div>
+          <div className="overflow-hidden rounded-[18px] border-2 border-b-4 border-border">{g.rows}</div>
         </div>
       ))}
     </div>

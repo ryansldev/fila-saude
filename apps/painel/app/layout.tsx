@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Geist, Nunito } from "next/font/google";
+import { Inter, Nunito } from "next/font/google";
 import "./globals.css";
 import { ApiClientProvider } from "@/components/api-provider";
 import { cn } from "@/lib/utils";
 
-const geist = Geist({
-  variable: "--font-geist",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
@@ -29,7 +29,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" className={cn("h-full antialiased font-sans", geist.variable, nunito.variable)}>
+    <html lang="pt-BR" className={cn("h-full antialiased font-sans", inter.variable, nunito.variable)}>
       <body className="min-h-full flex flex-col bg-white">
         <ApiClientProvider>{children}</ApiClientProvider>
       </body>

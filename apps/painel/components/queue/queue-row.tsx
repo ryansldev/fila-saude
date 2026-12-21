@@ -37,9 +37,7 @@ export function QueueRow({
         <span className="flex flex-wrap items-center gap-2 font-bold text-slate-900">
           {i.name}
           {i.priority ? (
-            <span className="rounded-full bg-primary-50 px-2 py-0.5 text-xs font-bold text-primary-600">
-              prioridade
-            </span>
+            <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-600">prioridade</span>
           ) : null}
           {i.skips > 0 ? (
             <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-700">

@@ -1,5 +1,5 @@
+import { Button } from "@fila-saude/ui/components/button";
 import { Notice } from "@/components/form";
-import { Button } from "@/components/ui/button";
 import type { Answer } from "./kinds";
 
 /**

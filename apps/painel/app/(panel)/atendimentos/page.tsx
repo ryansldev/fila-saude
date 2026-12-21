@@ -1,6 +1,7 @@
 "use client";
 
 import { attendanceInputSchema, type TodayItem, type TodayList } from "@fila-saude/schemas/queue";
+import { Button } from "@fila-saude/ui/components/button";
 import { ArmchairIcon, CheckIcon, HouseIcon, MegaphoneIcon, StethoscopeIcon, TriangleAlertIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAsk, useConfirm } from "@/components/dialogs";
@@ -8,7 +9,6 @@ import { Notice } from "@/components/form";
 import { PageHeader, SessionState } from "@/components/page";
 import { QueueGroup } from "@/components/queue/queue-group";
 import { QueueRow } from "@/components/queue/queue-row";
-import { Button } from "@/components/ui/button";
 import { Filters } from "@/components/ui/filters";
 import { Search } from "@/components/ui/search";
 import { useApi } from "@/lib/api-context";

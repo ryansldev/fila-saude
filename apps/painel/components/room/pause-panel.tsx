@@ -1,8 +1,8 @@
 "use client";
 
+import { Input } from "@fila-saude/ui/components/input";
 import { useEffect, useState } from "react";
 import { Notice, SidePanel } from "@/components/form";
-import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import { type BackChoice, backText, pauseActionText, pauseBack, pauseStartText } from "@/lib/room";
 
@@ -65,7 +65,7 @@ export function PausePanel({
       }}
     >
       <Notice text={refused} />
-      <p className="rounded-xl bg-primary-50 px-4 py-3 text-sm text-slate-700">
+      <p className="rounded-xl bg-brand-50 px-4 py-3 text-sm text-slate-700">
         {pauseStartText(startsAt, now, timeZone)}
       </p>
       <div className="flex flex-col gap-3">

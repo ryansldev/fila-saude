@@ -14,7 +14,7 @@ function ExampleCall() {
   return (
     <div aria-hidden className="w-full max-w-md select-none">
       <div className="rounded-3xl bg-white p-8 text-slate-900 shadow-[0_12px_0_0_rgb(0_0_0/0.12)]">
-        <p className="text-sm font-bold text-primary-600">chamando agora</p>
+        <p className="text-sm font-bold text-brand-600">chamando agora</p>
         <p className="mt-2 font-mono text-7xl font-extrabold tracking-wider">C-012</p>
         <p className="mt-1 text-2xl font-bold text-slate-600">consultório 3</p>
       </div>

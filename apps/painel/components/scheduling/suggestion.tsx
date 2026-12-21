@@ -1,6 +1,6 @@
 import type { SessionAllocation } from "@fila-saude/schemas/queue";
+import { Button } from "@fila-saude/ui/components/button";
 import { Notice } from "@/components/form";
-import { Button } from "@/components/ui/button";
 import { reasonRow, riskBadge } from "@/lib/scheduling";
 import { Badge } from "./badge";
 

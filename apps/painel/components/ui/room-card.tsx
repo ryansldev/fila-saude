@@ -1,18 +1,18 @@
 "use client";
 
+import { Button } from "@fila-saude/ui/components/button";
 import { ChevronDownIcon, DoorOpenIcon, LockIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-const FOCUS = "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--ds-action)]";
+const FOCUS = "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 export function QueuePill({ children, muted = false }: { children: ReactNode; muted?: boolean }) {
   return (
     <span
       className={cn(
         "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[12.5px] font-extrabold whitespace-nowrap",
-        muted ? "border-amber-200 bg-amber-50 text-amber-900" : "border-[#cfe3f7] bg-primary-50 text-primary",
+        muted ? "border-amber-200 bg-amber-50 text-amber-900" : "border-[#cfe3f7] bg-brand-50 text-primary",
       )}
     >
       {children}
@@ -28,11 +28,11 @@ export function RoomTop({ name, onOpen }: { name: string; onOpen: () => void }) 
       aria-label={`Sala: ${name}. Trocar de sala`}
       onClick={onOpen}
       className={cn(
-        "flex items-center gap-2 rounded-xl border-2 border-b-[3px] border-[var(--ds-line)] bg-white px-2 py-1.5 transition-colors hover:border-slate-300",
+        "flex items-center gap-2 rounded-xl border-2 border-b-[3px] border-border bg-white px-2 py-1.5 transition-colors hover:border-slate-300",
         FOCUS,
       )}
     >
-      <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary">
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-primary">
         <DoorOpenIcon className="size-4" aria-hidden />
       </span>
       <span className="text-left text-sm font-extrabold text-slate-900">{name}</span>
@@ -71,11 +71,7 @@ export function RoomChoice({
       <span
         className={cn(
           "flex size-10 shrink-0 items-center justify-center rounded-xl",
-          lock
-            ? "bg-[#eef2f4] text-[#8a9496]"
-            : current
-              ? "bg-[var(--ds-action)] text-white"
-              : "bg-primary-50 text-primary",
+          lock ? "bg-[#eef2f4] text-[#8a9496]" : current ? "bg-primary text-white" : "bg-brand-50 text-primary",
         )}
       >
         {lock ? <LockIcon className="size-5" aria-hidden /> : <DoorOpenIcon className="size-5" aria-hidden />}
@@ -96,7 +92,7 @@ export function RoomChoice({
   if (lock)
     return (
       <div className="flex flex-col gap-2">
-        <div className={cn(card, "border-b-2 border-[var(--ds-line)] bg-slate-50")} aria-disabled>
+        <div className={cn(card, "border-b-2 border-border bg-slate-50")} aria-disabled>
           {body}
         </div>
         {lock.takeOver ? (
@@ -116,7 +112,7 @@ export function RoomChoice({
         card,
         "border-b-4 transition-colors disabled:cursor-wait",
         FOCUS,
-        current ? "border-[var(--ds-action)] bg-primary-50" : "border-[var(--ds-line)] bg-white hover:border-slate-300",
+        current ? "border-primary bg-brand-50" : "border-border bg-white hover:border-slate-300",
       )}
     >
       {body}

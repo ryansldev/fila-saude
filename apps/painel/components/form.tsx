@@ -1,16 +1,23 @@
 "use client";
 
+import { Button } from "@fila-saude/ui/components/button";
+import { Checkbox } from "@fila-saude/ui/components/checkbox";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@fila-saude/ui/components/field";
+import { Input } from "@fila-saude/ui/components/input";
+import { RadioGroup, RadioGroupItem } from "@fila-saude/ui/components/radio-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@fila-saude/ui/components/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@fila-saude/ui/components/sheet";
+import { Switch } from "@fila-saude/ui/components/switch";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@fila-saude/ui/components/table";
 import { CircleAlertIcon, EyeIcon, EyeOffIcon, PlusIcon } from "lucide-react";
 import { createContext, type ReactNode, useContext, useId, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Switch } from "@/components/ui/switch";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
 // Kit de formulário do painel sobre o shadcn (base-nova). As telas usam só estes componentes:
@@ -153,7 +160,7 @@ export function Box({
 export function Notice({ text }: { text: string | null }) {
   if (!text) return null;
   return (
-    <p role="alert" className="flex items-start gap-1.5 text-sm font-extrabold text-[var(--ds-danger)]">
+    <p role="alert" className="flex items-start gap-1.5 text-sm font-extrabold text-danger-ink">
       <CircleAlertIcon className="mt-0.5 size-4 shrink-0" strokeWidth={2.4} aria-hidden />
       <span>{text}</span>
     </p>
@@ -274,7 +281,7 @@ export function Choice({
           key={o.value}
           className={cn(
             "flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 transition-colors hover:border-slate-300",
-            "has-data-checked:border-primary has-data-checked:bg-primary-50/60",
+            "has-data-checked:border-primary has-data-checked:bg-brand-50/60",
             o.disabled && "cursor-not-allowed opacity-50",
           )}
         >

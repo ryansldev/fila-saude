@@ -5,6 +5,8 @@ import type { Queue as QueueSchema } from "@fila-saude/schemas/queues";
 import type { Session } from "@fila-saude/schemas/session";
 
 import { sessionEditSchema, visibilityInputSchema } from "@fila-saude/schemas/session";
+import { Button } from "@fila-saude/ui/components/button";
+import { TableCell, TableRow } from "@fila-saude/ui/components/table";
 import { PlusIcon } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
@@ -23,8 +25,6 @@ import {
 import { PageHeader, RowActions, SessionState } from "@/components/page";
 import { Bands } from "@/components/session/bands";
 import { SessionWizard } from "@/components/session/session-wizard";
-import { Button } from "@/components/ui/button";
-import { TableCell, TableRow } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";

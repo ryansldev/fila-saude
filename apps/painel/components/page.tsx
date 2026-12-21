@@ -1,6 +1,6 @@
+import { Button } from "@fila-saude/ui/components/button";
 import { SettingsIcon, Trash2Icon } from "lucide-react";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
 
 /**
  * Topo de cada tela do painel: o nome da tela, uma linha dizendo para que ela serve e, à direita,

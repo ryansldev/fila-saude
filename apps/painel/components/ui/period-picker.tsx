@@ -1,9 +1,9 @@
 "use client";
 
 import { Popover } from "@base-ui/react/popover";
+import { Button } from "@fila-saude/ui/components/button";
 import { CalendarIcon, ChevronDownIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
@@ -50,8 +50,8 @@ export function PeriodPicker<T extends string>({
                   aria-pressed={o.id === current}
                   onClick={() => pick(o.id)}
                   className={cn(
-                    "rounded-lg px-3 py-2 text-left text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--ds-action)]",
-                    o.id === current ? "bg-[var(--ds-action)] text-white" : "text-slate-700 hover:bg-slate-100",
+                    "rounded-lg px-3 py-2 text-left text-sm font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                    o.id === current ? "bg-primary text-white" : "text-slate-700 hover:bg-slate-100",
                   )}
                 >
                   {o.label}

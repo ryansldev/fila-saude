@@ -1,10 +1,10 @@
 "use client";
 
 import type { UnitQr } from "@fila-saude/schemas/queue";
+import { Button } from "@fila-saude/ui/components/button";
 import { MonitorIcon } from "lucide-react";
 import { Notice } from "@/components/form";
 import { PageHeader } from "@/components/page";
-import { Button } from "@/components/ui/button";
 import { Bubble, DrLino } from "@/components/ui/dr-lino";
 import { EntryQr } from "@/components/ui/entry-qr";
 import { useCurrentUnit } from "@/lib/current-unit";
@@ -49,7 +49,7 @@ export default function StaffEntryQr() {
           {qr.detail.sessions.map((s) => (
             <span
               key={s.id}
-              className="inline-flex items-center gap-2 rounded-full border-2 border-[var(--ds-line)] bg-white px-3 py-1 text-sm font-bold"
+              className="inline-flex items-center gap-2 rounded-full border-2 border-border bg-white px-3 py-1 text-sm font-bold"
             >
               <span className="size-2 rounded-full bg-green-600" aria-hidden />
               {s.queue}
@@ -80,7 +80,7 @@ export default function StaffEntryQr() {
             <ol className="flex flex-col gap-3">
               {STEPS.map((p, i) => (
                 <li key={p.title} className="grid grid-cols-[28px_1fr] gap-3 text-sm text-slate-600">
-                  <span className="flex size-7 items-center justify-center rounded-full bg-primary-50 font-extrabold text-primary">
+                  <span className="flex size-7 items-center justify-center rounded-full bg-brand-50 font-extrabold text-primary">
                     {i + 1}
                   </span>
                   <span>
