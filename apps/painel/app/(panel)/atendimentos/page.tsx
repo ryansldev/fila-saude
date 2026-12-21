@@ -14,9 +14,11 @@ import { Notice } from "@/components/form";
 import { SessionState } from "@/components/page";
 import { QueueGroup } from "@/components/queue/queue-group";
 import { QueueRow } from "@/components/queue/queue-row";
+import { DayNumbers, RoomsNow, SessionsOfDay, Shortcuts, Waitlist } from "@/components/queue/today-side";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { errorMessage, validateClient } from "@/lib/forms/errors";
+import { canAccess, profilesInUnit } from "@/lib/navigation";
 import { emptyQueue, groupQueue, queueActions, searchQueue, sessionPill, validFilter } from "@/lib/queue";
 import { useMe } from "@/lib/session";
 import { useQuery } from "@/lib/use-query";
@@ -125,6 +127,7 @@ export default function TodayListPage() {
     ...sessions.map((s) => ({ id: s.id, icon: StethoscopeIcon, ...sessionPill(s, timeZone) })),
   ];
 
+  const here = profilesInUnit(profiles, current);
   return (
     <div className="flex w-full flex-col gap-5">
       <PageHeader
@@ -135,141 +138,154 @@ export default function TodayListPage() {
         }
       />
       <Notice text={queue.error} />
+      {sessions.length > 0 ? <DayNumbers sessions={sessions} /> : null}
 
-      {queue.detail && sessions.length === 0 ? (
-        <p className="text-neutral-600">Nenhuma sessão hoje nesta unidade.</p>
-      ) : null}
-
-      {sessions.length > 0 ? (
-        <Filters label="Serviço" options={options} current={filter} change={chooseFilter} />
-      ) : null}
-
-      {session && (can(session.state).open || can(session.state).close) ? (
-        <Card size="sm" className="flex-row flex-wrap items-center gap-3 px-4">
-          <SessionState state={session.state} />
-          <span className="text-sm text-neutral-700">
-            <strong>{session.taken}</strong>
-            {session.slots === null ? " inscritos" : ` de ${session.slots} vagas ocupadas`}
-          </span>
-          {session.reserve > 0 ? (
-            <span className="text-sm text-muted-foreground">{session.reserve} na reserva</span>
+      <div className="grid items-start gap-5 lg:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-2">
+          {queue.detail && sessions.length === 0 ? (
+            <p className="text-neutral-600">Nenhuma sessão hoje nesta unidade.</p>
           ) : null}
-          <div className="flex-1" />
-          {can(session.state).open ? (
-            <Button
-              size="compact"
-              onClick={() =>
-                act(
-                  "session",
-                  `/v1/panel/sessions/${session.id}/open`,
-                  {},
-                  {
-                    title: "Abrir a sessão agora?",
-                    action: "Abrir",
-                  },
-                )
-              }
-            >
-              Abrir sessão
-            </Button>
-          ) : null}
-          {can(session.state).close ? (
-            <Button
-              size="compact"
-              variant="outlineDanger"
-              onClick={() =>
-                act(
-                  "session",
-                  `/v1/panel/sessions/${session.id}/close`,
-                  {},
-                  {
-                    title: "Encerrar a sessão?",
-                    description: "Quem ainda está na fila vai ser remanejado ou levar falta.",
-                    action: "Encerrar",
-                    danger: true,
-                  },
-                )
-              }
-            >
-              Encerrar sessão
-            </Button>
-          ) : null}
-          {errorFor("session") ? (
-            <div className="basis-full">
-              <Notice text={errorFor("session")} />
-            </div>
-          ) : null}
-        </Card>
-      ) : null}
 
-      {sessions.length > 0 && fromFilter.length === 0 ? (
-        <Empty>
-          <EmptyDescription>
-            {emptyQueue(session ? [session] : sessions, timeZone, !session && can("planned").open)}
-          </EmptyDescription>
-        </Empty>
-      ) : null}
-      {fromFilter.length > 0 && found.length === 0 ? (
-        <p className="text-neutral-600">Ninguém com &quot;{term.trim()}&quot; na fila de hoje.</p>
-      ) : null}
+          {sessions.length > 0 ? (
+            <Filters label="Serviço" options={options} current={filter} change={chooseFilter} />
+          ) : null}
 
-      <div className="flex flex-col gap-4">
-        <QueueGroup title="Esperando a recepção" icon={TriangleAlertIcon} total={g.reception.length} tone="alert">
-          {g.reception.map((i) => (
-            <QueueRow
-              key={i.id}
-              i={i}
-              now={now}
-              document={canAttendance}
-              error={errorFor(i.id)}
-              actions={
-                canAttendance ? (
-                  <>
-                    <Button size="compact" variant="dangerText" onClick={() => notMatches(i)}>
-                      Não confere
-                    </Button>
-                    <Button size="compact" variant="success" onClick={() => attendance(i, { result: "matches" })}>
-                      Confere, marcar presença
-                    </Button>
-                  </>
-                ) : null
-              }
-            />
-          ))}
-        </QueueGroup>
-        <QueueGroup title="Chamado agora" icon={MegaphoneIcon} total={g.called.length} tone="called">
-          {g.called.map((i) => (
-            <QueueRow key={i.id} i={i} now={now} document={false} />
-          ))}
-        </QueueGroup>
-        <QueueGroup title="Na unidade" icon={ArmchairIcon} total={g.inUnit.length}>
-          {g.inUnit.map((i) => (
-            <QueueRow key={i.id} i={i} now={now} document={false} />
-          ))}
-        </QueueGroup>
-        <QueueGroup title="A caminho" icon={HouseIcon} total={g.onTheWay.length}>
-          {g.onTheWay.map((i) => (
-            <QueueRow
-              key={i.id}
-              i={i}
-              now={now}
-              document={canAttendance}
-              error={errorFor(i.id)}
-              actions={
-                canAttendance ? (
-                  <Button size="compact" variant="secondary" onClick={() => attendance(i, { result: "matches" })}>
-                    Marcar presença
-                  </Button>
-                ) : null
-              }
-            />
-          ))}
-        </QueueGroup>
-        <QueueGroup title="Atendidos e encerrados" icon={CheckIcon} total={g.closed.length} collapsed>
-          {g.closed.map((i) => (
-            <QueueRow key={i.id} i={i} now={now} document={false} />
-          ))}
-        </QueueGroup>
+          {session && (can(session.state).open || can(session.state).close) ? (
+            <Card size="sm" className="flex-row flex-wrap items-center gap-3 px-4">
+              <SessionState state={session.state} />
+              <span className="text-sm text-neutral-700">
+                <strong>{session.taken}</strong>
+                {session.slots === null ? " inscritos" : ` de ${session.slots} vagas ocupadas`}
+              </span>
+              {session.reserve > 0 ? (
+                <span className="text-sm text-muted-foreground">{session.reserve} na reserva</span>
+              ) : null}
+              <div className="flex-1" />
+              {can(session.state).open ? (
+                <Button
+                  size="compact"
+                  onClick={() =>
+                    act(
+                      "session",
+                      `/v1/panel/sessions/${session.id}/open`,
+                      {},
+                      {
+                        title: "Abrir a sessão agora?",
+                        action: "Abrir",
+                      },
+                    )
+                  }
+                >
+                  Abrir sessão
+                </Button>
+              ) : null}
+              {can(session.state).close ? (
+                <Button
+                  size="compact"
+                  variant="outlineDanger"
+                  onClick={() =>
+                    act(
+                      "session",
+                      `/v1/panel/sessions/${session.id}/close`,
+                      {},
+                      {
+                        title: "Encerrar a sessão?",
+                        description: "Quem ainda está na fila vai ser remanejado ou levar falta.",
+                        action: "Encerrar",
+                        danger: true,
+                      },
+                    )
+                  }
+                >
+                  Encerrar sessão
+                </Button>
+              ) : null}
+              {errorFor("session") ? (
+                <div className="basis-full">
+                  <Notice text={errorFor("session")} />
+                </div>
+              ) : null}
+            </Card>
+          ) : null}
+
+          {sessions.length > 0 && fromFilter.length === 0 ? (
+            <Empty>
+              <EmptyDescription>
+                {emptyQueue(session ? [session] : sessions, timeZone, !session && can("planned").open)}
+              </EmptyDescription>
+            </Empty>
+          ) : null}
+          {fromFilter.length > 0 && found.length === 0 ? (
+            <p className="text-neutral-600">Ninguém com &quot;{term.trim()}&quot; na fila de hoje.</p>
+          ) : null}
+
+          <div className="flex flex-col gap-4">
+            <QueueGroup title="Esperando a recepção" icon={TriangleAlertIcon} total={g.reception.length} tone="alert">
+              {g.reception.map((i) => (
+                <QueueRow
+                  key={i.id}
+                  i={i}
+                  now={now}
+                  document={canAttendance}
+                  error={errorFor(i.id)}
+                  actions={
+                    canAttendance ? (
+                      <>
+                        <Button size="compact" variant="dangerText" onClick={() => notMatches(i)}>
+                          Não confere
+                        </Button>
+                        <Button size="compact" variant="success" onClick={() => attendance(i, { result: "matches" })}>
+                          Confere, marcar presença
+                        </Button>
+                      </>
+                    ) : null
+                  }
+                />
+              ))}
+            </QueueGroup>
+            <QueueGroup title="Chamado agora" icon={MegaphoneIcon} total={g.called.length} tone="called">
+              {g.called.map((i) => (
+                <QueueRow key={i.id} i={i} now={now} document={false} />
+              ))}
+            </QueueGroup>
+            <QueueGroup title="Na unidade" icon={ArmchairIcon} total={g.inUnit.length}>
+              {g.inUnit.map((i) => (
+                <QueueRow key={i.id} i={i} now={now} document={false} />
+              ))}
+            </QueueGroup>
+            <QueueGroup title="A caminho" icon={HouseIcon} total={g.onTheWay.length}>
+              {g.onTheWay.map((i) => (
+                <QueueRow
+                  key={i.id}
+                  i={i}
+                  now={now}
+                  document={canAttendance}
+                  error={errorFor(i.id)}
+                  actions={
+                    canAttendance ? (
+                      <Button size="compact" variant="secondary" onClick={() => attendance(i, { result: "matches" })}>
+                        Marcar presença
+                      </Button>
+                    ) : null
+                  }
+                />
+              ))}
+            </QueueGroup>
+            <QueueGroup title="Atendidos e encerrados" icon={CheckIcon} total={g.closed.length} collapsed>
+              {g.closed.map((i) => (
+                <QueueRow key={i.id} i={i} now={now} document={false} />
+              ))}
+            </QueueGroup>
+          </div>
+        </div>
+        {current ? (
+          <aside aria-label="O dia na unidade" className="flex flex-col gap-5">
+            {canAccess("/estacao", here) ? <RoomsNow unitId={current} timeZone={timeZone} /> : null}
+            <SessionsOfDay sessions={sessions} timeZone={timeZone} />
+            {canAccess("/agendamento", here) ? <Waitlist unitId={current} /> : null}
+            <Shortcuts profiles={here} />
+          </aside>
+        ) : null}
       </div>
     </div>
   );

@@ -106,6 +106,7 @@ Registro curto de cada decisão: o que, por quê e quais regras muda. A regra em
 | AD-106 | O botão da web ganha o relevo do botão do app (referência: Duolingo) | ativa |
 | AD-107 | Os campos da web têm a borda clara | ativa |
 | AD-108 | O painel com o conteúdo num quadro e os números em cartões | ativa |
+| AD-109 | Atendimentos do dia mostra o dia inteiro da unidade | ativa |
 | PD-01..PD-31 | Arquitetura do MVP | ativas (ver [plan](features/mvp-filas/plan.md); PD-14..PD-31 detalhadas nos planos das fases 1B e 2) |
 
 ## Produto
@@ -594,6 +595,13 @@ Você, 2026-12-21, depois do novo login: "esses inputs tao com bordas muito marc
 Você, 2026-12-21, com imagens de painéis de referência: "se inspira nesse layout pro painel"; depois, "reveja as cores de background", "deixa o botao de encolher no próprio menu lateral e a busca podemos pensar depois" e "se algo for ficar mais claro, tem que ser o menu. Isso porque ele está um nível acima na UI". **Fica:** o menu no branco, parado, com o botão de recolher ao lado da marca (recolhido, vira uma coluna de ícones e volta como a pessoa deixou); o conteúdo num quadro cinza-claro de cantos redondos, solto da borda, que rola sozinho, com os cartões brancos se destacando nele. Nos números, a variação vai numa pílula ao lado do valor. Nos Indicadores ("remova o texto de olá", "deixe os gráficos menores", "melhore o layout de tudo que tá pra baixo"): os 4 números numa fileira de cartões, com a data da comparação uma vez só, acima deles; os atendidos por dia e, ao lado, o anel de quantos de quem entrou foram atendidos; embaixo, um assunto por aba (sem "Todos" nem "Em breve"); o quadro "Agora" só aparece com atendimento acontecendo. O tema continua claro.
 
 **Por quê:** o quadro separa o que é navegação do que é trabalho e deixa o cabeçalho de cada tela no mesmo lugar; o cartão grande dá ao número principal o gráfico que dá para ler.
+
+
+### AD-109 · Atendimentos do dia mostra o dia inteiro da unidade
+2026-12-21 · ativa · Muda: Atendimentos do dia só com a fila
+Você, 2026-12-21, com a imagem de um painel de clínica: "Queremos uma tela assim também"; escolheu refazer Atendimentos do dia (e não uma tela nova), com os quatro blocos: a fila do dia e os números, as salas agora, as sessões do dia, a lista de espera e os atalhos. **Fica:** no topo, os números do dia (inscritos, na unidade, a caminho, atendidos); à esquerda, a fila como era (filtros, sessão, grupos e ações); à direita, as salas agora (estado e senha, nunca o nome do paciente; as fechadas só pelo nome), as sessões de hoje, a lista de espera por fila e os atalhos. Cada bloco aparece só para quem pode abrir a tela dele (salas: quem opera a estação; lista de espera: quem agenda; atalhos: só os do menu da pessoa). Nenhum dado novo na API.
+
+**Por quê:** a recepção e a gerência passam o dia nessa tela; com as salas, as sessões e a lista de espera ao lado, não precisam trocar de tela para saber como está a unidade.
 
 ## Arquitetura
 
