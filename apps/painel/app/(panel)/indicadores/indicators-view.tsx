@@ -2,20 +2,25 @@
 
 import { AGE_BANDS, localDate } from "@fila-saude/domain";
 import type { Indicators, NetworkIndicators } from "@fila-saude/schemas/unit";
+import { Badge, StatusDot } from "@fila-saude/ui/components/badge";
 import { Button } from "@fila-saude/ui/components/button";
+import { Card } from "@fila-saude/ui/components/card";
+import { Columns, Meter, Trend } from "@fila-saude/ui/components/chart";
+import { Item, ItemContent, ItemDescription, ItemTitle } from "@fila-saude/ui/components/item";
 import { PeriodPicker } from "@fila-saude/ui/components/period-picker";
+import { PageHeader } from "@fila-saude/ui/components/shell";
+import { Skeleton } from "@fila-saude/ui/components/skeleton";
+import { Stat, StatGroup } from "@fila-saude/ui/components/stat";
 import { Segmented } from "@fila-saude/ui/components/toggle-group";
 import { UnitPicker } from "@fila-saude/ui/components/unit-picker";
 import { SmartphoneIcon } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { FormField, Notice, Text } from "@/components/form";
-import { PageHeader } from "@/components/page";
 import { useCurrentUnit, userUnits } from "@/lib/current-unit";
 import {
   advanceRows,
   bucketLabel,
-  type Change,
   type ChangeKind,
   type Choice,
   CUSTOM,
@@ -48,15 +53,8 @@ import { useMe } from "@/lib/session";
 import { useQuery } from "@/lib/use-query";
 import { cn } from "@/lib/utils";
 
-// A variação é só texto colorido, sem pílula.
-const TONES: Record<Change["tone"], string> = {
-  good: "text-success-ink",
-  bad: "text-danger-ink",
-  neutral: "text-muted-foreground",
-};
-
 function Box({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={cn("rounded-lg border border-border bg-card p-5", className)}>{children}</section>;
+  return <Card className={cn("gap-0 p-5", className)}>{children}</Card>;
 }
 
 /**
@@ -182,7 +180,7 @@ export function IndicatorsView() {
       ) : loaded && units.length === 0 ? (
         <Box>Nenhuma unidade com indicadores para você.</Box>
       ) : (
-        <Skeleton />
+        <LoadingSummary />
       )}
     </div>
   );
@@ -280,12 +278,7 @@ function Network({ net, chosen }: { net: NetworkIndicators; chosen: string | nul
                 <td className={`${TD} font-bold`}>{c.name}</td>
                 <td className={`${TD} ds-num`}>
                   <span className="flex items-center gap-3">
-                    <span className="block h-1.5 w-40 flex-none rounded-full bg-neutral-100" aria-hidden>
-                      <i
-                        className={`block h-full rounded-full ${c.id === NETWORK ? "bg-neutral-900" : "bg-primary"}`}
-                        style={{ width: `${c.bar * 100}%` }}
-                      />
-                    </span>
+                    <Meter value={c.bar} tone={c.id === NETWORK ? "ink" : "primary"} className="w-40 flex-none" />
                     {c.attended.toLocaleString("pt-BR")}
                   </span>
                 </td>
@@ -309,7 +302,7 @@ function Network({ net, chosen }: { net: NetworkIndicators; chosen: string | nul
 const LIVE_TONE = { good: "text-success-ink", warn: "text-warning-ink", neutral: "text-muted-foreground" };
 const LIVE_NOTE = (
   <>
-    <span className="size-1.5 rounded-full bg-success-solid" aria-hidden />
+    <StatusDot tone="success" className="size-1.5" aria-hidden />
     atualiza a cada minuto, sem nomes de pacientes
   </>
 );
@@ -388,7 +381,7 @@ function Body({
   if (!shown)
     return (
       <>
-        <Skeleton />
+        <LoadingSummary />
         {network}
       </>
     );
@@ -418,12 +411,9 @@ function Body({
           {tab === "todos" || tab === "pessoas" ? (
             <Group id="pessoas" titled={tab === "todos"}>
               <div className="grid items-start gap-4 lg:grid-cols-2">
-                <section
-                  className="overflow-hidden rounded-lg border border-border bg-card pt-4"
-                  aria-label="O que aconteceu com quem entrou"
-                >
+                <Card role="region" aria-label="O que aconteceu com quem entrou" className="gap-0 pt-4 pb-0">
                   <InPeriod people={m.current.people} outside={m.sections.referredOutside} />
-                </section>
+                </Card>
                 <Who w={m.sections.who} />
               </div>
             </Group>
@@ -443,13 +433,17 @@ function Body({
             </Group>
           ) : null}
           {tab === "todos" ? (
-            <section className="rounded-lg border border-dashed border-neutral-300 px-5 py-4">
-              <h2 className="text-[15px] font-semibold text-neutral-700">Em breve</h2>
-              <p className="mt-1 text-[13px] text-muted-foreground">
-                Tempo de atendimento na sala (falta guardar a hora do "Finalizar"), por que as pessoas desistem e
-                satisfação (NPS), as duas com uma pergunta no app.
-              </p>
-            </section>
+            <Item variant="outline" className="border-dashed px-5 py-4">
+              <ItemContent>
+                <ItemTitle className="text-base text-neutral-700">
+                  <h2>Em breve</h2>
+                </ItemTitle>
+                <ItemDescription>
+                  Tempo de atendimento na sala (falta guardar a hora do "Finalizar"), por que as pessoas desistem e
+                  satisfação (NPS), as duas com uma pergunta no app.
+                </ItemDescription>
+              </ItemContent>
+            </Item>
           ) : null}
         </div>
       </div>
@@ -492,33 +486,18 @@ function Summary({ m, name }: { m: Indicators; name: string }) {
       <h2 id="resumo" className="max-w-[860px] text-[15px] font-normal text-neutral-600">
         {summaryHeadline(name, m)}
       </h2>
-      <section
-        aria-label="Números do período"
-        className="grid overflow-hidden rounded-lg border border-border bg-card sm:grid-cols-2 xl:grid-cols-4"
-      >
+      <StatGroup aria-label="Números do período">
         {KPIS.map((c) => {
           const value = cardValue(m.current, c.card);
           const delta = change(value, cardValue(m.previous, c.card), c.kind);
           return (
-            <div
+            <Stat
               key={c.card}
-              className="flex flex-col gap-1 border-border px-5 pt-4 pb-3 max-xl:border-b xl:not-last:border-r sm:max-xl:odd:border-r"
+              label={c.label}
+              value={value}
+              unit={c.unit.trim()}
+              delta={delta ? { ...delta, versus: versus(m) } : null}
             >
-              <p className="text-[13px] font-bold text-muted-foreground">{c.label}</p>
-              {value === null ? (
-                <span className="py-1.5 text-base text-muted-foreground">sem medida</span>
-              ) : (
-                <span className="text-[30px] leading-tight font-bold ds-num">
-                  {value.toLocaleString("pt-BR")}
-                  <span className="ml-0.5 text-base font-bold text-muted-foreground">{c.unit.trim()}</span>
-                </span>
-              )}
-              {delta ? (
-                <span className="text-xs">
-                  <span className={`font-bold ${TONES[delta.tone]}`}>{delta.text}</span>{" "}
-                  <span className="text-muted-foreground">{versus(m)}</span>
-                </span>
-              ) : null}
               <Trend
                 points={m.series.map((b) => ({ label: bucketLabel(b.key, m.bucket), value: cardValue(b, c.card) }))}
                 unit={c.unit}
@@ -526,10 +505,10 @@ function Summary({ m, name }: { m: Indicators; name: string }) {
                 shape={c.shape}
                 small
               />
-            </div>
+            </Stat>
           );
         })}
-      </section>
+      </StatGroup>
     </section>
   );
 }
@@ -637,17 +616,6 @@ function Demand({ m }: { m: Indicators }) {
   );
 }
 
-function Bar({ share, tone = "bg-primary" }: { share: number; tone?: string }) {
-  return (
-    <div className="h-1.5 overflow-hidden rounded-full bg-neutral-100" aria-hidden>
-      <i
-        className={`block h-full rounded-full ${tone}`}
-        style={{ width: `${Math.max(0, Math.min(1, share)) * 100}%` }}
-      />
-    </div>
-  );
-}
-
 /** IND-08: procura por serviço: pessoas e espera média de cada fila de entrada. */
 function Services({ s }: { s: Indicators["sections"]["services"] }) {
   const max = Math.max(1, ...s.map((x) => x.entered));
@@ -663,7 +631,7 @@ function Services({ s }: { s: Indicators["sections"]["services"] }) {
               className="grid grid-cols-[150px_minmax(0,1fr)_auto] items-center gap-2.5 py-1.5 text-sm"
             >
               <span>{x.name}</span>
-              <Bar share={x.entered / max} />
+              <Meter tone="primary" value={x.entered / max} />
               <span className="text-right ds-num">
                 <b>{x.entered.toLocaleString("pt-BR")}</b>{" "}
                 <span className="ml-1 text-xs text-muted-foreground">
@@ -728,18 +696,14 @@ function Who({ w }: { w: Indicators["sections"]["who"] }) {
       {aged > 0 ? (
         <>
           <p className="mt-3.5 mb-1.5 text-[13px] font-bold text-muted-foreground">Idade</p>
-          <div className="flex h-24 items-end gap-2.5">
-            {AGE_BANDS.map((b) => (
-              <div key={b} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-                <span className="ds-num text-xs font-semibold">{pct(w.ages[b], aged)}</span>
-                <i
-                  className={`block w-full max-w-12 rounded-t ${b === "60+" ? "bg-primary" : "bg-primary/30"}`}
-                  style={{ height: `${(w.ages[b] / maxAge) * 56}px` }}
-                />
-                <span className="text-xs text-muted-foreground">{b}</span>
-              </div>
-            ))}
-          </div>
+          <Columns
+            items={AGE_BANDS.map((b) => ({
+              label: b,
+              value: pct(w.ages[b], aged),
+              share: w.ages[b] / maxAge,
+              strong: b === "60+",
+            }))}
+          />
         </>
       ) : null}
     </Section>
@@ -825,7 +789,7 @@ function Slots({ o }: { o: Indicators["operations"] }) {
           {o.agenda.queues.map((q) => (
             <li key={q.queueId} className="grid grid-cols-[150px_minmax(0,1fr)_70px] items-center gap-2.5 py-1 text-sm">
               <span>{q.name}</span>
-              <Bar share={q.averageDays / maxDays} />
+              <Meter tone="primary" value={q.averageDays / maxDays} />
               <b className="ds-num text-right">
                 {q.averageDays.toLocaleString("pt-BR")} {q.averageDays === 1 ? "dia" : "dias"}
               </b>
@@ -862,7 +826,7 @@ function Advance({ a }: { a: Indicators["sections"]["advance"] }) {
           {rows.map((r) => (
             <li key={r.label} className="grid grid-cols-[130px_minmax(0,1fr)_46px] items-center gap-2.5 py-1.5 text-sm">
               <span>{r.label}</span>
-              <Bar share={r.pct / max} />
+              <Meter tone="primary" value={r.pct / max} />
               <b className="ds-num text-right">{r.pct}%</b>
             </li>
           ))}
@@ -874,135 +838,6 @@ function Advance({ a }: { a: Indicators["sections"]["advance"] }) {
 
 type CardId = Parameters<typeof cardValue>[1];
 type Shape = "line" | "bars";
-type Point = { label: string; value: number | null };
-
-const W = 600;
-const H = 140;
-
-/**
- * IND-03: a tendência do número no período (uma série, sem legenda): linha com área ou barras, com a linha de base e
- * uma guia tracejada no meio. A faixa sem medida fica vazia. Passar o mouse mostra a faixa e o número; a tabela
- * escondida serve ao leitor de tela.
- */
-function Trend({
-  points,
-  unit,
-  label,
-  shape,
-  small = false,
-}: {
-  points: Point[];
-  unit: string;
-  label: string;
-  shape: Shape;
-  small?: boolean;
-}) {
-  const height = small ? "h-[40px]" : "h-[120px]";
-  const [hover, setHover] = useState<number | null>(null);
-  const max = Math.max(1, ...points.map((p) => p.value ?? 0)) * (shape === "line" ? 1.15 : 1);
-  const n = Math.max(1, points.length);
-  const slot = W / n;
-  const x = (i: number) => (n === 1 ? W / 2 : shape === "line" ? (i * W) / (n - 1) : i * slot + slot / 2);
-  const y = (v: number) => H - 2 - (v / max) * (H - 12);
-  const shown = hover === null ? null : points[hover];
-  const text = (p: Point) =>
-    `${p.label}: ${p.value === null ? "sem medida" : `${p.value.toLocaleString("pt-BR")}${unit}`}`;
-  // A linha quebra onde falta medida.
-  const runs: { i: number; v: number }[][] = [];
-  for (const [i, p] of points.entries()) {
-    if (p.value === null) runs.push([]);
-    else (runs.at(-1) ?? runs[runs.push([]) - 1]).push({ i, v: p.value });
-  }
-  const barW = Math.min(46, slot * 0.6);
-  return (
-    <div className="relative mt-1">
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        preserveAspectRatio="none"
-        className={`block ${height} w-full`}
-        aria-hidden="true"
-        focusable="false"
-      >
-        <line x1="0" y1={H - 1} x2={W} y2={H - 1} stroke="var(--ds-web-neutral-200)" strokeWidth="2" />
-        {small ? null : <line x1="0" y1={H / 2} x2={W} y2={H / 2} stroke="var(--ds-web-neutral-200)" strokeDasharray="4 6" />}
-        {shape === "line"
-          ? runs
-              .filter((r) => r.length > 0)
-              .map((r) => {
-                const pts = r.map((p) => `${x(p.i).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ");
-                return (
-                  <g key={r[0].i}>
-                    <polygon
-                      points={`${x(r[0].i).toFixed(1)},${H - 1} ${pts} ${x(r[r.length - 1].i).toFixed(1)},${H - 1}`}
-                      className="fill-primary/10"
-                    />
-                    <polyline
-                      points={pts}
-                      fill="none"
-                      className="stroke-primary"
-                      strokeWidth="1.75"
-                      strokeLinejoin="round"
-                      strokeLinecap="round"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  </g>
-                );
-              })
-          : points.map((p, i) =>
-              p.value === null || p.value === 0 ? null : (
-                <rect
-                  key={p.label}
-                  x={(x(i) - barW / 2).toFixed(1)}
-                  y={y(p.value).toFixed(1)}
-                  width={barW.toFixed(1)}
-                  height={(H - 2 - y(p.value)).toFixed(1)}
-                  rx={Math.min(3, barW / 2)}
-                  className={hover === i ? "fill-primary" : "fill-primary/30"}
-                />
-              ),
-            )}
-        {shape === "line" && hover !== null && shown?.value != null ? (
-          <line
-            x1={x(hover)}
-            y1="0"
-            x2={x(hover)}
-            y2={H}
-            stroke="var(--ds-web-neutral-600)"
-            strokeDasharray="3 4"
-            vectorEffect="non-scaling-stroke"
-          />
-        ) : null}
-      </svg>
-      {/* A dica é só do mouse; teclado e leitor de tela leem a tabela escondida logo abaixo. */}
-      <div className={`absolute inset-x-0 top-0 flex ${height}`} onMouseLeave={() => setHover(null)} aria-hidden>
-        {points.map((p, i) => (
-          // biome-ignore lint/a11y/noStaticElementInteractions: idem, a dica de cada faixa só para o mouse.
-          <div key={p.label} className="h-full flex-1" onMouseEnter={() => setHover(i)} />
-        ))}
-      </div>
-      {shown ? (
-        <span className="pointer-events-none absolute -top-6 left-0 rounded-md bg-neutral-900 px-2 py-0.5 text-xs font-bold text-white">
-          {text(shown)}
-        </span>
-      ) : null}
-      <div className="flex justify-between text-[11px] text-neutral-500 ds-num" aria-hidden>
-        <span>{points[0]?.label}</span>
-        <span>{points.at(-1)?.label}</span>
-      </div>
-      <table className="sr-only">
-        <caption>{label}, por faixa do período</caption>
-        <tbody>
-          {points.map((p) => (
-            <tr key={p.label}>
-              <th scope="row">{p.label}</th>
-              <td>{p.value === null ? "sem medida" : `${p.value}${unit}`}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
 
 const OUTCOME_COLORS: Record<string, string> = {
   attended: "var(--ds-web-success-solid)",
@@ -1035,7 +870,7 @@ function Now({ now }: { now: NonNullable<Indicators["now"]> }) {
         title="Agora"
         note={
           <>
-            <span className="size-1.5 rounded-full bg-success-solid" aria-hidden />
+            <StatusDot tone="success" className="size-1.5" aria-hidden />
             atualiza a cada minuto, só com o dia de hoje no período
           </>
         }
@@ -1099,9 +934,9 @@ function InPeriod({
               </p>
               <ul className="flex flex-wrap gap-1.5">
                 {sent.rows.map((o) => (
-                  <li key={o.label} className="rounded border border-border px-1.5 py-0.5 text-xs text-neutral-600">
+                  <Badge key={o.label} variant="outline" render={<li />}>
                     {o.label}: {o.count.toLocaleString("pt-BR")}
-                  </li>
+                  </Badge>
                 ))}
               </ul>
             </div>
@@ -1117,20 +952,15 @@ function InPeriod({
 }
 
 /** O esqueleto do resumo, sem nada girando. */
-function Skeleton() {
+function LoadingSummary() {
   return (
-    <div
-      className="flex flex-col gap-5 rounded-lg border border-border bg-card p-5"
-      role="status"
-      aria-busy="true"
-      aria-label="Carregando os indicadores"
-    >
-      <div className="h-7 w-2/3 rounded bg-neutral-100" />
+    <Card role="status" aria-busy="true" aria-label="Carregando os indicadores" className="gap-5 p-5">
+      <Skeleton className="h-7 w-2/3" />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[0, 1, 2, 3].map((k) => (
-          <div key={k} className="h-[130px] rounded bg-neutral-50" />
+          <Skeleton key={k} className="h-[130px]" />
         ))}
       </div>
-    </div>
+    </Card>
   );
 }

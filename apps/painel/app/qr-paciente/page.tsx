@@ -3,6 +3,7 @@
 import type { UnitQr } from "@fila-saude/schemas/queue";
 import type { TodaySummary } from "@fila-saude/schemas/unit";
 import { Bubble, DrLino, Logo } from "@fila-saude/ui/components/brand";
+import { WallNote, WallSteps, WallTag } from "@fila-saude/ui/components/wall";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { EntryQr } from "@/components/entry-qr";
@@ -67,31 +68,15 @@ export default function PatientQr() {
             <Bubble className="text-[1.5vw] leading-tight">{speech}</Bubble>
             {valid ? (
               <>
-                <ol className="flex flex-col gap-[1.1vw]">
-                  {STEPS.map((p, i) => (
-                    <li key={p} className="flex items-center gap-[0.7vw] text-[1.2vw] font-bold text-neutral-800">
-                      <span className="flex size-[1.8vw] shrink-0 items-center justify-center rounded-full border-b border-brand-700 bg-primary text-[0.85em] font-semibold text-white">
-                        {i + 1}
-                      </span>
-                      {p}
-                    </li>
-                  ))}
-                </ol>
+                <WallSteps steps={STEPS} />
                 <div className="flex flex-wrap gap-2">
                   {qr.detail?.sessions.map((s) => (
-                    <span
-                      key={s.id}
-                      className="rounded-full bg-brand-50 px-[1vw] py-[0.2vw] text-[0.95vw] font-semibold text-brand-700"
-                    >
-                      {s.queue.toLowerCase()}
-                    </span>
+                    <WallTag key={s.id}>{s.queue.toLowerCase()}</WallTag>
                   ))}
                 </div>
               </>
             ) : null}
-            <p className="rounded-[1vw] bg-warning-bg px-[1.4vw] py-[0.9vw] text-[1vw] font-bold text-warning-ink">
-              sem celular ou não deu certo? fale com a recepção.
-            </p>
+            <WallNote>sem celular ou não deu certo? fale com a recepção.</WallNote>
           </div>
         </div>
       </div>

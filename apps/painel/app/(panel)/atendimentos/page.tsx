@@ -2,13 +2,16 @@
 
 import { attendanceInputSchema, type TodayItem, type TodayList } from "@fila-saude/schemas/queue";
 import { Button } from "@fila-saude/ui/components/button";
+import { Card } from "@fila-saude/ui/components/card";
+import { Empty, EmptyDescription } from "@fila-saude/ui/components/empty";
 import { Filters } from "@fila-saude/ui/components/filters";
 import { SearchField } from "@fila-saude/ui/components/input-group";
+import { PageHeader } from "@fila-saude/ui/components/shell";
 import { ArmchairIcon, CheckIcon, HouseIcon, MegaphoneIcon, StethoscopeIcon, TriangleAlertIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAsk, useConfirm } from "@/components/dialogs";
 import { Notice } from "@/components/form";
-import { PageHeader, SessionState } from "@/components/page";
+import { SessionState } from "@/components/page";
 import { QueueGroup } from "@/components/queue/queue-group";
 import { QueueRow } from "@/components/queue/queue-row";
 import { useApi } from "@/lib/api-context";
@@ -142,7 +145,7 @@ export default function TodayListPage() {
       ) : null}
 
       {session && (can(session.state).open || can(session.state).close) ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card px-4 py-2.5">
+        <Card size="sm" className="flex-row flex-wrap items-center gap-3 px-4">
           <SessionState state={session.state} />
           <span className="text-sm text-neutral-700">
             <strong>{session.taken}</strong>
@@ -196,13 +199,15 @@ export default function TodayListPage() {
               <Notice text={errorFor("session")} />
             </div>
           ) : null}
-        </div>
+        </Card>
       ) : null}
 
       {sessions.length > 0 && fromFilter.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-neutral-300 bg-card px-6 py-10 text-center text-muted-foreground">
-          {emptyQueue(session ? [session] : sessions, timeZone, !session && can("planned").open)}
-        </div>
+        <Empty>
+          <EmptyDescription>
+            {emptyQueue(session ? [session] : sessions, timeZone, !session && can("planned").open)}
+          </EmptyDescription>
+        </Empty>
       ) : null}
       {fromFilter.length > 0 && found.length === 0 ? (
         <p className="text-neutral-600">Ninguém com &quot;{term.trim()}&quot; na fila de hoje.</p>

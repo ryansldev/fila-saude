@@ -48,6 +48,9 @@
 - **A TV pareada é a `TvBoard` do kit**; o painel só formata a hora no fuso da unidade. A Estação usa o `RoomCard`, a `Badge` da fila e o botão secundário para trocar de sala; a classificação usa o `RiskPicker` (o ícone "sugerida pelo app" voltou a ser lido pelo leitor de tela).
 - **O site (landing do AD-094) mantém o layout**: botões e campos do kit, as cores do `web.css`, texto em Inter e o nome da marca em Nunito; o CSS da página guarda só tamanho e posição (`.btn`).
 - **O app alinha pelos tokens sem trocar o kit**: a marca e o movimento já eram os mesmos; os estados (fundo e texto de sucesso, aviso e erro) agora têm uma fonte só (`COLOR`), com os valores da web, que passam no teste de contraste. O resto do app (Nunito, relevo, minúsculas) fica como está.
+- **As telas montadas com as peças do kit, não só com as cores** (depois do teste do usuário: "ainda falta muito pro DS ser aplicado"). Menu lateral no `Shell`/`NavMenu`/`NavItem` (com o `ShellUser` novo), topo no `PageHeader`, cartões no `Card`, faixas no `Alert`, pílulas no `Badge`, linhas no `Item`, vazio no `Empty`, resumo dos Indicadores no `StatGroup`/`Stat`, barras no `Meter`, carregando no `Skeleton`; a cópia do gráfico de tendência saiu do painel (fica a do kit). Um teste novo no painel proíbe peça desenhada à mão: canto junto de borda, fundo ou sombra numa classe.
+- **Peças novas no kit para o que o painel tinha à mão**: `Ticket` (a senha), `StatusDot` (o ponto de "sessão aberta"), `Steps` (o "como funciona" do QR), `Columns` (as faixas de idade), `ItemMedia variant="tile"` (o quadrado do ícone), `Meter` nos tons da marca e escuro, e `wall.tsx` (código de pareamento e aviso da TV, passos, etiquetas e nota do QR do paciente, que crescem com a tela). Estão na vitrine.
+- **Prioridade na fila é pílula azul (info)**, "fora da unidade" é amarela e "a mais comum" é azul; o selo de agendamento do painel (`scheduling/badge`) deu lugar ao `Badge` do kit.
 
 ## Riscos
 

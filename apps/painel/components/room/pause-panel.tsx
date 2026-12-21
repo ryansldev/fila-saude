@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert, AlertDescription } from "@fila-saude/ui/components/alert";
 import { Input } from "@fila-saude/ui/components/input";
 import { Segmented } from "@fila-saude/ui/components/toggle-group";
 import { useEffect, useState } from "react";
@@ -65,9 +66,9 @@ export function PausePanel({
       }}
     >
       <Notice text={refused} />
-      <p className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-neutral-700">
-        {pauseStartText(startsAt, now, timeZone)}
-      </p>
+      <Alert variant="info">
+        <AlertDescription>{pauseStartText(startsAt, now, timeZone)}</AlertDescription>
+      </Alert>
       <div className="flex flex-col gap-3">
         <span className="text-sm font-bold text-foreground">Volta (opcional)</span>
         <Segmented label="Volta" options={CHOICES} current={choice} change={setChoice} />

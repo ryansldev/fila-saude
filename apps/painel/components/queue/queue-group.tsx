@@ -1,3 +1,5 @@
+import { Badge } from "@fila-saude/ui/components/badge";
+import { Card } from "@fila-saude/ui/components/card";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -29,22 +31,25 @@ export function QueueGroup({
         aria-hidden
       />
       {title}
-      <span className="rounded-full bg-neutral-100 px-2 text-xs font-semibold text-neutral-600">{total}</span>
+      <Badge variant="outline" className="ds-num">
+        {total}
+      </Badge>
     </span>
   );
-  const border =
-    tone === "alert" ? "border-warning-border" : tone === "called" ? "border-success-border" : "border-border";
+  const border = tone === "alert" ? "border-warning-border" : tone === "called" ? "border-success-border" : undefined;
   if (collapsed)
     return (
-      <details className={`rounded-lg border bg-card ${border}`}>
-        <summary className="cursor-pointer list-none px-5 py-3">{head}</summary>
-        <ul className="divide-y divide-neutral-100 border-t border-neutral-100 text-muted-foreground">{children}</ul>
-      </details>
+      <Card className={cn("gap-0 py-0", border)}>
+        <details>
+          <summary className="cursor-pointer list-none px-5 py-3">{head}</summary>
+          <ul className="divide-y border-t text-muted-foreground">{children}</ul>
+        </details>
+      </Card>
     );
   return (
-    <section className={`overflow-hidden rounded-lg border bg-card ${border}`}>
-      <header className="border-b border-neutral-100 px-5 py-3">{head}</header>
-      <ul className="divide-y divide-neutral-100">{children}</ul>
-    </section>
+    <Card className={cn("gap-0 py-0", border)}>
+      <header className="border-b px-5 py-3">{head}</header>
+      <ul className="divide-y">{children}</ul>
+    </Card>
   );
 }

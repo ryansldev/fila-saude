@@ -2,7 +2,9 @@
 
 import { type Channel, isInternal, type QueueSetup, sessionMode, type UnitHours } from "@fila-saude/domain";
 import type { Session, SessionInput } from "@fila-saude/schemas/session";
+import { Alert, AlertDescription } from "@fila-saude/ui/components/alert";
 import { Button } from "@fila-saude/ui/components/button";
+import { Item, ItemMedia } from "@fila-saude/ui/components/item";
 import { OptionCard, SummaryRow, TagToggle } from "@fila-saude/ui/components/option-card";
 import {
   CalendarIcon,
@@ -350,10 +352,10 @@ export function SessionWizard({
                   const n = d.slots[c] ?? 0;
                   const put = (v: number) => set({ slots: { ...d.slots, [c]: Math.max(0, v) } });
                   return (
-                    <div key={c} className="flex items-center gap-3.5 rounded-[18px] border border-border p-3.5">
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-primary">
-                        <ch.icon className="size-5" aria-hidden />
-                      </span>
+                    <Item key={c} variant="outline" className="flex-nowrap gap-3.5 p-3.5">
+                      <ItemMedia variant="tile">
+                        <ch.icon aria-hidden />
+                      </ItemMedia>
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="font-semibold">{ch.title}</span>
                         <span className="text-sm text-neutral-600">{ch.who}</span>
@@ -380,7 +382,7 @@ export function SessionWizard({
                         aria-label={`Mais uma vaga ${ch.title}`}
                         onClick={() => put(n + 1)}
                       />
-                    </div>
+                    </Item>
                   );
                 })}
                 <p className="text-right text-lg font-semibold">total {totalSlots(d)} pessoas</p>
@@ -498,9 +500,9 @@ export function SessionWizard({
               />
             ) : null}
             {step === "summary" && warning ? (
-              <p className="rounded-lg border border-warning-border bg-warning-bg px-3 py-2 text-sm font-semibold text-warning-ink">
-                {warning}
-              </p>
+              <Alert variant="warning">
+                <AlertDescription>{warning}</AlertDescription>
+              </Alert>
             ) : null}
           </Ask>
           {praise ? (

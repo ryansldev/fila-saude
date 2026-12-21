@@ -2,6 +2,7 @@ import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { cn } from "@fila-saude/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
+import type * as React from "react";
 
 /**
  * A pílula de estado (AD-104): a palavra do estado sempre escrita, a cor só reforça. `risk-*` são as cinco cores do
@@ -60,4 +61,28 @@ function Badge({
   });
 }
 
-export { Badge, badgeVariants };
+/** Só o ponto de estado, para onde a palavra já está ao lado ou no nome acessível (ex.: "sessão aberta" no menu). */
+function StatusDot({
+  tone = "neutral",
+  className,
+  ...props
+}: React.ComponentProps<"span"> & { tone?: "neutral" | "success" | "warning" | "danger" }) {
+  return (
+    <span
+      data-slot="status-dot"
+      className={cn(
+        "inline-block size-2 shrink-0 rounded-full",
+        {
+          neutral: "bg-neutral-400",
+          success: "bg-success-solid",
+          warning: "bg-warning-solid",
+          danger: "bg-danger-solid",
+        }[tone],
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export { Badge, badgeVariants, StatusDot };

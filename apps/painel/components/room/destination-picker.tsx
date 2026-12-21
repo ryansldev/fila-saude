@@ -1,6 +1,7 @@
 "use client";
 
 import { firstName } from "@fila-saude/domain";
+import { Badge } from "@fila-saude/ui/components/badge";
 import { SearchSelect } from "@fila-saude/ui/components/search-select";
 import { AmbulanceIcon, DoorOpenIcon, HospitalIcon, HouseIcon } from "lucide-react";
 import { useId } from "react";
@@ -69,9 +70,7 @@ export function DestinationPicker({
                   title: (
                     <>
                       {destinationLabel(destinations, c)}
-                      <span className="rounded-full border border-warning-border bg-warning-bg px-2.5 text-xs font-semibold text-warning-ink">
-                        fora da unidade
-                      </span>
+                      <Badge variant="warning">fora da unidade</Badge>
                     </>
                   ),
                   sub: "sai da fila desta unidade",
@@ -82,11 +81,7 @@ export function DestinationPicker({
                   title: (
                     <>
                       {destinationLabel(destinations, c)}
-                      {common.has(c) ? (
-                        <span className="rounded-full border border-brand-100 bg-brand-50 px-2.5 text-xs font-semibold text-primary">
-                          a mais comum
-                        </span>
-                      ) : null}
+                      {common.has(c) ? <Badge variant="info">a mais comum</Badge> : null}
                     </>
                   ),
                   sub: "mesma sessão, mesma senha",

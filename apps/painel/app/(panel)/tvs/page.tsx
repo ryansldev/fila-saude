@@ -1,14 +1,16 @@
 "use client";
 
 import { pairingInputSchema, tvRenameSchema, type UnitTv } from "@fila-saude/schemas/tv";
+import { Badge } from "@fila-saude/ui/components/badge";
 import { Button } from "@fila-saude/ui/components/button";
+import { PageHeader } from "@fila-saude/ui/components/shell";
 import { notify } from "@fila-saude/ui/components/sonner";
 import { TableCell, TableRow } from "@fila-saude/ui/components/table";
 import { PlusIcon } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import { DataTable, ErrorRow, FormField, Notice, Section, SidePanel, Text } from "@/components/form";
-import { PageHeader, RowActions } from "@/components/page";
+import { RowActions } from "@/components/page";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
@@ -22,16 +24,7 @@ const when = (iso: string | null, timeZone: string) =>
 
 /** Situação da TV como selo: verde quando mandou sinal há pouco. */
 function Situation({ online }: { online: boolean }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${
-        online ? "bg-success-bg text-success-ink" : "bg-neutral-100 text-neutral-600"
-      }`}
-    >
-      <span aria-hidden className={`size-1.5 rounded-full ${online ? "bg-success-solid" : "bg-neutral-400"}`} />
-      {online ? "Online" : "Offline"}
-    </span>
-  );
+  return <Badge variant={online ? "success" : "neutral"}>{online ? "Online" : "Offline"}</Badge>;
 }
 
 /** RN-TV-01 / RN-TV-06: parear pelo código que a TV mostra em `/tv`, ver se está online e revogar. */

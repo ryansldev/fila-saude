@@ -1,8 +1,9 @@
 import type { SessionAllocation } from "@fila-saude/schemas/queue";
+import { Badge } from "@fila-saude/ui/components/badge";
 import { Button } from "@fila-saude/ui/components/button";
+import { Card } from "@fila-saude/ui/components/card";
 import { Notice } from "@/components/form";
-import { reasonRow, riskBadge } from "@/lib/scheduling";
-import { Badge } from "./badge";
+import { reasonRow, riskBadge, TONE_BADGE } from "@/lib/scheduling";
 
 /**
  * RN-AL-01/02: quem o sistema sugere para as vagas, na ordem, com os motivos. Só o primeiro leva o
@@ -28,8 +29,8 @@ export function Suggestion({
         ? "Sugestão (sem vagas livres)"
         : `Sugestão para ${free === 1 ? "a vaga livre" : `as ${free} vagas livres`}`;
   return (
-    <section className="rounded-lg border border-border bg-card">
-      <header className="border-b border-neutral-100 px-5 py-4">
+    <Card className="gap-0 py-0">
+      <header className="border-b px-5 py-4">
         <h2 className="text-base font-semibold text-foreground">{title}</h2>
       </header>
       {d.suggestion.length === 0 ? (
@@ -48,9 +49,9 @@ export function Suggestion({
                     <span className="font-bold text-foreground">{x.name}</span>
                     <span className="text-muted-foreground">· {x.age} anos</span>
                     {x.withoutApp ? <span className="text-muted-foreground">· sem app</span> : null}
-                    {risk ? <Badge text={risk.label} tone={risk.tone} /> : null}
-                    {x.selfHarm ? <Badge text="Risco de autolesão · CVV 188 · SAMU 192" tone="danger" /> : null}
-                    {x.noShowAlert ? <Badge text={`${x.noShows} faltas recentes`} tone="neutral" /> : null}
+                    {risk ? <Badge variant={TONE_BADGE[risk.tone]}>{risk.label}</Badge> : null}
+                    {x.selfHarm ? <Badge variant="danger">Risco de autolesão · CVV 188 · SAMU 192</Badge> : null}
+                    {x.noShowAlert ? <Badge variant="neutral">{x.noShows} faltas recentes</Badge> : null}
                   </div>
                   <span className="text-sm text-neutral-600" title={x.risk.rule}>
                     {reasonRow(x.risk, x.reasons)}
@@ -74,6 +75,6 @@ export function Suggestion({
           })}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

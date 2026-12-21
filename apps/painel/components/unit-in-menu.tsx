@@ -1,9 +1,9 @@
 "use client";
 
 import type { TodaySummary, UnitKind } from "@fila-saude/schemas/unit";
-import { Badge } from "@fila-saude/ui/components/badge";
+import { Badge, StatusDot } from "@fila-saude/ui/components/badge";
 import { Button } from "@fila-saude/ui/components/button";
-import { ItemButton } from "@fila-saude/ui/components/item";
+import { Item, ItemButton, ItemMedia } from "@fila-saude/ui/components/item";
 import { Building2Icon, ChevronDownIcon, IdCardIcon, MapPinIcon } from "lucide-react";
 import { useState } from "react";
 import { SidePanel } from "@/components/form";
@@ -26,25 +26,19 @@ export function UnitInMenu() {
   const [open, setOpen] = useState(false);
   if (!loaded) return null;
   if (error || all.length === 0)
-    return (
-      <p className="mx-3 mb-2 rounded-md bg-neutral-50 px-3 py-2 text-sm text-muted-foreground">
-        {error ?? "Nenhuma unidade"}
-      </p>
-    );
+    return <p className="mx-3 mb-2 px-2.5 text-sm text-muted-foreground">{error ?? "Nenhuma unidade"}</p>;
   const summaryOf = (id: string) => today.detail?.find((h) => h.unitId === id);
   const hasOpenSession = (summaryOf(current ?? "")?.open ?? 0) > 0;
   const several = all.length > 1;
   const content = (
     <>
-      <span className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-brand-50 text-brand-700">
-        <Building2Icon className="size-3.5" aria-hidden />
-      </span>
+      <ItemMedia variant="tile" className="size-6 [&_svg]:size-3.5">
+        <Building2Icon aria-hidden />
+      </ItemMedia>
       <span className="min-w-0 flex-1 truncate text-left text-base font-medium text-foreground">
         {unit?.name ?? "Escolha a unidade"}
       </span>
-      {hasOpenSession ? (
-        <span className="size-2 shrink-0 rounded-full bg-success-solid" role="img" aria-label="sessão aberta" />
-      ) : null}
+      {hasOpenSession ? <StatusDot tone="success" role="img" aria-label="sessão aberta" /> : null}
       {several ? <ChevronDownIcon className="shrink-0 text-neutral-500" aria-hidden /> : null}
     </>
   );
@@ -62,12 +56,14 @@ export function UnitInMenu() {
           {content}
         </Button>
       ) : (
-        <div
-          className={cn("flex items-center rounded-md border border-border bg-card", box)}
+        <Item
+          variant="outline"
+          size="xs"
+          className={cn("w-auto flex-nowrap bg-card", box)}
           title={unit ? hint(unit) : undefined}
         >
           {content}
-        </div>
+        </Item>
       )}
       <SidePanel open={open} onClose={() => setOpen(false)} title="Em qual unidade você está?">
         <ul className="flex flex-col gap-3">
@@ -85,14 +81,9 @@ export function UnitInMenu() {
                   }}
                   className="grid grid-cols-[36px_1fr_auto] items-start gap-3 p-4"
                 >
-                  <span
-                    className={cn(
-                      "flex size-9 items-center justify-center rounded-md",
-                      chosen ? "bg-primary text-white" : "bg-brand-50 text-brand-700",
-                    )}
-                  >
-                    <Building2Icon className="size-4.5" aria-hidden />
-                  </span>
+                  <ItemMedia variant="tile" className={cn("size-9", chosen && "bg-primary text-primary-foreground")}>
+                    <Building2Icon aria-hidden />
+                  </ItemMedia>
                   <span className="flex min-w-0 flex-col gap-1">
                     <span className="text-base font-semibold text-foreground">{u.name}</span>
                     {u.address ? (

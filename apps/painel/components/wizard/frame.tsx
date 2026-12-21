@@ -1,7 +1,10 @@
 "use client";
 
+import { Badge } from "@fila-saude/ui/components/badge";
 import { Bubble, DrLino } from "@fila-saude/ui/components/brand";
 import { Button } from "@fila-saude/ui/components/button";
+import { Card } from "@fila-saude/ui/components/card";
+import { Meter } from "@fila-saude/ui/components/chart";
 import { Volume2Icon, VolumeXIcon, XIcon } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useState } from "react";
 import { Notice } from "@/components/form";
@@ -104,18 +107,10 @@ export function WizardFrame({
   children: ReactNode;
 }) {
   return (
-    <div
-      ref={frameRef}
-      className="relative flex min-h-[640px] flex-col overflow-hidden rounded-[22px] border border-neutral-300 bg-card shadow-[0_10px_30px_#0f172a1a]"
-    >
+    <Card ref={frameRef} className="relative min-h-[640px] gap-0 py-0">
       <div className="flex items-center gap-4 px-6 py-4">
         <Button variant="text" size="icon" icon={XIcon} aria-label="Sair sem salvar" onClick={onClose} />
-        <div className="h-4 flex-1 overflow-hidden rounded-full bg-neutral-100" aria-hidden>
-          <div
-            className="h-full rounded-full bg-primary transition-[width] motion-reduce:transition-none"
-            style={{ width: `${done ? 100 : ((index + 1) / total) * 100}%` }}
-          />
-        </div>
+        <Meter tone="primary" value={done ? 1 : (index + 1) / total} className="h-2.5 flex-1" />
         <span className="text-sm font-semibold whitespace-nowrap text-muted-foreground">
           {Math.min(index + 1, total)} de {total}
         </span>
@@ -128,7 +123,7 @@ export function WizardFrame({
         />
       </div>
       {children}
-    </div>
+    </Card>
   );
 }
 
@@ -184,9 +179,7 @@ export function PraiseBar({ text }: { text: string }) {
 }
 
 export function Pill({ children }: { children: ReactNode }) {
-  return (
-    <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-[13px] font-semibold text-brand-700">{children}</span>
-  );
+  return <Badge variant="info">{children}</Badge>;
 }
 
 /** Os grupos do resumo, cada um num cartão com as linhas (SummaryRow). */
@@ -196,7 +189,7 @@ export function SummaryGroups({ groups }: { groups: { title: string; rows: React
       {groups.map((g) => (
         <div key={g.title} className="flex flex-col gap-2">
           <h3 className="font-semibold">{g.title}</h3>
-          <div className="overflow-hidden rounded-[18px] border border-border">{g.rows}</div>
+          <Card className="gap-0 py-0">{g.rows}</Card>
         </div>
       ))}
     </div>

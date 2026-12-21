@@ -3,6 +3,7 @@
 import { assignmentUnitKey } from "@fila-saude/domain";
 import { assignmentsSchema, staffUserInputSchema } from "@fila-saude/schemas/user";
 import { Button } from "@fila-saude/ui/components/button";
+import { PageHeader } from "@fila-saude/ui/components/shell";
 import { notify } from "@fila-saude/ui/components/sonner";
 import { TableCell, TableRow } from "@fila-saude/ui/components/table";
 import { PlusIcon, XIcon } from "lucide-react";
@@ -20,7 +21,7 @@ import {
   SidePanel,
   Text,
 } from "@/components/form";
-import { PageHeader, RowActions } from "@/components/page";
+import { RowActions } from "@/components/page";
 import { useApi } from "@/lib/api-context";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
 import {

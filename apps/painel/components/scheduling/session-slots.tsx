@@ -1,7 +1,8 @@
 import type { SessionAllocation } from "@fila-saude/schemas/queue";
-import { allocatedSituation, allocateUntil, slotText, whenInTimeZone } from "@/lib/scheduling";
+import { Badge } from "@fila-saude/ui/components/badge";
+import { Card } from "@fila-saude/ui/components/card";
+import { allocatedSituation, allocateUntil, slotText, TONE_BADGE, whenInTimeZone } from "@/lib/scheduling";
 import { AnswerButtons } from "./answer-buttons";
-import { Badge } from "./badge";
 import type { Answer } from "./kinds";
 import { SlotBars } from "./slot-bars";
 
@@ -23,8 +24,8 @@ export function SessionSlots({
   const confirmed = d.allocated.filter((a) => a.state !== "allocated").length;
   const pending = d.allocated.length - confirmed;
   return (
-    <section className="rounded-lg border border-border bg-card">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 px-5 py-4">
+    <Card className="gap-0 py-0">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
         <div className="flex flex-col gap-0.5">
           <h2 className="text-base font-semibold text-foreground">
             {d.session.slots === null
@@ -57,7 +58,7 @@ export function SessionSlots({
                     </div>
                   ) : null}
                 </div>
-                <Badge text={s.label} tone={s.tone} />
+                <Badge variant={TONE_BADGE[s.tone]}>{s.label}</Badge>
                 {a.state === "allocated" ? (
                   <AnswerButtons
                     sending={sending}
@@ -70,6 +71,6 @@ export function SessionSlots({
           })}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

@@ -3,8 +3,10 @@
 import { OCCUPATIONS, type Occupation } from "@fila-saude/domain";
 import type { QueueInput } from "@fila-saude/schemas/queues";
 import { Button, buttonVariants } from "@fila-saude/ui/components/button";
+import { Item } from "@fila-saude/ui/components/item";
 import { OptionCard, SummaryRow, TagToggle } from "@fila-saude/ui/components/option-card";
 import { Textarea } from "@fila-saude/ui/components/textarea";
+import { Ticket } from "@fila-saude/ui/components/ticket";
 import { Segmented } from "@fila-saude/ui/components/toggle-group";
 import {
   ArrowRightLeftIcon,
@@ -401,7 +403,7 @@ function Question({
             ))}
           </div>
           {d.channels.includes("app") ? (
-            <div className="flex flex-col gap-2 rounded-lg border border-dashed border-border p-3">
+            <Item variant="outline" className="flex-col items-stretch gap-2 border-dashed p-3">
               <span className="font-semibold">Pelo app, a pessoa precisa mostrar o papel da requisição?</span>
               <Segmented
                 label="Requisição pelo app"
@@ -412,7 +414,7 @@ function Question({
                   { id: "yes", label: "sim, manda a foto" },
                 ]}
               />
-            </div>
+            </Item>
           ) : null}
         </div>
       );
@@ -420,7 +422,7 @@ function Question({
       return (
         <div className="flex flex-col gap-3">
           {d.channels.map((c) => (
-            <div key={c} className="flex flex-col gap-2 rounded-lg border border-border p-3">
+            <Item key={c} variant="outline" className="flex-col items-stretch gap-2 p-3">
               <span className="font-semibold">{ARRIVAL_LABEL[c]}</span>
               <Segmented
                 label={`Prazo de ${ARRIVAL_LABEL[c]}`}
@@ -428,7 +430,7 @@ function Question({
                 change={(v) => set({ release: { ...d.release, [c]: v } })}
                 options={RELEASES}
               />
-            </div>
+            </Item>
           ))}
         </div>
       );
@@ -443,9 +445,9 @@ function Question({
               onChange={(prefix) => set({ prefix: prefix.replace(/[^A-Za-z]/g, "").toUpperCase() })}
             />
           </FormField>
-          <div className="flex flex-col items-center gap-1 rounded-[20px] border border-b-[5px] border-border px-9 py-4">
+          <div className="flex flex-col items-center gap-2">
             <small className="font-semibold text-muted-foreground">a senha fica</small>
-            <b className="text-5xl leading-none font-semibold text-primary">{d.prefix || "T"}-001</b>
+            <Ticket size="lg">{d.prefix || "T"}-001</Ticket>
           </div>
         </div>
       );

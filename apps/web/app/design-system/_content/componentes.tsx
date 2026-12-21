@@ -12,7 +12,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@fila-saude/ui/components/alert-dialog";
-import { Badge } from "@fila-saude/ui/components/badge";
+import { Badge, StatusDot } from "@fila-saude/ui/components/badge";
 import { DrLino } from "@fila-saude/ui/components/brand";
 import {
   Breadcrumb,
@@ -32,6 +32,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@fila-saude/ui/components/card";
+import { Columns } from "@fila-saude/ui/components/chart";
 import { Checkbox } from "@fila-saude/ui/components/checkbox";
 import {
   Dialog,
@@ -83,10 +84,12 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@fila-saude/ui/components/sheet";
+import { Step, Steps } from "@fila-saude/ui/components/steps";
 import { Switch } from "@fila-saude/ui/components/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@fila-saude/ui/components/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@fila-saude/ui/components/tabs";
 import { Textarea } from "@fila-saude/ui/components/textarea";
+import { Ticket } from "@fila-saude/ui/components/ticket";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@fila-saude/ui/components/tooltip";
 import {
   CircleAlertIcon,
@@ -282,6 +285,46 @@ export function PilulasEAvisos() {
           <Badge variant="success">chamando</Badge>
           <Badge variant="warning">sem sala chamando</Badge>
           <Badge variant="danger">saiu da fila</Badge>
+        </Example>
+      </DocSection>
+      <DocSection
+        title="Senha e ponto de estado"
+        lead="A senha em algarismos de largura fixa; o ponto só onde a palavra já está ao lado."
+      >
+        <Example code={`<Ticket>C-012</Ticket>\n<StatusDot tone="success" role="img" aria-label="sessão aberta" />`}>
+          <Ticket>C-012</Ticket>
+          <Ticket size="lg">T-001</Ticket>
+          <span className="inline-flex items-center gap-2 text-sm text-neutral-700">
+            <StatusDot tone="success" aria-hidden />
+            sessão aberta
+          </span>
+        </Example>
+      </DocSection>
+      <DocSection title="Passos" lead="Como funciona, em ordem. O aviso final usa o tom de atenção.">
+        <Example
+          className="justify-start"
+          code={`<Steps>\n  <Step mark={1}>…</Step>\n  <Step mark="!" tone="warning">…</Step>\n</Steps>`}
+        >
+          <Steps>
+            <Step mark={1}>A pessoa aponta a câmera para o código.</Step>
+            <Step mark={2}>O app confirma a presença na fila.</Step>
+            <Step mark="!" tone="warning">
+              Sem celular: a recepção marca a presença.
+            </Step>
+          </Steps>
+        </Example>
+      </DocSection>
+      <DocSection title="Colunas" lead="Comparar poucas faixas lado a lado; a coluna que a frase destaca vem cheia.">
+        <Example code={`<Columns items={[{ label: "60+", value: "31%", share: 1, strong: true }]} />`}>
+          <Columns
+            className="w-72"
+            items={[
+              { label: "0-17", value: "12%", share: 0.39 },
+              { label: "18-39", value: "26%", share: 0.84 },
+              { label: "40-59", value: "31%", share: 1 },
+              { label: "60+", value: "31%", share: 1, strong: true },
+            ]}
+          />
         </Example>
       </DocSection>
       <DocSection title="Pílulas de risco">

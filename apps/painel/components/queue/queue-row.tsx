@@ -1,4 +1,6 @@
 import type { TodayItem } from "@fila-saude/schemas/queue";
+import { Badge } from "@fila-saude/ui/components/badge";
+import { Ticket } from "@fila-saude/ui/components/ticket";
 import { ClockIcon, IdCardIcon, StethoscopeIcon, UsersRoundIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Notice } from "@/components/form";
@@ -30,36 +32,25 @@ export function QueueRow({
   const guardian = guardianText(i.guardian);
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
-      <span className="w-20 shrink-0 rounded-lg bg-neutral-100 py-1 text-center ds-num text-lg font-semibold text-neutral-800">
-        {i.ticket}
-      </span>
+      <Ticket>{i.ticket}</Ticket>
       <div className="flex min-w-56 flex-1 flex-col gap-1">
-        <span className="flex flex-wrap items-center gap-2 font-bold text-foreground">
+        <span className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
           {i.name}
-          {i.priority ? (
-            <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-600">prioridade</span>
-          ) : null}
-          {i.skips > 0 ? (
-            <span className="rounded-full bg-warning-bg px-2 py-0.5 text-xs font-bold text-warning-ink">
-              {i.skips === 1 ? "1 pulo" : `${i.skips} pulos`}
-            </span>
-          ) : null}
+          {i.priority ? <Badge variant="info">prioridade</Badge> : null}
+          {i.skips > 0 ? <Badge variant="warning">{i.skips === 1 ? "1 pulo" : `${i.skips} pulos`}</Badge> : null}
           {guardian ? (
-            <span
-              title={guardian.label}
-              className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-bold text-neutral-700"
-            >
-              <UsersRoundIcon className="size-3.5" aria-hidden />
+            <Badge variant="outline" title={guardian.label}>
+              <UsersRoundIcon aria-hidden />
               <span className="sr-only">inscrição feita </span>
               {guardian.text}
-            </span>
+            </Badge>
           ) : null}
         </span>
         <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-neutral-100 px-2 py-0.5 font-semibold text-neutral-700">
-            <StethoscopeIcon className="size-3.5" aria-hidden />
+          <Badge variant="outline">
+            <StethoscopeIcon aria-hidden />
             {i.queue}
-          </span>
+          </Badge>
           <span className={cn("font-semibold", TONE_COLOR[c.tone])}>{c.text}</span>
           {c.time ? (
             <span className="inline-flex items-center gap-1 text-muted-foreground">

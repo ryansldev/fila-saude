@@ -1,5 +1,7 @@
 "use client";
 
+import { buttonVariants } from "@fila-saude/ui/components/button";
+import { PageHeader } from "@fila-saude/ui/components/shell";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { canAccess, panelMenu, type UserProfile } from "@/lib/navigation";
@@ -17,17 +19,16 @@ export function ProtectedContent({
   if (canAccess(path, profiles)) return children;
   const destination = panelMenu(profiles)[0];
   return (
-    <div className="flex max-w-lg flex-col gap-3">
-      <h1 className="text-2xl font-bold text-neutral-900">Sem acesso</h1>
-      <p className="text-neutral-700">Esta página não faz parte das suas permissões no painel.</p>
-      {destination ? (
-        <Link
-          href={destination.href}
-          className="self-start rounded-lg px-3 py-2 font-medium text-primary hover:bg-neutral-100"
-        >
-          Ir para {destination.label}
-        </Link>
-      ) : null}
-    </div>
+    <PageHeader
+      title="Sem acesso"
+      description="Esta página não faz parte das suas permissões no painel."
+      actions={
+        destination ? (
+          <Link href={destination.href} className={buttonVariants({ variant: "secondary" })}>
+            Ir para {destination.label}
+          </Link>
+        ) : null
+      }
+    />
   );
 }

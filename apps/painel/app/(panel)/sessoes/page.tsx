@@ -6,6 +6,7 @@ import type { Session } from "@fila-saude/schemas/session";
 
 import { sessionEditSchema, visibilityInputSchema } from "@fila-saude/schemas/session";
 import { Button } from "@fila-saude/ui/components/button";
+import { PageHeader } from "@fila-saude/ui/components/shell";
 import { notify } from "@fila-saude/ui/components/sonner";
 import { TableCell, TableRow } from "@fila-saude/ui/components/table";
 import { PlusIcon } from "lucide-react";
@@ -23,7 +24,7 @@ import {
   SwitchField,
   Text,
 } from "@/components/form";
-import { PageHeader, RowActions, SessionState } from "@/components/page";
+import { RowActions, SessionState } from "@/components/page";
 import { Bands } from "@/components/session/bands";
 import { SessionWizard } from "@/components/session/session-wizard";
 import { useApi } from "@/lib/api-context";

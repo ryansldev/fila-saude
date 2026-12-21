@@ -1,7 +1,6 @@
 "use client";
 
 import { Alert, AlertDescription, AlertTitle } from "@fila-saude/ui/components/alert";
-import { Avatar, AvatarFallback } from "@fila-saude/ui/components/avatar";
 import { Badge } from "@fila-saude/ui/components/badge";
 import { BrandMark, DrLino } from "@fila-saude/ui/components/brand";
 import { Button } from "@fila-saude/ui/components/button";
@@ -28,6 +27,7 @@ import {
   Shell,
   ShellMain,
   ShellSidebar,
+  ShellUser,
 } from "@fila-saude/ui/components/shell";
 import { Stat, StatGroup } from "@fila-saude/ui/components/stat";
 import { TvBoard } from "@fila-saude/ui/components/tv-board";
@@ -65,7 +65,7 @@ export function Casca() {
       >
         <Example
           className="block p-0"
-          code={`<Shell>\n  <ShellSidebar>\n    <NavMenu aria-label="Menu do painel">\n      <NavGroup title="Gestão">\n        <NavItem render={<Link href="/indicadores" />} current>…</NavItem>\n      </NavGroup>\n    </NavMenu>\n  </ShellSidebar>\n  <ShellMain>…</ShellMain>\n</Shell>`}
+          code={`<Shell>\n  <ShellSidebar>\n    <NavMenu aria-label="Menu do painel">\n      <NavGroup title="Gestão">\n        <NavItem render={<Link href="/indicadores" />} current>…</NavItem>\n      </NavGroup>\n    </NavMenu>\n    <ShellUser name="Ana Souza" detail="ana.souza" action={…} />\n  </ShellSidebar>\n  <ShellMain>…</ShellMain>\n</Shell>`}
         >
           <Shell className="min-h-0 bg-transparent">
             <ShellSidebar className="static h-auto">
@@ -102,16 +102,11 @@ export function Casca() {
                   </NavItem>
                 </NavGroup>
               </NavMenu>
-              <div className="mx-3 flex items-center gap-3 rounded-lg border border-border p-3">
-                <Avatar>
-                  <AvatarFallback>AS</AvatarFallback>
-                </Avatar>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">Ana Souza</p>
-                  <p className="truncate text-sm text-neutral-600">ana.souza</p>
-                </div>
-                <Button variant="text" size="iconCompact" icon={LogOutIcon} aria-label="Sair" />
-              </div>
+              <ShellUser
+                name="Ana Souza"
+                detail="ana.souza"
+                action={<Button variant="text" size="iconCompact" icon={LogOutIcon} aria-label="Sair" />}
+              />
             </ShellSidebar>
             <ShellMain className="px-8 py-6">
               <PageHeader

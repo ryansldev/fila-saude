@@ -1,8 +1,10 @@
 import type { CallListItem } from "@fila-saude/schemas/queue";
+import { Badge } from "@fila-saude/ui/components/badge";
+import { Item } from "@fila-saude/ui/components/item";
 import { PhoneIcon } from "lucide-react";
 import { whenInTimeZone } from "@/lib/scheduling";
+import { cn } from "@/lib/utils";
 import { AnswerButtons } from "./answer-buttons";
-import { Badge } from "./badge";
 import type { Answer } from "./kinds";
 
 /** RN-CONF-03: quem foi alocado e não respondeu, pela sessão mais próxima; destacado depois do prazo. */
@@ -25,9 +27,14 @@ export function CallList({
   return (
     <ul className="flex flex-col gap-3">
       {items.map((i) => (
-        <li
+        <Item
           key={i.entryId}
-          className={`flex flex-col gap-3 rounded-lg border p-4 ${i.highlighted ? "border-warning-border bg-warning-bg" : "border-border bg-card"}`}
+          render={<li />}
+          variant="outline"
+          className={cn(
+            "flex-col items-stretch gap-3 bg-card p-4",
+            i.highlighted && "border-warning-border bg-warning-bg",
+          )}
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="flex flex-col gap-1">
@@ -36,7 +43,7 @@ export function CallList({
                 {i.queue} · {whenInTimeZone(i.session.start, timeZone)}
               </span>
             </div>
-            {i.highlighted ? <Badge text="Sem resposta: ligar" tone="alert" /> : null}
+            {i.highlighted ? <Badge variant="warning">Sem resposta: ligar</Badge> : null}
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             <span className="inline-flex items-center gap-1.5 font-bold text-foreground">
@@ -49,7 +56,7 @@ export function CallList({
             ) : null}
           </div>
           <AnswerButtons sending={sending} onAnswer={(r) => answer(i.entryId, i.name, r)} error={errorFor(i.entryId)} />
-        </li>
+        </Item>
       ))}
     </ul>
   );

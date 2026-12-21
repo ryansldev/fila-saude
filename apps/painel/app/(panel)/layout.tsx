@@ -1,13 +1,16 @@
 "use client";
 
-import { Logo } from "@fila-saude/ui/components/brand";
+import { BrandMark } from "@fila-saude/ui/components/brand";
 import { Button } from "@fila-saude/ui/components/button";
+import { NavGroup, NavItem, NavMenu, Shell, ShellMain, ShellSidebar, ShellUser } from "@fila-saude/ui/components/shell";
 import { Toaster } from "@fila-saude/ui/components/sonner";
+import { Spinner } from "@fila-saude/ui/components/spinner";
 import { CircleIcon, LogOutIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { DialogsProvider } from "@/components/dialogs";
+import { Notice } from "@/components/form";
 import { ProtectedContent } from "@/components/protected-content";
 import { MenuCounter } from "@/components/scheduling/menu-counter";
 import { SignalBand } from "@/components/signal-band";
@@ -65,8 +68,18 @@ function Frame({ children }: { children: ReactNode }) {
     if (other) choose(other);
   }, [path, allProfiles, units, unitId, choose]);
 
-  if (me.state === "error") return <p className="p-8 text-neutral-700">Não foi possível carregar. Tente de novo.</p>;
-  if (me.state !== "authenticated") return <p className="p-8 text-neutral-500">Carregando...</p>;
+  if (me.state === "error")
+    return (
+      <div className="p-8">
+        <Notice text="Não foi possível carregar. Tente de novo." />
+      </div>
+    );
+  if (me.state !== "authenticated")
+    return (
+      <div className="flex items-center gap-2 p-8 text-muted-foreground">
+        <Spinner /> Carregando…
+      </div>
+    );
 
   const profiles = profilesInUnit(me.me.profiles, unitId);
   const menu = panelMenu(profiles);
@@ -74,75 +87,46 @@ function Frame({ children }: { children: ReactNode }) {
     (g) => g.items.length > 0,
   );
   const active = (href: string) => path === href || path.startsWith(`${href}/`);
-  const initials = me.me.name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? "")
-    .join("");
 
   return (
-    <div className="flex min-h-screen flex-1 bg-neutral-100/70">
-      <nav
-        aria-label="Menu do painel"
-        className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-border bg-card"
-      >
-        <div className="flex items-center gap-2.5 px-5 pt-6 pb-5">
-          <Logo className="size-9 text-primary" />
-          <span className="text-lg font-semibold tracking-tight text-foreground">fila saúde</span>
-        </div>
+    <Shell className="flex-1">
+      <ShellSidebar>
+        <BrandMark className="px-5" />
         <UnitInMenu />
-        <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-3">
+        <NavMenu aria-label="Menu do painel" className="flex-1 overflow-y-auto px-3">
           {groups.map((g) => (
-            <div key={g.id} className="flex flex-col gap-1">
-              <p className="px-3 pb-1 text-xs font-semibold text-neutral-500">{g.title}</p>
+            <NavGroup key={g.id} title={g.title}>
               {g.items.map((item) => {
                 const Icon = MENU_ICONS[item.href] ?? CircleIcon;
                 const current = active(item.href);
                 return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-current={current ? "page" : undefined}
-                    className={
-                      current
-                        ? "flex items-center gap-3 rounded-lg bg-primary px-3 py-2.5 font-bold text-white shadow-[0_3px_0_0_var(--color-primary-700)]"
-                        : "flex items-center gap-3 rounded-lg px-3 py-2.5 font-semibold text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-foreground"
-                    }
-                  >
-                    <Icon className="size-5 shrink-0" strokeWidth={current ? 2.4 : 2} />
+                  <NavItem key={item.href} render={<Link href={item.href} />} current={current}>
+                    <Icon aria-hidden />
                     {item.label}
-                    {item.href === "/agendamento" ? <MenuCounter active={current} /> : null}
-                  </Link>
+                    {item.href === "/agendamento" ? <MenuCounter /> : null}
+                  </NavItem>
                 );
               })}
-            </div>
+            </NavGroup>
           ))}
-        </div>
-        <div className="m-3 flex items-center gap-3 rounded-lg border border-border p-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-600">
-            {initials}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold text-foreground">{me.me.name}</p>
-            <p className="truncate text-xs text-muted-foreground">{me.me.login}</p>
-          </div>
-          <Button
-            variant="text"
-            size="icon"
-            aria-label="Sair"
-            title="Sair"
-            onClick={async () => setLeaveError(await leave(api, (href) => window.location.replace(href)))}
-          >
-            <LogOutIcon />
-          </Button>
-        </div>
-        {leaveError ? (
-          <p role="alert" className="mx-3 mb-3 text-sm font-bold text-danger-ink">
-            {leaveError}
-          </p>
-        ) : null}
-      </nav>
-      <main className="min-w-0 flex-1 px-10 py-8">
+        </NavMenu>
+        <ShellUser
+          name={me.me.name}
+          detail={me.me.login}
+          action={
+            <Button
+              variant="text"
+              size="iconCompact"
+              icon={LogOutIcon}
+              aria-label="Sair"
+              title="Sair"
+              onClick={async () => setLeaveError(await leave(api, (href) => window.location.replace(href)))}
+            />
+          }
+        />
+        {leaveError ? <Notice text={leaveError} className="mx-3" /> : null}
+      </ShellSidebar>
+      <ShellMain>
         <SignalBand unitId={unitId} profiles={profiles.map((p) => p.profile)} />
         <DialogsProvider>
           <ProtectedContent path={path} profiles={profiles}>
@@ -150,7 +134,7 @@ function Frame({ children }: { children: ReactNode }) {
           </ProtectedContent>
         </DialogsProvider>
         <Toaster />
-      </main>
-    </div>
+      </ShellMain>
+    </Shell>
   );
 }

@@ -44,11 +44,13 @@ const LEVELS: Record<string, string> = {
   routine: "Rotina",
 };
 
-export const TONE_CLASSES: Record<Tone, string> = {
-  neutral: "bg-slate-100 text-slate-700",
-  alert: "bg-amber-100 text-amber-900",
-  ok: "bg-emerald-100 text-emerald-800",
-};
+/** Cor da pílula de cada tom (a variante do Badge do kit). */
+export const TONE_BADGE = {
+  neutral: "neutral",
+  alert: "warning",
+  ok: "success",
+  danger: "danger",
+} as const satisfies Record<Tone | "danger", string>;
 
 export type Bar = "confirmed" | "pending" | "free";
 

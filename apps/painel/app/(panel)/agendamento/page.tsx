@@ -1,14 +1,17 @@
 "use client";
 
 import type { CallListItem, QueueWaitlist, SessionAllocation } from "@fila-saude/schemas/queue";
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@fila-saude/ui/components/alert";
 import { Button } from "@fila-saude/ui/components/button";
+import { Card, CardHeader, CardTitle } from "@fila-saude/ui/components/card";
 import { ItemButton } from "@fila-saude/ui/components/item";
+import { PageHeader } from "@fila-saude/ui/components/shell";
 import { notify } from "@fila-saude/ui/components/sonner";
 import { Segmented } from "@fila-saude/ui/components/toggle-group";
+import { PhoneIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import { Notice, Selection, SidePanel } from "@/components/form";
-import { PageHeader } from "@/components/page";
 import { CallList } from "@/components/scheduling/call-list";
 import type { Answer } from "@/components/scheduling/kinds";
 import { SessionSlots } from "@/components/scheduling/session-slots";
@@ -164,14 +167,16 @@ export default function Scheduling() {
       <Notice text={list.error ?? allocation.error ?? callList.error ?? null} />
 
       {pendingChecks ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning-border bg-warning-bg px-4 py-3 text-warning-ink">
-          <span>
-            <strong>{pendingChecks.howMany}</strong> · {pendingChecks.oldest}
-          </span>
-          <Button size="compact" variant="secondary" onClick={() => setSeeCallList(true)}>
-            Ver lista de ligação
-          </Button>
-        </div>
+        <Alert variant="warning">
+          <PhoneIcon aria-hidden />
+          <AlertTitle>{pendingChecks.howMany}</AlertTitle>
+          <AlertDescription>{pendingChecks.oldest}</AlertDescription>
+          <AlertAction>
+            <Button size="compact" variant="secondary" onClick={() => setSeeCallList(true)}>
+              Ver lista de ligação
+            </Button>
+          </AlertAction>
+        </Alert>
       ) : null}
 
       {list.detail && queues.length === 0 ? (
@@ -180,12 +185,14 @@ export default function Scheduling() {
 
       {queue ? (
         <div className="grid items-start gap-4 lg:grid-cols-[280px_1fr]">
-          <section className="overflow-hidden rounded-lg border border-border bg-card">
-            <h2 className="px-4 pt-4 pb-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">
-              Sessões privadas
-            </h2>
+          <Card size="sm" className="gap-2">
+            <CardHeader>
+              <CardTitle>
+                <h2>Sessões privadas</h2>
+              </CardTitle>
+            </CardHeader>
             {queue.sessions.length === 0 ? (
-              <p className="px-4 pb-4 text-sm text-neutral-600">
+              <p className="px-3 text-sm text-neutral-600">
                 Nenhuma sessão privada planejada. Crie uma em Sessões para alocar a lista.
               </p>
             ) : (
@@ -199,7 +206,7 @@ export default function Scheduling() {
                       onClick={() => setSessionId(s.id)}
                       className="flex-col items-stretch gap-1"
                     >
-                      <span className="font-bold text-foreground">{whenInTimeZone(s.start, timeZone)}</span>
+                      <span className="font-semibold text-foreground">{whenInTimeZone(s.start, timeZone)}</span>
                       {s.professional ? <span className="text-sm text-muted-foreground">{s.professional}</span> : null}
                       <span className="mt-1 flex items-center justify-between gap-2">
                         <SlotBars slots={s.slots} taken={s.taken} confirmed={s.confirmed} pending={s.pending} />
@@ -212,7 +219,7 @@ export default function Scheduling() {
                 })}
               </div>
             )}
-          </section>
+          </Card>
           <div className="flex flex-col gap-4">
             {d ? (
               <>

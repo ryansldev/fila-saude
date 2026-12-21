@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert, AlertDescription } from "@fila-saude/ui/components/alert";
 import { Button } from "@fila-saude/ui/components/button";
 import { type FormEvent, useCallback, useState } from "react";
 import { FormField, Password, Text } from "@/components/form";
@@ -42,14 +43,13 @@ export function LoginForm({ navigate }: { navigate: (href: string) => void }) {
         <Password autoComplete="current-password" required value={password} onChange={setPassword} />
       </FormField>
       {state.state === "error" ? (
-        <p
-          role="alert"
-          className="rounded-lg border border-danger-border bg-danger-bg px-3.5 py-2.5 text-sm text-danger-ink"
-        >
-          {(state.error === "locked" || state.error === "captcha" || state.error === "rate_limited") && state.message
-            ? state.message
-            : MESSAGES[state.error]}
-        </p>
+        <Alert variant="danger">
+          <AlertDescription>
+            {(state.error === "locked" || state.error === "captcha" || state.error === "rate_limited") && state.message
+              ? state.message
+              : MESSAGES[state.error]}
+          </AlertDescription>
+        </Alert>
       ) : null}
       {state.state === "error" && state.error === "captcha" ? (
         captchaFailed ? (

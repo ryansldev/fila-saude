@@ -9,14 +9,17 @@ import type {
   StationRoom,
   StationRooms,
 } from "@fila-saude/schemas/queue";
+import { Alert, AlertDescription, AlertTitle } from "@fila-saude/ui/components/alert";
 import { Badge } from "@fila-saude/ui/components/badge";
 import { Button } from "@fila-saude/ui/components/button";
+import { Card } from "@fila-saude/ui/components/card";
+import { Item, ItemMedia } from "@fila-saude/ui/components/item";
+import { PageHeader } from "@fila-saude/ui/components/shell";
 import { notify } from "@fila-saude/ui/components/sonner";
 import { ChevronDownIcon, ClockIcon, CoffeeIcon, DoorOpenIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import { Notice, SidePanel } from "@/components/form";
-import { PageHeader } from "@/components/page";
 import { PausePanel } from "@/components/room/pause-panel";
 import { RoomPanel } from "@/components/room/room-panel";
 import { RoomPicker } from "@/components/room/room-picker";
@@ -427,7 +430,7 @@ export default function Room() {
       <Notice text={errorAt("header")} />
       <Notice text={(mode === "in" ? op.error : null) ?? list.error ?? null} />
       {mode === "pick" ? (
-        <section className="flex flex-col gap-2 rounded-[18px] border border-border bg-card p-5 sm:p-7">
+        <Card className="gap-2 px-5 sm:px-7">
           <h2 className="text-xl font-semibold">Em qual sala você está?</h2>
           <p className="mb-4 max-w-[640px] text-neutral-600">
             Escolha a sala onde está este computador. Aparecem primeiro as que chamam agora uma fila que você atende.
@@ -440,10 +443,10 @@ export default function Room() {
             sending={sending}
             onChoose={(r, takeOver) => void enter(r, takeOver)}
           />
-        </section>
+        </Card>
       ) : null}
       {mode === "confirm" && savedRoom ? (
-        <section className="flex flex-col items-start gap-3 rounded-[18px] border border-border bg-card p-5 sm:p-7">
+        <Card className="items-start gap-3 px-5 sm:px-7">
           <h2 className="text-xl font-semibold">Você está na {savedRoom.name}?</h2>
           <p className="max-w-[640px] text-neutral-600">
             É a sala guardada neste computador.
@@ -461,28 +464,28 @@ export default function Room() {
               Estou em outra sala
             </Button>
           </div>
-        </section>
+        </Card>
       ) : null}
       {mode === "in" && d?.occupant && !d.occupant.mine && d.occupant.tookOver ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-[14px] border border-warning-border bg-warning-bg px-4 py-3">
-          <p className="flex-1 font-bold text-warning-ink">
-            {d.occupant.name} assumiu esta sala. Os comandos daqui não valem mais.
-          </p>
-          <Button variant="secondary" size="compact" onClick={notMe}>
-            Não fui eu que saí
-          </Button>
-          <Button variant="secondary" size="compact" icon={DoorOpenIcon} onClick={() => setSwitching(true)}>
-            Trocar de sala
-          </Button>
-          {errorAt("occupant") ? (
-            <div className="basis-full">
-              <Notice text={errorAt("occupant")} />
-            </div>
-          ) : null}
-        </div>
+        <Alert variant="warning">
+          <AlertTitle>{d.occupant.name} assumiu esta sala. Os comandos daqui não valem mais.</AlertTitle>
+          <AlertDescription className="mt-2 flex flex-wrap gap-3">
+            <Button variant="secondary" size="compact" onClick={notMe}>
+              Não fui eu que saí
+            </Button>
+            <Button variant="secondary" size="compact" icon={DoorOpenIcon} onClick={() => setSwitching(true)}>
+              Trocar de sala
+            </Button>
+            {errorAt("occupant") ? (
+              <div className="basis-full">
+                <Notice text={errorAt("occupant")} />
+              </div>
+            ) : null}
+          </AlertDescription>
+        </Alert>
       ) : null}
       {mode === "in" && d?.session && !d.servesQueue ? (
-        <div className="flex flex-wrap items-center gap-4 rounded-lg border border-dashed border-neutral-300 bg-card px-4 py-4">
+        <Item variant="outline" className="gap-4 border-dashed bg-card p-4">
           <p className="flex-1 font-semibold text-foreground">
             {queueNow
               ? `A ${queueNow.queue} é atendida por ${queueNow.occupations.map(occupationLabel).join(" ou ")}.`
@@ -494,14 +497,14 @@ export default function Room() {
           <Button variant="secondary" size="compact" icon={DoorOpenIcon} onClick={() => setSwitching(true)}>
             Trocar de sala
           </Button>
-        </div>
+        </Item>
       ) : null}
       {mode === "in" && d && (d.session === null || d.servesQueue) ? (
         d.session === null ? (
-          <div className="flex items-center gap-4 rounded-lg border border-dashed border-neutral-300 bg-card px-4 py-4">
-            <span className="flex size-10 items-center justify-center rounded-lg bg-neutral-100 text-muted-foreground">
-              <ClockIcon className="size-5" aria-hidden />
-            </span>
+          <Item variant="outline" className="flex-nowrap gap-4 border-dashed bg-card p-4">
+            <ItemMedia variant="tile" className="bg-neutral-100 text-muted-foreground">
+              <ClockIcon aria-hidden />
+            </ItemMedia>
             <div className="flex-1">
               {here?.later[0] && timeZone ? (
                 <p className="font-semibold text-foreground">
@@ -518,7 +521,7 @@ export default function Room() {
             <Button variant="secondary" size="compact" icon={DoorOpenIcon} onClick={() => setSwitching(true)}>
               Trocar de sala
             </Button>
-          </div>
+          </Item>
         ) : (
           <RoomPanel
             op={d}

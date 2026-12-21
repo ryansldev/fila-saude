@@ -4,6 +4,7 @@ import { LiveClient, type LiveSocket } from "@fila-saude/schemas/live";
 import type { TvRecord, TvState } from "@fila-saude/schemas/tv";
 import { Logo } from "@fila-saude/ui/components/brand";
 import { Button } from "@fila-saude/ui/components/button";
+import { WallCode, WallNotice } from "@fila-saude/ui/components/wall";
 import { styledQr } from "@fila-saude/ui/lib/qr";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TvPanel } from "@/components/tv/tv-panel";
@@ -207,9 +208,7 @@ export default function Tv() {
         <Center>
           <Logo className="size-20 text-primary" />
           <p className="text-3xl">para ligar esta TV, digite no painel da unidade o código</p>
-          <p className="rounded-3xl bg-brand-50 px-16 py-8 ds-num text-[10rem] leading-none font-semibold tracking-[0.2em] text-brand-900">
-            {state.code}
-          </p>
+          <WallCode>{state.code}</WallCode>
           <p className="text-xl text-muted-foreground">no painel: TVs › parear TV</p>
         </Center>
       ) : !started ? (
@@ -238,11 +237,7 @@ export default function Tv() {
             last={lastAnnounced(announcements, state.calls).slice(0, 4)}
             svg={disconnected ? null : svg}
           />
-          {disconnected ? (
-            <p className="fixed bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-warning-bg px-5 py-2 text-xl font-bold text-warning-ink">
-              sem conexão, reconectando…
-            </p>
-          ) : null}
+          {disconnected ? <WallNotice>sem conexão, reconectando…</WallNotice> : null}
         </>
       )}
     </main>

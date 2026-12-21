@@ -4,7 +4,9 @@ import { defaultHours, type SpecialDate } from "@fila-saude/domain";
 import { maskPostalCode, onlyDigits } from "@fila-saude/schemas/masks";
 import { type UnitKind, unitEditSchema, unitInputSchema } from "@fila-saude/schemas/unit";
 import { Button } from "@fila-saude/ui/components/button";
+import { Card } from "@fila-saude/ui/components/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@fila-saude/ui/components/dialog";
+import { PageHeader } from "@fila-saude/ui/components/shell";
 import { notify } from "@fila-saude/ui/components/sonner";
 import { TableCell, TableRow } from "@fila-saude/ui/components/table";
 import { PlusIcon } from "lucide-react";
@@ -23,7 +25,7 @@ import {
   SidePanel,
   Text,
 } from "@/components/form";
-import { PageHeader, RowActions } from "@/components/page";
+import { RowActions } from "@/components/page";
 import { OpenPill, SpecialDates } from "@/components/special-dates";
 import { TimeEditor } from "@/components/time-editor";
 import { useApi } from "@/lib/api-context";
@@ -429,17 +431,19 @@ function UnitHours({ unit, onClose }: { unit: Unit; onClose: () => void }) {
           {empty ? (
             <p className="text-muted-foreground">{empty}</p>
           ) : (
-            <ul className="divide-y divide-neutral-100 rounded-lg border border-border">
-              {dates.map((d) => (
-                <li key={d.index} className="flex items-center gap-3 px-3.5 py-2.5">
-                  <div className="flex flex-1 flex-col">
-                    <b className="text-foreground">{d.name}</b>
-                    <span className="text-neutral-600">{d.line}</span>
-                  </div>
-                  <OpenPill open={d.open} />
-                </li>
-              ))}
-            </ul>
+            <Card className="gap-0 py-0">
+              <ul className="divide-y">
+                {dates.map((d) => (
+                  <li key={d.index} className="flex items-center gap-3 px-3.5 py-2.5">
+                    <div className="flex flex-1 flex-col">
+                      <b className="text-foreground">{d.name}</b>
+                      <span className="text-neutral-600">{d.line}</span>
+                    </div>
+                    <OpenPill open={d.open} />
+                  </li>
+                ))}
+              </ul>
+            </Card>
           )}
         </section>
       </DialogContent>

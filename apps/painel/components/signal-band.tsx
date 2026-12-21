@@ -2,6 +2,7 @@
 
 import { type Action, can, type Profile } from "@fila-saude/domain";
 import type { SignalAlertOutput } from "@fila-saude/schemas/unit";
+import { Alert, AlertDescription, AlertTitle } from "@fila-saude/ui/components/alert";
 import { WifiOffIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { signalBand } from "@/lib/signal";
@@ -28,22 +29,11 @@ export function SignalBand({ unitId, profiles }: { unitId: string | null; profil
   // Com a consulta falhando, o último resultado já não vale: sem faixa (nem um alerta velho, nem um "tudo certo").
   const band = error ? null : signalBand(detail ?? [], Date.now());
   if (!band) return null;
-  const danger = band.tone === "danger";
   return (
-    <div
-      role="alert"
-      className={`mb-6 flex items-start gap-3 rounded-lg border px-4 py-3 ${
-        danger ? "border-danger-border bg-danger-bg" : "border-warning-border bg-warning-bg"
-      }`}
-    >
-      <WifiOffIcon
-        className={`mt-0.5 size-5 shrink-0 ${danger ? "text-danger-ink" : "text-warning-ink"}`}
-        aria-hidden
-      />
-      <div className="flex min-w-0 flex-col">
-        <p className={`font-semibold ${danger ? "text-danger-ink" : "text-warning-ink"}`}>{band.title}</p>
-        <p className={`text-sm ${danger ? "text-danger-ink" : "text-warning-ink"}`}>{band.text}</p>
-      </div>
-    </div>
+    <Alert variant={band.tone === "danger" ? "danger" : "warning"}>
+      <WifiOffIcon aria-hidden />
+      <AlertTitle>{band.title}</AlertTitle>
+      <AlertDescription>{band.text}</AlertDescription>
+    </Alert>
   );
 }

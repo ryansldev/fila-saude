@@ -1,12 +1,15 @@
 "use client";
 
 import type { UnitQr } from "@fila-saude/schemas/queue";
+import { Badge } from "@fila-saude/ui/components/badge";
 import { Bubble, DrLino } from "@fila-saude/ui/components/brand";
 import { Button } from "@fila-saude/ui/components/button";
+import { Card } from "@fila-saude/ui/components/card";
+import { PageHeader } from "@fila-saude/ui/components/shell";
+import { Step, Steps } from "@fila-saude/ui/components/steps";
 import { MonitorIcon } from "lucide-react";
 import { EntryQr } from "@/components/entry-qr";
 import { Notice } from "@/components/form";
-import { PageHeader } from "@/components/page";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { qrVisible } from "@/lib/qr";
 import { useQuery } from "@/lib/use-query";
@@ -47,18 +50,14 @@ export default function StaffEntryQr() {
       {qr.detail && qr.detail.sessions.length > 0 ? (
         <div className="flex flex-wrap gap-2">
           {qr.detail.sessions.map((s) => (
-            <span
-              key={s.id}
-              className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-sm font-bold"
-            >
-              <span className="size-2 rounded-full bg-success-solid" aria-hidden />
+            <Badge key={s.id} variant="success">
               {s.queue}
-            </span>
+            </Badge>
           ))}
         </div>
       ) : null}
       <div className="grid items-start gap-4 lg:grid-cols-[260px_1fr]">
-        <section className="rounded-lg border border-border bg-card p-4 text-center">
+        <Card size="sm" className="items-center px-4 text-center">
           {valid && qr.detail?.content ? (
             <>
               <EntryQr
@@ -72,36 +71,26 @@ export default function StaffEntryQr() {
           ) : (
             <p className="px-2 py-10 text-sm text-neutral-600">O código aparece quando uma sessão abrir.</p>
           )}
-        </section>
-        <section className="grid grid-cols-[76px_1fr] items-start gap-4 rounded-lg border border-border bg-card p-4">
+        </Card>
+        <Card size="sm" className="grid grid-cols-[76px_1fr] items-start gap-4 px-4">
           <DrLino />
           <div className="flex flex-col gap-4">
             <Bubble className="text-[15px]">Oi! Eu explico como o QR funciona na sua unidade.</Bubble>
-            <ol className="flex flex-col gap-3">
+            <Steps>
               {STEPS.map((p, i) => (
-                <li key={p.title} className="grid grid-cols-[28px_1fr] gap-3 text-sm text-neutral-600">
-                  <span className="flex size-7 items-center justify-center rounded-full bg-brand-50 font-semibold text-primary">
-                    {i + 1}
-                  </span>
-                  <span>
-                    <strong className="block text-foreground">{p.title}</strong>
-                    {p.text}
-                  </span>
-                </li>
+                <Step key={p.title} mark={i + 1}>
+                  <strong className="block text-foreground">{p.title}</strong>
+                  {p.text}
+                </Step>
               ))}
-              <li className="grid grid-cols-[28px_1fr] gap-3 text-sm text-neutral-600">
-                <span className="flex size-7 items-center justify-center rounded-full bg-warning-bg font-semibold text-warning-ink">
-                  !
-                </span>
-                <span>
-                  <strong className="block text-foreground">Não deu certo?</strong>
-                  Sem celular, câmera que não lê ou "passe na recepção": confira o documento e marque a presença na Fila
-                  do dia.
-                </span>
-              </li>
-            </ol>
+              <Step mark="!" tone="warning">
+                <strong className="block text-foreground">Não deu certo?</strong>
+                Sem celular, câmera que não lê ou "passe na recepção": confira o documento e marque a presença na Fila
+                do dia.
+              </Step>
+            </Steps>
           </div>
-        </section>
+        </Card>
       </div>
     </div>
   );

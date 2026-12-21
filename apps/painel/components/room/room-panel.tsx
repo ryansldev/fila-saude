@@ -1,5 +1,9 @@
 import type { ApiRiskLevel, RoomCommand, RoomOperation } from "@fila-saude/schemas/queue";
+import { Alert, AlertDescription, AlertTitle } from "@fila-saude/ui/components/alert";
+import { Badge } from "@fila-saude/ui/components/badge";
 import { Button } from "@fila-saude/ui/components/button";
+import { Card } from "@fila-saude/ui/components/card";
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@fila-saude/ui/components/item";
 import { RiskPicker } from "@fila-saude/ui/components/risk-picker";
 import {
   ArrowRightIcon,
@@ -59,24 +63,17 @@ type Props = {
 
 function Pill({ icon, tone = "neutral", children }: { icon: ReactNode; tone?: Tone; children: ReactNode }) {
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-bold",
-        TONES[tone],
-      )}
-    >
+    <Badge variant={TONES[tone]} className="before:hidden">
       {icon}
       {children}
-    </span>
+    </Badge>
   );
 }
 type Tone = "neutral" | "alert" | "late" | "room";
-const TONES: Record<Tone, string> = {
-  neutral: "border-border bg-card text-neutral-700",
-  alert: "border-warning-border bg-warning-bg text-warning-ink",
-  late: "border-danger-border bg-danger-bg text-danger-ink",
-  room: "border-success-border bg-success-bg text-success-ink",
-};
+const TONES = { neutral: "outline", alert: "warning", late: "danger", room: "success" } as const satisfies Record<
+  Tone,
+  string
+>;
 
 const ICON = "size-3.5";
 
@@ -85,18 +82,19 @@ function RoomQueue({ op, now }: { op: RoomOperation; now: number }) {
   const old = oldestPill(op.oldest, now);
   const more = (n: number, shown: number) =>
     n > shown ? (
-      <span className="rounded-lg border border-border px-2 py-1 text-xs font-bold">+{n - shown}</span>
+      <Badge variant="outline" render={<li />} className="ds-num">
+        +{n - shown}
+      </Badge>
     ) : null;
   return (
-    <section
-      aria-label="Fila da estação"
-      className="grid gap-4 rounded-lg border border-border bg-card px-4 py-3 md:grid-cols-[1.4fr_1fr]"
-    >
+    <Card size="sm" role="region" aria-label="Fila da estação" className="grid gap-4 px-4 md:grid-cols-[1.4fr_1fr]">
       <div className="flex flex-col gap-2">
         <h2 className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-foreground">
           <UsersIcon className={cn(ICON, "text-success-ink")} aria-hidden />
           aguardando na unidade
-          <span className="rounded-full bg-neutral-100 px-2">{op.waiting}</span>
+          <Badge variant="outline" className="ds-num">
+            {op.waiting}
+          </Badge>
           {old ? (
             <Pill tone={old.late ? "late" : "alert"} icon={<ClockIcon className="size-3" aria-hidden />}>
               {old.text}
@@ -106,14 +104,11 @@ function RoomQueue({ op, now }: { op: RoomOperation; now: number }) {
         <ul className="flex flex-wrap gap-1.5">
           {op.upcoming.length === 0 ? <li className="text-sm text-muted-foreground">ninguém ainda</li> : null}
           {op.upcoming.map((p) => (
-            <li
-              key={p.ticket}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1 text-xs font-bold text-foreground"
-            >
+            <Badge key={p.ticket} variant="outline" render={<li />} className="text-foreground">
               <span className="ds-num font-semibold">{p.ticket}</span>
               {p.name}
-              <span className="font-semibold text-muted-foreground">{waitText(p.presentSince, now)}</span>
-            </li>
+              <span className="text-muted-foreground">{waitText(p.presentSince, now)}</span>
+            </Badge>
           ))}
           {more(op.waiting, op.upcoming.length)}
         </ul>
@@ -121,23 +116,22 @@ function RoomQueue({ op, now }: { op: RoomOperation; now: number }) {
       <div className="flex flex-col gap-2">
         <h2 className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
           <FootprintsIcon className={cn(ICON, "text-primary")} aria-hidden />a caminho
-          <span className="rounded-full bg-neutral-100 px-2">{op.remote}</span>
+          <Badge variant="outline" className="ds-num">
+            {op.remote}
+          </Badge>
         </h2>
         <ul className="flex flex-wrap gap-1.5">
           {op.onTheWay.length === 0 ? <li className="text-sm text-muted-foreground">ninguém</li> : null}
           {op.onTheWay.map((p) => (
-            <li
-              key={p.ticket}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-2 py-1 text-xs font-bold text-neutral-600"
-            >
+            <Badge key={p.ticket} variant="neutral" render={<li />} className="border-dashed before:hidden">
               <span className="ds-num font-semibold">{p.ticket}</span>
               {p.name}
-            </li>
+            </Badge>
           ))}
           {more(op.remote, op.onTheWay.length)}
         </ul>
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -153,14 +147,14 @@ function Tracejado({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-4 rounded-lg border border-dashed border-neutral-300 bg-card px-4 py-4">
-      <span className="flex size-10 items-center justify-center rounded-lg bg-brand-50 text-primary">{icon}</span>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <p className="font-semibold text-foreground">{title}</p>
-        {text ? <p className="text-sm text-neutral-600">{text}</p> : null}
-      </div>
+    <Item variant="outline" className="gap-4 border-dashed bg-card p-4">
+      <ItemMedia variant="tile">{icon}</ItemMedia>
+      <ItemContent className="min-w-0 gap-0">
+        <ItemTitle className="text-base">{title}</ItemTitle>
+        {text ? <ItemDescription>{text}</ItemDescription> : null}
+      </ItemContent>
       {action}
-    </div>
+    </Item>
   );
 }
 
@@ -183,10 +177,10 @@ function Paused({
   const zone = op.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const pill = pausedPill(until, now, zone);
   return (
-    <div className="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-card px-5 py-4">
-      <span className="flex size-10 items-center justify-center rounded-lg bg-warning-bg text-warning-ink">
-        <CoffeeIcon className="size-5" aria-hidden />
-      </span>
+    <Item variant="outline" className="gap-4 bg-card px-5 py-4">
+      <ItemMedia variant="tile" className="bg-warning-bg text-warning-ink">
+        <CoffeeIcon aria-hidden />
+      </ItemMedia>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="font-semibold text-foreground">Em pausa</p>
         <p className="text-sm text-neutral-600">{pausedText(from, zone)}</p>
@@ -201,7 +195,7 @@ function Paused({
       <Button disabled={sending} onClick={() => onCommand("resume")}>
         Voltar agora
       </Button>
-    </div>
+    </Item>
   );
 }
 
@@ -222,21 +216,21 @@ function Scheduled({
   const zone = op.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const band = scheduledBand(from, until, zone);
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-warning-border bg-warning-bg px-4 py-3">
-      <CoffeeIcon className="size-5 text-warning-ink" aria-hidden />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <p className="font-semibold text-warning-ink">{band.title}</p>
-        <p className="text-sm text-warning-ink">{band.text}</p>
-      </div>
-      {band.pill ? (
-        <Pill tone="alert" icon={<ClockIcon className="size-3" aria-hidden />}>
-          {band.pill}
-        </Pill>
-      ) : null}
-      <Button variant="text" disabled={sending} onClick={() => onCommand("resume")}>
-        desmarcar a pausa
-      </Button>
-    </div>
+    <Alert variant="warning">
+      <CoffeeIcon aria-hidden />
+      <AlertTitle>{band.title}</AlertTitle>
+      <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {band.text}
+        {band.pill ? (
+          <Pill tone="alert" icon={<ClockIcon className="size-3" aria-hidden />}>
+            {band.pill}
+          </Pill>
+        ) : null}
+        <Button variant="text" size="compact" disabled={sending} onClick={() => onCommand("resume")}>
+          desmarcar a pausa
+        </Button>
+      </AlertDescription>
+    </Alert>
   );
 }
 
@@ -261,15 +255,11 @@ function Asking({
   const wait = callWait(op.callAgainAt, now);
   const notice = askingNotice(pause.waiting, pause.untilIfServed, zone, pause.canServe);
   return (
-    <div className="flex flex-wrap items-center gap-4 rounded-lg border border-warning-border bg-warning-bg px-5 py-4">
-      <span className="flex size-10 items-center justify-center rounded-lg bg-card text-warning-ink">
-        <CoffeeIcon className="size-5" aria-hidden />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="font-semibold text-warning-ink">{notice.title}</p>
-        <p className="text-sm text-warning-ink">{notice.text}</p>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
+    <Alert variant="warning">
+      <CoffeeIcon aria-hidden />
+      <AlertTitle>{notice.title}</AlertTitle>
+      <AlertDescription>{notice.text}</AlertDescription>
+      <div className="col-start-2 mt-2 flex flex-wrap items-center gap-2">
         {notice.serve ? (
           <Button
             icon={MegaphoneIcon}
@@ -283,7 +273,7 @@ function Asking({
           Pausar agora
         </Button>
       </div>
-    </div>
+    </Alert>
   );
 }
 
@@ -299,19 +289,19 @@ function Serving({
 }) {
   const band = servingBand(lengthMin);
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-warning-border bg-warning-bg px-4 py-3">
-      <CoffeeIcon className="size-5 text-warning-ink" aria-hidden />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <p className="font-semibold text-warning-ink">{band.title}</p>
-        <p className="text-sm text-warning-ink">{band.text}</p>
-      </div>
-      <Pill tone="alert" icon={<ClockIcon className="size-3" aria-hidden />}>
-        {band.pill}
-      </Pill>
-      <Button variant="text" disabled={sending} onClick={() => onCommand("resume")}>
-        desmarcar a pausa
-      </Button>
-    </div>
+    <Alert variant="warning">
+      <CoffeeIcon aria-hidden />
+      <AlertTitle>{band.title}</AlertTitle>
+      <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {band.text}
+        <Pill tone="alert" icon={<ClockIcon className="size-3" aria-hidden />}>
+          {band.pill}
+        </Pill>
+        <Button variant="text" size="compact" disabled={sending} onClick={() => onCommand("resume")}>
+          desmarcar a pausa
+        </Button>
+      </AlertDescription>
+    </Alert>
   );
 }
 
@@ -449,9 +439,10 @@ function Called({
   const wait = callWait(op.callAgainAt, now);
   return (
     <>
-      <section
+      <Card
+        role="region"
         aria-label="Paciente da estação"
-        className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-card px-5 py-4"
+        className="flex-row flex-wrap items-center justify-between gap-4 px-5"
       >
         <div className="flex items-center gap-5">
           <span className="ds-num text-5xl font-semibold tracking-tight text-primary">{called.ticket}</span>
@@ -512,16 +503,16 @@ function Called({
             </Button>
           )}
         </div>
-      </section>
+      </Card>
 
       {triage && form?.support ? (
-        <p role="alert" className="flex gap-2 rounded-lg bg-danger-bg px-4 py-3 text-danger-ink">
-          <TriangleAlertIcon className="mt-0.5 size-5 shrink-0" aria-hidden />
-          <span>
+        <Alert variant="danger">
+          <TriangleAlertIcon aria-hidden />
+          <AlertDescription>
             <strong>Atenção:</strong> respondeu no app que tem pensamentos de tirar a própria vida ou de se machucar.
             Acolha agora. <strong>CVV 188</strong>, <strong>SAMU 192</strong>.
-          </span>
-        </p>
+          </AlertDescription>
+        </Alert>
       ) : null}
 
       {phase === "called" ? (
@@ -532,10 +523,7 @@ function Called({
           />
         ) : null
       ) : (
-        <section
-          aria-label="Fechar o atendimento"
-          className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
-        >
+        <Card size="sm" role="region" aria-label="Fechar o atendimento" className="gap-3 px-4">
           {triage && classifies ? (
             <fieldset className="flex flex-col gap-3">
               <legend className="mb-3 font-semibold text-foreground">Classifique o risco</legend>
@@ -559,11 +547,13 @@ function Called({
             </fieldset>
           ) : null}
           {triage && canRefer(color) ? (
-            <p className="flex gap-2 rounded-lg bg-danger-bg px-4 py-3 text-sm text-danger-ink">
-              <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-              Vermelho: ao finalizar, a pessoa vai para o 1º lugar do atendimento desta unidade. Se ela precisa ir para
-              outro serviço, encaminhe.
-            </p>
+            <Alert variant="danger" role="note">
+              <TriangleAlertIcon aria-hidden />
+              <AlertDescription>
+                Vermelho: ao finalizar, a pessoa vai para o 1º lugar do atendimento desta unidade. Se ela precisa ir
+                para outro serviço, encaminhe.
+              </AlertDescription>
+            </Alert>
           ) : null}
           {op.destinations.length > 0 || op.refersOutside ? (
             <DestinationPicker
@@ -613,7 +603,7 @@ function Called({
               </Button>
             </div>
           </div>
-        </section>
+        </Card>
       )}
     </>
   );

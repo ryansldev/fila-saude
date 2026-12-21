@@ -137,16 +137,58 @@ function Trend({
   );
 }
 
-/** A barra de parte do todo (0 a 1), para listas como "procura por serviço". O número vem escrito ao lado. */
-function Meter({ value, className }: { value: number; className?: string }) {
+/**
+ * A barra de parte do todo (0 a 1), para listas como "procura por serviço" (o número vem escrito ao lado) e para o
+ * avanço de um assistente (`tone="primary"`).
+ */
+function Meter({
+  value,
+  tone = "chart",
+  className,
+}: {
+  value: number;
+  tone?: "chart" | "primary" | "ink";
+  className?: string;
+}) {
   return (
     <div data-slot="meter" className={cn("h-1.5 overflow-hidden rounded-full bg-neutral-100", className)} aria-hidden>
       <i
-        className="block h-full rounded-full bg-chart-1"
+        className={cn(
+          "block h-full rounded-full transition-[width] motion-reduce:transition-none",
+          { chart: "bg-chart-1", primary: "bg-primary", ink: "bg-neutral-900" }[tone],
+        )}
         style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }}
       />
     </div>
   );
 }
 
-export { Meter, Trend };
+/**
+ * Colunas lado a lado (ex.: as faixas de idade): o percentual em cima, a coluna e o nome embaixo. `strong` pinta a
+ * coluna que a frase destaca; as outras ficam claras.
+ */
+function Columns({
+  items,
+  className,
+}: {
+  items: { label: string; value: string; share: number; strong?: boolean }[];
+  className?: string;
+}) {
+  return (
+    <div data-slot="columns" className={cn("flex h-24 items-end gap-2.5", className)}>
+      {items.map((c) => (
+        <div key={c.label} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+          <span className="ds-num text-xs font-semibold">{c.value}</span>
+          <i
+            aria-hidden
+            className={cn("block w-full max-w-12 rounded-t-sm", c.strong ? "bg-primary" : "bg-primary/30")}
+            style={{ height: `${Math.max(0, Math.min(1, c.share)) * 56}px` }}
+          />
+          <span className="text-xs text-muted-foreground">{c.label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export { Columns, Meter, Trend };

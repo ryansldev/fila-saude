@@ -1,6 +1,7 @@
 "use client";
 
 import { Logo } from "@fila-saude/ui/components/brand";
+import { Card } from "@fila-saude/ui/components/card";
 import { useRouter } from "next/navigation";
 import { LoginForm } from "@/components/login-form";
 
@@ -13,11 +14,11 @@ function ExampleCall() {
   ];
   return (
     <div aria-hidden className="w-full max-w-md select-none">
-      <div className="rounded-3xl bg-card p-8 text-foreground shadow-[0_12px_0_0_rgb(0_0_0/0.12)]">
-        <p className="text-sm font-bold text-brand-600">chamando agora</p>
+      <Card className="gap-0 p-8">
+        <p className="text-sm font-semibold text-brand-600">chamando agora</p>
         <p className="mt-2 ds-num text-7xl font-semibold tracking-wider">C-012</p>
-        <p className="mt-1 text-2xl font-bold text-neutral-600">consultório 3</p>
-      </div>
+        <p className="mt-1 text-2xl font-semibold text-neutral-600">consultório 3</p>
+      </Card>
       <ul className="mt-5 flex flex-col gap-2 px-2">
         {last.map((c) => (
           <li key={c.password} className="flex items-baseline justify-between text-white/80">

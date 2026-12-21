@@ -2,7 +2,9 @@
 
 import type { SpecialDate } from "@fila-saude/domain";
 import { SPECIAL_DATE_NAME_MAX } from "@fila-saude/schemas/unit";
+import { Alert, AlertDescription } from "@fila-saude/ui/components/alert";
 import { Button } from "@fila-saude/ui/components/button";
+import { Card } from "@fila-saude/ui/components/card";
 import { Segmented } from "@fila-saude/ui/components/toggle-group";
 import { useState } from "react";
 import { FormField, Selection, Text } from "@/components/form";
@@ -25,9 +27,9 @@ const UNTIL = [
 
 function Warning({ text }: { text: string }) {
   return (
-    <p className="rounded-lg border border-warning-border bg-warning-bg px-3 py-2 text-sm font-semibold text-warning-ink">
-      {text}
-    </p>
+    <Alert variant="warning">
+      <AlertDescription>{text}</AlertDescription>
+    </Alert>
   );
 }
 
@@ -65,7 +67,7 @@ export function SpecialDateForm({
   const set = (patch: Partial<Draft>) => setD({ ...d, ...patch });
 
   return (
-    <div className="flex flex-col gap-4 rounded-lg bg-card p-3.5 outline-2 -outline-offset-2 outline-primary">
+    <Card size="sm" className="gap-4 px-3.5 ring-1 ring-primary">
       <FormField label="Nome" error={errors.name}>
         <Text
           value={d.name}
@@ -166,6 +168,6 @@ export function SpecialDateForm({
           Pronto
         </Button>
       </div>
-    </div>
+    </Card>
   );
 }

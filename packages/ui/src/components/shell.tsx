@@ -1,5 +1,6 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
+import { Avatar, AvatarFallback } from "@fila-saude/ui/components/avatar";
 import { cn } from "@fila-saude/ui/lib/utils";
 import type * as React from "react";
 
@@ -111,4 +112,35 @@ function PageHeader({
   );
 }
 
-export { NavGroup, NavItem, NavMenu, PageHeader, Shell, ShellMain, ShellSidebar };
+/** A pessoa no pé do menu: as iniciais, o nome, uma linha de apoio (o login) e uma ação (sair). */
+function ShellUser({
+  name,
+  detail,
+  action,
+  className,
+  ...props
+}: Omit<React.ComponentProps<"div">, "children"> & { name: string; detail?: string; action?: React.ReactNode }) {
+  const initials = name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
+  return (
+    <div
+      data-slot="shell-user"
+      className={cn("mx-3 flex items-center gap-3 rounded-lg border border-border bg-card p-3", className)}
+      {...props}
+    >
+      <Avatar>
+        <AvatarFallback className="bg-brand-50 font-medium text-brand-700">{initials}</AvatarFallback>
+      </Avatar>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium text-foreground">{name}</p>
+        {detail ? <p className="truncate text-sm text-neutral-600">{detail}</p> : null}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+export { NavGroup, NavItem, NavMenu, PageHeader, Shell, ShellMain, ShellSidebar, ShellUser };

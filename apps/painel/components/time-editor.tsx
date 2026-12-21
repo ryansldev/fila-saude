@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@fila-saude/ui/components/button";
+import { Card } from "@fila-saude/ui/components/card";
 import { PlusIcon, XIcon } from "lucide-react";
 import { Text } from "@/components/form";
 import { addInterval, canAddInterval, DAYS, type DayKey, intervalKey, type Time } from "@/lib/forms/time";
@@ -29,7 +30,7 @@ export function TimeEditor({
   };
 
   return (
-    <div className="flex flex-col divide-y divide-neutral-100 rounded-lg border border-border bg-card">
+    <Card className="gap-0 divide-y py-0">
       {DAYS.map(({ key, name }) => {
         const intervals = value[key] ?? [];
         return (
@@ -93,6 +94,6 @@ export function TimeEditor({
           </div>
         );
       })}
-    </div>
+    </Card>
   );
 }
