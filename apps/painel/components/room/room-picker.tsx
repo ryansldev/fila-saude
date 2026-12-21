@@ -34,12 +34,12 @@ export function RoomPicker({
         value={search}
         onChange={setSearch}
         label="Buscar sala ou fila"
-        placeholder="buscar sala ou fila, ex.: consultório 12, cardiologia"
+        placeholder="buscar sala ou fila, como consultório 12 ou cardiologia"
       />
       <Notice text={error} />
       {g.empty ? (
         <p className="text-neutral-600">
-          Nenhuma sala ou fila sua com “{search.trim()}”. Confira o nome ou apague a busca.
+          Nenhuma sala ou fila sua com "{search.trim()}". Confira o nome ou apague a busca.
         </p>
       ) : null}
       <Group

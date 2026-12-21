@@ -252,8 +252,8 @@ export function networkReading(net: NetworkIndicators): string | null {
   const first = `${most.name} atende mais gente`;
   if (!slow) return `${first}.`;
   return slow.id === most.id
-    ? `${first} e tem a maior espera (${slow.current.wait.averageMin} min).`
-    : `${first}; ${slow.name} tem a maior espera (${slow.current.wait.averageMin} min).`;
+    ? `${first} e tem a maior espera, ${slow.current.wait.averageMin} min.`
+    : `${first}. ${slow.name} tem a maior espera, ${slow.current.wait.averageMin} min.`;
 }
 
 type Sections = Indicators["sections"];
@@ -344,7 +344,7 @@ export function systemRows(s: Operations["system"]): { label: string; value: str
     { label: 'Chegaram até 20 min depois do "venha agora"', value: inTime },
     { label: 'Perderam a vez depois do "venha agora"', value: s.turnLost.toLocaleString("pt-BR") },
     { label: "Rechamadas", value: s.recalls.toLocaleString("pt-BR") },
-    { label: "Pulos (vez passada para o próximo)", value: s.skips.toLocaleString("pt-BR") },
+    { label: "Pulos, quando a vez passa para o próximo", value: s.skips.toLocaleString("pt-BR") },
     { label: "Minutos em modo manual (sem internet)", value: `${s.manualMin.toLocaleString("pt-BR")} min` },
   ];
 }

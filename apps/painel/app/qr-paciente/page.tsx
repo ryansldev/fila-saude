@@ -45,7 +45,7 @@ export default function PatientQr() {
             {unit.name}
             {unit.address ? (
               <span className="block text-[0.8em] font-semibold text-muted-foreground">
-                {unit.address.street}, {unit.address.number} — {unit.address.neighborhood}
+                {unit.address.street}, {unit.address.number}, {unit.address.neighborhood}
               </span>
             ) : null}
           </span>

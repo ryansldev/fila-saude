@@ -96,7 +96,7 @@ export function DestinationPicker({
       />
       {field ? (
         <FormField label={field.label} error={placeError ?? undefined} className="max-w-[480px]">
-          <Text value={place} onChange={onPlace} maxLength={80} placeholder="ex.: UPA Zona Norte, Hospital Regional" />
+          <Text value={place} onChange={onPlace} maxLength={80} placeholder="UPA Zona Norte, Hospital Regional" />
         </FormField>
       ) : null}
       <p

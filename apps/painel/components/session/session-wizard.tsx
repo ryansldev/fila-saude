@@ -411,7 +411,7 @@ export function SessionWizard({
                 {d.visibility === "public" ? (
                   <div className="flex">
                     <TagToggle
-                      label="dispensar o pré-cadastro (ex.: plantão)"
+                      label="dispensar o pré-cadastro, como num plantão"
                       pressed={d.waivesPreRegistration}
                       onToggle={() => set({ waivesPreRegistration: !d.waivesPreRegistration })}
                     />

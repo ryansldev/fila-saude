@@ -17,7 +17,7 @@ import { useQuery } from "@/lib/use-query";
 const STEPS = [
   {
     title: "Deixe o código à vista de quem chega",
-    text: 'Na TV da sala de espera ou num monitor virado para o balcão ("Abrir para o paciente").',
+    text: 'Na TV da sala de espera ou num monitor virado para o balcão, pelo botão "Abrir para o paciente".',
   },
   {
     title: "A pessoa lê com o celular",

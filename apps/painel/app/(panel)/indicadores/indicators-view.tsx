@@ -439,8 +439,8 @@ function Body({
                   <h2>Em breve</h2>
                 </ItemTitle>
                 <ItemDescription>
-                  Tempo de atendimento na sala (falta guardar a hora do "Finalizar"), por que as pessoas desistem e
-                  satisfação (NPS), as duas com uma pergunta no app.
+                  Tempo de atendimento na sala, quando o painel guardar a hora do "Finalizar". Por que as pessoas
+                  desistem e a satisfação (NPS), as duas com uma pergunta no app.
                 </ItemDescription>
               </ItemContent>
             </Item>

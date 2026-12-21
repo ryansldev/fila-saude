@@ -262,7 +262,7 @@ describe("a rede (IND-04)", () => {
   });
 
   it("a frase diz quem atende mais e quem espera mais", () => {
-    expect(networkReading(net)).toBe("UBS Centro atende mais gente; UBS Bela Vista tem a maior espera (30 min).");
+    expect(networkReading(net)).toBe("UBS Centro atende mais gente. UBS Bela Vista tem a maior espera, 30 min.");
     expect(networkReading({ ...net, units: net.units.slice(1) })).toBeNull();
   });
 

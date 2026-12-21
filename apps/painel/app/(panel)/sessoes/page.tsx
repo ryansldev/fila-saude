@@ -306,7 +306,7 @@ function PanelEditSession({
           <Section title="Profissional" description="Opcional. Aparece para o paciente junto do horário.">
             <FormField label="Nome do profissional" error={errors.fields.professional}>
               <Text
-                placeholder="Ex.: Dra. Ana Souza"
+                placeholder="Dra. Ana Souza"
                 value={v.professional}
                 onChange={(professional) => setV({ ...v, professional })}
               />

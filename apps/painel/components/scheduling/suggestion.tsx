@@ -26,7 +26,7 @@ export function Suggestion({
     free === null
       ? "Sugestão"
       : free === 0
-        ? "Sugestão (sem vagas livres)"
+        ? "Sugestão, sem vagas livres"
         : `Sugestão para ${free === 1 ? "a vaga livre" : `as ${free} vagas livres`}`;
   return (
     <Card className="gap-0 py-0">

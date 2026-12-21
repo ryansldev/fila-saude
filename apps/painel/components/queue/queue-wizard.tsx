@@ -60,28 +60,28 @@ const ARRIVALS: { id: Arrival; title: string; text: string; example: string; ico
     id: "app",
     title: "pelo app",
     text: "a pessoa escolhe o dia e entra de casa",
-    example: "ex.: vacina, curativo",
+    example: "por exemplo, vacina e curativo",
     icon: SmartphoneIcon,
   },
   {
     id: "desk",
     title: "pelo balcão",
     text: "a recepção inclui quem chega sem app",
-    example: "ex.: quem chega à unidade",
+    example: "por exemplo, quem chega à unidade",
     icon: StoreIcon,
   },
   {
     id: "regulation",
     title: "pela regulação",
     text: "a central marca a vaga",
-    example: "ex.: especialidades",
+    example: "por exemplo, especialidades",
     icon: LandmarkIcon,
   },
   {
     id: "forward",
     title: "encaminhada por outra fila",
     text: "quem atende manda a pessoa para cá",
-    example: "ex.: consulta depois da triagem",
+    example: "por exemplo, a consulta depois da triagem",
     icon: ArrowRightLeftIcon,
   },
 ];
@@ -364,7 +364,7 @@ function Question({
       return (
         <div className="flex flex-col gap-4">
           <FormField label="Nome">
-            <Text autoFocus placeholder="Ex.: Triagem" value={d.name} onChange={(name) => set({ name })} />
+            <Text autoFocus placeholder="Triagem" value={d.name} onChange={(name) => set({ name })} />
           </FormField>
           <div className="flex flex-wrap gap-2">
             {TEMPLATES.map((t) => (

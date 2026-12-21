@@ -519,7 +519,7 @@ function Called({
         triage ? (
           <Tracejado
             icon={<CheckIcon className="size-5" aria-hidden />}
-            title="A classificação de risco abre quando a pessoa entrar na sala (Compareceu)."
+            title={`A classificação de risco abre quando a pessoa entrar na sala, no botão "Compareceu".`}
           />
         ) : null
       ) : (

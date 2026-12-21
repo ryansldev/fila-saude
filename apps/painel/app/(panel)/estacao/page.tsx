@@ -133,7 +133,7 @@ export default function Room() {
       const ok = await confirm({
         title: `Assumir a ${r.name}?`,
         description: lock
-          ? `A tela de ${lock.name} está parada há ${lock.idleMin} min. ${lock.name} sai da sala e vê quem assumiu, com “Não fui eu que saí” para avisar a coordenação.`
+          ? `A tela de ${lock.name} está parada há ${lock.idleMin} min. ${lock.name} sai da sala e vê quem assumiu, com "Não fui eu que saí" para avisar a coordenação.`
           : undefined,
         action: "Assumir a sala",
       });
@@ -151,7 +151,7 @@ export default function Room() {
       setActionError(null);
       if (res.state === "took_over" && r.occupancy.kind === "idle")
         notify.ok(
-          `Você assumiu a ${r.name} (${res.takeOversLastHour} de 3 na última hora). Na tela de ${r.occupancy.name} aparece quem assumiu, com “Não fui eu que saí”.`,
+          `Você assumiu a ${r.name}, a ${res.takeOversLastHour}ª de 3 na última hora. Na tela de ${r.occupancy.name} aparece quem assumiu, com "Não fui eu que saí".`,
         );
       list.reload();
       return true;
@@ -226,7 +226,7 @@ export default function Room() {
     if (!before || before.room !== here.id || !before.id || !queueNow || before.id === queueNow.queueId || !timeZone)
       return;
     notify.info(
-      `Desde ${hourIn(queueNow.from, timeZone)} a ${here.name} chama da ${queueNow.queue} (antes: ${before.name}). A sala continua a mesma.`,
+      `Desde ${hourIn(queueNow.from, timeZone)} a ${here.name} chama da ${queueNow.queue}, no lugar da ${before.name}. A sala continua a mesma.`,
     );
   }, [here, queueNow, timeZone]);
 
@@ -453,7 +453,7 @@ export default function Room() {
             {savedRoom.occupancy.kind !== "free" && savedRoom.occupancy.kind !== "mine"
               ? ` Agora ${savedRoom.occupancy.name} está nela.`
               : ""}{" "}
-            Se você levou o computador para outra sala, toque em “Estou em outra sala”.
+            Se você levou o computador para outra sala, toque em "Estou em outra sala".
           </p>
           <Notice text={pickError} />
           <div className="flex flex-wrap gap-3">

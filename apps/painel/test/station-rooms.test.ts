@@ -131,7 +131,7 @@ describe("as recusas de entrar na sala (AD-086)", () => {
     );
     expect(refusal({ reason: "in_use", name: "Lia" })).toMatch(/peça para Lia sair/);
     expect(refusal({ reason: "idle", name: "Marta", idleMin: 45 })).toBe(
-      "A tela de Marta está parada há 45 min. Toque em “Assumir mesmo assim” para assumir a sala.",
+      'A tela de Marta está parada há 45 min. Toque em "Assumir mesmo assim" para assumir a sala.',
     );
     expect(errorMessage(new ApiError(409, "take_over_limit"))).toMatch(/3 salas na última hora/);
   });

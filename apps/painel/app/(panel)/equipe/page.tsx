@@ -107,7 +107,7 @@ function AssignmentsEditor({
 
   return (
     <div className="flex flex-col gap-6">
-      <Group title="Ocupação na unidade" description="O que a pessoa é na unidade (o mesmo do vínculo no CNES).">
+      <Group title="Ocupação na unidade" description="O que a pessoa é na unidade, igual ao vínculo no CNES.">
         {value.unitLinks.map((v, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: linhas editáveis sem id próprio
           <div key={i} className={row}>

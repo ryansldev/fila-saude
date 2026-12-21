@@ -176,7 +176,7 @@ export default function Tvs() {
       >
         <Section title="Nome da TV" description="Aparece no aviso do painel quando a TV fica sem sinal.">
           <FormField label="Nome" error={errors.fields.name}>
-            <Text placeholder="Ex.: TV da recepção" maxLength={40} value={name} onChange={setName} />
+            <Text placeholder="TV da recepção" maxLength={40} value={name} onChange={setName} />
           </FormField>
         </Section>
         <Section
@@ -209,7 +209,7 @@ export default function Tvs() {
       >
         <Section title="Nome">
           <FormField label="Nome" error={errors.fields.name}>
-            <Text placeholder="Ex.: TV da recepção" maxLength={40} value={name} onChange={setName} />
+            <Text placeholder="TV da recepção" maxLength={40} value={name} onChange={setName} />
           </FormField>
         </Section>
         <Notice text={errors.general} />

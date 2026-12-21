@@ -70,7 +70,7 @@ function RoomPanel({
     >
       <Section title="Identificação" description="O nome aparece na TV quando a sala chama alguém.">
         <FormField label="Nome" error={errors.fields.name}>
-          <Text required placeholder="Ex.: Consultório 3" value={name} onChange={setName} />
+          <Text required placeholder="Consultório 3" value={name} onChange={setName} />
         </FormField>
       </Section>
       <Notice text={errors.general} />

@@ -207,7 +207,7 @@ function NewUnit({
     >
       <Section title="Identificação" description="Como a unidade aparece no app e no painel.">
         <FormField label="Nome" error={errors.fields.name}>
-          {text("name", { required: true, placeholder: "Ex.: UBS Centro" })}
+          {text("name", { required: true, placeholder: "UBS Centro" })}
         </FormField>
         <FormField label="Tipo" error={errors.fields.kind}>
           <Choice
@@ -365,7 +365,7 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
       </Section>
       <Section
         title="Horário"
-        description="Dias sem intervalo ficam fechados. As datas especiais (feriado, plantão, campanha) ficam logo abaixo."
+        description="Dias sem intervalo ficam fechados. As datas especiais, como feriado, plantão e campanha, ficam logo abaixo."
       >
         <HoursFields hours={hours} change={setHours} errors={errors.fields} />
       </Section>

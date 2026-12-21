@@ -113,7 +113,7 @@ export default function Scheduling() {
       !(await confirm({
         title: `${name} recusou?`,
         description:
-          "A vaga fica livre. A pessoa volta para a lista com a data de entrada de antes (quem foi remanejado e já recusou uma vez tem o pedido encerrado).",
+          "A vaga fica livre. A pessoa volta para a lista com a data de entrada de antes. Quem foi remanejado e já recusou uma vez tem o pedido encerrado.",
         action: "Registrar recusa",
         danger: true,
       }))
