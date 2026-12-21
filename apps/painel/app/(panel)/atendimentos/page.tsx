@@ -295,7 +295,9 @@ export default function TodayListPage() {
           <div className="flex flex-col gap-5">{side}</div>
         )}
         {current && canAccess("/estacao", here) ? (
-          <div className="grid items-start gap-5 md:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] lg:col-span-3">{side}</div>
+          <div className="grid items-start gap-5 md:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] lg:col-span-3">
+            {side}
+          </div>
         ) : null}
       </div>
     </div>
