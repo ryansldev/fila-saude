@@ -163,7 +163,7 @@ export function todayInTimeZone(timeZone: string, now = Date.now()): string {
 }
 
 /** Intervalo [00:00 do dia, 00:00 do dia seguinte) no fuso, em ISO. */
-function dayInterval(data: string, timeZone: string): { from: string; until: string } {
+export function dayInterval(data: string, timeZone: string): { from: string; until: string } {
   const [a, m, d] = data.split("-").map(Number) as [number, number, number];
   const following = new Date(Date.UTC(a, m - 1, d + 1)).toISOString().slice(0, 10);
   return { from: timeForSending(data, "00:00", timeZone), until: timeForSending(following, "00:00", timeZone) };

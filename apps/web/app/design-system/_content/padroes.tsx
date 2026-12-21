@@ -1,5 +1,6 @@
 "use client";
 
+import { AgendaEvent } from "@fila-saude/ui/components/agenda-event";
 import { Alert, AlertDescription, AlertTitle } from "@fila-saude/ui/components/alert";
 import { Badge } from "@fila-saude/ui/components/badge";
 import { BrandMark, DrLino } from "@fila-saude/ui/components/brand";
@@ -375,6 +376,38 @@ export function PecasDoDominio() {
   const tvQr = useMemo(() => styledQr(QR), []);
   return (
     <>
+      <DocSection
+        title="Evento da agenda"
+        lead="Uma sessão na agenda da semana de Sessões, como no Google Agenda: a barra e o fundo na cor do serviço, o nome e as linhas de apoio. Encerrada fica apagada; cancelada, riscada."
+      >
+        <Example
+          code={`<AgendaEvent tone={0} title="Acolhimento" lines={["07:00–12:00", "13 de 20 vagas"]} style={{ top, height, left, width }} />`}
+        >
+          <div className="relative h-36 w-full max-w-xl">
+            <AgendaEvent
+              tone={0}
+              title="Acolhimento"
+              lines={["07:00–12:00", "13 de 20 vagas"]}
+              style={{ top: 0, height: 140, left: 0, width: "31%" }}
+            />
+            <AgendaEvent
+              tone={2}
+              title="Odontologia"
+              lines={["13:00–17:00", "1 de 4 vagas"]}
+              style={{ top: 0, height: 140, left: "34%", width: "31%" }}
+            />
+            <AgendaEvent
+              tone={1}
+              muted
+              struck
+              title="Curativo"
+              lines={["14:00–18:00", "cancelada"]}
+              disabled
+              style={{ top: 0, height: 140, left: "68%", width: "31%" }}
+            />
+          </div>
+        </Example>
+      </DocSection>
       <DocSection
         title="Cor do risco"
         lead="Na triagem, uma pílula por cor do Manchester. A escolhida pinta inteira; a que o app sugeriu leva o celular. Na lista, o risco aparece com a pílula clara (página Pílulas e avisos)."
