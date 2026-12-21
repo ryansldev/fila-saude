@@ -8,7 +8,8 @@ import { ToggleGroup, ToggleGroupItem } from "@fila-saude/ui/components/toggle-g
 import { TvBoard } from "@fila-saude/ui/components/tv-board";
 import { styledQr } from "@fila-saude/ui/lib/qr";
 import { cn } from "@fila-saude/ui/lib/utils";
-import { useMemo, useState } from "react";
+import { type CSSProperties, useMemo, useState } from "react";
+import { Reveal } from "@/components/home/reveal";
 import { DEADLINE_OPTIONS, DEFAULT_DEADLINE_MIN, lane, notice, toMinutes } from "@/lib/home-morning";
 
 // A manhã de exemplo da Maria (senha C-012), sem dado real. A abertura começa parada no aviso.
@@ -140,17 +141,28 @@ function Phone({ at }: { at: number }) {
         <span className="ds-num">{m.clock.replace(/^0/, "")}</span>
         <span className="h-1.5 w-10 rounded-full bg-neutral-200" />
       </div>
+      {/* O aviso chega de cima e abre espaço (as linhas da grade vão de 0fr a 1fr, como num acordeão). */}
       <div
         className={cn(
-          "mt-2 rounded-xl bg-brand-50 px-3 py-2 text-sm transition-all duration-300 motion-reduce:transition-none",
-          at === 1 ? "opacity-100" : "pointer-events-none h-0 overflow-hidden py-0 opacity-0",
+          "grid transition-[grid-template-rows] duration-250 ease-(--ds-ease-out) motion-reduce:transition-none",
+          at === 1 ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
         )}
+        aria-hidden={at !== 1}
       >
-        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Logo className="size-3.5" /> fila saúde · agora
-        </span>
-        <b className="mt-1 block font-semibold">Venha agora</b>
-        <span className="text-neutral-700">Chegue até 9h50 e leia o QR da entrada.</span>
+        <div className="overflow-hidden">
+          <div
+            className={cn(
+              "mt-2 rounded-xl bg-brand-50 px-3 py-2 text-sm transition-[opacity,transform] duration-250 ease-(--ds-ease-out) motion-reduce:transform-none",
+              at === 1 ? "opacity-100" : "-translate-y-2 opacity-0",
+            )}
+          >
+            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Logo className="size-3.5" /> fila saúde · agora
+            </span>
+            <b className="mt-1 block font-semibold">Venha agora</b>
+            <span className="text-neutral-700">Chegue até 9h50 e leia o QR da entrada.</span>
+          </div>
+        </div>
       </div>
       <p className="mt-3 text-xs text-muted-foreground">Consulta médica, UBS Centro</p>
       <Ticket size="lg" className="mt-1 w-full px-0">
@@ -159,7 +171,7 @@ function Phone({ at }: { at: number }) {
       <p className="mt-3 text-sm">
         <b className="ds-num text-lg font-semibold">{m.ahead}</b> na sua frente
       </p>
-      <Meter className="mt-2" tone="primary" value={((total - m.ahead) / total) * 100} />
+      <Meter className="mt-2" tone="primary" value={(total - m.ahead) / total} />
       <p className="mt-3 text-sm font-medium">{m.status}</p>
     </div>
   );
@@ -193,7 +205,7 @@ const TONE = {
 /** As duas manhãs na mesma régua: a vez chega às 9h50 nas duas, muda onde se espera. */
 export function Lanes() {
   return (
-    <div>
+    <Reveal>
       <div className="grid gap-8">
         {LANES.map((l) => {
           const spots = lane(l.stretches, DAY.from, DAY.to);
@@ -206,9 +218,10 @@ export function Lanes() {
                     key={s.label}
                     className={cn(
                       "absolute inset-y-0 flex items-center overflow-hidden rounded-lg px-3 text-sm font-medium whitespace-nowrap",
+                      "reveal-wipe",
                       TONE[s.tone],
                     )}
-                    style={{ left: `${spots[i].left}%`, width: `${spots[i].width}%` }}
+                    style={{ left: `${spots[i].left}%`, width: `${spots[i].width}%`, "--i": i } as CSSProperties}
                   >
                     <span className="sr-only">
                       {s.from} a {s.to}:{" "}
@@ -217,7 +230,7 @@ export function Lanes() {
                   </li>
                 ))}
               </ol>
-              <p className="md:text-right">
+              <p className="reveal-up md:text-right" style={{ "--i": l.stretches.length * 4 } as CSSProperties}>
                 <b className="ds-num block text-3xl font-semibold tracking-tight">{l.total}</b>
                 <span className="text-sm text-muted-foreground">na unidade</span>
               </p>
@@ -239,7 +252,7 @@ export function Lanes() {
           </span>
         ))}
       </div>
-    </div>
+    </Reveal>
   );
 }
 
@@ -250,7 +263,10 @@ const TURN = "9h50";
 export function DeadlinePicker() {
   const [deadline, setDeadline] = useState<number>(DEFAULT_DEADLINE_MIN);
   const { sendsAt, arriveBy } = notice(TURN, deadline);
-  const [spot] = lane([{ from: sendsAt, to: TURN }], SCALE.from, SCALE.to);
+  // A faixa tem o tamanho do maior prazo, presa na chamada; o recorte mostra só o prazo escolhido.
+  const longest = DEADLINE_OPTIONS[DEADLINE_OPTIONS.length - 1];
+  const [band] = lane([{ from: notice(TURN, longest).sendsAt, to: TURN }], SCALE.from, SCALE.to);
+  const hidden = ((longest - deadline) / longest) * 100;
 
   return (
     <div className="rounded-xl border border-border bg-card p-5 shadow-xs sm:p-6">
@@ -278,8 +294,8 @@ export function DeadlinePicker() {
 
       <div className="relative mt-6 h-10 rounded-lg bg-neutral-100" aria-hidden="true">
         <div
-          className="absolute inset-y-0 rounded-lg bg-brand-200 transition-all duration-300 motion-reduce:transition-none"
-          style={{ left: `${spot.left}%`, width: `${spot.width}%` }}
+          className="absolute inset-y-0 bg-brand-200 transition-[clip-path] duration-300 ease-(--ds-ease-in-out) motion-reduce:transition-none"
+          style={{ left: `${band.left}%`, width: `${band.width}%`, clipPath: `inset(0 0 0 ${hidden}% round 8px)` }}
         />
         <span
           className="absolute inset-y-0 w-0.5 bg-neutral-900"

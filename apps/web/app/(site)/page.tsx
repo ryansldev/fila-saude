@@ -3,7 +3,10 @@ import { buttonVariants } from "@fila-saude/ui/components/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@fila-saude/ui/components/table";
 import { Ticket } from "@fila-saude/ui/components/ticket";
 import { cn } from "@fila-saude/ui/lib/utils";
+import type { CSSProperties } from "react";
+import "./home.css";
 import { DeadlinePicker, Lanes, MorningTrack } from "@/components/home/morning";
+import { Reveal } from "@/components/home/reveal";
 import { WaitlistForm } from "@/components/home/waitlist-form";
 import { ORIGINS } from "@/lib/api-origin";
 import { REPOSITORY_URL } from "@/lib/constants";
@@ -58,6 +61,8 @@ const QUESTIONS = [
   ["Precisa comprar uma TV?", "Não, se a unidade já tem uma: a tela da sala de espera roda na TV que ela já tem."],
 ] as const;
 
+const order = (i: number) => ({ "--i": i }) as CSSProperties;
+
 const WRAP = "mx-auto w-full max-w-6xl px-5 sm:px-8";
 const H2 = "text-3xl font-semibold tracking-tight text-balance sm:text-4xl";
 
@@ -97,15 +102,15 @@ export default function Home() {
             <div className="max-w-3xl">
               <h1
                 id="abertura-h"
-                className="text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl"
+                className="home-in text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl"
               >
                 O paciente espera em casa. A unidade chama na hora certa.
               </h1>
-              <p className="mt-5 max-w-2xl text-lg text-neutral-700">
+              <p className="home-in mt-5 max-w-2xl text-lg text-neutral-700" style={order(1)}>
                 A fila da unidade de saúde pelo celular, para secretarias de saúde e direções de unidade. O paciente
                 pega a senha de casa, recebe o aviso para vir e a TV da sala chama pela senha.
               </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+              <div className="home-in mt-8 flex flex-wrap items-center gap-3" style={order(2)}>
                 <a className={buttonVariants({ size: "large" })} href="#lista">
                   Entrar na lista de espera
                 </a>
@@ -115,7 +120,7 @@ export default function Home() {
                 <span className="text-sm text-muted-foreground">Sem compromisso de contratar. Leva um minuto.</span>
               </div>
             </div>
-            <div className="mt-12">
+            <div className="home-in mt-12" style={order(3)}>
               <MorningTrack />
             </div>
           </div>
@@ -161,15 +166,22 @@ export default function Home() {
         {/* 4. O detalhe: o que a TV mostra. */}
         <section className="border-y border-border py-20" aria-labelledby="tv-h">
           <div className={cn(WRAP, "grid gap-10 lg:grid-cols-2 lg:items-center")}>
-            <div
+            <Reveal
               className="rounded-xl border border-border bg-card p-8 text-center shadow-xs sm:p-12"
               role="img"
               aria-label="Exemplo da chamada na TV: C-012, Consultório 2. Sem nome."
             >
-              <p className="text-sm text-muted-foreground">Chamando agora</p>
-              <p className="ds-num mt-2 text-7xl font-semibold tracking-tight text-primary sm:text-8xl">C-012</p>
-              <p className="mt-3 text-2xl font-semibold">Consultório 2</p>
-            </div>
+              <p className="reveal-up text-sm text-muted-foreground">Chamando agora</p>
+              <p
+                className="reveal-pop ds-num mt-2 text-7xl font-semibold tracking-tight text-primary sm:text-8xl"
+                style={order(2)}
+              >
+                C-012
+              </p>
+              <p className="reveal-up mt-3 text-2xl font-semibold" style={order(4)}>
+                Consultório 2
+              </p>
+            </Reveal>
             <div>
               <h2 id="tv-h" className={H2}>
                 Na TV, só a senha e a sala. Nunca o nome.
@@ -231,21 +243,21 @@ export default function Home() {
                 prazo de chegada fica parado durante a queda.
               </p>
             </div>
-            <div
+            <Reveal
               className="mx-auto w-full max-w-sm rounded-md border border-border bg-card p-6 shadow-xs"
               role="img"
               aria-label="Exemplo da lista do dia impressa, com senhas e serviços"
             >
               <p className="text-sm font-semibold">Lista do dia, UBS Centro</p>
               <ul className="mt-4 divide-y divide-dashed divide-border">
-                {PRINTED.map(([ticket, service]) => (
-                  <li key={ticket} className="flex items-center gap-4 py-2.5">
+                {PRINTED.map(([ticket, service], i) => (
+                  <li key={ticket} className="reveal-up flex items-center gap-4 py-2.5" style={order(i + 1)}>
                     <Ticket>{ticket}</Ticket>
                     <span className="text-neutral-700">{service}</span>
                   </li>
                 ))}
               </ul>
-            </div>
+            </Reveal>
           </div>
         </section>
 
@@ -255,14 +267,16 @@ export default function Home() {
             <h2 id="comeca-h" className={cn(H2, "max-w-2xl")}>
               A sua cidade começa em três passos.
             </h2>
-            <ol className="mt-10 grid gap-8 md:grid-cols-3">
-              {PLAN.map(([title, text]) => (
-                <li key={title} className="border-t-2 border-neutral-900 pt-4">
-                  <b className="text-lg font-semibold">{title}</b>
-                  <p className="mt-2 text-neutral-700">{text}</p>
-                </li>
-              ))}
-            </ol>
+            <Reveal>
+              <ol className="mt-10 grid gap-8 md:grid-cols-3">
+                {PLAN.map(([title, text], i) => (
+                  <li key={title} className="reveal-up border-t-2 border-neutral-900 pt-4" style={order(i)}>
+                    <b className="text-lg font-semibold">{title}</b>
+                    <p className="mt-2 text-neutral-700">{text}</p>
+                  </li>
+                ))}
+              </ol>
+            </Reveal>
             <p className="mt-10 text-neutral-700">
               O código é aberto: dá para conferir como a fila decide, no{" "}
               <a className="font-medium text-primary underline underline-offset-4" href={REPOSITORY_URL}>

@@ -77,7 +77,12 @@ export function generateWebCss(): string {
   const l: string[] = ["/* Gerado por packages/design (npm run design:gen). Não edite à mão. */", ":root {"];
   for (const [k, v] of s) l.push(`  --ds-web-${k}: ${v};`);
   for (const [k, v] of SHADCN) l.push(`  --${k}: var(--ds-web-${v});`);
-  l.push(`  --radius: ${px(WEB.radius.md)};`, `  --ds-ease-out: ${MOTION.easeOut};`, "}");
+  l.push(
+    `  --radius: ${px(WEB.radius.md)};`,
+    `  --ds-ease-out: ${MOTION.easeOut};`,
+    `  --ds-ease-in-out: ${MOTION.easeInOut};`,
+    "}",
+  );
 
   l.push("@theme inline {");
   for (const [k] of SHADCN) l.push(`  --color-${k}: var(--${k});`);

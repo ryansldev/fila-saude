@@ -48,6 +48,8 @@ const EASE_OUT_POINTS = [0.23, 1, 0.32, 1] as const;
 export const MOTION = {
   easeOut: `cubic-bezier(${EASE_OUT_POINTS.join(", ")})`,
   easeOutPoints: EASE_OUT_POINTS,
+  /** Para o que se move na tela, de um lugar a outro (não entra nem sai). */
+  easeInOut: "cubic-bezier(0.77, 0, 0.175, 1)",
   popIn: 200,
   popOut: 150,
   enter: 250,

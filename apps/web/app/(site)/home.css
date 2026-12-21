@@ -1,0 +1,72 @@
+/*
+ * O movimento da página inicial (skill `animate`): ela é vista uma vez, então cabe explicar com movimento.
+ * Só transform, opacity e clip-path, nas curvas do kit. `--i` é a ordem do item, para entrar em sequência.
+ * Sem JavaScript nada fica escondido: o estado inicial só vale com `scripting: enabled`.
+ */
+
+/* A abertura entra uma vez, de cima para baixo. */
+.home-in {
+  animation: home-in 600ms var(--ds-ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 80ms);
+}
+@keyframes home-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* Cada prova se mostra quando chega na tela (o `Reveal` põe `data-shown`, uma vez). */
+@media (scripting: enabled) {
+  [data-reveal] .reveal-up {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  [data-reveal] .reveal-pop {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  /* As faixas das manhãs se desenham da esquerda, um trecho depois do outro, como o tempo. */
+  [data-reveal] .reveal-wipe {
+    clip-path: inset(0 100% 0 0 round 8px);
+  }
+}
+[data-reveal] .reveal-up,
+[data-reveal] .reveal-pop {
+  transition:
+    opacity 600ms var(--ds-ease-out),
+    transform 600ms var(--ds-ease-out);
+  transition-delay: calc(var(--i, 0) * 80ms);
+}
+[data-reveal] .reveal-wipe {
+  transition: clip-path 700ms var(--ds-ease-out);
+  transition-delay: calc(var(--i, 0) * 350ms);
+}
+[data-reveal][data-shown] .reveal-up,
+[data-reveal][data-shown] .reveal-pop {
+  opacity: 1;
+  transform: none;
+}
+[data-reveal][data-shown] .reveal-wipe {
+  clip-path: inset(0 0 0 0 round 8px);
+}
+
+/* Movimento reduzido: só o esmaecer, sem deslocar nem desenhar. */
+@media (prefers-reduced-motion: reduce) {
+  .home-in {
+    animation-name: ds-fade;
+  }
+  [data-reveal] .reveal-up,
+  [data-reveal] .reveal-pop {
+    transform: none;
+  }
+  [data-reveal] .reveal-wipe {
+    clip-path: none;
+    opacity: 0;
+    transition: opacity 600ms var(--ds-ease-out);
+  }
+  [data-reveal][data-shown] .reveal-wipe {
+    clip-path: none;
+    opacity: 1;
+  }
+}

@@ -79,6 +79,7 @@
   --sidebar-ring: var(--ds-web-brand-600);
   --radius: 8px;
   --ds-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ds-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 @theme inline {
   --color-background: var(--background);

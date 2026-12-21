@@ -9,7 +9,7 @@ Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha c
 - **Revisão de UI com o design system:** feita tela a tela no painel e no app ([features/design-system/](features/design-system/)); o site novo na `main` (PR #54).
 - **Revisão de UI da jornada da demo** (painel do gestor, app, TV) na `main` (PR #66; AD-101, AD-102).
 - **Design system completo da web** (AD-103), em `feat/design-system-web`: [plano](features/ds-web/plano.md). Tarefas 0 a 8 prontas: o kit `packages/ui` (direção "B", AD-104), a vitrine `/design-system` (só em dev) e a troca nas telas (painel, TV, site e o app alinhado pelos tokens), com as telas do painel montadas com as peças do kit e a página inicial do site refeita com elas. Próximo: a tarefa 9 (`/review`, `/qa`, `/gstack-ship`).
-- **Testes (2026-12-21):** API 644 (não rodada nesta troca, sem mudança na API), domínio 773, painel 359, app 226, schemas 107, design 18, web 20, ui 2; lint limpo. **Processo (AD-092, AD-093):** a IA decide com critério e lista o que decidiu ("Decidi sem perguntar") no relatório da entrega; perguntas só de produto, todas no começo.
+- **Testes (2026-12-21):** API 644 (não rodada nesta troca, sem mudança na API), domínio 773, painel 359, app 226, schemas 107, design 19, web 20, ui 2; lint limpo. **Processo (AD-092, AD-093):** a IA decide com critério e lista o que decidiu ("Decidi sem perguntar") no relatório da entrega; perguntas só de produto, todas no começo.
 
 ## Esperando você
 
