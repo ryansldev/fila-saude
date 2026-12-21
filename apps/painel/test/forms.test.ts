@@ -19,7 +19,17 @@ import {
   validDay,
 } from "@/lib/forms/session";
 import { configForSending, inheritedField } from "@/lib/forms/unit";
-import { assignableUnits, grantableRoles, registrationProblems } from "@/lib/forms/user";
+import {
+  type Assignments,
+  accessPills,
+  assignableUnits,
+  grantableRoles,
+  initials,
+  OCCUPATIONS,
+  ROLES,
+  registrationProblems,
+  searchStaff,
+} from "@/lib/forms/user";
 import { panelMenu } from "@/lib/navigation";
 
 describe("erros da API nos formulários", () => {
@@ -444,5 +454,36 @@ describe("sessão provisória com caminho (AD-085)", async () => {
     // Como na API: a interna desativada não entra no caminho.
     const off = queues.map((x) => (x.id === "consulta" ? { ...x, active: false } : { ...x, active: true }));
     expect(pathChoices("triagem", off)).toEqual([{ id: "triagem", label: "triagem" }]);
+  });
+});
+
+describe("lista da equipe", () => {
+  const nurse: Assignments = {
+    unitLinks: [{ unitId: "u1", occupation: "nurse" }],
+    roles: [{ role: "scheduler", unitId: "u1" }],
+  };
+  const name = (id: string | null) => (id === "u1" ? "UBS Centro" : "?");
+
+  it("o acesso em pílulas: ocupações e funções; a unidade só com mais de uma no município", () => {
+    expect(accessPills(nurse, name, false)).toEqual([
+      { key: "o0", label: OCCUPATIONS.nurse.label, unit: null, kind: "occupation" },
+      { key: "r0", label: ROLES.scheduler.label, unit: null, kind: "role" },
+    ]);
+    expect(accessPills(nurse, name, true).map((p) => p.unit)).toEqual(["UBS Centro", "UBS Centro"]);
+  });
+
+  it("a busca acha pelo nome sem acento e pelo login", () => {
+    const people = [
+      { name: "Técnica de Enfermagem", login: "tecnica" },
+      { name: "Médico Exemplo", login: "medico" },
+    ];
+    expect(searchStaff(people, "tecnica").map((p) => p.login)).toEqual(["tecnica"]);
+    expect(searchStaff(people, "MEDICO").map((p) => p.login)).toEqual(["medico"]);
+    expect(searchStaff(people, "  ")).toHaveLength(2);
+  });
+
+  it("as iniciais do avatar", () => {
+    expect(initials("Gerente Exemplo")).toBe("GE");
+    expect(initials("Ana")).toBe("A");
   });
 });

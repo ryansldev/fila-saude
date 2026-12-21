@@ -542,7 +542,7 @@ export function Sobreposicoes() {
               <DropdownMenuItem>Editar fila</DropdownMenuItem>
               <DropdownMenuItem>Duplicar</DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive">Encerrar fila</DropdownMenuItem>
+              <DropdownMenuItem variant="danger">Encerrar fila</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           <DatePicker />

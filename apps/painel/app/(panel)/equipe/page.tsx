@@ -2,16 +2,25 @@
 
 import { assignmentUnitKey } from "@fila-saude/domain";
 import { assignmentsSchema, staffUserInputSchema } from "@fila-saude/schemas/user";
+import { Avatar, AvatarFallback } from "@fila-saude/ui/components/avatar";
+import { Badge } from "@fila-saude/ui/components/badge";
 import { Button } from "@fila-saude/ui/components/button";
+import { Card } from "@fila-saude/ui/components/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@fila-saude/ui/components/dropdown-menu";
+import { SearchField } from "@fila-saude/ui/components/input-group";
 import { PageHeader } from "@fila-saude/ui/components/shell";
 import { notify } from "@fila-saude/ui/components/sonner";
-import { TableCell, TableRow } from "@fila-saude/ui/components/table";
-import { PlusIcon, XIcon } from "lucide-react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@fila-saude/ui/components/table";
+import { EllipsisVerticalIcon, PlusIcon, SettingsIcon, Trash2Icon, XIcon } from "lucide-react";
 import { Fragment, type ReactNode, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import {
   ButtonAddRow,
-  DataTable,
   ErrorRow,
   FormField,
   Notice,
@@ -21,20 +30,21 @@ import {
   SidePanel,
   Text,
 } from "@/components/form";
-import { RowActions } from "@/components/page";
 import { useApi } from "@/lib/api-context";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
 import {
   ALL_OCCUPATIONS,
   type Assignments,
+  accessPills,
   assignableUnits,
-  assignmentsSummary,
   grantableRoles,
+  initials,
   OCCUPATIONS,
   type Occupation,
   ROLES,
   type Role,
   registrationProblems,
+  searchStaff,
 } from "@/lib/forms/user";
 import { useMe } from "@/lib/session";
 import { useList } from "@/lib/use-list";
@@ -222,6 +232,7 @@ export default function Staff() {
   // AD-087: o erro de excluir fica na linha da pessoa.
   const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
   const [creating, setCreating] = useState(false);
+  const [term, setTerm] = useState("");
   const [sending, setSending] = useState(false);
   const confirm = useConfirm();
 
@@ -294,58 +305,129 @@ export default function Staff() {
   }
 
   const nameOf = (id: string) => users.items.find((u) => u.id === id)?.name ?? "";
+  const shown = searchStaff(users.items, term);
 
   return (
     <div className="flex w-full flex-col gap-6">
-      <PageHeader
-        title="Equipe"
-        description="Quem entra no painel e o que cada pessoa faz em cada unidade."
-        actions={
-          <Button
-            onClick={() => {
-              setErrors(WITHOUT_ERRORS);
-              setCreating(true);
-            }}
-          >
-            <PlusIcon data-icon="inline-start" strokeWidth={2.75} />
-            Adicionar usuário
-          </Button>
-        }
-      />
+      <PageHeader title="Equipe" description="Quem entra no painel e o que cada pessoa faz em cada unidade." />
       <Notice text={users.error} />
-      <DataTable header={["Nome", "Login", "Ocupações e funções", ""]}>
-        {users.items.map((u) => (
-          <Fragment key={u.id}>
-            <TableRow>
-              <TableCell className="font-semibold text-foreground">{u.name}</TableCell>
-              <TableCell>{u.login}</TableCell>
-              <TableCell className="whitespace-normal">{assignmentsSummary(u, unitName)}</TableCell>
-              <TableCell>
-                <RowActions
-                  {...(u.id !== me.me.id ? { exclude: { label: `Excluir ${u.name}`, onClick: () => remove(u) } } : {})}
-                  edit={{
-                    label: `Editar ${u.name}`,
-                    onClick: () =>
-                      setEditing({
-                        id: u.id,
-                        value: { unitLinks: u.unitLinks, roles: u.roles },
-                        errors: WITHOUT_ERRORS,
-                      }),
-                  }}
-                />
-              </TableCell>
+      <Card role="region" aria-label="Toda a equipe" className="gap-0 py-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+          <h2 className="text-base font-semibold">
+            Toda a equipe <span className="ds-num font-normal text-muted-foreground">{users.items.length}</span>
+          </h2>
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <SearchField
+              label="Buscar na equipe"
+              placeholder="Buscar nome ou login"
+              value={term}
+              onChange={setTerm}
+              className="w-full sm:w-64"
+            />
+            <Button
+              size="compact"
+              icon={PlusIcon}
+              onClick={() => {
+                setErrors(WITHOUT_ERRORS);
+                setCreating(true);
+              }}
+            >
+              Adicionar usuário
+            </Button>
+          </div>
+        </div>
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-neutral-50">
+              <TableHead className="pl-5">Pessoa</TableHead>
+              <TableHead>Acesso</TableHead>
+              <TableHead className="pr-5">
+                <span className="sr-only">Ações</span>
+              </TableHead>
             </TableRow>
-            <ErrorRow colSpan={4} text={rowError?.id === u.id ? rowError.text : null} />
-          </Fragment>
-        ))}
-        {users.items.length === 0 && !users.error ? (
-          <TableRow>
-            <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
-              Ninguém na equipe ainda. Use "Adicionar usuário".
-            </TableCell>
-          </TableRow>
-        ) : null}
-      </DataTable>
+          </TableHeader>
+          <TableBody>
+            {shown.map((u) => (
+              <Fragment key={u.id}>
+                <TableRow>
+                  <TableCell className="py-3 pl-5">
+                    <span className="flex items-center gap-3">
+                      <Avatar>
+                        <AvatarFallback className="bg-brand-50 font-medium text-brand-700">
+                          {initials(u.name)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span className="flex flex-col">
+                        <span className="font-medium text-foreground">{u.name}</span>
+                        <span className="text-sm text-muted-foreground">{u.login}</span>
+                      </span>
+                    </span>
+                  </TableCell>
+                  <TableCell className="whitespace-normal">
+                    <span className="flex flex-wrap gap-1.5">
+                      {accessPills(u, unitName, units.length > 1).map((p) => (
+                        <Badge key={p.key} variant={p.kind === "occupation" ? "info" : "success"}>
+                          {p.label}
+                          {p.unit ? <span className="font-normal opacity-75">{p.unit}</span> : null}
+                        </Badge>
+                      ))}
+                    </span>
+                  </TableCell>
+                  <TableCell className="w-0 pr-5">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={
+                          <Button
+                            variant="text"
+                            size="iconCompact"
+                            icon={EllipsisVerticalIcon}
+                            aria-label={`Ações de ${u.name}`}
+                          />
+                        }
+                      />
+                      <DropdownMenuContent align="end" className="min-w-60">
+                        <DropdownMenuItem
+                          onClick={() =>
+                            setEditing({
+                              id: u.id,
+                              value: { unitLinks: u.unitLinks, roles: u.roles },
+                              errors: WITHOUT_ERRORS,
+                            })
+                          }
+                        >
+                          <SettingsIcon aria-hidden />
+                          Editar ocupações e funções
+                        </DropdownMenuItem>
+                        {u.id !== me.me.id ? (
+                          <DropdownMenuItem variant="danger" onClick={() => remove(u)}>
+                            <Trash2Icon aria-hidden />
+                            Excluir da equipe
+                          </DropdownMenuItem>
+                        ) : null}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+                <ErrorRow colSpan={3} text={rowError?.id === u.id ? rowError.text : null} />
+              </Fragment>
+            ))}
+            {users.items.length === 0 && !users.error ? (
+              <TableRow>
+                <TableCell colSpan={3} className="py-8 text-center text-muted-foreground">
+                  Ninguém na equipe ainda. Use "Adicionar usuário".
+                </TableCell>
+              </TableRow>
+            ) : null}
+            {users.items.length > 0 && shown.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={3} className="py-8 text-center text-muted-foreground">
+                  Ninguém com &quot;{term.trim()}&quot; na equipe.
+                </TableCell>
+              </TableRow>
+            ) : null}
+          </TableBody>
+        </Table>
+      </Card>
 
       <SidePanel
         open={editing !== null}

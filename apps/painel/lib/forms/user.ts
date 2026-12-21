@@ -39,9 +39,44 @@ export function registrationProblems(actor: Assignments, target: Assignments): R
 }
 
 /** Resumo legível: "Enfermeiro(a) · UBS Centro; Gerente da UBS · UBS Centro". */
-export function assignmentsSummary(a: Assignments, unitName: (id: string | null) => string): string {
+export type AccessPill = { key: string; label: string; unit: string | null; kind: "occupation" | "role" };
+
+/**
+ * O acesso de uma pessoa em pílulas: cada ocupação (azul) e cada função (verde). A unidade só aparece quando o
+ * município tem mais de uma (com uma só, ela não diz nada).
+ */
+export function accessPills(a: Assignments, unitName: (id: string | null) => string, manyUnits: boolean): AccessPill[] {
+  const unit = (id: string | null) => (manyUnits && id ? unitName(id) : null);
   return [
-    ...a.unitLinks.map((v) => `${OCCUPATIONS[v.occupation].label} · ${unitName(v.unitId)}`),
-    ...a.roles.map((f) => `${ROLES[f.role].label}${f.unitId ? ` · ${unitName(f.unitId)}` : ""}`),
-  ].join("; ");
+    ...a.unitLinks.map((v, i) => ({
+      key: `o${i}`,
+      label: OCCUPATIONS[v.occupation].label,
+      unit: unit(v.unitId),
+      kind: "occupation" as const,
+    })),
+    ...a.roles.map((f, i) => ({
+      key: `r${i}`,
+      label: ROLES[f.role].label,
+      unit: unit(f.unitId),
+      kind: "role" as const,
+    })),
+  ];
 }
+
+const plain = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+
+/** A busca da equipe, na hora: pelo nome (sem acento nem maiúscula) ou pelo login. */
+export function searchStaff<T extends { name: string; login: string }>(users: T[], term: string): T[] {
+  const t = plain(term);
+  if (!t) return users;
+  return users.filter((u) => plain(u.name).includes(t) || u.login.includes(t));
+}
+
+/** As iniciais do avatar: a primeira letra das duas primeiras palavras do nome. */
+export const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
