@@ -66,7 +66,7 @@ function StatusDot({
   tone = "neutral",
   className,
   ...props
-}: React.ComponentProps<"span"> & { tone?: "neutral" | "info" | "success" | "warning" | "danger" }) {
+}: React.ComponentProps<"span"> & { tone?: "neutral" | "success" | "warning" | "danger" }) {
   return (
     <span
       data-slot="status-dot"
@@ -74,7 +74,6 @@ function StatusDot({
         "inline-block size-2 shrink-0 rounded-full",
         {
           neutral: "bg-neutral-400",
-          info: "bg-chart-1",
           success: "bg-success-solid",
           warning: "bg-warning-solid",
           danger: "bg-danger-solid",

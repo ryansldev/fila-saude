@@ -30,13 +30,10 @@ export function SignalBand({ unitId, profiles }: { unitId: string | null; profil
   const band = error ? null : signalBand(detail ?? [], Date.now());
   if (!band) return null;
   return (
-    // Compacta, numa linha: avisa sem empurrar a tela para baixo.
-    <Alert variant={band.tone === "danger" ? "danger" : "warning"} className="py-2">
+    <Alert variant={band.tone === "danger" ? "danger" : "warning"}>
       <WifiOffIcon aria-hidden />
-      <AlertTitle className="flex flex-wrap items-baseline gap-x-2">
-        {band.title}
-        <AlertDescription className="inline font-normal">{band.text}</AlertDescription>
-      </AlertTitle>
+      <AlertTitle>{band.title}</AlertTitle>
+      <AlertDescription>{band.text}</AlertDescription>
     </Alert>
   );
 }
