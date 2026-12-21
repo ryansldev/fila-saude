@@ -4,29 +4,33 @@ import { Ticket } from "@fila-saude/ui/components/ticket";
 import { UsersRoundIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Notice } from "@/components/form";
-import { QUEUE_COLUMNS } from "@/components/queue/queue-group";
 import { documentText, guardianText, rowContext } from "@/lib/queue";
 
-const SITUATION = { neutral: "neutral", alert: "warning", called: "success" } as const;
+/** As colunas da tabela: a linha de erro ocupa todas. */
+const COLUMNS = 5;
+
+/** A cor da situação: chamado em verde, conferir em amarelo, na unidade em azul, em casa e o resto em cinza. */
+const situation = (tone: string, state: string) =>
+  tone === "called" ? "success" : tone === "alert" ? "warning" : state === "present" ? "info" : "neutral";
 
 /** O cabeçalho das colunas da tabela da fila. */
 export function QueueHead() {
   return (
-    <thead className="text-left text-sm text-muted-foreground">
+    <thead className="sticky top-0 z-10 bg-card text-left text-sm text-muted-foreground">
       <tr>
-        <th scope="col" className="px-5 pb-2 font-normal">
+        <th scope="col" className="px-5 py-2 font-normal">
           Senha
         </th>
-        <th scope="col" className="pr-4 pb-2 font-normal">
+        <th scope="col" className="py-2 pr-4 font-normal">
           Pessoa
         </th>
-        <th scope="col" className="pr-4 pb-2 font-normal">
+        <th scope="col" className="py-2 pr-4 font-normal">
           Situação
         </th>
-        <th scope="col" className="pr-4 pb-2 font-normal">
+        <th scope="col" className="py-2 pr-4 font-normal">
           Tempo
         </th>
-        <th scope="col" className="pr-5 pb-2">
+        <th scope="col" className="py-2 pr-5">
           <span className="sr-only">Ações</span>
         </th>
       </tr>
@@ -58,7 +62,7 @@ export function QueueRow({
         <td className="w-24 py-3 pr-3 pl-5">
           <Ticket className="w-18 py-0.5 text-base">{i.ticket}</Ticket>
         </td>
-        <td className="py-3 pr-4">
+        <td className="min-w-56 py-3 pr-4">
           <span className="flex flex-wrap items-center gap-1.5 font-medium text-foreground">
             {i.name}
             {i.priority ? <Badge variant="info">prioridade</Badge> : null}
@@ -77,7 +81,7 @@ export function QueueRow({
           </span>
         </td>
         <td className="py-3 pr-4">
-          <Badge variant={SITUATION[c.tone]} className="whitespace-nowrap">
+          <Badge variant={situation(c.tone, i.state)} className="whitespace-nowrap">
             {c.text}
           </Badge>
         </td>
@@ -88,7 +92,7 @@ export function QueueRow({
       </tr>
       {error ? (
         <tr>
-          <td colSpan={QUEUE_COLUMNS} className="px-5 pb-3">
+          <td colSpan={COLUMNS} className="px-5 pb-3">
             <Notice text={error} />
           </td>
         </tr>

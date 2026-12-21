@@ -4,7 +4,8 @@ import type { QueueWaitlist, StationRooms, TodayList } from "@fila-saude/schemas
 import { Badge, StatusDot } from "@fila-saude/ui/components/badge";
 import { Button } from "@fila-saude/ui/components/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@fila-saude/ui/components/card";
-import { ArrowRightIcon } from "lucide-react";
+import { ItemMedia } from "@fila-saude/ui/components/item";
+import { ArrowRightIcon, DoorOpenIcon } from "lucide-react";
 import Link from "next/link";
 import { canAccess, MENU_ICONS, type UserProfile } from "@/lib/navigation";
 import { dayNumbers, roomNow, sessionsOfDay, splitRooms, waitingQueues } from "@/lib/today-overview";
@@ -44,18 +45,18 @@ export function DayNumbers({ sessions }: { sessions: Sessions }) {
 const TONE = { success: "success", warning: "warning", neutral: "neutral" } as const;
 
 /** As salas agora: o que cada uma faz e o estado, sem o nome do paciente. Só para quem opera a estação. */
-export function RoomsNow({ unitId, timeZone }: { unitId: string; timeZone: string }) {
+export function RoomsNow({ unitId, timeZone, className }: { unitId: string; timeZone: string; className?: string }) {
   const q = useQuery<StationRooms>(`/v1/panel/units/${unitId}/station-rooms`, 15_000, { live: true });
   const { active, closed } = splitRooms(q.detail?.rooms ?? []);
   return (
-    <Card size="sm" role="region" aria-label="Salas agora">
+    <Card size="sm" role="region" aria-label="Salas agora" className={className}>
       <CardHeader>
         <CardTitle className="text-base!">Salas agora</CardTitle>
         <CardAction>
           <MoreLink href="/estacao">Estação</MoreLink>
         </CardAction>
       </CardHeader>
-      <CardContent>
+      <CardContent className="min-h-0 flex-1 overflow-y-auto">
         {q.detail && active.length === 0 && closed.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nenhuma sala nesta unidade.</p>
         ) : null}
@@ -64,8 +65,11 @@ export function RoomsNow({ unitId, timeZone }: { unitId: string; timeZone: strin
             {active.map((r) => {
               const s = roomNow(r, timeZone);
               return (
-                <li key={r.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
-                  <span className="flex min-w-0 flex-col">
+                <li key={r.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+                  <ItemMedia variant="tile" className="size-9">
+                    <DoorOpenIcon aria-hidden />
+                  </ItemMedia>
+                  <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate font-medium">{r.name}</span>
                     <span className="truncate text-sm text-muted-foreground">{s.queue}</span>
                   </span>

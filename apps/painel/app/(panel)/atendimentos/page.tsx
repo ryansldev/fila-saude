@@ -5,12 +5,11 @@ import { Button } from "@fila-saude/ui/components/button";
 import { Card } from "@fila-saude/ui/components/card";
 import { Filters } from "@fila-saude/ui/components/filters";
 import { SearchField } from "@fila-saude/ui/components/input-group";
-import { ArmchairIcon, CheckIcon, HouseIcon, MegaphoneIcon, StethoscopeIcon, TriangleAlertIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { StethoscopeIcon } from "lucide-react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useAsk, useConfirm } from "@/components/dialogs";
 import { Notice } from "@/components/form";
 import { SessionState } from "@/components/page";
-import { QueueGroup } from "@/components/queue/queue-group";
 import { QueueHead, QueueRow } from "@/components/queue/queue-row";
 import { DayNumbers, RoomsNow, SessionsOfDay, Shortcuts, Waitlist } from "@/components/queue/today-side";
 import { useApi } from "@/lib/api-context";
@@ -52,6 +51,7 @@ export default function TodayListPage() {
   });
   const [filter, setFilter] = useState<string>("todas");
   const [term, setTerm] = useState("");
+  const [showDone, setShowDone] = useState(false);
   // AD-087: o erro fica onde a pessoa agiu: na linha da pessoa (`id` do item) ou na faixa da sessão (`session`).
   const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
   const errorFor = (id: string) => (rowError?.id === id ? rowError.text : null);
@@ -182,6 +182,39 @@ export default function TodayListPage() {
       </div>
     ) : null;
 
+  const markPresence = (i: TodayItem) =>
+    canAttendance ? (
+      <Button size="compact" variant="secondary" onClick={() => attendance(i, { result: "matches" })}>
+        Marcar presença
+      </Button>
+    ) : null;
+  const checkDocuments = (i: TodayItem) =>
+    canAttendance ? (
+      <>
+        <Button size="compact" variant="dangerText" onClick={() => notMatches(i)}>
+          Não confere
+        </Button>
+        <Button size="compact" variant="success" onClick={() => attendance(i, { result: "matches" })}>
+          Confere, marcar presença
+        </Button>
+      </>
+    ) : null;
+  // Uma lista só, na ordem de quem precisa de atenção: chamados, conferir documentos, na unidade, a caminho.
+  const rows: { i: TodayItem; document: boolean; actions?: ReactNode }[] = [
+    ...g.called.map((i) => ({ i, document: false })),
+    ...g.reception.map((i) => ({ i, document: canAttendance, actions: checkDocuments(i) })),
+    ...g.inUnit.map((i) => ({ i, document: false })),
+    ...g.onTheWay.map((i) => ({ i, document: canAttendance, actions: markPresence(i) })),
+    ...(showDone ? g.closed.map((i) => ({ i, document: false })) : []),
+  ];
+  const side = current ? (
+    <>
+      <SessionsOfDay sessions={sessions} timeZone={timeZone} />
+      {canAccess("/agendamento", here) ? <Waitlist unitId={current} /> : null}
+      <Shortcuts profiles={here} />
+    </>
+  ) : null;
+
   return (
     <div className="flex w-full flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -193,20 +226,20 @@ export default function TodayListPage() {
       </div>
       <Notice text={queue.error} />
 
-      <div className="grid items-start gap-5 lg:grid-cols-3">
-        <Card role="region" aria-label="Fila de hoje" className="gap-0 py-0 lg:col-span-2">
-          <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-3">
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Card role="region" aria-label="Fila de hoje" className="gap-0 py-0 lg:col-span-2 lg:h-[38rem]">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-3">
             <h2 className="text-base font-semibold">Fila de hoje</h2>
             <SearchField
               label="Buscar na fila"
               placeholder="Buscar nome, senha ou CPF"
               value={term}
               onChange={setTerm}
-              className="w-full sm:w-72"
+              className="w-full sm:w-64"
             />
           </div>
           {sessions.length > 0 ? (
-            <div className="px-5 pb-4">
+            <div className="shrink-0 px-5 pb-3">
               <Filters label="Serviço" options={options} current={filter} change={chooseFilter} />
             </div>
           ) : null}
@@ -227,89 +260,42 @@ export default function TodayListPage() {
             </p>
           ) : null}
           {found.length > 0 ? (
-            <div className="overflow-x-auto">
+            <div className="min-h-0 flex-1 overflow-auto border-t border-border">
               <table className="w-full min-w-[560px] border-collapse">
                 <QueueHead />
-                <QueueGroup
-                  title="Esperando a recepção"
-                  icon={TriangleAlertIcon}
-                  total={g.reception.length}
-                  tone="alert"
-                >
-                  {g.reception.map((i) => (
+                <tbody className="divide-y divide-border">
+                  {rows.map((r) => (
                     <QueueRow
-                      key={i.id}
-                      i={i}
+                      key={r.i.id}
+                      i={r.i}
                       now={now}
-                      document={canAttendance}
-                      error={errorFor(i.id)}
-                      actions={
-                        canAttendance ? (
-                          <>
-                            <Button size="compact" variant="dangerText" onClick={() => notMatches(i)}>
-                              Não confere
-                            </Button>
-                            <Button
-                              size="compact"
-                              variant="success"
-                              onClick={() => attendance(i, { result: "matches" })}
-                            >
-                              Confere, marcar presença
-                            </Button>
-                          </>
-                        ) : null
-                      }
+                      document={r.document}
+                      error={errorFor(r.i.id)}
+                      actions={r.actions}
                     />
                   ))}
-                </QueueGroup>
-                <QueueGroup title="Chamado agora" icon={MegaphoneIcon} total={g.called.length} tone="called">
-                  {g.called.map((i) => (
-                    <QueueRow key={i.id} i={i} now={now} document={false} />
-                  ))}
-                </QueueGroup>
-                <QueueGroup title="Na unidade" icon={ArmchairIcon} total={g.inUnit.length}>
-                  {g.inUnit.map((i) => (
-                    <QueueRow key={i.id} i={i} now={now} document={false} />
-                  ))}
-                </QueueGroup>
-                <QueueGroup title="A caminho" icon={HouseIcon} total={g.onTheWay.length}>
-                  {g.onTheWay.map((i) => (
-                    <QueueRow
-                      key={i.id}
-                      i={i}
-                      now={now}
-                      document={canAttendance}
-                      error={errorFor(i.id)}
-                      actions={
-                        canAttendance ? (
-                          <Button
-                            size="compact"
-                            variant="secondary"
-                            onClick={() => attendance(i, { result: "matches" })}
-                          >
-                            Marcar presença
-                          </Button>
-                        ) : null
-                      }
-                    />
-                  ))}
-                </QueueGroup>
-                <QueueGroup title="Atendidos e encerrados" icon={CheckIcon} total={g.closed.length} collapsed>
-                  {g.closed.map((i) => (
-                    <QueueRow key={i.id} i={i} now={now} document={false} />
-                  ))}
-                </QueueGroup>
+                </tbody>
               </table>
             </div>
           ) : null}
+          {g.closed.length > 0 ? (
+            <div className="flex shrink-0 items-center justify-between border-t border-border px-5 py-2 text-sm text-muted-foreground">
+              <span>
+                <span className="ds-num">{g.closed.length}</span> atendidos ou encerrados
+              </span>
+              <Button variant="text" size="compact" onClick={() => setShowDone(!showDone)}>
+                {showDone ? "Esconder" : "Mostrar"}
+              </Button>
+            </div>
+          ) : null}
         </Card>
-        {current ? (
-          <div className="flex flex-col gap-5">
-            {canAccess("/estacao", here) ? <RoomsNow unitId={current} timeZone={timeZone} /> : null}
-            <SessionsOfDay sessions={sessions} timeZone={timeZone} />
-            {canAccess("/agendamento", here) ? <Waitlist unitId={current} /> : null}
-            <Shortcuts profiles={here} />
-          </div>
+        {current && canAccess("/estacao", here) ? (
+          <RoomsNow unitId={current} timeZone={timeZone} className="lg:h-[38rem]" />
+        ) : (
+          <div className="flex flex-col gap-5">{side}</div>
+        )}
+        {current && canAccess("/estacao", here) ? (
+          <div className="grid items-start gap-5 md:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] lg:col-span-3">{side}</div>
         ) : null}
       </div>
     </div>
