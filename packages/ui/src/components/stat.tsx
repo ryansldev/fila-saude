@@ -15,7 +15,11 @@ function StatGroup({ className, ...props }: React.ComponentProps<"section">) {
   );
 }
 
-const TONE = { good: "text-success-ink", bad: "text-danger-ink", neutral: "text-neutral-600" } as const;
+const TONE = {
+  good: "bg-success-bg text-success-ink",
+  bad: "bg-danger-bg text-danger-ink",
+  neutral: "bg-neutral-100 text-neutral-600",
+} as const;
 
 /**
  * Um número: o nome em cima, o valor grande (com a unidade menor ao lado) e a variação contra o período anterior,
@@ -39,20 +43,23 @@ function Stat({
   return (
     <div data-slot="stat" className={cn("flex min-w-0 flex-col gap-1 px-5 pt-4 pb-3", className)} {...props}>
       <p className="text-sm font-medium text-neutral-600">{label}</p>
-      {value === null ? (
-        <span className="py-1.5 text-base text-neutral-600">sem medida</span>
-      ) : (
-        <span className="ds-num text-3xl leading-tight font-semibold tracking-tight text-foreground">
-          {value.toLocaleString("pt-BR")}
-          {unit ? <span className="ml-1 text-base font-medium text-neutral-600">{unit}</span> : null}
-        </span>
-      )}
-      {delta ? (
-        <span className="text-sm">
-          <span className={cn("font-semibold", TONE[delta.tone])}>{delta.text}</span>
-          {delta.versus ? <span className="text-neutral-600"> {delta.versus}</span> : null}
-        </span>
-      ) : null}
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        {value === null ? (
+          <span className="py-1.5 text-base text-neutral-600">sem medida</span>
+        ) : (
+          <span className="ds-num text-3xl leading-tight font-semibold tracking-tight text-foreground">
+            {value.toLocaleString("pt-BR")}
+            {unit ? <span className="ml-1 text-base font-medium text-neutral-600">{unit}</span> : null}
+          </span>
+        )}
+        {/* A variação numa pílula ao lado do número: verde quando é bom, vermelha quando é ruim. */}
+        {delta ? (
+          <span className={cn("ds-num rounded-md px-1.5 py-0.5 text-sm font-semibold", TONE[delta.tone])}>
+            {delta.text}
+          </span>
+        ) : null}
+      </div>
+      {delta?.versus ? <span className="text-sm text-neutral-600">{delta.versus}</span> : null}
       {children}
     </div>
   );

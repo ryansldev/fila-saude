@@ -105,6 +105,7 @@ Registro curto de cada decisão: o que, por quê e quais regras muda. A regra em
 | AD-100 | Duas chamadas em casa por etapa: perdeu a 1ª, vai para o fim; perdeu a última, sai da fila | ativa |
 | AD-106 | O botão da web ganha o relevo do botão do app (referência: Duolingo) | ativa |
 | AD-107 | Os campos da web têm a borda clara | ativa |
+| AD-108 | O painel com o conteúdo num quadro e os números em cartões | ativa |
 | PD-01..PD-31 | Arquitetura do MVP | ativas (ver [plan](features/mvp-filas/plan.md); PD-14..PD-31 detalhadas nos planos das fases 1B e 2) |
 
 ## Produto
@@ -587,6 +588,12 @@ Você, 2026-12-21, na revisão do design system: "ainda nao tá bom, manda o tas
 Você, 2026-12-21, depois do novo login: "esses inputs tao com bordas muito marcadas atoa". **Fica:** campo, área de texto, lista, busca e as escolhas em cartão usam a borda `neutral-300`, a mesma do botão secundário; o foco continua com a borda e o anel azuis, e o erro, vermelhos. A caixa de marcar e a bolinha ficam com `neutral-400`, para não sumirem no branco.
 
 **Por quê:** a borda forte pesava a tela sem ajudar: o rótulo em cima já diz onde digitar, e o campo fica em fundo branco. **Custo:** a borda clara não chega a 3:1 contra o fundo (WCAG 1.4.11); o rótulo visível em todo campo é o que identifica o controle.
+
+### AD-108 · O painel com o conteúdo num quadro e os números em cartões
+2026-12-21 · ativa · Muda: a casca do painel (menu com borda e conteúdo no fundo da página) e o resumo dos Indicadores numa faixa só
+Você, 2026-12-21, com duas imagens de um painel de referência: "se inspira nesse layout pro painel". **Fica:** o menu no branco, parado, e o conteúdo num quadro cinza-claro de cantos redondos, solto da borda, que rola sozinho; o cabeçalho de cada tela fica colado no alto do quadro, com uma linha de ponta a ponta embaixo. Nos números, a variação vai numa pílula ao lado do valor, e o "comparado com…" embaixo. Nos Indicadores, os 4 números ficam em cartões: os atendidos num cartão grande, com o gráfico alto, e os outros três empilhados ao lado. O tema continua claro: a referência é escura, mas o pedido foi o layout.
+
+**Por quê:** o quadro separa o que é navegação do que é trabalho e deixa o cabeçalho de cada tela no mesmo lugar; o cartão grande dá ao número principal o gráfico que dá para ler.
 
 ## Arquitetura
 

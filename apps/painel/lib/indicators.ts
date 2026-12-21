@@ -146,10 +146,10 @@ export function bucketLabel(key: string, bucket: Bucket): string {
   return bucket === "week" ? `semana de ${day}` : day;
 }
 
-/** Com o que a variação compara (ao lado da pílula): "que no mesmo dia da semana passada" ou "que em 1 a 14 de nov.". */
+/** Com o que a variação compara (embaixo da pílula): "comparado com o mesmo dia da semana passada" ou "comparado com 1 a 14 de nov.". */
 export function versus(m: Pick<Indicators, "from" | "to" | "previousFrom" | "previousTo">): string {
-  if (m.from === m.to) return "que no mesmo dia da semana passada";
-  return `que em ${periodLabel({ from: m.previousFrom, to: m.previousTo })}`;
+  if (m.from === m.to) return "comparado com o mesmo dia da semana passada";
+  return `comparado com ${periodLabel({ from: m.previousFrom, to: m.previousTo })}`;
 }
 
 type People = Tally["people"];

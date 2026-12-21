@@ -5,21 +5,19 @@ import { cn } from "@fila-saude/ui/lib/utils";
 import type * as React from "react";
 
 /**
- * A casca das telas da equipe: o menu lateral fixo à esquerda e o conteúdo à direita, no fundo cinza-claro.
- * Quem usa decide o que vai no menu (marca, unidade, grupos, a pessoa) e no conteúdo.
+ * A casca das telas da equipe: o menu à esquerda, no branco da casca, e o conteúdo num quadro cinza-claro de cantos
+ * redondos, solto da borda, que rola sozinho (o menu fica parado). Quem usa decide o que vai no menu (marca, unidade,
+ * grupos, a pessoa) e no conteúdo.
  */
 function Shell({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="shell" className={cn("flex min-h-screen bg-background", className)} {...props} />;
+  return <div data-slot="shell" className={cn("flex h-dvh shrink-0 bg-sidebar p-2 pl-0", className)} {...props} />;
 }
 
 function ShellSidebar({ className, ...props }: React.ComponentProps<"aside">) {
   return (
     <aside
       data-slot="shell-sidebar"
-      className={cn(
-        "sticky top-0 flex h-screen w-64 shrink-0 flex-col gap-4 border-r border-sidebar-border bg-sidebar py-5 text-sidebar-foreground",
-        className,
-      )}
+      className={cn("flex h-full w-64 shrink-0 flex-col gap-4 bg-sidebar py-3 text-sidebar-foreground", className)}
       {...props}
     />
   );
@@ -29,7 +27,10 @@ function ShellMain({ className, ...props }: React.ComponentProps<"main">) {
   return (
     <main
       data-slot="shell-main"
-      className={cn("flex min-w-0 flex-1 flex-col gap-6 px-10 py-8", className)}
+      className={cn(
+        "relative flex min-w-0 flex-1 flex-col gap-6 overflow-y-auto rounded-xl border border-border bg-background px-8 pt-0 pb-8 shadow-xs",
+        className,
+      )}
       {...props}
     />
   );
@@ -84,7 +85,7 @@ function NavItem({
 
 /**
  * O topo de cada tela: o nome, uma linha dizendo para que ela serve e, à direita, as ações principais (no máximo
- * um botão cheio).
+ * um botão cheio). Dentro do `ShellMain`, fica colado no alto do quadro, com uma linha de ponta a ponta embaixo.
  */
 function PageHeader({
   title,
@@ -100,7 +101,10 @@ function PageHeader({
   return (
     <header
       data-slot="page-header"
-      className={cn("flex flex-wrap items-end justify-between gap-4", className)}
+      className={cn(
+        "-mx-8 flex flex-wrap items-end justify-between gap-4 border-b border-border px-8 pt-6 pb-5",
+        className,
+      )}
       {...props}
     >
       <div className="flex min-w-0 flex-col gap-1">

@@ -89,7 +89,7 @@ function Frame({ children }: { children: ReactNode }) {
   const active = (href: string) => path === href || path.startsWith(`${href}/`);
 
   return (
-    <Shell className="flex-1">
+    <Shell>
       <ShellSidebar>
         <BrandMark className="px-5" />
         <UnitInMenu />

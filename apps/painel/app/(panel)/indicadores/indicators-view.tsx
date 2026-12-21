@@ -10,7 +10,7 @@ import { Item, ItemContent, ItemDescription, ItemTitle } from "@fila-saude/ui/co
 import { PeriodPicker } from "@fila-saude/ui/components/period-picker";
 import { PageHeader } from "@fila-saude/ui/components/shell";
 import { Skeleton } from "@fila-saude/ui/components/skeleton";
-import { Stat, StatGroup } from "@fila-saude/ui/components/stat";
+import { Stat } from "@fila-saude/ui/components/stat";
 import { Segmented } from "@fila-saude/ui/components/toggle-group";
 import { UnitPicker } from "@fila-saude/ui/components/unit-picker";
 import { SmartphoneIcon } from "lucide-react";
@@ -491,36 +491,44 @@ const KPIS: { card: CardId; label: string; unit: string; kind: ChangeKind; shape
   { card: "viaApp", label: "Entraram pelo app", unit: "%", kind: "share", shape: "line" },
 ];
 
-/** O resumo do topo: a conclusão numa frase e os 4 números com a variação e a tendência, num painel só. */
+/**
+ * O resumo do topo: a conclusão numa frase e os 4 números, cada um no seu cartão, com a variação e a tendência. O
+ * primeiro (atendidos) fica grande, com o gráfico alto; os outros três ficam empilhados ao lado.
+ */
 function Summary({ m, name }: { m: Indicators; name: string }) {
   return (
     <section aria-labelledby="resumo" className="flex flex-col gap-3">
       <h2 id="resumo" className="max-w-[860px] text-[15px] font-normal text-neutral-600">
         {summaryHeadline(name, m)}
       </h2>
-      <StatGroup aria-label="Números do período">
-        {KPIS.map((c) => {
+      <section aria-label="Números do período" className="grid gap-4 lg:grid-cols-3 lg:grid-rows-3">
+        {KPIS.map((c, i) => {
           const value = cardValue(m.current, c.card);
           const delta = change(value, cardValue(m.previous, c.card), c.kind);
+          const main = i === 0;
           return (
-            <Stat
-              key={c.card}
-              label={c.label}
-              value={value}
-              unit={c.unit.trim()}
-              delta={delta ? { ...delta, versus: versus(m) } : null}
-            >
-              <Trend
-                points={m.series.map((b) => ({ label: bucketLabel(b.key, m.bucket), value: cardValue(b, c.card) }))}
-                unit={c.unit}
+            <Card key={c.card} className={cn("gap-0 p-0", main && "lg:col-span-2 lg:row-span-3")}>
+              <Stat
                 label={c.label}
-                shape={c.shape}
-                small
-              />
-            </Stat>
+                value={value}
+                unit={c.unit.trim()}
+                delta={delta ? { ...delta, versus: versus(m) } : null}
+                className={cn(main && "h-full pb-5")}
+              >
+                <Trend
+                  points={m.series.map((b) => ({ label: bucketLabel(b.key, m.bucket), value: cardValue(b, c.card) }))}
+                  unit={c.unit}
+                  label={c.label}
+                  shape={c.shape}
+                  small={!main}
+                  tall={main}
+                  className={cn(main && "flex flex-1 flex-col pt-6")}
+                />
+              </Stat>
+            </Card>
           );
         })}
-      </StatGroup>
+      </section>
     </section>
   );
 }

@@ -61,14 +61,14 @@ export function Casca() {
     <>
       <DocSection
         title="Menu lateral e conteúdo"
-        lead="O menu fica fixo à esquerda: a marca, a unidade, as páginas por grupo e, no pé, a pessoa e o sair. A página aberta fica em cinza, sem cor forte."
+        lead="O menu fica parado à esquerda, no branco: a marca, a unidade, as páginas por grupo e, no pé, a pessoa e o sair. O conteúdo fica num quadro cinza-claro de cantos redondos, que rola sozinho, com o cabeçalho colado no alto e uma linha embaixo. A página aberta fica em cinza, sem cor forte."
       >
         <Example
           className="block p-0"
           code={`<Shell>\n  <ShellSidebar>\n    <NavMenu aria-label="Menu do painel">\n      <NavGroup title="Gestão">\n        <NavItem render={<Link href="/indicadores" />} current>…</NavItem>\n      </NavGroup>\n    </NavMenu>\n    <ShellUser name="Ana Souza" detail="ana.souza" action={…} />\n  </ShellSidebar>\n  <ShellMain>…</ShellMain>\n</Shell>`}
         >
-          <Shell className="min-h-0 bg-transparent">
-            <ShellSidebar className="static h-auto">
+          <Shell className="h-auto">
+            <ShellSidebar className="h-auto">
               <BrandMark className="px-5" />
               <NavMenu aria-label="Menu de exemplo" className="flex-1 px-3">
                 <NavGroup title="Gestão">
@@ -108,7 +108,7 @@ export function Casca() {
                 action={<Button variant="text" size="iconCompact" icon={LogOutIcon} aria-label="Sair" />}
               />
             </ShellSidebar>
-            <ShellMain className="px-8 py-6">
+            <ShellMain>
               <PageHeader
                 title="Filas"
                 description="As filas de cada serviço da unidade e quem cuida de cada uma."
@@ -128,7 +128,7 @@ export function Casca() {
           code={`<PageHeader\n  title="Unidades"\n  description="…"\n  actions={<Button icon={PlusIcon}>Adicionar unidade</Button>}\n/>`}
         >
           <PageHeader
-            className="w-full"
+            className="mx-0 w-full px-0 pt-0"
             title="Unidades"
             description="As UBS e policlínicas do município, com o horário de cada uma."
             actions={

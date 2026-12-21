@@ -154,10 +154,10 @@ describe("tendência (IND-03)", () => {
 describe("comparação e desfecho (IND-03, IND-05)", () => {
   it("um dia compara com o mesmo dia da semana passada; um período, com as datas do anterior", () => {
     expect(versus({ from: "2026-12-14", to: "2026-12-14", previousFrom: "2026-12-07", previousTo: "2026-12-07" })).toBe(
-      "que no mesmo dia da semana passada",
+      "comparado com o mesmo dia da semana passada",
     );
     expect(versus({ from: "2026-12-08", to: "2026-12-14", previousFrom: "2026-12-01", previousTo: "2026-12-07" })).toBe(
-      "que em 1 de dez. a 7 de dez.",
+      "comparado com 1 de dez. a 7 de dez.",
     );
   });
 

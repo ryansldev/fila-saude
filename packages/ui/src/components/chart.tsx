@@ -22,6 +22,7 @@ function Trend({
   unit = "",
   shape = "line",
   small = false,
+  tall = false,
   className,
 }: {
   points: Point[];
@@ -30,9 +31,11 @@ function Trend({
   unit?: string;
   shape?: "line" | "bars";
   small?: boolean;
+  /** A versão alta (no mínimo 240 px, e cresce com o espaço que sobrar), para o gráfico principal de uma tela. */
+  tall?: boolean;
   className?: string;
 }) {
-  const height = small ? "h-10" : "h-30";
+  const height = small ? "h-10" : tall ? "min-h-60 flex-1" : "h-30";
   const [hover, setHover] = useState<number | null>(null);
   const n = Math.max(1, points.length);
   // Com o número em cima das barras, sobra um respiro no topo para ele.
