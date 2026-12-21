@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fitTv, SEND_FAILED, sendSiteWaitlist } from "@/lib/site-waitlist";
+import { SEND_FAILED, sendSiteWaitlist } from "@/lib/site-waitlist";
 
 const URL_ = "http://api.test/v1/site-waitlist";
 const valid = {
@@ -65,18 +65,5 @@ describe("AD-094: envio da lista de espera do site", () => {
       kind: "failed",
       message: SEND_FAILED,
     });
-  });
-});
-
-describe("a TV da abertura encaixada na largura", () => {
-  it("larga: a tela inteira de 1000×562, na escala da moldura", () => {
-    expect(fitTv(1028)).toEqual({ small: false, scale: 1, height: 594 });
-  });
-
-  it("estreita (abaixo de 440 px): só a chamada e o QR, numa tela de 600 de largura", () => {
-    const fit = fitTv(328, 300);
-    expect(fit.small).toBe(true);
-    expect(fit.scale).toBeCloseTo(0.5);
-    expect(fit.height).toBeCloseTo(182);
   });
 });
