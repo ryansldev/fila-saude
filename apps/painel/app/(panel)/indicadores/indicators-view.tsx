@@ -4,7 +4,7 @@ import { AGE_BANDS, localDate } from "@fila-saude/domain";
 import type { Indicators, NetworkIndicators } from "@fila-saude/schemas/unit";
 import { Badge, StatusDot } from "@fila-saude/ui/components/badge";
 import { Button } from "@fila-saude/ui/components/button";
-import { Card } from "@fila-saude/ui/components/card";
+import { Card, CardGroup } from "@fila-saude/ui/components/card";
 import { Columns, Meter, Trend } from "@fila-saude/ui/components/chart";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@fila-saude/ui/components/item";
 import { PeriodPicker } from "@fila-saude/ui/components/period-picker";
@@ -400,36 +400,30 @@ function Body({
         <Segmented label="O que ver nos indicadores" options={TABS} current={tab} change={setTab} />
         <div key={tab} className="flex flex-col gap-4">
           {tab === "todos" || tab === "procura" ? (
-            <Group id="procura" titled={tab === "todos"}>
+            <Group id="procura" titled={tab === "todos"} wideFirst>
               <Demand m={m} />
-              <div className="grid gap-4 lg:grid-cols-2">
-                <Services s={m.sections.services} />
-                <Advance a={m.sections.advance} />
-              </div>
+              <Services s={m.sections.services} />
+              <Advance a={m.sections.advance} />
             </Group>
           ) : null}
           {tab === "todos" || tab === "pessoas" ? (
             <Group id="pessoas" titled={tab === "todos"}>
-              <div className="grid items-start gap-4 lg:grid-cols-2">
-                <Card role="region" aria-label="O que aconteceu com quem entrou" className="gap-0 pt-4 pb-0">
-                  <InPeriod people={m.current.people} outside={m.sections.referredOutside} />
-                </Card>
-                <Who w={m.sections.who} />
-              </div>
+              <section aria-label="O que aconteceu com quem entrou" className="pt-4">
+                <InPeriod people={m.current.people} outside={m.sections.referredOutside} />
+              </section>
+              <Who w={m.sections.who} />
             </Group>
           ) : null}
           {/* O cartão já se chama "Equipe e salas": o grupo não repete o título. */}
           {tab === "todos" || tab === "equipe" ? (
-            <Group id="equipe" titled={false}>
+            <Group id="equipe" titled={false} single>
               <Team t={m.operations.team} />
             </Group>
           ) : null}
           {tab === "todos" || tab === "sistema" ? (
             <Group id="sistema" titled={tab === "todos"}>
-              <div className="grid gap-4 lg:grid-cols-2">
-                <SystemHealth s={m.operations.system} />
-                <Slots o={m.operations} />
-              </div>
+              <SystemHealth s={m.operations.system} />
+              <Slots o={m.operations} />
             </Group>
           ) : null}
           {tab === "todos" ? (
@@ -461,13 +455,31 @@ const GROUPS = [
 type Tab = "todos" | (typeof GROUPS)[number]["id"];
 const TABS: { id: Tab; label: string }[] = [{ id: "todos", label: "Todos" }, ...GROUPS];
 
-/** Um grupo da aba; o título só em "Todos" (numa aba, o nome dela já diz). */
-function Group({ id, titled, children }: { id: Tab; titled: boolean; children: ReactNode }) {
+/**
+ * Um grupo da aba, numa moldura só: os painéis lado a lado, separados por uma linha de 1 px (como os números do
+ * resumo), em vez de um cartão para cada. O título só em "Todos" (numa aba, o nome dela já diz). `wideFirst` deixa o
+ * primeiro painel na largura toda; `single`, um painel só.
+ */
+function Group({
+  id,
+  titled,
+  wideFirst = false,
+  single = false,
+  children,
+}: {
+  id: Tab;
+  titled: boolean;
+  wideFirst?: boolean;
+  single?: boolean;
+  children: ReactNode;
+}) {
   const title = GROUPS.find((g) => g.id === id)?.label;
   return (
     <section aria-label={title} className="flex flex-col gap-3">
       {titled ? <h2 className="pt-3 text-[17px] font-semibold">{title}</h2> : null}
-      {children}
+      <CardGroup className={cn(!single && "lg:grid-cols-2", wideFirst && "lg:[&>:first-child]:col-span-2")}>
+        {children}
+      </CardGroup>
     </section>
   );
 }
@@ -525,14 +537,14 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <Box className="px-5 py-4">
+    <section aria-label={title} className="px-5 py-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-[15px] font-semibold">{title}</h2>
         {note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
       </div>
       {phrase ? <p className="mt-0.5 text-[13px] text-muted-foreground">{phrase}</p> : null}
       <div className="mt-4">{children}</div>
-    </Box>
+    </section>
   );
 }
 
@@ -669,7 +681,7 @@ function Who({ w }: { w: Indicators["sections"]["who"] }) {
     <Section title="Risco, prioridade e idade" phrase={whoReading(w)}>
       <p className="mb-1.5 text-[13px] font-bold text-muted-foreground">Classificação de risco</p>
       {/* A barra só com a cor; os nomes e as % na legenda (uma fatia estreita cortava o texto). */}
-      <div className="flex h-1.5 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+      <div className="flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
         {risk.map((r) => (
           <span key={r.label} className={r.tone} style={{ width: `${(r.n / total) * 100}%` }} />
         ))}
@@ -908,7 +920,7 @@ function InPeriod({
             O que aconteceu com as <b className="text-foreground">{people.entered.toLocaleString("pt-BR")}</b> pessoas
             que entraram
           </p>
-          <div className="mx-5 my-2 flex h-1.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+          <div className="mx-5 my-2 flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden>
             {list.map((o) => (
               <i
                 key={o.key}

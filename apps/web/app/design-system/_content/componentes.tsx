@@ -29,6 +29,7 @@ import {
   CardContent,
   CardDescription,
   CardFooter,
+  CardGroup,
   CardHeader,
   CardTitle,
 } from "@fila-saude/ui/components/card";
@@ -371,70 +372,92 @@ export function PilulasEAvisos() {
 
 export function Cartoes() {
   return (
-    <DocSection
-      title="Cartão com rodapé"
-      lead="Junta o que é de um assunto só (aqui, uma fila) e as ações sobre ele. Um número solto não pede cartão."
-    >
-      <Example
-        code={`<Card>\n  <CardHeader>\n    <CardTitle>…</CardTitle>\n    <CardDescription>…</CardDescription>\n    <CardAction><Badge variant="success">aberta</Badge></CardAction>\n  </CardHeader>\n  <CardContent>…</CardContent>\n  <CardFooter>…</CardFooter>\n</Card>`}
+    <>
+      <DocSection
+        title="Cartão com rodapé"
+        lead="Junta o que é de um assunto só (aqui, uma fila) e as ações sobre ele. Um número solto não pede cartão."
       >
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <CardTitle>Acolhimento</CardTitle>
-            <CardDescription>Sessão da manhã, sala 2</CardDescription>
-            <CardAction>
-              <Badge variant="success">aberta</Badge>
-            </CardAction>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <dl className="grid grid-cols-3 divide-x divide-border rounded-md border border-border">
-              {[
-                ["Na fila", "12", ""],
-                ["Espera média", "17", "min"],
-                ["Atendidos", "31", ""],
-              ].map(([label, value, unit]) => (
-                <div key={label} className="flex flex-col gap-1 px-3 py-2.5">
-                  <dt className="text-sm text-neutral-600">{label}</dt>
-                  <dd className="ds-num text-xl font-semibold tracking-tight">
-                    {value}
-                    {unit ? <span className="ml-1 text-sm font-medium text-neutral-600">{unit}</span> : null}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <div className="flex flex-col gap-1">
-              <div className="text-sm font-medium text-neutral-600">Próximos a chamar</div>
-              <ItemGroup className="gap-0">
-                {ROWS.map((r) => (
-                  <Item
-                    key={r.ticket}
-                    size="xs"
-                    className="rounded-none border-x-0 border-t-0 border-b-border px-0 py-2.5 last:border-b-0"
-                  >
-                    <ItemMedia>
-                      <Badge variant="outline" className="ds-num w-16 justify-center">
-                        <TicketText>{r.ticket}</TicketText>
-                      </Badge>
-                    </ItemMedia>
-                    <ItemContent>
-                      <ItemTitle className="text-base">{r.name}</ItemTitle>
-                      <ItemDescription>Na fila há {r.wait}</ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Badge variant={r.risk}>{r.riskLabel}</Badge>
-                    </ItemActions>
-                  </Item>
+        <Example
+          code={`<Card>\n  <CardHeader>\n    <CardTitle>…</CardTitle>\n    <CardDescription>…</CardDescription>\n    <CardAction><Badge variant="success">aberta</Badge></CardAction>\n  </CardHeader>\n  <CardContent>…</CardContent>\n  <CardFooter>…</CardFooter>\n</Card>`}
+        >
+          <Card className="w-full max-w-md">
+            <CardHeader>
+              <CardTitle>Acolhimento</CardTitle>
+              <CardDescription>Sessão da manhã, sala 2</CardDescription>
+              <CardAction>
+                <Badge variant="success">aberta</Badge>
+              </CardAction>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <dl className="grid grid-cols-3 divide-x divide-border rounded-md border border-border">
+                {[
+                  ["Na fila", "12", ""],
+                  ["Espera média", "17", "min"],
+                  ["Atendidos", "31", ""],
+                ].map(([label, value, unit]) => (
+                  <div key={label} className="flex flex-col gap-1 px-3 py-2.5">
+                    <dt className="text-sm text-neutral-600">{label}</dt>
+                    <dd className="ds-num text-xl font-semibold tracking-tight">
+                      {value}
+                      {unit ? <span className="ml-1 text-sm font-medium text-neutral-600">{unit}</span> : null}
+                    </dd>
+                  </div>
                 ))}
-              </ItemGroup>
-            </div>
-          </CardContent>
-          <CardFooter className="justify-end gap-2">
-            <Button variant="secondary">Ver a fila inteira</Button>
-            <Button icon={PhoneIcon}>Chamar próximo</Button>
-          </CardFooter>
-        </Card>
-      </Example>
-    </DocSection>
+              </dl>
+              <div className="flex flex-col gap-1">
+                <div className="text-sm font-medium text-neutral-600">Próximos a chamar</div>
+                <ItemGroup className="gap-0">
+                  {ROWS.map((r) => (
+                    <Item
+                      key={r.ticket}
+                      size="xs"
+                      className="rounded-none border-x-0 border-t-0 border-b-border px-0 py-2.5 last:border-b-0"
+                    >
+                      <ItemMedia>
+                        <Badge variant="outline" className="ds-num w-16 justify-center">
+                          <TicketText>{r.ticket}</TicketText>
+                        </Badge>
+                      </ItemMedia>
+                      <ItemContent>
+                        <ItemTitle className="text-base">{r.name}</ItemTitle>
+                        <ItemDescription>Na fila há {r.wait}</ItemDescription>
+                      </ItemContent>
+                      <ItemActions>
+                        <Badge variant={r.risk}>{r.riskLabel}</Badge>
+                      </ItemActions>
+                    </Item>
+                  ))}
+                </ItemGroup>
+              </div>
+            </CardContent>
+            <CardFooter className="justify-end gap-2">
+              <Button variant="secondary">Ver a fila inteira</Button>
+              <Button icon={PhoneIcon}>Chamar próximo</Button>
+            </CardFooter>
+          </Card>
+        </Example>
+      </DocSection>
+      <DocSection
+        title="Painéis numa moldura só"
+        lead="Assuntos vizinhos de um mesmo grupo (nos Indicadores, a procura por serviço e a antecedência) ficam lado a lado, separados por uma linha, em vez de um cartão para cada."
+      >
+        <Example
+          code={`<CardGroup className="lg:grid-cols-2">\n  <section className="px-5 py-4">…</section>\n  <section className="px-5 py-4">…</section>\n</CardGroup>`}
+        >
+          <CardGroup className="w-full sm:grid-cols-2">
+            {[
+              ["Procura por serviço", "Acolhimento leva 72% das pessoas."],
+              ["Com quanto tempo se inscrevem", "54% se inscrevem no próprio dia."],
+            ].map(([title, text]) => (
+              <section key={title} className="px-5 py-4">
+                <h3 className="font-semibold">{title}</h3>
+                <p className="mt-0.5 text-sm text-muted-foreground">{text}</p>
+              </section>
+            ))}
+          </CardGroup>
+        </Example>
+      </DocSection>
+    </>
   );
 }
 

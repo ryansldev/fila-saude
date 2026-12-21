@@ -66,4 +66,21 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-export { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle };
+/**
+ * Painéis lado a lado numa moldura só, separados por uma linha de 1 px (o vão mostra a borda), em vez de um cartão
+ * para cada: um grupo dos Indicadores. As colunas ficam com quem usa.
+ */
+function CardGroup({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="card-group"
+      className={cn(
+        "grid gap-px overflow-hidden rounded-lg border border-border bg-border shadow-xs [&>*]:bg-card",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export { Card, CardAction, CardContent, CardDescription, CardFooter, CardGroup, CardHeader, CardTitle };
