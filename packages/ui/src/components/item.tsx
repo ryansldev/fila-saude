@@ -166,9 +166,20 @@ function ItemFooter({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
+/** O item que se escolhe (as sessões no Agendamento): um botão; com `aria-current`, a linha escolhida. */
+function ItemButton({
+  variant,
+  size,
+  className,
+  ...props
+}: React.ComponentProps<"button"> & VariantProps<typeof itemVariants>) {
+  return <Item variant={variant} size={size} className={className} render={<button type="button" {...props} />} />;
+}
+
 export {
   Item,
   ItemActions,
+  ItemButton,
   ItemContent,
   ItemDescription,
   ItemFooter,

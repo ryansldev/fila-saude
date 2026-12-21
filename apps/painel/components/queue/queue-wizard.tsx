@@ -3,7 +3,9 @@
 import { OCCUPATIONS, type Occupation } from "@fila-saude/domain";
 import type { QueueInput } from "@fila-saude/schemas/queues";
 import { Button, buttonVariants } from "@fila-saude/ui/components/button";
+import { OptionCard, SummaryRow, TagToggle } from "@fila-saude/ui/components/option-card";
 import { Textarea } from "@fila-saude/ui/components/textarea";
+import { Segmented } from "@fila-saude/ui/components/toggle-group";
 import {
   ArrowRightLeftIcon,
   ClockIcon,
@@ -21,8 +23,6 @@ import {
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FormField, Text } from "@/components/form";
-import { OptionCard, SummaryRow, TagToggle } from "@/components/ui/option-card";
-import { Segmented } from "@/components/ui/segmented";
 import {
   Ask,
   BAR,

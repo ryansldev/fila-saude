@@ -3,9 +3,9 @@
 import type { SpecialDate } from "@fila-saude/domain";
 import { SPECIAL_DATE_NAME_MAX } from "@fila-saude/schemas/unit";
 import { Button } from "@fila-saude/ui/components/button";
+import { Segmented } from "@fila-saude/ui/components/toggle-group";
 import { useState } from "react";
 import { FormField, Selection, Text } from "@/components/form";
-import { Segmented } from "@/components/ui/segmented";
 import {
   type DateLink,
   type Draft,

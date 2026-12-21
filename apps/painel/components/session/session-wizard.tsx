@@ -3,6 +3,7 @@
 import { type Channel, isInternal, type QueueSetup, sessionMode, type UnitHours } from "@fila-saude/domain";
 import type { Session, SessionInput } from "@fila-saude/schemas/session";
 import { Button } from "@fila-saude/ui/components/button";
+import { OptionCard, SummaryRow, TagToggle } from "@fila-saude/ui/components/option-card";
 import {
   CalendarIcon,
   DoorOpenIcon,
@@ -21,7 +22,6 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FormField, Text } from "@/components/form";
 import { Bands } from "@/components/session/bands";
-import { OptionCard, SummaryRow, TagToggle } from "@/components/ui/option-card";
 import {
   Ask,
   BAR,

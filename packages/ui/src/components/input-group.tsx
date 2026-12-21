@@ -5,6 +5,7 @@ import { Input } from "@fila-saude/ui/components/input";
 import { Textarea } from "@fila-saude/ui/components/textarea";
 import { cn } from "@fila-saude/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
+import { SearchIcon, XIcon } from "lucide-react";
 import type * as React from "react";
 
 function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
@@ -137,4 +138,51 @@ function InputGroupTextarea({ className, ...props }: React.ComponentProps<"texta
   );
 }
 
-export { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, InputGroupText, InputGroupTextarea };
+/** O campo de busca: lupa à esquerda, limpar à direita (e Esc limpa). */
+function SearchField({
+  value,
+  onChange,
+  placeholder,
+  label,
+  className,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <InputGroup className={cn("sm:w-80", className)}>
+      <InputGroupAddon>
+        <SearchIcon aria-hidden />
+      </InputGroupAddon>
+      <InputGroupInput
+        type="search"
+        aria-label={label}
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") onChange("");
+        }}
+        className="[&::-webkit-search-cancel-button]:hidden"
+      />
+      {value ? (
+        <InputGroupAddon align="inline-end">
+          <InputGroupButton size="icon-xs" icon={XIcon} aria-label="Limpar busca" onClick={() => onChange("")} />
+        </InputGroupAddon>
+      ) : null}
+    </InputGroup>
+  );
+}
+
+export {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+  InputGroupText,
+  InputGroupTextarea,
+  SearchField,
+};

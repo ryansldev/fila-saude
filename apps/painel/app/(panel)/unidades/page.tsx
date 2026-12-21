@@ -5,6 +5,7 @@ import { maskPostalCode, onlyDigits } from "@fila-saude/schemas/masks";
 import { type UnitKind, unitEditSchema, unitInputSchema } from "@fila-saude/schemas/unit";
 import { Button } from "@fila-saude/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@fila-saude/ui/components/dialog";
+import { notify } from "@fila-saude/ui/components/sonner";
 import { TableCell, TableRow } from "@fila-saude/ui/components/table";
 import { PlusIcon } from "lucide-react";
 import { type ComponentProps, Fragment, useEffect, useMemo, useState } from "react";
@@ -25,7 +26,6 @@ import {
 import { PageHeader, RowActions } from "@/components/page";
 import { OpenPill, SpecialDates } from "@/components/special-dates";
 import { TimeEditor } from "@/components/time-editor";
-import { useToast } from "@/components/ui/toast";
 import { useApi } from "@/lib/api-context";
 import { usePanelUnit } from "@/lib/current-unit";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
@@ -461,7 +461,6 @@ export default function Units() {
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const viewed = items.find((u) => u.id === viewing) ?? null;
-  const toast = useToast();
   // AD-087: o erro de remover fica na linha da unidade.
   const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
   const confirm = useConfirm();
@@ -478,7 +477,7 @@ export default function Units() {
       await api.del(`/v1/panel/units/${u.id}`);
       setRowError(null);
       if (open === u.id) setOpen(null);
-      toast.ok(`Unidade ${u.name} removida.`);
+      notify.ok(`Unidade ${u.name} removida.`);
       reload();
     } catch (err) {
       setRowError({ id: u.id, text: errorMessage(err) });
@@ -538,7 +537,7 @@ export default function Units() {
           onClose={() => setOpen(null)}
           onSave={(name) => {
             setOpen(null);
-            toast.ok(`Unidade ${name} salva.`);
+            notify.ok(`Unidade ${name} salva.`);
             reload();
           }}
         />
@@ -548,7 +547,7 @@ export default function Units() {
         onClose={() => setCreating(false)}
         onCreate={(name) => {
           setCreating(false);
-          toast.ok(`Unidade ${name} criada.`);
+          notify.ok(`Unidade ${name} criada.`);
           reload();
         }}
       />

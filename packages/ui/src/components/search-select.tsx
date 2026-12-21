@@ -1,17 +1,17 @@
 "use client";
 
 import { Combobox as Base } from "@base-ui/react/combobox";
+import { cn } from "@fila-saude/ui/lib/utils";
 import { CheckIcon, ChevronDownIcon, SearchIcon } from "lucide-react";
 import { Fragment, type ReactNode, useId } from "react";
-import { cn } from "@/lib/utils";
 
 /**
- * Select com busca do design system (design-system/estacao-encaminhar.md, rodada C): um campo só, com a escolhida
+ * O select com busca (o destino na Estação, design-system/estacao-encaminhar.md): um campo só, com a escolhida
  * (ícone, nome e uma linha embaixo). Tocar abre a lista com a busca no topo: digitar filtra, setas andam, Enter escolhe,
  * Esc fecha. `separatorBefore` põe uma linha antes de um item (ex.: "não encaminhar", no fim); `groupBefore`, o rótulo
  * do grupo que começa num item (ex.: "fora da unidade"). `tone: "outside"` pinta o ícone de laranja.
  */
-export function Combobox<T extends string>({
+function SearchSelect<T extends string>({
   items,
   value,
   onValueChange,
@@ -57,39 +57,39 @@ export function Combobox<T extends string>({
       <Base.Trigger
         aria-labelledby={`${labelledBy} ${current}`}
         className={cn(
-          "group flex w-full max-w-[480px] items-center gap-3 rounded-2xl border-2 border-b-4 border-border bg-white py-2.5 pr-3.5 pl-2.5 text-left transition-colors",
-          "hover:border-slate-300 focus-visible:border-primary focus-visible:border-b-[#145a9b] focus-visible:shadow-[0_0_0_3px_#cfe3f7] focus-visible:outline-none",
-          "data-[popup-open]:border-primary data-[popup-open]:border-b-[#145a9b] data-[popup-open]:shadow-[0_0_0_3px_#cfe3f7]",
+          "group flex w-full max-w-[480px] cursor-pointer items-center gap-3 rounded-md border border-input bg-card py-2 pr-3 pl-2 text-left shadow-xs transition-colors outline-none",
+          "hover:bg-neutral-50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40",
+          "data-[popup-open]:border-ring data-[popup-open]:ring-3 data-[popup-open]:ring-ring/40",
         )}
       >
         <Tile tone={chosen.tone}>{chosen.icon}</Tile>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span id={current} className="flex flex-wrap items-center gap-2 font-black text-slate-900">
+          <span id={current} className="flex flex-wrap items-center gap-2 text-base font-semibold text-foreground">
             {chosen.title}
           </span>
-          <small className="text-[13px] font-bold text-slate-600">{chosen.sub}</small>
+          <small className="text-sm text-muted-foreground">{chosen.sub}</small>
         </span>
         <ChevronDownIcon
-          className="size-5 shrink-0 text-slate-500 transition-transform group-data-[popup-open]:rotate-180 motion-reduce:transition-none"
+          className="size-4 shrink-0 text-neutral-500 transition-transform group-data-[popup-open]:rotate-180 motion-reduce:transition-none"
           aria-hidden
         />
       </Base.Trigger>
       <Base.Portal>
         <Base.Positioner sideOffset={8} className="z-50 outline-none">
-          <Base.Popup className="w-[var(--anchor-width)] overflow-hidden rounded-2xl border-2 border-b-4 border-border bg-white shadow-[0_18px_40px_#0f172a2e] outline-none">
-            <div className="relative px-2.5 pt-2.5 pb-1.5">
+          <Base.Popup className="ds-pop w-[var(--anchor-width)] overflow-hidden rounded-lg border border-border bg-popover shadow-md outline-none">
+            <div className="relative border-b border-border">
               <SearchIcon
-                className="pointer-events-none absolute top-1/2 left-6 size-[18px] -translate-y-[35%] text-slate-500"
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-500"
                 aria-hidden
               />
               <Base.Input
                 aria-label={searchLabel}
                 placeholder={searchPlaceholder}
-                className="h-11 w-full rounded-xl border-2 border-transparent bg-slate-50 pr-3 pl-10 text-[15px] font-semibold text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-400 focus:border-primary focus:bg-white"
+                className="h-10 w-full bg-transparent pr-3 pl-9 text-base text-foreground outline-none placeholder:text-muted-foreground"
               />
             </div>
-            <Base.Empty className="px-4 pb-3.5 pt-2 text-sm font-bold text-slate-600 empty:hidden">{empty}</Base.Empty>
-            <Base.List className="max-h-[min(300px,var(--available-height))] overflow-auto px-2 pb-2 empty:hidden">
+            <Base.Empty className="px-3 py-3 text-sm text-muted-foreground empty:hidden">{empty}</Base.Empty>
+            <Base.List className="max-h-[min(300px,var(--available-height))] overflow-auto p-1 empty:hidden">
               {(item: T) => {
                 const r = render(item);
                 const group = groupBefore?.(item);
@@ -97,25 +97,25 @@ export function Combobox<T extends string>({
                   <Fragment key={item}>
                     {item === separatorBefore ? <Base.Separator className="mx-1 my-1.5 h-px bg-border" /> : null}
                     {group ? (
-                      <div className="px-2 pt-2.5 pb-1 text-xs font-black text-slate-500" aria-hidden>
+                      <div className="px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground" aria-hidden>
                         {group}
                       </div>
                     ) : null}
                     <Base.Item
                       value={item}
-                      className="flex cursor-pointer items-center gap-2.5 rounded-xl p-2 outline-none data-[highlighted]:bg-[#f1f6fb] data-[selected]:bg-brand-50"
+                      className="flex cursor-pointer items-center gap-2.5 rounded-md p-2 outline-none data-[highlighted]:bg-muted data-[selected]:bg-brand-50"
                     >
                       <Tile small tone={r.tone}>
                         {r.icon}
                       </Tile>
                       <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="flex flex-wrap items-center gap-1.5 font-extrabold text-slate-900">
+                        <span className="flex flex-wrap items-center gap-1.5 text-base font-medium text-foreground">
                           {r.title}
                         </span>
-                        <small className="text-[12.5px] font-bold text-slate-600">{r.sub}</small>
+                        <small className="text-sm text-muted-foreground">{r.sub}</small>
                       </span>
-                      <Base.ItemIndicator className="text-primary">
-                        <CheckIcon className="size-[18px]" strokeWidth={3} aria-hidden />
+                      <Base.ItemIndicator className="text-brand-700">
+                        <CheckIcon className="size-4" aria-hidden />
                       </Base.ItemIndicator>
                     </Base.Item>
                   </Fragment>
@@ -137,11 +137,11 @@ function Tile({ small = false, tone, children }: { small?: boolean; tone?: Tone 
       className={cn(
         "flex shrink-0 items-center justify-center",
         tone === "muted"
-          ? "bg-slate-100 text-slate-600"
+          ? "bg-neutral-100 text-neutral-600"
           : tone === "outside"
-            ? "bg-[#fff7ed] text-[#c2410c]"
-            : "bg-brand-50 text-primary",
-        small ? "size-[34px] rounded-[10px] [&_svg]:size-[17px]" : "size-10 rounded-xl [&_svg]:size-5",
+            ? "bg-warning-bg text-warning-ink"
+            : "bg-brand-50 text-brand-700",
+        small ? "size-8 rounded-md [&_svg]:size-4" : "size-9 rounded-md [&_svg]:size-4.5",
       )}
       aria-hidden
     >
@@ -149,3 +149,5 @@ function Tile({ small = false, tone, children }: { small?: boolean; tone?: Tone 
     </span>
   );
 }
+
+export { SearchSelect };

@@ -1,7 +1,7 @@
+import { Filters } from "@fila-saude/ui/components/filters";
+import { SearchField as Search } from "@fila-saude/ui/components/input-group";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Filters } from "@/components/ui/filters";
-import { Search } from "@/components/ui/search";
 
 afterEach(cleanup);
 

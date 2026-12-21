@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@fila-saude/ui/components/button";
+import { Toaster } from "@fila-saude/ui/components/sonner";
 import { CircleIcon, LogOutIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -10,8 +11,7 @@ import { Logo } from "@/components/logo";
 import { ProtectedContent } from "@/components/protected-content";
 import { MenuCounter } from "@/components/scheduling/menu-counter";
 import { SignalBand } from "@/components/signal-band";
-import { ToastProvider } from "@/components/ui/toast";
-import { UnitInMenu } from "@/components/ui/unit-in-menu";
+import { UnitInMenu } from "@/components/unit-in-menu";
 import { useApi } from "@/lib/api-context";
 import { UnitProvider, usePanelUnit } from "@/lib/current-unit";
 import { MENU_ICONS, type MenuGroup, panelMenu, profilesInUnit, unitForPath } from "@/lib/navigation";
@@ -144,13 +144,12 @@ function Frame({ children }: { children: ReactNode }) {
       </nav>
       <main className="min-w-0 flex-1 px-10 py-8">
         <SignalBand unitId={unitId} profiles={profiles.map((p) => p.profile)} />
-        <ToastProvider>
-          <DialogsProvider>
-            <ProtectedContent path={path} profiles={profiles}>
-              {children}
-            </ProtectedContent>
-          </DialogsProvider>
-        </ToastProvider>
+        <DialogsProvider>
+          <ProtectedContent path={path} profiles={profiles}>
+            {children}
+          </ProtectedContent>
+        </DialogsProvider>
+        <Toaster />
       </main>
     </div>
   );

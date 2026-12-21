@@ -1,6 +1,6 @@
+import { cn } from "@fila-saude/ui/lib/utils";
 import type { LucideIcon } from "lucide-react";
 import { useId } from "react";
-import { cn } from "@/lib/utils";
 
 export type FilterOption<T extends string> = {
   id: T;
@@ -12,35 +12,37 @@ export type FilterOption<T extends string> = {
 };
 
 /**
- * Pílulas de escolha do design system (uma por vez): no lugar de um menu suspenso quando a escolha tem
- * mais de uma informação. A escolhida fica cheia no azul do kit, com o relevo leve do painel.
+ * Pílulas de escolha (uma por vez), no lugar de um menu suspenso quando a escolha tem mais de uma informação. São
+ * rádios de verdade (setas no teclado, leitor de tela); a escolhida fica em azul claro, como o item escolhido.
  */
-export function Filters<T extends string>({
+function Filters<T extends string>({
   label,
   options,
   current,
   change,
+  className,
 }: {
   label: string;
   options: FilterOption<T>[];
   current: T;
   change: (id: T) => void;
+  className?: string;
 }) {
   const name = useId();
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
-      {options.map(({ id, label: r, detail, icon: Icon, disabled }) => {
+    <div data-slot="filters" role="radiogroup" aria-label={label} className={cn("flex flex-wrap gap-2", className)}>
+      {options.map(({ id, label: text, detail, icon: Icon, disabled }) => {
         const chosen = id === current;
         return (
           <label
             key={id}
             className={cn(
-              "inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border-2 border-b-[3px] px-3.5 text-sm font-bold transition-colors",
-              "has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary",
+              "inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-base font-medium shadow-xs transition-colors",
+              "has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/40",
               chosen
-                ? "border-primary border-b-brand-700 bg-primary text-white"
-                : "border-border bg-white text-slate-800 hover:border-slate-300",
-              disabled && "cursor-not-allowed opacity-45",
+                ? "border-brand-200 bg-brand-50 text-brand-700"
+                : "border-input bg-card text-foreground hover:bg-neutral-50",
+              disabled && "cursor-not-allowed opacity-50",
             )}
           >
             <input
@@ -53,12 +55,12 @@ export function Filters<T extends string>({
               className="sr-only"
             />
             {Icon ? <Icon className="size-4 shrink-0" aria-hidden /> : null}
-            <span>{r}</span>
+            <span>{text}</span>
             {detail ? (
               <span
                 className={cn(
-                  "rounded-full px-1.5 text-xs font-extrabold",
-                  chosen ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600",
+                  "ds-num rounded-full px-1.5 text-xs font-semibold",
+                  chosen ? "bg-brand-100 text-brand-700" : "bg-neutral-100 text-muted-foreground",
                 )}
               >
                 {detail}
@@ -70,3 +72,5 @@ export function Filters<T extends string>({
     </div>
   );
 }
+
+export { Filters };

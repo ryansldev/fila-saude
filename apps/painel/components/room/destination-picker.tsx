@@ -1,10 +1,10 @@
 "use client";
 
 import { firstName } from "@fila-saude/domain";
+import { SearchSelect } from "@fila-saude/ui/components/search-select";
 import { AmbulanceIcon, DoorOpenIcon, HospitalIcon, HouseIcon } from "lucide-react";
 import { useId } from "react";
 import { FormField, Text } from "@/components/form";
-import { Combobox } from "@/components/ui/combobox";
 import {
   type Choice,
   type Destination,
@@ -54,7 +54,7 @@ export function DestinationPicker({
       <h3 id={title} className="font-extrabold text-slate-900">
         Para onde {firstName(name)} vai?
       </h3>
-      <Combobox
+      <SearchSelect
         items={options}
         value={value}
         onValueChange={onChoose}

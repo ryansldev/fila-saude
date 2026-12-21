@@ -3,11 +3,11 @@
 import { LiveClient, type LiveSocket } from "@fila-saude/schemas/live";
 import type { TvRecord, TvState } from "@fila-saude/schemas/tv";
 import { Button } from "@fila-saude/ui/components/button";
+import { styledQr } from "@fila-saude/ui/lib/qr";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Logo } from "@/components/logo";
 import { TvPanel } from "@/components/tv/tv-panel";
 import { liveUrl } from "@/lib/api";
-import { styledQr } from "@/lib/qr";
 import { apiUrl } from "@/lib/tenant";
 import {
   type Announcements,

@@ -9,8 +9,10 @@ import type {
   StationRoom,
   StationRooms,
 } from "@fila-saude/schemas/queue";
+import { Badge } from "@fila-saude/ui/components/badge";
 import { Button } from "@fila-saude/ui/components/button";
-import { ClockIcon, CoffeeIcon, DoorOpenIcon } from "lucide-react";
+import { notify } from "@fila-saude/ui/components/sonner";
+import { ChevronDownIcon, ClockIcon, CoffeeIcon, DoorOpenIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import { Notice, SidePanel } from "@/components/form";
@@ -18,8 +20,6 @@ import { PageHeader } from "@/components/page";
 import { PausePanel } from "@/components/room/pause-panel";
 import { RoomPanel } from "@/components/room/room-panel";
 import { RoomPicker } from "@/components/room/room-picker";
-import { QueuePill, RoomTop } from "@/components/ui/room-card";
-import { useToast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
@@ -69,7 +69,6 @@ export default function Room() {
   const op = useQuery<RoomOperation>(roomId ? `/v1/panel/rooms/${roomId}/operation` : null, 3_000, {
     live: true,
   });
-  const toast = useToast();
   // AD-087: o erro fica onde a pessoa agiu: `panel` embaixo dos botões da sala, `header` embaixo do cabeçalho (fechar,
   // pausar, computador novo), `occupant` na faixa de quem está na sala. Sucesso e informação vão para o toast.
   const [actionError, setActionError] = useState<{ where: "panel" | "header" | "occupant"; text: string } | null>(null);
@@ -148,7 +147,7 @@ export default function Room() {
       setSwitching(false);
       setActionError(null);
       if (res.state === "took_over" && r.occupancy.kind === "idle")
-        toast.ok(
+        notify.ok(
           `Você assumiu a ${r.name} (${res.takeOversLastHour} de 3 na última hora). Na tela de ${r.occupancy.name} aparece quem assumiu, com “Não fui eu que saí”.`,
         );
       list.reload();
@@ -197,8 +196,8 @@ export default function Room() {
     writeSaved(null);
     setRoomId(null);
     setMode("pick");
-    toast.info("A sala em que você estava foi removida. Escolha outra.");
-  }, [mode, list.detail, roomId, savedRoom, toast]);
+    notify.info("A sala em que você estava foi removida. Escolha outra.");
+  }, [mode, list.detail, roomId, savedRoom]);
 
   // Liberaram a sala (a gestão, ou a pessoa saiu em outra aba): a pessoa sai dela e volta à escolha, sem a sala guardada.
   const opRoom = op.detail?.room.id ?? null;
@@ -210,9 +209,9 @@ export default function Room() {
     setSwitching(false);
     setMode("pick");
     setActionError(null);
-    toast.info("Você não está mais nesta sala. Escolha a sala em que você está.");
+    notify.info("Você não está mais nesta sala. Escolha a sala em que você está.");
     list.reload();
-  }, [expelled, list.reload, toast]);
+  }, [expelled, list.reload]);
 
   // A sala mudou de fila no dia: segue sozinha e avisa (a sala continua a mesma).
   const queueNow = here?.now ?? null;
@@ -223,10 +222,10 @@ export default function Room() {
     lastQueue.current = { room: here.id, id: queueNow?.queueId ?? null, name: queueNow?.queue ?? null };
     if (!before || before.room !== here.id || !before.id || !queueNow || before.id === queueNow.queueId || !timeZone)
       return;
-    toast.info(
+    notify.info(
       `Desde ${hourIn(queueNow.from, timeZone)} a ${here.name} chama da ${queueNow.queue} (antes: ${before.name}). A sala continua a mesma.`,
     );
-  }, [here, queueNow, timeZone, toast]);
+  }, [here, queueNow, timeZone]);
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -259,7 +258,7 @@ export default function Room() {
     try {
       await api.post(`/v1/panel/rooms/${roomId}/not-me`, {});
       setActionError(null);
-      toast.ok("Avisamos a coordenação. Escolha a sala em que você está.");
+      notify.ok("Avisamos a coordenação. Escolha a sala em que você está.");
     } catch (e) {
       setActionError({ where: "occupant", text: errorMessage(e) });
     }
@@ -331,10 +330,10 @@ export default function Room() {
       op.setDetail(r);
       if (c === "pause") setPausing(false);
       setActionError(null);
-      if (outcome) toast.ok(outcome);
+      if (outcome) notify.ok(outcome);
       // "Chamar o próximo" sem ninguém que esta estação possa chamar, ou a sessão que encerrou: diz o que houve.
       const after = noticeText(r.notice);
-      if (after) toast.info(after);
+      if (after) notify.info(after);
     } catch (e) {
       // A recusa da pausa vai para dentro do painel lateral, que cobre o aviso da página.
       if (c === "pause") setPauseError(errorMessage(e));
@@ -375,7 +374,7 @@ export default function Room() {
           <PageHeader title="Estação" />
           {mode === "in" && d?.session && queueNow && timeZone ? (
             <span className="flex items-center gap-2">
-              <QueuePill>{queueNow.queue}</QueuePill>
+              <Badge variant="info">{queueNow.queue}</Badge>
               <span className="text-sm font-bold text-slate-500">até {hourIn(queueNow.until, timeZone)}</span>
             </span>
           ) : null}
@@ -409,7 +408,15 @@ export default function Room() {
           ) : null}
           {mode === "in" && here ? (
             <>
-              <RoomTop name={here.name} onOpen={() => setSwitching(true)} />
+              <Button
+                variant="secondary"
+                icon={DoorOpenIcon}
+                aria-label={`Sala: ${here.name}. Trocar de sala`}
+                onClick={() => setSwitching(true)}
+              >
+                {here.name}
+                <ChevronDownIcon aria-hidden />
+              </Button>
               <Button variant="text" size="compact" onClick={forget}>
                 Computador novo
               </Button>

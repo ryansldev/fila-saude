@@ -86,4 +86,44 @@ function ToggleGroupItem({
   );
 }
 
-export { ToggleGroup, ToggleGroupItem };
+const SEG = "group-data-[variant=segmented]/toggle-group";
+/** Cor de uma opção com sentido próprio (aberta em verde, fechada em vermelho, como as pílulas). */
+const TONES = {
+  green: `text-success-ink ${SEG}:text-success-ink ${SEG}:data-pressed:border-success-solid ${SEG}:data-pressed:bg-success-solid ${SEG}:data-pressed:text-white`,
+  red: `text-danger-ink ${SEG}:text-danger-ink ${SEG}:data-pressed:border-danger-solid ${SEG}:data-pressed:bg-danger-solid ${SEG}:data-pressed:text-white`,
+};
+
+/**
+ * O segmentado de escolha única (mesmo nome e forma do `Segmentado` do app): o `ToggleGroup` segmentado com uma
+ * opção sempre escolhida. Uma opção com `tone` leva a cor dela.
+ */
+function Segmented<T extends string>({
+  options,
+  current,
+  change,
+  label,
+}: {
+  options: { id: T; label: string; tone?: keyof typeof TONES }[];
+  current: T;
+  change: (id: T) => void;
+  label: string;
+}) {
+  return (
+    <ToggleGroup
+      variant="segmented"
+      aria-label={label}
+      className="max-w-full flex-wrap"
+      value={current ? [current] : []}
+      // Clicar na escolhida não a desmarca: só uma nova escolha muda o valor.
+      onValueChange={(v) => v[0] && change(v[0] as T)}
+    >
+      {options.map((o) => (
+        <ToggleGroupItem key={o.id} value={o.id} className={o.tone ? TONES[o.tone] : undefined}>
+          {o.label}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
+  );
+}
+
+export { Segmented, ToggleGroup, ToggleGroupItem };

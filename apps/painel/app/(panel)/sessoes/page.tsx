@@ -6,6 +6,7 @@ import type { Session } from "@fila-saude/schemas/session";
 
 import { sessionEditSchema, visibilityInputSchema } from "@fila-saude/schemas/session";
 import { Button } from "@fila-saude/ui/components/button";
+import { notify } from "@fila-saude/ui/components/sonner";
 import { TableCell, TableRow } from "@fila-saude/ui/components/table";
 import { PlusIcon } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
@@ -25,7 +26,6 @@ import {
 import { PageHeader, RowActions, SessionState } from "@/components/page";
 import { Bands } from "@/components/session/bands";
 import { SessionWizard } from "@/components/session/session-wizard";
-import { useToast } from "@/components/ui/toast";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
@@ -345,7 +345,6 @@ export default function Sessions() {
   const recent = useList<Session>(current && creating ? `/v1/panel/units/${current}/sessions${recentPath}` : null);
   const wizardSessions = useList<Session>(current && creating ? sessionsOfDayPath(current, wizardDay, timeZone) : null);
   const [editing, setEditing] = useState<Session | null>(null);
-  const toast = useToast();
   // AD-087: o erro de cancelar pela tabela fica na linha da sessão (pelo painel, no painel).
   const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
   // Trocou de unidade: fecha os painéis e limpa os erros da anterior.
@@ -370,7 +369,7 @@ export default function Sessions() {
     try {
       await api.post(`/v1/panel/sessions/${s.id}/cancel`, {});
       setRowError(null);
-      toast.ok(`Sessão das ${time(s)} cancelada.`);
+      notify.ok(`Sessão das ${time(s)} cancelada.`);
       sessions.reload();
       return null;
     } catch (err) {
@@ -407,7 +406,7 @@ export default function Sessions() {
           // Criou noutro dia: a lista mostra o dia dela, com o aviso.
           if (created) {
             setDay(created);
-            toast.ok("Sessão criada.");
+            notify.ok("Sessão criada.");
             setCreated(null);
           }
           sessions.reload();
@@ -510,7 +509,7 @@ export default function Sessions() {
         cancel={cancel}
         timeZone={timeZone}
         onSave={() => {
-          toast.ok("Sessão salva.");
+          notify.ok("Sessão salva.");
           sessions.reload();
         }}
       />

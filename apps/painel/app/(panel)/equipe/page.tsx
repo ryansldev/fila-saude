@@ -3,6 +3,7 @@
 import { assignmentUnitKey } from "@fila-saude/domain";
 import { assignmentsSchema, staffUserInputSchema } from "@fila-saude/schemas/user";
 import { Button } from "@fila-saude/ui/components/button";
+import { notify } from "@fila-saude/ui/components/sonner";
 import { TableCell, TableRow } from "@fila-saude/ui/components/table";
 import { PlusIcon, XIcon } from "lucide-react";
 import { Fragment, type ReactNode, useState } from "react";
@@ -20,7 +21,6 @@ import {
   Text,
 } from "@/components/form";
 import { PageHeader, RowActions } from "@/components/page";
-import { useToast } from "@/components/ui/toast";
 import { useApi } from "@/lib/api-context";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
 import {
@@ -218,7 +218,6 @@ export default function Staff() {
   const [assignments, setAssignments] = useState<Assignments>(EMPTY);
   const [errors, setErrors] = useState(WITHOUT_ERRORS);
   const [editing, setEditing] = useState<{ id: string; value: Assignments; errors: SendingErrors } | null>(null);
-  const toast = useToast();
   // AD-087: o erro de excluir fica na linha da pessoa.
   const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
   const [creating, setCreating] = useState(false);
@@ -241,7 +240,7 @@ export default function Staff() {
       await api.post("/v1/panel/users", body);
       setErrors(WITHOUT_ERRORS);
       setCreating(false);
-      toast.ok(`${v.name} cadastrado(a). Passe o login e a senha para a pessoa.`);
+      notify.ok(`${v.name} cadastrado(a). Passe o login e a senha para a pessoa.`);
       setV({ login: "", name: "", password: "" });
       setAssignments(EMPTY);
       users.reload();
@@ -264,7 +263,7 @@ export default function Staff() {
       await api.del(`/v1/panel/users/${u.id}`);
       setRowError(null);
       if (editing?.id === u.id) setEditing(null);
-      toast.ok(`${u.name} saiu da equipe.`);
+      notify.ok(`${u.name} saiu da equipe.`);
       users.reload();
     } catch (err) {
       setRowError({ id: u.id, text: errorMessage(err) });
@@ -282,7 +281,7 @@ export default function Staff() {
     setSending(true);
     try {
       await api.put(`/v1/panel/users/${editing.id}/assignments`, target);
-      toast.ok(`${nameOf(editing.id)}: ocupações e funções salvas.`);
+      notify.ok(`${nameOf(editing.id)}: ocupações e funções salvas.`);
       setEditing(null);
       users.reload();
     } catch (err) {

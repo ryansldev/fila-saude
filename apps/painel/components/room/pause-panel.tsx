@@ -1,9 +1,9 @@
 "use client";
 
 import { Input } from "@fila-saude/ui/components/input";
+import { Segmented } from "@fila-saude/ui/components/toggle-group";
 import { useEffect, useState } from "react";
 import { Notice, SidePanel } from "@/components/form";
-import { Segmented } from "@/components/ui/segmented";
 import { type BackChoice, backText, pauseActionText, pauseBack, pauseStartText } from "@/lib/room";
 
 const CHOICES: { id: BackChoice; label: string }[] = [

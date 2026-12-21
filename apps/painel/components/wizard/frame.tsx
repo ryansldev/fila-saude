@@ -1,10 +1,10 @@
 "use client";
 
+import { Bubble, DrLino } from "@fila-saude/ui/components/brand";
 import { Button } from "@fila-saude/ui/components/button";
 import { Volume2Icon, VolumeXIcon, XIcon } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useState } from "react";
 import { Notice } from "@/components/form";
-import { Bubble, DrLino } from "@/components/ui/dr-lino";
 
 /**
  * As peças das telas passo a passo do painel (criar a fila, abrir a sessão; painel-fila.md): o progresso, o som, o

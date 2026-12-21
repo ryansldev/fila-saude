@@ -2,13 +2,13 @@
 
 import { pairingInputSchema, tvRenameSchema, type UnitTv } from "@fila-saude/schemas/tv";
 import { Button } from "@fila-saude/ui/components/button";
+import { notify } from "@fila-saude/ui/components/sonner";
 import { TableCell, TableRow } from "@fila-saude/ui/components/table";
 import { PlusIcon } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import { DataTable, ErrorRow, FormField, Notice, Section, SidePanel, Text } from "@/components/form";
 import { PageHeader, RowActions } from "@/components/page";
-import { useToast } from "@/components/ui/toast";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
@@ -46,7 +46,6 @@ export default function Tvs() {
   const [name, setName] = useState("");
   // AS3: a TV que está ganhando (ou trocando) de nome.
   const [renaming, setRenaming] = useState<UnitTv | null>(null);
-  const toast = useToast();
   // AD-087: o erro de revogar fica na linha da TV.
   const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
   const [errors, setErrors] = useState<SendingErrors>(WITHOUT_ERRORS);
@@ -72,7 +71,7 @@ export default function Tvs() {
       await api.post(`/v1/panel/units/${current}/tvs`, body);
       setCode("");
       setPairing(false);
-      toast.ok("TV pareada. Ela já mostra a fila da unidade.");
+      notify.ok("TV pareada. Ela já mostra a fila da unidade.");
       tvs.reload();
     } catch (err) {
       const e = sendingErrors(err);
@@ -98,7 +97,7 @@ export default function Tvs() {
     try {
       await api.patch(`/v1/panel/tvs/${renaming.id}`, body);
       setRenaming(null);
-      toast.ok("Nome da TV salvo.");
+      notify.ok("Nome da TV salvo.");
       tvs.reload();
     } catch (err) {
       const e = sendingErrors(err);
@@ -119,7 +118,7 @@ export default function Tvs() {
     try {
       await api.del(`/v1/panel/tvs/${id}`);
       setRowError(null);
-      toast.ok("TV revogada. Ela volta para a tela de pareamento.");
+      notify.ok("TV revogada. Ela volta para a tela de pareamento.");
       tvs.reload();
     } catch (err) {
       setRowError({ id, text: errorMessage(err) });

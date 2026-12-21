@@ -2,13 +2,13 @@
 
 import { type RoomListItem, roomEditSchema, roomInputSchema } from "@fila-saude/schemas/room";
 import { Button } from "@fila-saude/ui/components/button";
+import { notify } from "@fila-saude/ui/components/sonner";
 import { TableCell, TableRow } from "@fila-saude/ui/components/table";
 import { PlusIcon } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import { DataTable, ErrorRow, FormField, Notice, Section, SidePanel, Text } from "@/components/form";
 import { PageHeader, RowActions } from "@/components/page";
-import { useToast } from "@/components/ui/toast";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
@@ -91,7 +91,6 @@ export default function Rooms() {
   const rooms = useList<RoomListItem>(current ? `/v1/panel/units/${current}/rooms` : null);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Room | null>(null);
-  const toast = useToast();
   // AD-087: o erro de liberar ou arquivar fica na linha da sala.
   const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
 
@@ -107,7 +106,7 @@ export default function Rooms() {
     try {
       await api.post(`/v1/panel/rooms/${room.id}/release`, {});
       setRowError(null);
-      toast.ok(`${room.name} liberada.`);
+      notify.ok(`${room.name} liberada.`);
       rooms.reload();
     } catch (err) {
       setRowError({ id: room.id, text: errorMessage(err) });
@@ -119,7 +118,7 @@ export default function Rooms() {
     try {
       await api.del(`/v1/panel/rooms/${room.id}`);
       setRowError(null);
-      toast.ok(`Sala ${room.name} arquivada.`);
+      notify.ok(`Sala ${room.name} arquivada.`);
       rooms.reload();
     } catch (err) {
       setRowError({ id: room.id, text: errorMessage(err) });
@@ -188,7 +187,7 @@ export default function Rooms() {
           const invalid = validateClient(roomInputSchema, { name });
           if (invalid) throw new LocalErrors(invalid);
           await api.post(`/v1/panel/units/${current}/rooms`, { name });
-          toast.ok(`Sala ${name.trim()} criada.`);
+          notify.ok(`Sala ${name.trim()} criada.`);
           rooms.reload();
         }}
       />
@@ -203,7 +202,7 @@ export default function Rooms() {
           const invalid = validateClient(roomEditSchema, { name });
           if (invalid) throw new LocalErrors(invalid);
           await api.patch(`/v1/panel/rooms/${editing.id}`, { name });
-          toast.ok(`Sala ${name.trim()} salva.`);
+          notify.ok(`Sala ${name.trim()} salva.`);
           rooms.reload();
         }}
       />

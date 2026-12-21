@@ -1,12 +1,12 @@
 "use client";
 
 import type { UnitQr } from "@fila-saude/schemas/queue";
+import { Bubble, DrLino } from "@fila-saude/ui/components/brand";
 import { Button } from "@fila-saude/ui/components/button";
 import { MonitorIcon } from "lucide-react";
+import { EntryQr } from "@/components/entry-qr";
 import { Notice } from "@/components/form";
 import { PageHeader } from "@/components/page";
-import { Bubble, DrLino } from "@/components/ui/dr-lino";
-import { EntryQr } from "@/components/ui/entry-qr";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { qrVisible } from "@/lib/qr";
 import { useQuery } from "@/lib/use-query";

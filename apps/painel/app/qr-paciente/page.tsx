@@ -2,11 +2,11 @@
 
 import type { UnitQr } from "@fila-saude/schemas/queue";
 import type { TodaySummary } from "@fila-saude/schemas/unit";
+import { Bubble, DrLino } from "@fila-saude/ui/components/brand";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { EntryQr } from "@/components/entry-qr";
 import { Logo } from "@/components/logo";
-import { Bubble, DrLino } from "@/components/ui/dr-lino";
-import { EntryQr } from "@/components/ui/entry-qr";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { qrVisible, speechWithoutSession } from "@/lib/qr";
 import { useMe } from "@/lib/session";

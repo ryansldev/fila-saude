@@ -61,7 +61,11 @@ function RiskPicker({
             )}
           />
           {label}
-          {suggested === color ? <SmartphoneIcon aria-label="sugerida pelo app" /> : null}
+          {suggested === color ? (
+            <span role="img" aria-label="sugerida pelo app">
+              <SmartphoneIcon aria-hidden />
+            </span>
+          ) : null}
         </Toggle>
       ))}
     </fieldset>

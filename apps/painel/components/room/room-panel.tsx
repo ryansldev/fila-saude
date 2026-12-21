@@ -1,5 +1,6 @@
 import type { ApiRiskLevel, RoomCommand, RoomOperation } from "@fila-saude/schemas/queue";
 import { Button } from "@fila-saude/ui/components/button";
+import { RiskPicker } from "@fila-saude/ui/components/risk-picker";
 import {
   ArrowRightIcon,
   CheckIcon,
@@ -19,7 +20,6 @@ import {
 import type { ReactNode } from "react";
 import { Notice } from "@/components/form";
 import { DestinationPicker } from "@/components/room/destination-picker";
-import { RiskPill } from "@/components/ui/risk-pill";
 import { type Choice, outsideKind } from "@/lib/forward";
 import { stopwatch } from "@/lib/queue";
 import {
@@ -410,7 +410,7 @@ function ManchesterColors() {
           {TRIAGE_COLORS.map((c) => (
             <tr key={c.level} className="border-b border-border">
               <td className="px-3 py-2 font-extrabold text-slate-900">
-                <span className={cn("mr-2 inline-block size-2.5 rounded-full", c.tone.dot)} aria-hidden />
+                <span className={cn("mr-2 inline-block size-2.5 rounded-full", c.dot)} aria-hidden />
                 {c.label}: {c.description.toLowerCase()}
               </td>
               <td className="px-3 py-2 text-slate-700">{c.targetTime}</td>
@@ -539,17 +539,15 @@ function Called({
           {triage && classifies ? (
             <fieldset className="flex flex-col gap-3">
               <legend className="mb-3 font-extrabold text-slate-900">Classifique o risco</legend>
-              <div className="flex flex-wrap gap-2">
-                {TRIAGE_COLORS.map((c) => (
-                  <RiskPill
-                    key={c.level}
-                    color={c}
-                    selected={color === c.level}
-                    suggested={c.level === form?.suggestedRisk}
-                    onClick={() => onChooseColor(c.level)}
-                  />
-                ))}
-              </div>
+              <RiskPicker
+                options={TRIAGE_COLORS}
+                value={color ? levelColor(color).color : null}
+                suggested={form?.suggestedRisk ? levelColor(form.suggestedRisk).color : null}
+                onChange={(risk) => {
+                  const level = TRIAGE_COLORS.find((c) => c.color === risk)?.level;
+                  if (level) onChooseColor(level);
+                }}
+              />
               <ManchesterColors />
               {form ? (
                 <p className="flex items-center gap-1.5 text-sm text-slate-600">

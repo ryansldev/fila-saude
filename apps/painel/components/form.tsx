@@ -155,7 +155,7 @@ export function Box({
 
 /**
  * O erro no lugar onde a pessoa agiu (AD-087, regra B): embaixo do formulário, do botão ou da linha. Sucesso e
- * informação não vêm aqui: vão para o toast (`useToast`).
+ * informação não vêm aqui: vão para o toast (`notify`, do kit).
  */
 export function Notice({ text }: { text: string | null }) {
   if (!text) return null;

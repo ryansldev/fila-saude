@@ -2,6 +2,8 @@
 
 import { attendanceInputSchema, type TodayItem, type TodayList } from "@fila-saude/schemas/queue";
 import { Button } from "@fila-saude/ui/components/button";
+import { Filters } from "@fila-saude/ui/components/filters";
+import { SearchField } from "@fila-saude/ui/components/input-group";
 import { ArmchairIcon, CheckIcon, HouseIcon, MegaphoneIcon, StethoscopeIcon, TriangleAlertIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAsk, useConfirm } from "@/components/dialogs";
@@ -9,8 +11,6 @@ import { Notice } from "@/components/form";
 import { PageHeader, SessionState } from "@/components/page";
 import { QueueGroup } from "@/components/queue/queue-group";
 import { QueueRow } from "@/components/queue/queue-row";
-import { Filters } from "@/components/ui/filters";
-import { Search } from "@/components/ui/search";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { errorMessage, validateClient } from "@/lib/forms/errors";
@@ -128,7 +128,7 @@ export default function TodayListPage() {
         title="Atendimentos do dia"
         description={unit?.name}
         actions={
-          <Search label="Buscar na fila" placeholder="Buscar nome, senha ou CPF" value={term} onChange={setTerm} />
+          <SearchField label="Buscar na fila" placeholder="Buscar nome, senha ou CPF" value={term} onChange={setTerm} />
         }
       />
       <Notice text={queue.error} />

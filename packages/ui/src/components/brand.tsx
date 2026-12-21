@@ -1,5 +1,6 @@
 import { LINO_SVG } from "@fila-saude/design";
 import { cn } from "@fila-saude/ui/lib/utils";
+import type { ReactNode } from "react";
 
 /** O símbolo do Fila Saúde: o coração com a cruz. Herda a cor do texto (por padrão, o azul da marca). */
 function Logo({ className, title = "Fila Saúde" }: { className?: string; title?: string }) {
@@ -59,4 +60,19 @@ function DrLino({ className }: { className?: string }) {
   );
 }
 
-export { BrandMark, DrLino, Logo };
+/** O balão de fala do Dr. Lino: azul bem claro, sem borda, com a pontinha à esquerda. Cresce com o texto (em `em`). */
+function Bubble({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div
+      className={cn(
+        "relative rounded-[1.1em] rounded-tl-[0.4em] bg-brand-50 px-[1.1em] py-[0.8em] font-semibold text-neutral-900",
+        "before:absolute before:top-[0.8em] before:-left-[0.45em] before:border-[0.5em] before:border-l-0 before:border-transparent before:border-r-brand-50 before:content-['']",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+export { BrandMark, Bubble, DrLino, Logo };
