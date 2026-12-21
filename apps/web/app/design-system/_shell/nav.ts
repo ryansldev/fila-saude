@@ -60,7 +60,7 @@ export const GROUPS: DocGroup[] = [
       {
         slug: "botoes",
         title: "Botões",
-        lead: "Cheio só na ação principal; o resto com borda fina ou só texto. Um botão principal por área.",
+        lead: "Com o relevo do app, que afunda ao clicar. Cheio só na ação principal; o resto branco ou só texto.",
         icon: MousePointerClickIcon,
       },
       {

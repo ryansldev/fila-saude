@@ -1,7 +1,7 @@
 import { Alert, AlertDescription, AlertTitle } from "@fila-saude/ui/components/alert";
 import { DrLino } from "@fila-saude/ui/components/brand";
 import { buttonVariants } from "@fila-saude/ui/components/button";
-import { ArrowRight, CircleCheck, Info, OctagonX, TriangleExclamationPoint } from "lucide-react";
+import { CircleCheck, Info, OctagonX, TriangleExclamationPoint } from "lucide-react";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 
@@ -12,7 +12,6 @@ type Action = { href: string; label: string };
 
 // O topo da introdução: o Dr. Lino grande à direita do título, a fala dele no balão suave do kit e as ações.
 export function Hero({
-  section,
   title,
   lead,
   speech,
@@ -20,7 +19,6 @@ export function Hero({
   primary,
   secondary,
 }: {
-  section?: string;
   title: string;
   lead: string;
   speech: string;
@@ -31,7 +29,6 @@ export function Hero({
   return (
     <div className="not-prose docs-hero">
       <div className="min-w-0">
-        {section ? <span className="docs-eyebrow">{section}</span> : null}
         <h1 className="docs-hero-title">{title}</h1>
         <p className="docs-lead">{lead}</p>
         <div className="docs-hero-talk">
@@ -57,24 +54,48 @@ export function Hero({
   );
 }
 
-// O fluxo: etapas com borda fina, o número em pílula e setas.
-export function Flow({ steps }: { steps: string[] }) {
+type JourneyStep = { title: string; text: string; routes: string[] };
+
+// O caminho do paciente: cada passo com a frase do que acontece e as rotas da API que ele usa (do OpenAPI v1).
+export function Journey({ steps }: { steps: JourneyStep[] }) {
   return (
-    <div className="not-prose docs-flow">
-      {steps.map((step, i) => (
-        <Fragment key={step}>
-          {i > 0 ? <ArrowRight className="docs-flow-arrow" aria-hidden="true" /> : null}
-          <span className="docs-flow-step">
-            <i>{i + 1}</i>
-            {step}
-          </span>
-        </Fragment>
+    <ol className="not-prose docs-journey">
+      {steps.map((step) => (
+        <li key={step.title}>
+          <div>
+            <b>{step.title}</b>
+            <p>{step.text}</p>
+          </div>
+          <ul aria-label="Rotas">
+            {step.routes.map((route) => {
+              const [method, path] = route.split(" ");
+              return (
+                <li key={route}>
+                  <span>{method}</span>
+                  {/* A rota só quebra depois de uma barra, nunca no meio de um nome. */}
+                  <code>
+                    {path.split("/").map((part, i) => (
+                      <Fragment key={`${i}-${part}`}>
+                        {i > 0 ? (
+                          <>
+                            /<wbr />
+                          </>
+                        ) : null}
+                        {part}
+                      </Fragment>
+                    ))}
+                  </code>
+                </li>
+              );
+            })}
+          </ul>
+        </li>
       ))}
-    </div>
+    </ol>
   );
 }
 
-// Cartão branco com borda fina e o ícone num quadrado cinza-claro. Com `href`, o cartão é o link.
+// Um caminho das docs: uma linha da lista, com o ícone de uma cor, o título e a frase. Com `href`, a linha é o link.
 export function Card({
   title,
   href,
@@ -88,21 +109,28 @@ export function Card({
 }) {
   const body = (
     <>
-      {icon ? <span className="docs-card-tile">{icon}</span> : null}
-      <span className="docs-card-title">{title}</span>
-      {children ? <span className="docs-card-text">{children}</span> : null}
+      {icon ? <span className="docs-card-icon">{icon}</span> : null}
+      <span>
+        <span className="docs-card-title">{title}</span>
+        {children ? <span className="docs-card-text">{children}</span> : null}
+      </span>
     </>
   );
-  if (!href) return <div className="not-prose docs-card">{body}</div>;
   return (
-    <Link href={href} className="not-prose docs-card docs-card-link">
-      {body}
-    </Link>
+    <li>
+      {href ? (
+        <Link href={href} className="docs-card docs-card-link">
+          {body}
+        </Link>
+      ) : (
+        <div className="docs-card">{body}</div>
+      )}
+    </li>
   );
 }
 
 export function Cards({ children }: { children: ReactNode }) {
-  return <div className="not-prose my-6 grid gap-4 sm:grid-cols-2">{children}</div>;
+  return <ul className="not-prose docs-cards">{children}</ul>;
 }
 
 const CALLOUT = {
@@ -112,7 +140,7 @@ const CALLOUT = {
   success: { variant: "success", icon: CircleCheck },
 } as const;
 
-// Aviso: o `Alert` do kit, com a barra e o ícone na cor do estado.
+// Aviso: o `Alert` do kit, com o fundo e o ícone na cor do estado.
 export function Callout({
   type = "info",
   title,
