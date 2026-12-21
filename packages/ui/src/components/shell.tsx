@@ -43,7 +43,7 @@ function ShellMain({ className, ...props }: React.ComponentProps<"main">) {
     <main
       data-slot="shell-main"
       className={cn(
-        "relative flex min-w-0 flex-1 flex-col gap-6 overflow-y-auto rounded-xl border border-border bg-neutral-50 px-8 py-7",
+        "relative flex min-w-0 flex-1 flex-col gap-6 overflow-y-auto rounded-xl border border-border bg-neutral-50 px-8 py-7 *:shrink-0",
         className,
       )}
       {...props}

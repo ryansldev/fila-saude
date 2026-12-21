@@ -1,10 +1,19 @@
-import { Badge } from "@fila-saude/ui/components/badge";
-import { Card } from "@fila-saude/ui/components/card";
+"use client";
+
+import { Button } from "@fila-saude/ui/components/button";
 import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { cn } from "@/lib/utils";
 
-/** Um grupo de Atendimentos do dia: ícone, título e contagem; vazio não aparece. */
+const TONE = { neutral: "text-muted-foreground", alert: "text-warning-ink", called: "text-success-ink" } as const;
+
+/** As colunas da tabela da fila: o cabeçalho usa o mesmo número que as linhas. */
+export const QUEUE_COLUMNS = 5;
+
+/**
+ * Um grupo de Atendimentos do dia, dentro da tabela da fila: uma faixa com ícone, título e contagem, e as linhas
+ * embaixo. Vazio não aparece; `collapsed` começa fechado e abre com "Mostrar".
+ */
 export function QueueGroup({
   title,
   icon: Icon,
@@ -16,40 +25,29 @@ export function QueueGroup({
   title: string;
   icon: LucideIcon;
   total: number;
-  tone?: "neutral" | "alert" | "called";
+  tone?: keyof typeof TONE;
   collapsed?: boolean;
   children: ReactNode;
 }) {
+  const [open, setOpen] = useState(!collapsed);
   if (total === 0) return null;
-  const head = (
-    <span className="flex items-center gap-2 font-semibold text-foreground">
-      <Icon
-        className={cn(
-          "size-4.5",
-          tone === "alert" ? "text-warning-ink" : tone === "called" ? "text-success-ink" : "text-muted-foreground",
-        )}
-        aria-hidden
-      />
-      {title}
-      <Badge variant="outline" className="ds-num">
-        {total}
-      </Badge>
-    </span>
-  );
-  const border = tone === "alert" ? "border-warning-border" : tone === "called" ? "border-success-border" : undefined;
-  if (collapsed)
-    return (
-      <Card className={cn("gap-0 py-0", border)}>
-        <details>
-          <summary className="cursor-pointer list-none px-5 py-3">{head}</summary>
-          <ul className="divide-y border-t text-muted-foreground">{children}</ul>
-        </details>
-      </Card>
-    );
   return (
-    <Card className={cn("gap-0 py-0", border)}>
-      <header className="border-b px-5 py-3">{head}</header>
-      <ul className="divide-y">{children}</ul>
-    </Card>
+    <tbody className={cn("divide-y divide-border border-t border-border", !open && "text-muted-foreground")}>
+      <tr className="bg-neutral-50">
+        <th colSpan={QUEUE_COLUMNS} scope="colgroup" className="px-5 py-1.5 text-left text-sm font-semibold">
+          <span className="flex items-center gap-2">
+            <Icon className={cn("size-4", TONE[tone])} aria-hidden />
+            {title}
+            <span className="ds-num font-normal text-muted-foreground">{total}</span>
+            {collapsed ? (
+              <Button variant="text" size="compact" className="ml-auto" onClick={() => setOpen(!open)}>
+                {open ? "Esconder" : "Mostrar"}
+              </Button>
+            ) : null}
+          </span>
+        </th>
+      </tr>
+      {open ? children : null}
+    </tbody>
   );
 }

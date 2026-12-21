@@ -1,7 +1,7 @@
 "use client";
 
 import type { QueueWaitlist, StationRooms, TodayList } from "@fila-saude/schemas/queue";
-import { Badge } from "@fila-saude/ui/components/badge";
+import { Badge, StatusDot } from "@fila-saude/ui/components/badge";
 import { Button } from "@fila-saude/ui/components/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@fila-saude/ui/components/card";
 import { ArrowRightIcon } from "lucide-react";
@@ -14,21 +14,27 @@ import { useQuery } from "@/lib/use-query";
 
 type Sessions = TodayList["sessions"];
 
-/** Os números do dia, numa faixa só, ao lado do título. */
+/** Os números do dia ao lado do título: o total grande e, ao lado, cada parte com a cor dela. */
 export function DayNumbers({ sessions }: { sessions: Sessions }) {
   const n = dayNumbers(sessions);
-  const items = [
-    ["Inscritos", n.taken],
-    ["Na unidade", n.inUnit],
-    ["A caminho", n.onTheWay],
-    ["Atendidos", n.attended],
+  const parts = [
+    ["Na unidade", n.inUnit, "info"],
+    ["A caminho", n.onTheWay, "warning"],
+    ["Atendidos", n.attended, "success"],
   ] as const;
   return (
-    <Card size="sm" role="region" aria-label="Números do dia" className="grid grid-cols-2 gap-0 p-0 sm:grid-cols-4">
-      {items.map(([label, value]) => (
-        <div key={label} className="flex flex-col gap-0.5 px-4 py-3 sm:not-first:border-l sm:not-first:border-border">
-          <span className="text-sm text-muted-foreground">{label}</span>
-          <span className="ds-num text-2xl font-semibold tracking-tight">{value}</span>
+    <Card size="sm" role="region" aria-label="Números do dia" className="flex-row gap-0 p-0">
+      <div className="flex flex-col justify-center px-5 py-3">
+        <span className="text-sm text-muted-foreground">Inscritos hoje</span>
+        <span className="ds-num text-3xl font-semibold tracking-tight">{n.taken}</span>
+      </div>
+      {parts.map(([label, value, dot]) => (
+        <div key={label} className="flex flex-col justify-center border-l border-border px-5 py-3">
+          <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <StatusDot tone={dot} aria-hidden />
+            {label}
+          </span>
+          <span className="ds-num text-xl font-semibold">{value}</span>
         </div>
       ))}
     </Card>
@@ -44,7 +50,7 @@ export function RoomsNow({ unitId, timeZone }: { unitId: string; timeZone: strin
   return (
     <Card size="sm" role="region" aria-label="Salas agora">
       <CardHeader>
-        <CardTitle>Salas agora</CardTitle>
+        <CardTitle className="text-base!">Salas agora</CardTitle>
         <CardAction>
           <MoreLink href="/estacao">Estação</MoreLink>
         </CardAction>
@@ -89,29 +95,37 @@ const SESSION_STATE = {
   cancelled: { label: "Cancelada", variant: "outline" },
 } as const;
 
-/** As sessões de hoje, na ordem do horário. */
+const SESSION_BAR = {
+  planned: "bg-neutral-300",
+  open: "bg-success-solid",
+  closed: "bg-neutral-200",
+  cancelled: "bg-neutral-200",
+} as const;
+
+/** A agenda de hoje: o horário à esquerda e cada sessão com uma barra na cor do estado. */
 export function SessionsOfDay({ sessions, timeZone }: { sessions: Sessions; timeZone: string }) {
   const list = sessionsOfDay(sessions, timeZone);
   if (list.length === 0) return null;
   return (
     <Card size="sm" role="region" aria-label="Sessões de hoje">
       <CardHeader>
-        <CardTitle>Sessões de hoje</CardTitle>
+        <CardTitle className="text-base!">Sessões de hoje</CardTitle>
       </CardHeader>
       <CardContent>
-        <ol className="flex flex-col divide-y divide-border">
+        <ol className="flex flex-col gap-3">
           {list.map((s) => (
-            <li key={s.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-              <span className="ds-num w-24 shrink-0 text-sm text-neutral-600">{s.when}</span>
+            <li key={s.id} className="flex items-stretch gap-3">
+              <span className="ds-num w-12 shrink-0 pt-0.5 text-sm text-muted-foreground">{s.when.slice(0, 5)}</span>
+              <span className={`w-1 shrink-0 ${SESSION_BAR[s.state]}`} aria-hidden />
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate font-medium">{s.queue}</span>
+                <span className="flex items-center justify-between gap-2">
+                  <span className="truncate font-medium">{s.queue}</span>
+                  <span className="shrink-0 text-sm text-muted-foreground">{SESSION_STATE[s.state].label}</span>
+                </span>
                 <span className="truncate text-sm text-muted-foreground">
-                  {s.professional ? `${s.professional}, ${s.taken}` : s.taken}
+                  {s.when}, {s.professional ? `${s.professional}, ${s.taken}` : s.taken}
                 </span>
               </span>
-              <Badge variant={SESSION_STATE[s.state].variant} className="shrink-0">
-                {SESSION_STATE[s.state].label}
-              </Badge>
             </li>
           ))}
         </ol>
@@ -127,7 +141,7 @@ export function Waitlist({ unitId }: { unitId: string }) {
   return (
     <Card size="sm" role="region" aria-label="Lista de espera">
       <CardHeader>
-        <CardTitle>Lista de espera</CardTitle>
+        <CardTitle className="text-base!">Lista de espera</CardTitle>
         <CardAction>
           <MoreLink href="/agendamento">Agendamento</MoreLink>
         </CardAction>
@@ -167,7 +181,7 @@ export function Shortcuts({ profiles }: { profiles: UserProfile[] }) {
   return (
     <Card size="sm" role="region" aria-label="Atalhos">
       <CardHeader>
-        <CardTitle>Atalhos</CardTitle>
+        <CardTitle className="text-base!">Atalhos</CardTitle>
       </CardHeader>
       <CardContent className="grid grid-cols-2 gap-2">
         {list.map((s) => (
@@ -175,7 +189,7 @@ export function Shortcuts({ profiles }: { profiles: UserProfile[] }) {
             key={s.href}
             variant="secondary"
             icon={MENU_ICONS[s.href]}
-            className="justify-start"
+            className="h-auto flex-col items-start gap-2 py-3 text-left [&_svg]:size-5"
             nativeButton={false}
             render={<Link href={s.href} />}
           >
