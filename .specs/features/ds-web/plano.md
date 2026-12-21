@@ -41,6 +41,13 @@
 - **O QR de entrada desenhado no kit** (`lib/qr.ts`, com o teste que lê o código com um leitor de verdade): o painel continua com a cópia dele até a troca das telas (tarefa 8), quando ela sai. O kit ganhou a suíte própria no CI (`npm run test:ui`).
 - **A TV em `cqw`** (largura da grade) em vez de `vw`: na TV dá no mesmo, e a vitrine mostra a grade inteira numa moldura 16:9.
 - **O `EntryQr` recebe o conteúdo e não conta o tempo:** a barrinha vem pronta (`remaining`); a conta pelo relógio do servidor fica no painel. A sala de outra pessoa não é botão, e o "assumir mesmo assim" fica fora do cartão.
+- **Troca nas telas (tarefa 8), feita.** Painel, TV, site e 404 usam só o `@fila-saude/ui`; sumiram `components/ui/` dos dois apps, o logo próprio de cada um, o `components.json` (componente novo vai para o kit) e o `tokens.css` antigo com o gerador. Os testes `design-system.test.ts` do painel e do site proíbem `<button>` e a pasta `components/ui/`.
+- **Peças do painel que viraram do kit**, com a cara sóbria: `Segmented` (sobre o `ToggleGroup` segmentado, com o tom verde e vermelho de "aberta/fechada"), `SearchField`, `Filters`, `PeriodPicker`, `UnitPicker`, `OptionCard`, `TagToggle`, `SummaryRow`, `SearchSelect` (o destino na Estação), `ItemButton` e o balão do Dr. Lino (`Bubble`). A etiqueta de ligar mostra o porquê entre parênteses, sem "·".
+- **Avisos no `Toaster` do kit (sonner)**, com `notify.ok` (6 s) e `notify.info` (8 s): o mesmo texto troca o antigo e no máximo 3 ficam à vista (AD-087, com os testes de antes).
+- **As telas trocaram a cara pelo mapa de classes**, sem mexer no layout: borda grossa embaixo virou 1 px, cantos de 16 a 20 px viraram 10 px, pesos 800/900 viraram 600, as cores fixas e as escalas slate/amber/emerald/red viraram os tokens (neutro, marca, estados). Senha e número em Inter com algarismos de mesma largura (`ds-num`), sem fonte mono.
+- **A TV pareada é a `TvBoard` do kit**; o painel só formata a hora no fuso da unidade. A Estação usa o `RoomCard`, a `Badge` da fila e o botão secundário para trocar de sala; a classificação usa o `RiskPicker` (o ícone "sugerida pelo app" voltou a ser lido pelo leitor de tela).
+- **O site (landing do AD-094) mantém o layout**: botões e campos do kit, as cores do `web.css`, texto em Inter e o nome da marca em Nunito; o CSS da página guarda só tamanho e posição (`.btn`).
+- **O app alinha pelos tokens sem trocar o kit**: a marca e o movimento já eram os mesmos; os estados (fundo e texto de sucesso, aviso e erro) agora têm uma fonte só (`COLOR`), com os valores da web, que passam no teste de contraste. O resto do app (Nunito, relevo, minúsculas) fica como está.
 
 ## Riscos
 
