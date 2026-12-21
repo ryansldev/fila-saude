@@ -104,6 +104,7 @@ Registro curto de cada decisão: o que, por quê e quais regras muda. A regra em
 | AD-099 | Volta o fluxo do gstack: uma branch e uma PR por feature, sem feature flag por enquanto | ativa |
 | AD-100 | Duas chamadas em casa por etapa: perdeu a 1ª, vai para o fim; perdeu a última, sai da fila | ativa |
 | AD-106 | O botão da web ganha o relevo do botão do app (referência: Duolingo) | ativa |
+| AD-107 | Os campos da web têm a borda clara | ativa |
 | PD-01..PD-31 | Arquitetura do MVP | ativas (ver [plan](features/mvp-filas/plan.md); PD-14..PD-31 detalhadas nos planos das fases 1B e 2) |
 
 ## Produto
@@ -580,6 +581,12 @@ Você, 2026-12-20, na vitrine do design system: "tem que sempre usar o azul do f
 Você, 2026-12-21, na revisão do design system: "ainda nao tá bom, manda o taste skill usar o duolingo como referencia pros botoes". **Fica:** o botão de `@fila-saude/ui` tem uma base mais escura embaixo (3 px no padrão, 2 no compacto, 4 no grande) que some quando ele afunda ao ser pressionado, cantos de 8 a 12 px e texto em negrito. O principal é azul cheio com a base azul-escura; o secundário e o de contorno vermelho são brancos, com borda e base cinza-claras (`neutral-300`) e o texto na cor da ação, como no app; o botão de texto não tem relevo; desabilitado fica plano. O resto da web (campos, cartões, tabelas) segue a AD-104.
 
 **Por quê:** o botão sóbrio, de borda fina, não parecia clicável nem combinava com o app; o relevo é a marca do Fila Saúde no app e agora também na web.
+
+### AD-107 · Os campos da web têm a borda clara
+2026-12-21 · ativa · Muda: a borda forte dos campos (`neutral-500`, 3:1) da revisão do design system
+Você, 2026-12-21, depois do novo login: "esses inputs tao com bordas muito marcadas atoa". **Fica:** campo, área de texto, lista, busca e as escolhas em cartão usam a borda `neutral-300`, a mesma do botão secundário; o foco continua com a borda e o anel azuis, e o erro, vermelhos. A caixa de marcar e a bolinha ficam com `neutral-400`, para não sumirem no branco.
+
+**Por quê:** a borda forte pesava a tela sem ajudar: o rótulo em cima já diz onde digitar, e o campo fica em fundo branco. **Custo:** a borda clara não chega a 3:1 contra o fundo (WCAG 1.4.11); o rótulo visível em todo campo é o que identifica o controle.
 
 ## Arquitetura
 

@@ -32,7 +32,7 @@ const SHADCN: [string, string][] = [
   ["accent-foreground", "neutral-900"],
   ["destructive", "danger-solid"],
   ["border", "neutral-200"],
-  ["input", "neutral-500"],
+  ["input", "neutral-300"],
   ["ring", "brand-600"],
   ["chart-1", "brand-600"],
   ["chart-2", "brand-200"],
