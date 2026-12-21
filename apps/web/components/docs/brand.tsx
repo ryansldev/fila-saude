@@ -72,18 +72,18 @@ export function Journey({ steps }: { steps: JourneyStep[] }) {
               return (
                 <li key={route}>
                   <span>{method}</span>
-                  {/* A rota só quebra depois de uma barra, nunca no meio de um nome. */}
+                  {/* A rota só quebra antes de uma barra, nunca no meio de um nome. */}
                   <code>
-                    {path.split("/").map((part, i) => (
-                      <Fragment key={`${i}-${part}`}>
-                        {i > 0 ? (
-                          <>
-                            /<wbr />
-                          </>
-                        ) : null}
-                        {part}
-                      </Fragment>
-                    ))}
+                    {path
+                      .split("/")
+                      .slice(1)
+                      .map((part, i, parts) => (
+                        // A posição entra na chave: o mesmo trecho pode se repetir na rota.
+                        <Fragment key={parts.slice(0, i + 1).join("/")}>
+                          /{part}
+                          {i < parts.length - 1 ? <wbr /> : null}
+                        </Fragment>
+                      ))}
                   </code>
                 </li>
               );
