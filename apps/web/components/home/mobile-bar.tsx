@@ -1,5 +1,8 @@
 "use client";
 
+import { buttonVariants } from "@fila-saude/ui/components/button";
+import { cn } from "@fila-saude/ui/lib/utils";
+
 import { useEffect, useState } from "react";
 
 // No celular, o botão da lista fica preso embaixo depois da abertura, menos quando o formulário aparece.
@@ -23,7 +26,7 @@ export function MobileBar() {
 
   return (
     <div className="mbar" data-show={pastHero && !atForm ? "" : undefined} aria-hidden="true">
-      <a className="ds-btn ds-btn-primary ds-btn-default" href="#lista" tabIndex={-1}>
+      <a className={cn(buttonVariants({ size: "large" }), "btn")} href="#lista" tabIndex={-1}>
         entrar na lista de espera
       </a>
     </div>

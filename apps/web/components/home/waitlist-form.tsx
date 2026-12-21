@@ -1,6 +1,8 @@
 "use client";
 
 import { SITE_WAITLIST_ROLES, type SiteWaitlistField } from "@fila-saude/schemas/site-waitlist";
+import { Button } from "@fila-saude/ui/components/button";
+import { Input } from "@fila-saude/ui/components/input";
 import { type FormEvent, useRef, useState } from "react";
 import { sendSiteWaitlist } from "@/lib/site-waitlist";
 
@@ -74,7 +76,7 @@ export function WaitlistForm({ action }: { action: string }) {
           <div className="field full">
             <label>
               seu nome
-              <input {...field("name")} autoComplete="name" required placeholder="ex.: Ana Souza" />
+              <Input {...field("name")} autoComplete="name" required placeholder="ex.: Ana Souza" />
             </label>
             {error("name")}
           </div>
@@ -95,14 +97,14 @@ export function WaitlistForm({ action }: { action: string }) {
           <div className="field">
             <label>
               município e UF
-              <input {...field("city")} autoComplete="address-level2" required placeholder="ex.: Areial, PB" />
+              <Input {...field("city")} autoComplete="address-level2" required placeholder="ex.: Areial, PB" />
             </label>
             {error("city")}
           </div>
           <div className="field">
             <label>
               e-mail
-              <input
+              <Input
                 {...field("email")}
                 type="email"
                 spellCheck={false}
@@ -118,7 +120,7 @@ export function WaitlistForm({ action }: { action: string }) {
               <span>
                 WhatsApp <span className="opt">(opcional)</span>
               </span>
-              <input {...field("phone")} type="tel" autoComplete="tel" placeholder="ex.: (83) 99999-0000" />
+              <Input {...field("phone")} type="tel" autoComplete="tel" placeholder="ex.: (83) 99999-0000" />
             </label>
             {error("phone")}
           </div>
@@ -129,9 +131,9 @@ export function WaitlistForm({ action }: { action: string }) {
             {failure}
           </p>
         ) : null}
-        <button className="ds-btn ds-btn-primary ds-btn-default" type="submit" disabled={sending}>
+        <Button size="large" className="btn" type="submit" disabled={sending}>
           {sending ? "enviando…" : "entrar na lista de espera"}
-        </button>
+        </Button>
       </div>
       <div className="done" role="status">
         {done ? (
@@ -144,9 +146,9 @@ export function WaitlistForm({ action }: { action: string }) {
               A gente escreve para <b>{done.email}</b> para marcar a conversa.
             </p>
             <p>
-              <button type="button" className="ds-btn ds-btn-text fix" onClick={fix}>
+              <Button variant="text" className="btn fix" onClick={fix}>
                 o e-mail está errado? corrigir
-              </button>
+              </Button>
             </p>
           </>
         ) : null}

@@ -1,12 +1,13 @@
-import "@fila-saude/design/tokens.css";
+import { buttonVariants } from "@fila-saude/ui/components/button";
+import { cn } from "@fila-saude/ui/lib/utils";
 import "./home.css";
 import { LINO_SVG } from "@fila-saude/design";
+import { Logo } from "@fila-saude/ui/components/brand";
 import { HeroWindow, Mornings, PhoneSteps } from "@/components/home/demo";
 import { MobileBar } from "@/components/home/mobile-bar";
 import { Reveal } from "@/components/home/reveal";
 import { Tv } from "@/components/home/tv";
 import { WaitlistForm } from "@/components/home/waitlist-form";
-import { Logo } from "@/components/logo";
 import { ORIGINS } from "@/lib/api-origin";
 import { REPOSITORY_URL } from "@/lib/constants";
 
@@ -71,7 +72,7 @@ export default function Home() {
               <a href="#perguntas">perguntas</a>
               <a href="#paciente">sou paciente</a>
             </nav>
-            <a className="ds-btn ds-btn-primary ds-btn-compact" href="#lista">
+            <a className={cn(buttonVariants(), "btn")} href="#lista">
               entrar na lista de espera
             </a>
           </div>
@@ -91,10 +92,10 @@ export default function Home() {
             </p>
             <div className="in">
               <div className="cta" id="hero-cta">
-                <a className="ds-btn ds-btn-primary ds-btn-default" href="#lista">
+                <a className={cn(buttonVariants({ size: "large" }), "btn")} href="#lista">
                   entrar na lista de espera <span aria-hidden="true">→</span>
                 </a>
-                <a className="ds-btn ds-btn-secondary ds-btn-default" href="#como">
+                <a className={cn(buttonVariants({ variant: "secondary", size: "large" }), "btn")} href="#como">
                   ver como funciona
                 </a>
               </div>
@@ -193,7 +194,7 @@ export default function Home() {
               chegada da unidade (30 minutos, se ela não mudar).
             </p>
             <div className="cta">
-              <a className="ds-btn ds-btn-white ds-btn-default" href="#lista">
+              <a className={cn(buttonVariants({ variant: "secondary", size: "large" }), "btn")} href="#lista">
                 levar para a minha cidade <span aria-hidden="true">→</span>
               </a>
             </div>
@@ -226,7 +227,7 @@ export default function Home() {
                 <span className="hl">tem dúvida?</span> a gente responde.
               </h2>
               <p className="say">As perguntas que secretarias e direções de unidade mais fazem.</p>
-              <a className="ds-btn ds-btn-primary ds-btn-default" href="#lista">
+              <a className={cn(buttonVariants({ size: "large" }), "btn")} href="#lista">
                 entrar na lista de espera
               </a>
               <p className="micro">
@@ -283,7 +284,7 @@ export default function Home() {
                 para a secretaria de saúde: é ela quem traz a fila para a cidade.
               </p>
             </div>
-            <a className="ds-btn ds-btn-secondary ds-btn-default" href="#perguntas">
+            <a className={cn(buttonVariants({ variant: "secondary", size: "large" }), "btn")} href="#perguntas">
               ver as perguntas
             </a>
           </div>

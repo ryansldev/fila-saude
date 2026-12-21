@@ -1,7 +1,8 @@
 "use client";
 
+import { Logo } from "@fila-saude/ui/components/brand";
+import { Button } from "@fila-saude/ui/components/button";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Logo } from "@/components/logo";
 
 // As animações da página inicial: exemplos de uma manhã, sem dado real. Rodam em laço, param com o
 // botão "pausar animações" (vale para todas) e ficam paradas no último quadro com o movimento reduzido.
@@ -74,14 +75,9 @@ export function PauseButton() {
   const reduce = useReducedMotion();
   if (reduce) return null;
   return (
-    <button
-      type="button"
-      className="ds-btn ds-btn-secondary ds-btn-compact pause"
-      aria-pressed={stopped}
-      onClick={pauseStore.toggle}
-    >
+    <Button variant="secondary" className="btn pause" aria-pressed={stopped} onClick={pauseStore.toggle}>
       {stopped ? "continuar animações" : "pausar animações"}
-    </button>
+    </Button>
   );
 }
 
@@ -373,22 +369,22 @@ export function Mornings() {
     <>
       <div className="tabs" role="tablist" aria-label="comparar a manhã" onKeyDown={key}>
         {KEYS.map((k) => (
-          <button
+          <Button
             key={k}
             ref={(el) => {
               tabs.current[k] = el;
             }}
-            type="button"
             role="tab"
             id={`t-${k}`}
             aria-selected={open === k}
             aria-controls="manha-panel"
             tabIndex={open === k ? 0 : -1}
-            className="ds-btn ds-btn-default tab"
+            size="large"
+            className="btn tab"
             onClick={() => setOpen(k)}
           >
             {MORNINGS[k].tab}
-          </button>
+          </Button>
         ))}
       </div>
       <div className="panel" id="manha-panel" role="tabpanel" aria-labelledby={`t-${open}`}>

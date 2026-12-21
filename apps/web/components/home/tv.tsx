@@ -1,7 +1,7 @@
 "use client";
 
+import { Logo } from "@fila-saude/ui/components/brand";
 import { useEffect, useRef } from "react";
-import { Logo } from "@/components/logo";
 import { fitTv } from "@/lib/site-waitlist";
 
 const SERVICES = [

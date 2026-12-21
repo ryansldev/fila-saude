@@ -50,7 +50,7 @@ const SHADCN: [string, string][] = [
 ];
 
 /** O movimento do DS (AD-102 a AD-104): popover, conteúdo que troca e o momento raro, com movimento reduzido. */
-export function motionCss(): string[] {
+function motionCss(): string[] {
   return [
     `.ds-pop { transform-origin: var(--transform-origin); transition: opacity ${MOTION.popIn}ms var(--ds-ease-out), transform ${MOTION.popIn}ms var(--ds-ease-out); }`,
     ".ds-pop[data-starting-style], .ds-pop[data-ending-style] { opacity: 0; transform: scale(0.96); }",

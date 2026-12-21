@@ -10,7 +10,14 @@ import { Meter, Trend } from "@fila-saude/ui/components/chart";
 import { EntryQr } from "@fila-saude/ui/components/entry-qr";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@fila-saude/ui/components/field";
 import { Input } from "@fila-saude/ui/components/input";
-import { Item, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@fila-saude/ui/components/item";
+import {
+  ItemButton,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "@fila-saude/ui/components/item";
 import { type RiskColor, RiskPicker } from "@fila-saude/ui/components/risk-picker";
 import { RoomCard } from "@fila-saude/ui/components/room-card";
 import {
@@ -320,14 +327,14 @@ export function FormularioELista() {
         lead="Uma linha por item, com o título e uma linha de apoio. O escolhido fica em azul claro e com aria-current; o resto reage ao mouse."
       >
         <Example
-          code={`<Item render={<button type="button" />} variant="outline" aria-current={escolhido || undefined}>\n  <ItemContent>\n    <ItemTitle>…</ItemTitle>\n    <ItemDescription>…</ItemDescription>\n  </ItemContent>\n</Item>`}
+          code={`<ItemButton variant="outline" aria-current={escolhido || undefined} onClick={…}>\n  <ItemContent>\n    <ItemTitle>…</ItemTitle>\n    <ItemDescription>…</ItemDescription>\n  </ItemContent>\n</ItemButton>`}
         >
           <ItemGroup className="w-full max-w-md gap-2">
             {SESSIONS.map((s) => (
-              <Item
+              <ItemButton
                 key={s.id}
                 variant="outline"
-                render={<button type="button" onClick={() => setChosen(s.id)} />}
+                onClick={() => setChosen(s.id)}
                 aria-current={chosen === s.id || undefined}
               >
                 <ItemMedia variant="icon">
@@ -338,7 +345,7 @@ export function FormularioELista() {
                   <ItemDescription>{s.when}</ItemDescription>
                 </ItemContent>
                 <Badge variant={s.state === "aberta" ? "success" : "neutral"}>{s.state}</Badge>
-              </Item>
+              </ItemButton>
             ))}
           </ItemGroup>
         </Example>

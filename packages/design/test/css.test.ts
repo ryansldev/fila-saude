@@ -1,41 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { generateCss, generateWebCss } from "../index.ts";
+import { generateWebCss } from "../index.ts";
 
 const without = (s: string) => s.replace(/\s+/g, "");
 
-describe("tokens.css do painel", () => {
-  it("as classes do botão saem dos mesmos tokens", () => {
-    const css = without(generateCss());
-    expect(css).toMatch(/\.ds-btn-primary\{[^}]*background:#1a73c8/);
-    expect(css).toMatch(/\.ds-btn-compact\{[^}]*min-height:32px/);
-    expect(css).toMatch(/\.ds-btn-default:active:not\(:disabled\)\{[^}]*translateY\(1px\)/);
-    expect(css).toContain("--ds-action:#1a73c8");
-  });
-
-  it("as classes ficam na camada components do Tailwind: utilitários de layout (px-12, text-4xl) continuam valendo", () => {
-    const css = generateCss();
-    const layer = css.indexOf("@layer components {");
-    expect(layer).toBeGreaterThan(-1);
-    expect(css.indexOf(".ds-btn {")).toBeGreaterThan(layer);
-    expect(css.indexOf(".ds-btn-default {")).toBeGreaterThan(layer);
-  });
-
-  it("números e dados em Geist com algarismos de mesma largura; o resto continua em Nunito", () => {
-    const css = without(generateCss());
-    expect(css).toMatch(/\.ds-num\{[^}]*font-family:var\(--font-geist\)/);
-    expect(css).toMatch(/\.ds-num\{[^}]*font-variant-numeric:tabular-nums/);
-    expect(css).toMatch(/\.ds-btn\{[^}]*font-family:var\(--font-nunito\)/);
-  });
-
-  it("texto pequeno (13 px ou menos) em Geist, sem mudar o tamanho de quem usa", () => {
-    const css = without(generateCss());
-    expect(css).toMatch(/\.ds-small\{[^}]*font-family:var\(--font-geist\)/);
-    expect(css).not.toMatch(/\.ds-small\{[^}]*font-size/);
-  });
-
+describe("web.css (o tema do kit da web)", () => {
   it("movimento: a curva ease-out forte, o popover que nasce do gatilho e a entrada de conteúdo, com movimento reduzido só no fade", () => {
-    const raw = generateCss();
+    const raw = generateWebCss();
     const css = without(raw);
     expect(css).toContain("--ds-ease-out:cubic-bezier(0.23,1,0.32,1)");
     // Popover (Base UI): escala a partir do gatilho, só opacity e transform, 200ms na entrada e 150ms na saída.
@@ -58,7 +29,7 @@ describe("tokens.css do painel", () => {
   });
 
   it("o momento raro (a chamada na TV): cresce de 0,96 em 300ms; com movimento reduzido, só o fade", () => {
-    const raw = generateCss();
+    const raw = generateWebCss();
     const css = without(raw);
     expect(css).toMatch(/\.ds-moment\{animation:ds-moment300msvar\(--ds-ease-out\)backwards/);
     expect(css).toMatch(/@keyframesds-moment\{from\{opacity:0;transform:scale\(0\.96\)/);
@@ -68,7 +39,6 @@ describe("tokens.css do painel", () => {
 
   it("o tema da web (AD-104): as variáveis do shadcn saem dos tokens WEB, num arquivo à parte", () => {
     const css = without(generateWebCss());
-    expect(without(generateCss())).not.toContain("--ds-web-");
     // O azul do Fila Saúde (AD-105): a ação da web é a mesma do app e do painel.
     expect(css).toContain("--ds-web-brand-500:#2e86de");
     expect(css).toContain("--ds-web-brand-600:#1a73c8");
@@ -94,10 +64,5 @@ describe("tokens.css do painel", () => {
   it("o web.css versionado está em dia (senão: npm run design:gen)", () => {
     const file = readFileSync(new URL("../web.css", import.meta.url), "utf8");
     expect(file, "rode npm run design:gen").toBe(generateWebCss());
-  });
-
-  it("o tokens.css versionado está em dia (senão: npm run design:gen)", () => {
-    const file = readFileSync(new URL("../tokens.css", import.meta.url), "utf8");
-    expect(file, "rode npm run design:gen").toBe(generateCss());
   });
 });
