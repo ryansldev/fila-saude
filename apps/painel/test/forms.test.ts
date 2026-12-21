@@ -4,16 +4,19 @@ import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api";
 import { errorMessage, sendingErrors, validateClient } from "@/lib/forms/errors";
 import {
+  addDays,
   adjustVisibility,
   allowedVisibilities,
   bandsForScreen,
   bandsForSending,
   bandsProblem,
   bandsText,
+  dayTitle,
   editBand,
   readSlots,
   sameBands,
   sessionsOfDayPath,
+  slotsForList,
   timeForScreen,
   timeForSending,
   validDay,
@@ -485,5 +488,19 @@ describe("lista da equipe", () => {
   it("as iniciais do avatar", () => {
     expect(initials("Gerente Exemplo")).toBe("GE");
     expect(initials("Ana")).toBe("A");
+  });
+});
+
+describe("lista de sessões do dia", () => {
+  it("o título do dia e a troca de dia, virando o mês e o ano", () => {
+    expect(dayTitle("2026-12-21")).toBe("Segunda-feira, 21 de dezembro de 2026");
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDays("2027-03-01", -1)).toBe("2027-02-28");
+  });
+
+  it("as vagas: lotada quando todas foram tomadas; sem limite conta os inscritos", () => {
+    expect(slotsForList({ taken: 12, slots: 12 })).toEqual({ text: "12 de 12", full: true });
+    expect(slotsForList({ taken: 2, slots: 10 })).toEqual({ text: "2 de 10", full: false });
+    expect(slotsForList({ taken: 1, slots: null })).toEqual({ text: "1 inscrito", full: false });
   });
 });

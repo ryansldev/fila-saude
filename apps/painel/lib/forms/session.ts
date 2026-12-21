@@ -184,6 +184,38 @@ export function readSlots(text: string): { ok: true; slots: number | null } | { 
   return { ok: true, slots: Number(t) };
 }
 
+const WEEKDAYS = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
+const MONTHS = [
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
+];
+const utc = (day: string) => new Date(`${day}T00:00:00Z`);
+
+/** O dia `n` dias depois (ou antes, com `n` negativo). */
+export const addDays = (day: string, n: number) => new Date(utc(day).getTime() + n * 864e5).toISOString().slice(0, 10);
+
+/** O título do dia na lista de sessões: "Segunda-feira, 21 de dezembro de 2026". */
+export function dayTitle(day: string): string {
+  const d = utc(day);
+  return `${WEEKDAYS[d.getUTCDay()]}, ${d.getUTCDate()} de ${MONTHS[d.getUTCMonth()]} de ${d.getUTCFullYear()}`;
+}
+
+/** As vagas da sessão para a lista: "12 de 12" (lotada) ou "2 inscritos" (sem limite). */
+export function slotsForList(s: { taken: number; slots: number | null }): { text: string; full: boolean } {
+  if (s.slots === null) return { text: `${s.taken} ${s.taken === 1 ? "inscrito" : "inscritos"}`, full: false };
+  return { text: `${s.taken} de ${s.slots}`, full: s.taken >= s.slots };
+}
+
 /** AAAA-MM-DD de verdade: o campo de data do navegador aceita anos com 5 ou 6 dígitos. */
 export function validDay(day: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(`${day}T00:00:00Z`));
