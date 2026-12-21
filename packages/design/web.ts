@@ -34,10 +34,10 @@ export const WEB = {
     800: "#12446f",
     900: COLOR.primary900,
   },
-  /** Estados: fundo suave, borda, texto e a cor cheia (com texto branco). */
-  success: { bg: "#ecf8f0", border: "#b7e3c6", ink: "#0f7a3d", solid: "#1d7a3e" },
-  warning: { bg: "#fff6e0", border: "#f5d48a", ink: "#8a5300", solid: "#975a00" },
-  danger: { bg: "#fdeceb", border: "#f5c2bd", ink: "#b42318", solid: "#c0262d" },
+  /** Estados: fundo suave, borda, texto e a cor cheia (com texto branco). O fundo e o texto são os do app (`COLOR`). */
+  success: { bg: COLOR.successBg, border: "#b7e3c6", ink: COLOR.successInk, solid: "#1d7a3e" },
+  warning: { bg: COLOR.warningBg, border: "#f5d48a", ink: COLOR.warningInk, solid: "#975a00" },
+  danger: { bg: COLOR.dangerBg, border: "#f5c2bd", ink: COLOR.dangerInk, solid: "#c0262d" },
   info: { bg: COLOR.primary50, border: "#a9cdef", ink: COLOR.actionPressed, solid: COLOR.action },
   /** As cinco cores do Manchester (AD-058), com o texto que passa AA sobre cada uma. */
   risk: {

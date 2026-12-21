@@ -1,4 +1,4 @@
-/** Cores do Fila Saúde: as mesmas no app e no painel (design system, 2026-11-16). */
+/** Cores do Fila Saúde: a marca e os estados são os mesmos no app e na web (`WEB` lê daqui). */
 export const COLOR = {
   surface: "#ffffff",
   surfaceMuted: "#eff5f5",
@@ -10,12 +10,12 @@ export const COLOR = {
   action: "#1a73c8",
   actionPressed: "#185b9a",
   primary900: "#0c2e4e",
-  warningBg: "#fffae8",
-  warningInk: "#66520a",
-  successBg: "#eef7f0",
-  successInk: "#00530c",
-  dangerBg: "#fef2f1",
-  dangerInk: "#993029",
+  warningBg: "#fff6e0",
+  warningInk: "#8a5300",
+  successBg: "#ecf8f0",
+  successInk: "#0f7a3d",
+  dangerBg: "#fdeceb",
+  dangerInk: "#b42318",
   call: "#30833c",
   // Estilo "chunky" (botões e cartões com relevo, borda grossa clara).
   line: "#e1e8ea",
@@ -24,11 +24,11 @@ export const COLOR = {
   green: "#2f9e44",
   greenShadow: "#237a34",
   yellow: "#f59f00",
-  dangerShadow: "#6e1f1a",
+  dangerShadow: "#7a1810",
   whiteShadow: "#d9e2e4",
 } as const;
 
-/** Nunito nos dois (no painel, números e dados em Geist, `.ds-num`, e texto de 13 px ou menos, `.ds-small`): nomes das famílias do app (expo-google-fonts). */
+/** Nunito no app (a web usa Inter, `WEB.font`): nomes das famílias do app (expo-google-fonts). */
 export const FONT = {
   regular: "Nunito_400Regular",
   semi: "Nunito_600SemiBold",

@@ -30,16 +30,16 @@ describe("estiloDoBotao (design system)", () => {
     for (const v of ["text", "dangerText"] as const) {
       expect(buttonStyle("app", v, "default")).toMatchObject({ relief: 0, background: "transparent" });
     }
-    expect(buttonStyle("app", "dangerText", "default").text).toBe("#993029");
+    expect(buttonStyle("app", "dangerText", "default").text).toBe("#b42318");
   });
 
   it("perigo é cheio (só emergência); perigoContorno é branco com texto vermelho", () => {
     expect(buttonStyle("app", "danger", "default")).toMatchObject({
-      background: "#993029",
-      shadow: "#6e1f1a",
+      background: "#b42318",
+      shadow: "#7a1810",
       text: "#ffffff",
     });
-    expect(buttonStyle("app", "outlineDanger", "default")).toMatchObject({ background: "#ffffff", text: "#993029" });
+    expect(buttonStyle("app", "outlineDanger", "default")).toMatchObject({ background: "#ffffff", text: "#b42318" });
   });
 
   it("no app, todo botão tem pelo menos 44 px (alvo de toque)", () => {

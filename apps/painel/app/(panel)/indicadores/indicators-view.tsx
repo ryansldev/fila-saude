@@ -923,8 +923,8 @@ function Trend({
         aria-hidden="true"
         focusable="false"
       >
-        <line x1="0" y1={H - 1} x2={W} y2={H - 1} stroke="#e1e8ea" strokeWidth="2" />
-        {small ? null : <line x1="0" y1={H / 2} x2={W} y2={H / 2} stroke="#e1e8ea" strokeDasharray="4 6" />}
+        <line x1="0" y1={H - 1} x2={W} y2={H - 1} stroke="var(--ds-web-neutral-200)" strokeWidth="2" />
+        {small ? null : <line x1="0" y1={H / 2} x2={W} y2={H / 2} stroke="var(--ds-web-neutral-200)" strokeDasharray="4 6" />}
         {shape === "line"
           ? runs
               .filter((r) => r.length > 0)
@@ -967,7 +967,7 @@ function Trend({
             y1="0"
             x2={x(hover)}
             y2={H}
-            stroke="#646b6c"
+            stroke="var(--ds-web-neutral-600)"
             strokeDasharray="3 4"
             vectorEffect="non-scaling-stroke"
           />
@@ -1005,12 +1005,12 @@ function Trend({
 }
 
 const OUTCOME_COLORS: Record<string, string> = {
-  attended: "#2f9e44",
-  inQueue: "#1a73c8",
-  noShows: "#993029",
-  cancelled: "#8a9496",
-  reassigned: "#d9a400",
-  otherExits: "#3d4445",
+  attended: "var(--ds-web-success-solid)",
+  inQueue: "var(--ds-web-brand-600)",
+  noShows: "var(--ds-web-danger-solid)",
+  cancelled: "var(--ds-web-neutral-400)",
+  reassigned: "var(--ds-web-warning-solid)",
+  otherExits: "var(--ds-web-neutral-700)",
 };
 
 /** IND-06: o que acontece agora na unidade (a tela busca de novo a cada minuto). */
