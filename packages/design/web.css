@@ -69,7 +69,7 @@
   --chart-3: var(--ds-web-neutral-500);
   --chart-4: var(--ds-web-success-solid);
   --chart-5: var(--ds-web-warning-solid);
-  --sidebar: var(--ds-web-neutral-25);
+  --sidebar: var(--ds-web-neutral-0);
   --sidebar-foreground: var(--ds-web-neutral-700);
   --sidebar-primary: var(--ds-web-brand-600);
   --sidebar-primary-foreground: var(--ds-web-neutral-0);
