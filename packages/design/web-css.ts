@@ -39,7 +39,7 @@ const SHADCN: [string, string][] = [
   ["chart-3", "neutral-500"],
   ["chart-4", "success-solid"],
   ["chart-5", "warning-solid"],
-  ["sidebar", "neutral-25"],
+  ["sidebar", "neutral-0"],
   ["sidebar-foreground", "neutral-700"],
   ["sidebar-primary", "brand-600"],
   ["sidebar-primary-foreground", "neutral-0"],

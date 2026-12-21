@@ -1,12 +1,11 @@
 "use client";
 
-import { AGE_BANDS, firstName, localDate } from "@fila-saude/domain";
+import { AGE_BANDS, localDate } from "@fila-saude/domain";
 import type { Indicators, NetworkIndicators } from "@fila-saude/schemas/unit";
 import { Badge, StatusDot } from "@fila-saude/ui/components/badge";
 import { Button } from "@fila-saude/ui/components/button";
 import { Card, CardGroup } from "@fila-saude/ui/components/card";
 import { Columns, Meter, Ring, Trend } from "@fila-saude/ui/components/chart";
-import { Item, ItemContent, ItemDescription, ItemTitle } from "@fila-saude/ui/components/item";
 import { PeriodPicker } from "@fila-saude/ui/components/period-picker";
 import { PageHeader } from "@fila-saude/ui/components/shell";
 import { Skeleton } from "@fila-saude/ui/components/skeleton";
@@ -159,9 +158,6 @@ export function IndicatorsView() {
           ) : null
         }
       />
-      {me.state === "authenticated" ? (
-        <p className="-mb-2 text-xl font-semibold tracking-tight">Olá, {firstName(me.me.name)}</p>
-      ) : null}
       {unit || onNetwork ? (
         <Body
           q={q}
@@ -313,7 +309,8 @@ const LIVE_NOTE = (
 /** O agora de cada unidade, sem nomes de pacientes (só a gestão da SMS; só com hoje no período). */
 function LiveNetwork({ net }: { net: NetworkIndicators }) {
   const live = liveUnits(net);
-  if (!live) return null;
+  // Sem nenhuma unidade atendendo, o quadro não diz nada: some.
+  if (!live || live.active.length === 0) return null;
   return (
     <Box className="overflow-hidden p-0">
       <PanelHead title="Agora" note={LIVE_NOTE} />
@@ -367,7 +364,7 @@ function Body({
   // Trocando de unidade ou de período, os números anteriores ficam (esmaecidos) até os novos chegarem: a página não
   // encolhe nem pula. Os novos entram com um fade curto. (Ajuste de estado no render, o padrão do React para isso.)
   const [last, setLast] = useState<{ m: Indicators; name: string } | null>(null);
-  const [tab, setTab] = useState<Tab>("todos");
+  const [tab, setTab] = useState<Tab>("procura");
   if (q.detail && q.detail !== last?.m) setLast({ m: q.detail, name });
   // A rede continua com erro ou carregando: é por ela que a gestão troca de unidade.
   if (q.error)
@@ -398,19 +395,19 @@ function Body({
       <div key={`s${key}`} className={look} aria-busy={stale}>
         <Summary m={m} name={shown.name} />
       </div>
-      {network ?? (m.now ? <Now now={m.now} /> : null)}
+      {network ?? (m.now && (m.now.roomsOpen > 0 || m.now.waiting > 0) ? <Now now={m.now} /> : null)}
       <div key={`c${key}`} className={`flex flex-col gap-4 ${look}`} aria-busy={stale}>
         <Segmented label="O que ver nos indicadores" options={TABS} current={tab} change={setTab} />
         <div key={tab} className="flex flex-col gap-4">
-          {tab === "todos" || tab === "procura" ? (
-            <Group id="procura" titled={tab === "todos"} wideFirst>
+          {tab === "procura" ? (
+            <Group id="procura" titled={false} wideFirst>
               <Demand m={m} />
               <Services s={m.sections.services} />
               <Advance a={m.sections.advance} />
             </Group>
           ) : null}
-          {tab === "todos" || tab === "pessoas" ? (
-            <Group id="pessoas" titled={tab === "todos"}>
+          {tab === "pessoas" ? (
+            <Group id="pessoas" titled={false}>
               <section aria-label="O que aconteceu com quem entrou" className="pt-4">
                 <InPeriod people={m.current.people} outside={m.sections.referredOutside} />
               </section>
@@ -418,29 +415,16 @@ function Body({
             </Group>
           ) : null}
           {/* O cartão já se chama "Equipe e salas": o grupo não repete o título. */}
-          {tab === "todos" || tab === "equipe" ? (
+          {tab === "equipe" ? (
             <Group id="equipe" titled={false} single>
               <Team t={m.operations.team} />
             </Group>
           ) : null}
-          {tab === "todos" || tab === "sistema" ? (
-            <Group id="sistema" titled={tab === "todos"}>
+          {tab === "sistema" ? (
+            <Group id="sistema" titled={false}>
               <SystemHealth s={m.operations.system} />
               <Slots o={m.operations} />
             </Group>
-          ) : null}
-          {tab === "todos" ? (
-            <Item variant="outline" className="border-dashed px-5 py-4">
-              <ItemContent>
-                <ItemTitle className="text-base text-neutral-700">
-                  <h2>Em breve</h2>
-                </ItemTitle>
-                <ItemDescription>
-                  Tempo de atendimento na sala, quando o painel guardar a hora do "Finalizar". Por que as pessoas
-                  desistem e a satisfação (NPS), as duas com uma pergunta no app.
-                </ItemDescription>
-              </ItemContent>
-            </Item>
           ) : null}
         </div>
       </div>
@@ -448,15 +432,15 @@ function Body({
   );
 }
 
-/** As abas dos indicadores: "Todos" mostra tudo; cada outra, só o seu grupo. */
+/** As abas dos indicadores: um assunto por vez (com tudo junto, a tela virava um monte de informação). */
 const GROUPS = [
   { id: "procura", label: "Procura" },
   { id: "pessoas", label: "Quem atendemos" },
   { id: "equipe", label: "Equipe e salas" },
   { id: "sistema", label: "O sistema e as vagas" },
 ] as const;
-type Tab = "todos" | (typeof GROUPS)[number]["id"];
-const TABS: { id: Tab; label: string }[] = [{ id: "todos", label: "Todos" }, ...GROUPS];
+type Tab = (typeof GROUPS)[number]["id"];
+const TABS: { id: Tab; label: string }[] = [...GROUPS];
 
 /**
  * Um grupo da aba, numa moldura só: os painéis lado a lado, separados por uma linha de 1 px (como os números do
@@ -495,48 +479,41 @@ const KPIS: { card: CardId; label: string; unit: string; kind: ChangeKind; shape
 ];
 
 /**
- * O resumo do topo, em cartões: a conclusão numa frase; os atendidos num cartão largo, com o gráfico alto, e o anel
- * do que aconteceu com quem entrou ao lado; embaixo, espera, faltas e app. Os 4 números ficam na região "Números do
- * período" (que não desenha caixa: os cartões dela entram na grade).
+ * O resumo do topo: a conclusão numa frase; os 4 números numa fileira, cada um no seu cartão, com a variação e um
+ * gráfico pequeno; embaixo, os atendidos por dia e, ao lado, o anel do que aconteceu com quem entrou.
  */
 function Summary({ m, name }: { m: Indicators; name: string }) {
+  const points = (card: CardId) =>
+    m.series.map((b) => ({ label: bucketLabel(b.key, m.bucket), value: cardValue(b, card) }));
   return (
-    <section aria-labelledby="resumo" className="flex flex-col gap-3">
-      <h2 id="resumo" className="max-w-[860px] text-[15px] font-normal text-neutral-600">
-        {summaryHeadline(name, m)}
-      </h2>
+    <section aria-labelledby="resumo" className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h2 id="resumo" className="max-w-[860px] text-[15px] font-normal text-neutral-600">
+          {summaryHeadline(name, m)}
+        </h2>
+        {/* As pílulas dos 4 números comparam com o período anterior: a data dele aparece uma vez só, aqui. */}
+        <p className="text-sm text-muted-foreground">Variações: {versus(m)}.</p>
+      </div>
+      <section aria-label="Números do período" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {KPIS.map((c) => {
+          const value = cardValue(m.current, c.card);
+          const delta = change(value, cardValue(m.previous, c.card), c.kind);
+          return (
+            <Card key={c.card} className="gap-0 p-0">
+              <Stat label={c.label} value={value} unit={c.unit.trim()} delta={delta}>
+                <Trend points={points(c.card)} unit={c.unit} label={c.label} shape={c.shape} small />
+              </Stat>
+            </Card>
+          );
+        })}
+      </section>
       <div className="grid gap-4 lg:grid-cols-3">
-        <section aria-label="Números do período" className="contents">
-          {KPIS.map((c, i) => {
-            const value = cardValue(m.current, c.card);
-            const delta = change(value, cardValue(m.previous, c.card), c.kind);
-            const main = i === 0;
-            return (
-              <Card
-                key={c.card}
-                className={cn("gap-0 p-0", main && "lg:col-span-2 lg:row-start-1", !main && "lg:row-start-2")}
-              >
-                <Stat
-                  label={c.label}
-                  value={value}
-                  unit={c.unit.trim()}
-                  delta={delta ? { ...delta, versus: versus(m) } : null}
-                  className={cn(main && "h-full pb-5")}
-                >
-                  <Trend
-                    points={m.series.map((b) => ({ label: bucketLabel(b.key, m.bucket), value: cardValue(b, c.card) }))}
-                    unit={c.unit}
-                    label={c.label}
-                    shape={c.shape}
-                    small={!main}
-                    tall={main}
-                    className={cn(main && "flex flex-1 flex-col pt-6")}
-                  />
-                </Stat>
-              </Card>
-            );
-          })}
-        </section>
+        <Card role="region" aria-label="Atendidos por dia" className="gap-0 px-5 pt-4 pb-4 lg:col-span-2">
+          <p className="text-sm font-medium text-neutral-600">
+            Atendidos por {{ hour: "hora", day: "dia", week: "semana", month: "mês" }[m.bucket]}
+          </p>
+          <Trend points={points("attended")} label="Atendidos" shape="bars" className="mt-4" />
+        </Card>
         <Outcome people={m.current.people} />
       </div>
     </section>
@@ -548,11 +525,7 @@ function Outcome({ people }: { people: Indicators["current"]["people"] }) {
   const list = outcomes(people);
   const attended = people.entered === 0 ? 0 : people.attended / people.entered;
   return (
-    <Card
-      role="region"
-      aria-label="Atendidos de quem entrou"
-      className="gap-4 px-5 pt-4 pb-5 lg:col-start-3 lg:row-start-1"
-    >
+    <Card role="region" aria-label="Atendidos de quem entrou" className="gap-4 px-5 pt-4 pb-5">
       <p className="text-sm font-medium text-neutral-600">Atendidos de quem entrou</p>
       {people.entered === 0 ? (
         <p className="text-sm text-muted-foreground">Ninguém entrou numa fila no período.</p>

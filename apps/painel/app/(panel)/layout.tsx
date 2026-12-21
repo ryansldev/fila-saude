@@ -2,17 +2,7 @@
 
 import { BrandMark, Logo } from "@fila-saude/ui/components/brand";
 import { Button } from "@fila-saude/ui/components/button";
-import { PageSearch } from "@fila-saude/ui/components/page-search";
-import {
-  NavGroup,
-  NavItem,
-  NavMenu,
-  Shell,
-  ShellBar,
-  ShellMain,
-  ShellSidebar,
-  ShellUser,
-} from "@fila-saude/ui/components/shell";
+import { NavGroup, NavItem, NavMenu, Shell, ShellMain, ShellSidebar, ShellUser } from "@fila-saude/ui/components/shell";
 import { Toaster } from "@fila-saude/ui/components/sonner";
 import { Spinner } from "@fila-saude/ui/components/spinner";
 import { CircleIcon, LogOutIcon, PanelLeftIcon } from "lucide-react";
@@ -102,7 +92,18 @@ function Frame({ children }: { children: ReactNode }) {
   return (
     <Shell>
       <ShellSidebar collapsed={collapsed}>
-        {collapsed ? <Logo className="mx-auto size-7 text-primary" /> : <BrandMark className="px-5" />}
+        <div className={collapsed ? "flex flex-col items-center gap-2" : "flex items-center justify-between pr-3 pl-5"}>
+          {collapsed ? <Logo className="size-7 text-primary" /> : <BrandMark />}
+          <Button
+            variant="text"
+            size="iconCompact"
+            icon={PanelLeftIcon}
+            aria-label={collapsed ? "Abrir o menu" : "Recolher o menu"}
+            aria-expanded={!collapsed}
+            title={collapsed ? "Abrir o menu" : "Recolher o menu"}
+            onClick={() => setCollapsed(!collapsed)}
+          />
+        </div>
         {collapsed ? null : <UnitInMenu />}
         <NavMenu aria-label="Menu do painel" className={`flex-1 overflow-y-auto ${collapsed ? "px-2" : "px-3"}`}>
           {groups.map((g) => (
@@ -146,26 +147,6 @@ function Frame({ children }: { children: ReactNode }) {
         {leaveError ? <Notice text={leaveError} className="mx-3" /> : null}
       </ShellSidebar>
       <ShellMain>
-        <ShellBar>
-          <Button
-            variant="text"
-            size="iconCompact"
-            icon={PanelLeftIcon}
-            aria-label={collapsed ? "Abrir o menu" : "Recolher o menu"}
-            aria-expanded={!collapsed}
-            title={collapsed ? "Abrir o menu" : "Recolher o menu"}
-            onClick={() => setCollapsed(!collapsed)}
-          />
-          <PageSearch
-            className="ml-auto"
-            items={menu.map((i) => ({
-              value: i.href,
-              label: i.label,
-              group: GROUPS.find((g) => g.id === i.group)?.title,
-            }))}
-            pick={(href) => router.push(href)}
-          />
-        </ShellBar>
         <SignalBand unitId={unitId} profiles={profiles.map((p) => p.profile)} />
         <DialogsProvider>
           <ProtectedContent path={path} profiles={profiles}>

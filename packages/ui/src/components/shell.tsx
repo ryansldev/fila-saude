@@ -5,9 +5,10 @@ import { cn } from "@fila-saude/ui/lib/utils";
 import type * as React from "react";
 
 /**
- * A casca das telas da equipe: o menu à esquerda e o conteúdo num quadro de cantos redondos, solto da borda, no
- * mesmo fundo cinza-claro, que rola sozinho (o menu fica parado). No alto do quadro, a `ShellBar`. Quem usa decide
- * o que vai no menu (marca, unidade, grupos, a pessoa) e no conteúdo.
+ * A casca das telas da equipe: o menu à esquerda, no branco (ele fica um nível acima), e o conteúdo num quadro
+ * cinza-claro de cantos redondos, solto da borda, que rola sozinho (o menu fica parado); os cartões brancos se
+ * destacam no quadro. Quem usa decide o que vai no menu (marca, unidade, grupos, a pessoa, o botão de recolher) e no
+ * conteúdo.
  */
 function Shell({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="shell" className={cn("flex h-dvh shrink-0 bg-sidebar p-2 pl-0", className)} {...props} />;
@@ -42,24 +43,7 @@ function ShellMain({ className, ...props }: React.ComponentProps<"main">) {
     <main
       data-slot="shell-main"
       className={cn(
-        "relative flex min-w-0 flex-1 flex-col gap-6 overflow-y-auto rounded-xl border border-border bg-background px-8 pt-0 pb-8",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-/**
- * A barra no alto do quadro, colada enquanto a tela rola: à esquerda o botão de recolher o menu, à direita a busca.
- * Uma linha de ponta a ponta embaixo.
- */
-function ShellBar({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="shell-bar"
-      className={cn(
-        "sticky top-0 z-20 -mx-8 flex h-14 shrink-0 items-center gap-3 border-b border-border bg-background/95 px-6 backdrop-blur",
+        "relative flex min-w-0 flex-1 flex-col gap-6 overflow-y-auto rounded-xl border border-border bg-neutral-50 px-8 py-7",
         className,
       )}
       {...props}
@@ -183,4 +167,4 @@ function ShellUser({
   );
 }
 
-export { NavGroup, NavItem, NavMenu, PageHeader, Shell, ShellBar, ShellMain, ShellSidebar, ShellUser };
+export { NavGroup, NavItem, NavMenu, PageHeader, Shell, ShellMain, ShellSidebar, ShellUser };

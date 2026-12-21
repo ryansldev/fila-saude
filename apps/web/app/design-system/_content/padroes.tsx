@@ -17,7 +17,6 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@fila-saude/ui/components/item";
-import { PageSearch } from "@fila-saude/ui/components/page-search";
 import { type RiskColor, RiskPicker } from "@fila-saude/ui/components/risk-picker";
 import { RoomCard } from "@fila-saude/ui/components/room-card";
 import {
@@ -26,7 +25,6 @@ import {
   NavMenu,
   PageHeader,
   Shell,
-  ShellBar,
   ShellMain,
   ShellSidebar,
   ShellUser,
@@ -64,15 +62,18 @@ export function Casca() {
     <>
       <DocSection
         title="Menu lateral e conteúdo"
-        lead="O menu fica parado à esquerda, no branco: a marca, a unidade, as páginas por grupo e, no pé, a pessoa e o sair. O conteúdo fica num quadro cinza-claro de cantos redondos, que rola sozinho, com o cabeçalho colado no alto e uma linha embaixo. A página aberta fica em cinza, sem cor forte."
+        lead="O menu fica parado à esquerda, no branco, um nível acima do conteúdo: a marca, a unidade, as páginas por grupo e, no pé, a pessoa e o sair. O botão ao lado da marca recolhe o menu numa coluna de ícones. O conteúdo fica num quadro cinza-claro de cantos redondos, que rola sozinho, e os cartões brancos se destacam nele. A página aberta fica em cinza, sem cor forte."
       >
         <Example
           className="block p-0"
-          code={`<Shell>\n  <ShellSidebar>\n    <NavMenu aria-label="Menu do painel">\n      <NavGroup title="Gestão">\n        <NavItem render={<Link href="/indicadores" />} current>…</NavItem>\n      </NavGroup>\n    </NavMenu>\n    <ShellUser name="Ana Souza" detail="ana.souza" action={…} />\n  </ShellSidebar>\n  <ShellMain>\n    <ShellBar>\n      <Button variant="text" icon={PanelLeftIcon} aria-label="Recolher o menu" />\n      <PageSearch className="ml-auto" items={…} pick={(href) => router.push(href)} />\n    </ShellBar>\n    …\n  </ShellMain>\n</Shell>`}
+          code={`<Shell>\n  <ShellSidebar>\n    <NavMenu aria-label="Menu do painel">\n      <NavGroup title="Gestão">\n        <NavItem render={<Link href="/indicadores" />} current>…</NavItem>\n      </NavGroup>\n    </NavMenu>\n    <ShellUser name="Ana Souza" detail="ana.souza" action={…} />\n  </ShellSidebar>\n  <ShellMain>…</ShellMain>\n</Shell>`}
         >
           <Shell className="h-auto">
             <ShellSidebar className="h-auto">
-              <BrandMark className="px-5" />
+              <div className="flex items-center justify-between pr-3 pl-5">
+                <BrandMark />
+                <Button variant="text" size="iconCompact" icon={PanelLeftIcon} aria-label="Recolher o menu" />
+              </div>
               <NavMenu aria-label="Menu de exemplo" className="flex-1 px-3">
                 <NavGroup title="Gestão">
                   <NavItem href="#" current>
@@ -112,18 +113,6 @@ export function Casca() {
               />
             </ShellSidebar>
             <ShellMain>
-              <ShellBar className="static">
-                <Button variant="text" size="iconCompact" icon={PanelLeftIcon} aria-label="Recolher o menu" />
-                <PageSearch
-                  className="ml-auto"
-                  items={[
-                    { value: "filas", label: "Filas", group: "Atendimento" },
-                    { value: "equipe", label: "Equipe", group: "Configuração" },
-                  ]}
-                  pick={() => undefined}
-                  shortcut={false}
-                />
-              </ShellBar>
               <PageHeader
                 title="Filas"
                 description="As filas de cada serviço da unidade e quem cuida de cada uma."
