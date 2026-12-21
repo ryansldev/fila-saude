@@ -8,15 +8,26 @@ import { sessionEditSchema, visibilityInputSchema } from "@fila-saude/schemas/se
 import { Button } from "@fila-saude/ui/components/button";
 import { PageHeader } from "@fila-saude/ui/components/shell";
 import { notify } from "@fila-saude/ui/components/sonner";
+import { TableCell, TableRow } from "@fila-saude/ui/components/table";
 import { PlusIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
-import { Choice, FormField, Notice, NumberField, Section, SidePanel, SwitchField, Text } from "@/components/form";
+import {
+  Choice,
+  DataTable,
+  ErrorRow,
+  FormField,
+  Notice,
+  NumberField,
+  Section,
+  SidePanel,
+  SwitchField,
+  Text,
+} from "@/components/form";
+import { RowActions, SessionState } from "@/components/page";
 import { Bands } from "@/components/session/bands";
 import { SessionWizard } from "@/components/session/session-wizard";
-import { WeekCalendar } from "@/components/session/week-calendar";
 import { useApi } from "@/lib/api-context";
-import { nowMinutes, sessionsOfWeekPath, weekOf } from "@/lib/calendar";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
 import {
@@ -319,7 +330,7 @@ export default function Sessions() {
   useEffect(() => {
     if (dayTimeZone) setDay(todayInTimeZone(dayTimeZone));
   }, [dayTimeZone]);
-  const sessions = useList<Session>(current ? sessionsOfWeekPath(current, weekOf(day), timeZone) : null);
+  const sessions = useList<Session>(current ? sessionsOfDayPath(current, day, timeZone) : null);
   const queuesList = useList<Queue>(current ? `/v1/panel/units/${current}/queues` : null);
   const queues = queuesList.items;
   const roomsList = useList<Room>(current ? `/v1/panel/units/${current}/rooms` : null);
@@ -335,11 +346,14 @@ export default function Sessions() {
   const recent = useList<Session>(current && creating ? `/v1/panel/units/${current}/sessions${recentPath}` : null);
   const wizardSessions = useList<Session>(current && creating ? sessionsOfDayPath(current, wizardDay, timeZone) : null);
   const [editing, setEditing] = useState<Session | null>(null);
+  // AD-087: o erro de cancelar pela tabela fica na linha da sessão (pelo painel, no painel).
+  const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
   // Trocou de unidade: fecha os painéis e limpa os erros da anterior.
   // biome-ignore lint/correctness/useExhaustiveDependencies: só ao trocar de unidade.
   useEffect(() => {
     setCreating(false);
     setEditing(null);
+    setRowError(null);
   }, [current]);
 
   const name = (id: string, list: { id: string; name: string }[]) => list.find((x) => x.id === id)?.name ?? "?";
@@ -355,6 +369,7 @@ export default function Sessions() {
     if (!yes) return false;
     try {
       await api.post(`/v1/panel/sessions/${s.id}/cancel`, {});
+      setRowError(null);
       notify.ok(`Sessão das ${time(s)} cancelada.`);
       sessions.reload();
       return null;
@@ -428,24 +443,64 @@ export default function Sessions() {
           ) : null
         }
       />
+      <div className="flex flex-wrap items-end gap-4">
+        <FormField label="Dia" className="w-full sm:w-52">
+          <Text type="date" value={day} onChange={(fresh) => validDay(fresh) && setDay(fresh)} />
+        </FormField>
+      </div>
       <Notice text={sessions.error} />
       {current ? (
-        <WeekCalendar
-          day={day}
-          today={todayInTimeZone(timeZone)}
-          sessions={sessions.items}
-          queueName={(id) => name(id, queues)}
-          queueTone={(id) =>
-            Math.max(
-              0,
-              queues.findIndex((q) => q.id === id),
-            )
-          }
-          timeZone={timeZone}
-          onDay={(d) => validDay(d) && setDay(d)}
-          onPick={(s) => setEditing(s)}
-          nowMinutes={nowMinutes(timeZone)}
-        />
+        <DataTable header={["Horário", "Serviço", "Vagas", "Visibilidade", "Profissional", "Estado", ""]}>
+          {sessions.items.map((s) => (
+            <Fragment key={s.id}>
+              <TableRow>
+                <TableCell className="font-semibold text-foreground">
+                  {bandsText(s, timeZone).map((b) => (
+                    <span key={b} className="block">
+                      {b}
+                    </span>
+                  ))}
+                </TableCell>
+                <TableCell>{name(s.queueId, queues)}</TableCell>
+                <TableCell>{s.slots === null ? `${s.taken} / sem limite` : `${s.taken} / ${s.slots}`}</TableCell>
+                <TableCell>
+                  {VISIBILITIES[s.visibility].label}
+                  {s.waivesPreRegistration ? " · sem pré-cadastro" : ""}
+                </TableCell>
+                <TableCell>{s.professional ?? "—"}</TableCell>
+                <TableCell>
+                  <SessionState state={s.state} />
+                </TableCell>
+                <TableCell>
+                  <RowActions
+                    {...(s.state === "planned"
+                      ? {
+                          exclude: {
+                            label: "Cancelar sessão",
+                            onClick: async () => {
+                              const why = await cancel(s);
+                              if (why) setRowError({ id: s.id, text: why });
+                            },
+                          },
+                        }
+                      : {})}
+                    {...(s.state === "planned" || s.state === "open"
+                      ? { edit: { label: "Editar sessão", onClick: () => setEditing(s) } }
+                      : {})}
+                  />
+                </TableCell>
+              </TableRow>
+              <ErrorRow colSpan={7} text={rowError?.id === s.id ? rowError.text : null} />
+            </Fragment>
+          ))}
+          {sessions.items.length === 0 && !sessions.error ? (
+            <TableRow>
+              <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
+                Nenhuma sessão neste dia. Use "Adicionar sessão".
+              </TableCell>
+            </TableRow>
+          ) : null}
+        </DataTable>
       ) : null}
       <PanelEditSession
         session={editing}
