@@ -20,30 +20,31 @@ export function QueueGroup({
 }) {
   if (total === 0) return null;
   const head = (
-    <span className="flex items-center gap-2 font-extrabold text-slate-900">
+    <span className="flex items-center gap-2 font-semibold text-foreground">
       <Icon
         className={cn(
           "size-4.5",
-          tone === "alert" ? "text-amber-600" : tone === "called" ? "text-emerald-600" : "text-slate-500",
+          tone === "alert" ? "text-warning-ink" : tone === "called" ? "text-success-ink" : "text-muted-foreground",
         )}
         aria-hidden
       />
       {title}
-      <span className="rounded-full bg-slate-100 px-2 text-xs font-extrabold text-slate-600">{total}</span>
+      <span className="rounded-full bg-neutral-100 px-2 text-xs font-semibold text-neutral-600">{total}</span>
     </span>
   );
-  const border = tone === "alert" ? "border-amber-300" : tone === "called" ? "border-emerald-300" : "border-slate-200";
+  const border =
+    tone === "alert" ? "border-warning-border" : tone === "called" ? "border-success-border" : "border-border";
   if (collapsed)
     return (
-      <details className={`rounded-2xl border bg-white ${border}`}>
+      <details className={`rounded-lg border bg-card ${border}`}>
         <summary className="cursor-pointer list-none px-5 py-3">{head}</summary>
-        <ul className="divide-y divide-slate-100 border-t border-slate-100 text-slate-500">{children}</ul>
+        <ul className="divide-y divide-neutral-100 border-t border-neutral-100 text-muted-foreground">{children}</ul>
       </details>
     );
   return (
-    <section className={`overflow-hidden rounded-2xl border bg-white ${border}`}>
-      <header className="border-b border-slate-100 px-5 py-3">{head}</header>
-      <ul className="divide-y divide-slate-100">{children}</ul>
+    <section className={`overflow-hidden rounded-lg border bg-card ${border}`}>
+      <header className="border-b border-neutral-100 px-5 py-3">{head}</header>
+      <ul className="divide-y divide-neutral-100">{children}</ul>
     </section>
   );
 }

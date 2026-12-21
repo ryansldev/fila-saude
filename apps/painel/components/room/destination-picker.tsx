@@ -51,7 +51,7 @@ export function DestinationPicker({
   const common = new Set(destinations.filter((d) => d.mostCommon).map((d) => d.queueId));
   return (
     <div className="flex flex-col gap-2">
-      <h3 id={title} className="font-extrabold text-slate-900">
+      <h3 id={title} className="font-semibold text-foreground">
         Para onde {firstName(name)} vai?
       </h3>
       <SearchSelect
@@ -69,7 +69,7 @@ export function DestinationPicker({
                   title: (
                     <>
                       {destinationLabel(destinations, c)}
-                      <span className="rounded-full border border-[#fed7aa] bg-[#fff7ed] px-2.5 text-xs font-extrabold text-[#9a3412]">
+                      <span className="rounded-full border border-warning-border bg-warning-bg px-2.5 text-xs font-semibold text-warning-ink">
                         fora da unidade
                       </span>
                     </>
@@ -83,7 +83,7 @@ export function DestinationPicker({
                     <>
                       {destinationLabel(destinations, c)}
                       {common.has(c) ? (
-                        <span className="rounded-full border border-[#cfe3f7] bg-[#eaf3fc] px-2.5 text-xs font-extrabold text-primary">
+                        <span className="rounded-full border border-brand-100 bg-brand-50 px-2.5 text-xs font-semibold text-primary">
                           a mais comum
                         </span>
                       ) : null}
@@ -107,8 +107,8 @@ export function DestinationPicker({
       <p
         className={
           outside
-            ? "rounded-xl bg-[#fff7ed] px-3.5 py-2.5 text-sm font-bold text-[#7c2d12]"
-            : "text-sm font-bold text-slate-600"
+            ? "rounded-lg bg-warning-bg px-3.5 py-2.5 text-sm font-bold text-warning-ink"
+            : "text-sm font-bold text-neutral-600"
         }
       >
         {whereText(destinations, value, name)}

@@ -65,11 +65,11 @@ export function PausePanel({
       }}
     >
       <Notice text={refused} />
-      <p className="rounded-xl bg-brand-50 px-4 py-3 text-sm text-slate-700">
+      <p className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-neutral-700">
         {pauseStartText(startsAt, now, timeZone)}
       </p>
       <div className="flex flex-col gap-3">
-        <span className="text-sm font-bold text-slate-900">Volta (opcional)</span>
+        <span className="text-sm font-bold text-foreground">Volta (opcional)</span>
         <Segmented label="Volta" options={CHOICES} current={choice} change={setChoice} />
         {choice === "at" ? (
           <Input
@@ -81,7 +81,7 @@ export function PausePanel({
             onChange={(e) => setTime(e.target.value)}
           />
         ) : null}
-        <p className={error && (tried || time !== "") ? "text-sm text-red-700" : "text-sm text-slate-600"}>
+        <p className={error && (tried || time !== "") ? "text-sm text-danger-ink" : "text-sm text-neutral-600"}>
           {error ?? backText("until" in back ? back.until : null, timeZone)}
         </p>
       </div>

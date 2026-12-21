@@ -72,10 +72,10 @@ function Pill({ icon, tone = "neutral", children }: { icon: ReactNode; tone?: To
 }
 type Tone = "neutral" | "alert" | "late" | "room";
 const TONES: Record<Tone, string> = {
-  neutral: "border-border bg-white text-slate-700",
-  alert: "border-amber-200 bg-amber-50 text-amber-900",
-  late: "border-red-200 bg-red-50 text-red-800",
-  room: "border-green-200 bg-green-50 text-green-800",
+  neutral: "border-border bg-card text-neutral-700",
+  alert: "border-warning-border bg-warning-bg text-warning-ink",
+  late: "border-danger-border bg-danger-bg text-danger-ink",
+  room: "border-success-border bg-success-bg text-success-ink",
 };
 
 const ICON = "size-3.5";
@@ -90,13 +90,13 @@ function RoomQueue({ op, now }: { op: RoomOperation; now: number }) {
   return (
     <section
       aria-label="Fila da estação"
-      className="grid gap-4 rounded-2xl border border-border bg-white px-4 py-3 md:grid-cols-[1.4fr_1fr]"
+      className="grid gap-4 rounded-lg border border-border bg-card px-4 py-3 md:grid-cols-[1.4fr_1fr]"
     >
       <div className="flex flex-col gap-2">
-        <h2 className="flex flex-wrap items-center gap-1.5 text-xs font-extrabold text-slate-900">
-          <UsersIcon className={cn(ICON, "text-green-700")} aria-hidden />
+        <h2 className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-foreground">
+          <UsersIcon className={cn(ICON, "text-success-ink")} aria-hidden />
           aguardando na unidade
-          <span className="rounded-full bg-slate-100 px-2">{op.waiting}</span>
+          <span className="rounded-full bg-neutral-100 px-2">{op.waiting}</span>
           {old ? (
             <Pill tone={old.late ? "late" : "alert"} icon={<ClockIcon className="size-3" aria-hidden />}>
               {old.text}
@@ -104,33 +104,33 @@ function RoomQueue({ op, now }: { op: RoomOperation; now: number }) {
           ) : null}
         </h2>
         <ul className="flex flex-wrap gap-1.5">
-          {op.upcoming.length === 0 ? <li className="text-sm text-slate-500">ninguém ainda</li> : null}
+          {op.upcoming.length === 0 ? <li className="text-sm text-muted-foreground">ninguém ainda</li> : null}
           {op.upcoming.map((p) => (
             <li
               key={p.ticket}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-white px-2 py-1 text-xs font-bold text-slate-900"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1 text-xs font-bold text-foreground"
             >
-              <span className="font-mono font-extrabold">{p.ticket}</span>
+              <span className="ds-num font-semibold">{p.ticket}</span>
               {p.name}
-              <span className="font-semibold text-slate-500">{waitText(p.presentSince, now)}</span>
+              <span className="font-semibold text-muted-foreground">{waitText(p.presentSince, now)}</span>
             </li>
           ))}
           {more(op.waiting, op.upcoming.length)}
         </ul>
       </div>
       <div className="flex flex-col gap-2">
-        <h2 className="flex items-center gap-1.5 text-xs font-extrabold text-slate-900">
+        <h2 className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
           <FootprintsIcon className={cn(ICON, "text-primary")} aria-hidden />a caminho
-          <span className="rounded-full bg-slate-100 px-2">{op.remote}</span>
+          <span className="rounded-full bg-neutral-100 px-2">{op.remote}</span>
         </h2>
         <ul className="flex flex-wrap gap-1.5">
-          {op.onTheWay.length === 0 ? <li className="text-sm text-slate-500">ninguém</li> : null}
+          {op.onTheWay.length === 0 ? <li className="text-sm text-muted-foreground">ninguém</li> : null}
           {op.onTheWay.map((p) => (
             <li
               key={p.ticket}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-slate-600"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-2 py-1 text-xs font-bold text-neutral-600"
             >
-              <span className="font-mono font-extrabold">{p.ticket}</span>
+              <span className="ds-num font-semibold">{p.ticket}</span>
               {p.name}
             </li>
           ))}
@@ -153,11 +153,11 @@ function Tracejado({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-dashed border-slate-300 bg-white px-4 py-4">
-      <span className="flex size-10 items-center justify-center rounded-xl bg-brand-50 text-primary">{icon}</span>
+    <div className="flex flex-wrap items-center gap-4 rounded-lg border border-dashed border-neutral-300 bg-card px-4 py-4">
+      <span className="flex size-10 items-center justify-center rounded-lg bg-brand-50 text-primary">{icon}</span>
       <div className="flex min-w-0 flex-1 flex-col">
-        <p className="font-extrabold text-slate-900">{title}</p>
-        {text ? <p className="text-sm text-slate-600">{text}</p> : null}
+        <p className="font-semibold text-foreground">{title}</p>
+        {text ? <p className="text-sm text-neutral-600">{text}</p> : null}
       </div>
       {action}
     </div>
@@ -183,13 +183,13 @@ function Paused({
   const zone = op.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const pill = pausedPill(until, now, zone);
   return (
-    <div className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-b-4 border-border bg-white px-5 py-4">
-      <span className="flex size-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+    <div className="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-card px-5 py-4">
+      <span className="flex size-10 items-center justify-center rounded-lg bg-warning-bg text-warning-ink">
         <CoffeeIcon className="size-5" aria-hidden />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="font-extrabold text-slate-900">Em pausa</p>
-        <p className="text-sm text-slate-600">{pausedText(from, zone)}</p>
+        <p className="font-semibold text-foreground">Em pausa</p>
+        <p className="text-sm text-neutral-600">{pausedText(from, zone)}</p>
         {pill ? (
           <span>
             <Pill tone={pill.late ? "late" : "alert"} icon={<ClockIcon className="size-3" aria-hidden />}>
@@ -222,11 +222,11 @@ function Scheduled({
   const zone = op.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const band = scheduledBand(from, until, zone);
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-b-4 border-amber-300 bg-amber-50 px-4 py-3">
-      <CoffeeIcon className="size-5 text-amber-700" aria-hidden />
+    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-warning-border bg-warning-bg px-4 py-3">
+      <CoffeeIcon className="size-5 text-warning-ink" aria-hidden />
       <div className="flex min-w-0 flex-1 flex-col">
-        <p className="font-extrabold text-amber-950">{band.title}</p>
-        <p className="text-sm text-amber-900">{band.text}</p>
+        <p className="font-semibold text-warning-ink">{band.title}</p>
+        <p className="text-sm text-warning-ink">{band.text}</p>
       </div>
       {band.pill ? (
         <Pill tone="alert" icon={<ClockIcon className="size-3" aria-hidden />}>
@@ -261,13 +261,13 @@ function Asking({
   const wait = callWait(op.callAgainAt, now);
   const notice = askingNotice(pause.waiting, pause.untilIfServed, zone, pause.canServe);
   return (
-    <div className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-b-4 border-amber-300 bg-amber-50 px-5 py-4">
-      <span className="flex size-10 items-center justify-center rounded-xl bg-white text-amber-700">
+    <div className="flex flex-wrap items-center gap-4 rounded-lg border border-warning-border bg-warning-bg px-5 py-4">
+      <span className="flex size-10 items-center justify-center rounded-lg bg-card text-warning-ink">
         <CoffeeIcon className="size-5" aria-hidden />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="font-extrabold text-amber-950">{notice.title}</p>
-        <p className="text-sm text-amber-900">{notice.text}</p>
+        <p className="font-semibold text-warning-ink">{notice.title}</p>
+        <p className="text-sm text-warning-ink">{notice.text}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {notice.serve ? (
@@ -299,11 +299,11 @@ function Serving({
 }) {
   const band = servingBand(lengthMin);
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-b-4 border-amber-300 bg-amber-50 px-4 py-3">
-      <CoffeeIcon className="size-5 text-amber-700" aria-hidden />
+    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-warning-border bg-warning-bg px-4 py-3">
+      <CoffeeIcon className="size-5 text-warning-ink" aria-hidden />
       <div className="flex min-w-0 flex-1 flex-col">
-        <p className="font-extrabold text-amber-950">{band.title}</p>
-        <p className="text-sm text-amber-900">{band.text}</p>
+        <p className="font-semibold text-warning-ink">{band.title}</p>
+        <p className="text-sm text-warning-ink">{band.text}</p>
       </div>
       <Pill tone="alert" icon={<ClockIcon className="size-3" aria-hidden />}>
         {band.pill}
@@ -395,30 +395,30 @@ export function RoomPanel(props: Props) {
 function ManchesterColors() {
   return (
     <details className="group text-sm">
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 font-extrabold text-[#185b9a] underline underline-offset-3 [&::-webkit-details-marker]:hidden">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 font-semibold text-brand-700 underline underline-offset-3 [&::-webkit-details-marker]:hidden">
         <ChevronRightIcon className="size-3.5 transition-transform group-open:rotate-90" aria-hidden />
         ver as cinco cores do Manchester
       </summary>
       <table className="mt-2.5 w-full border-collapse">
         <thead>
-          <tr className="bg-slate-50 text-left">
-            <th className="px-3 py-2 font-black">Cor</th>
-            <th className="px-3 py-2 font-black">Tempo-alvo</th>
+          <tr className="bg-neutral-50 text-left">
+            <th className="px-3 py-2 font-semibold">Cor</th>
+            <th className="px-3 py-2 font-semibold">Tempo-alvo</th>
           </tr>
         </thead>
         <tbody>
           {TRIAGE_COLORS.map((c) => (
             <tr key={c.level} className="border-b border-border">
-              <td className="px-3 py-2 font-extrabold text-slate-900">
+              <td className="px-3 py-2 font-semibold text-foreground">
                 <span className={cn("mr-2 inline-block size-2.5 rounded-full", c.dot)} aria-hidden />
                 {c.label}: {c.description.toLowerCase()}
               </td>
-              <td className="px-3 py-2 text-slate-700">{c.targetTime}</td>
+              <td className="px-3 py-2 text-neutral-700">{c.targetTime}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="mt-2 text-xs text-slate-500">
+      <p className="mt-2 text-xs text-muted-foreground">
         Fonte: GBCR, Nota Técnica 02/2026 (Sistema Manchester de Classificação de Risco, 2ª edição brasileira).
       </p>
     </details>
@@ -451,15 +451,15 @@ function Called({
     <>
       <section
         aria-label="Paciente da estação"
-        className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-b-4 border-border bg-white px-5 py-4"
+        className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-card px-5 py-4"
       >
         <div className="flex items-center gap-5">
-          <span className="font-mono text-5xl font-black tracking-tight text-primary">{called.ticket}</span>
+          <span className="ds-num text-5xl font-semibold tracking-tight text-primary">{called.ticket}</span>
           <div className="flex flex-col gap-1">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               {phase === "called" ? "chamado, esperando entrar" : "na sua sala"}
             </span>
-            <span className="text-lg font-extrabold text-slate-900">{called.name}</span>
+            <span className="text-lg font-semibold text-foreground">{called.name}</span>
             <div className="flex flex-wrap gap-1.5">
               {phase === "called" ? (
                 <Pill
@@ -515,7 +515,7 @@ function Called({
       </section>
 
       {triage && form?.support ? (
-        <p role="alert" className="flex gap-2 rounded-xl bg-red-50 px-4 py-3 text-red-900">
+        <p role="alert" className="flex gap-2 rounded-lg bg-danger-bg px-4 py-3 text-danger-ink">
           <TriangleAlertIcon className="mt-0.5 size-5 shrink-0" aria-hidden />
           <span>
             <strong>Atenção:</strong> respondeu no app que tem pensamentos de tirar a própria vida ou de se machucar.
@@ -534,11 +534,11 @@ function Called({
       ) : (
         <section
           aria-label="Fechar o atendimento"
-          className="flex flex-col gap-3 rounded-2xl border border-border bg-white p-4"
+          className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
         >
           {triage && classifies ? (
             <fieldset className="flex flex-col gap-3">
-              <legend className="mb-3 font-extrabold text-slate-900">Classifique o risco</legend>
+              <legend className="mb-3 font-semibold text-foreground">Classifique o risco</legend>
               <RiskPicker
                 options={TRIAGE_COLORS}
                 value={color ? levelColor(color).color : null}
@@ -550,7 +550,7 @@ function Called({
               />
               <ManchesterColors />
               {form ? (
-                <p className="flex items-center gap-1.5 text-sm text-slate-600">
+                <p className="flex items-center gap-1.5 text-sm text-neutral-600">
                   <SmartphoneIcon className={ICON} aria-hidden />o app sugeriu{" "}
                   {levelColor(form.suggestedRisk).label.toLowerCase()} porque:{" "}
                   {form.rule.charAt(0).toLowerCase() + form.rule.slice(1)}
@@ -559,7 +559,7 @@ function Called({
             </fieldset>
           ) : null}
           {triage && canRefer(color) ? (
-            <p className="flex gap-2 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900">
+            <p className="flex gap-2 rounded-lg bg-danger-bg px-4 py-3 text-sm text-danger-ink">
               <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
               Vermelho: ao finalizar, a pessoa vai para o 1º lugar do atendimento desta unidade. Se ela precisa ir para
               outro serviço, encaminhe.
@@ -589,7 +589,7 @@ function Called({
                   Encaminhar à emergência
                 </Button>
               ) : needsColor ? (
-                <p className="text-sm text-slate-600">Escolha a cor para finalizar.</p>
+                <p className="text-sm text-neutral-600">Escolha a cor para finalizar.</p>
               ) : null}
             </div>
             <div className="flex flex-wrap items-center gap-2">

@@ -1,7 +1,7 @@
 import { slotBars, slotText } from "@/lib/scheduling";
 import { cn } from "@/lib/utils";
 
-const BAR_COLOR = { confirmed: "bg-green-600", pending: "bg-amber-400", free: "bg-slate-200" } as const;
+const BAR_COLOR = { confirmed: "bg-success-solid", pending: "bg-warning-solid", free: "bg-neutral-200" } as const;
 
 /** As vagas da sessão em barrinhas (verde confirmou, amarelo aguarda resposta, cinza livre). */
 export function SlotBars({
@@ -18,7 +18,7 @@ export function SlotBars({
   className?: string;
 }) {
   const bars = slotBars({ slots, confirmed, pending });
-  if (!bars) return <span className="text-xs text-slate-500">{slotText(taken, null)}</span>;
+  if (!bars) return <span className="text-xs text-muted-foreground">{slotText(taken, null)}</span>;
   return (
     <span className={cn("flex flex-wrap gap-1", className)} role="img" aria-label={slotText(taken, slots)}>
       {bars.map((b, i) => (

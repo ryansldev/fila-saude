@@ -25,10 +25,10 @@ function Situation({ online }: { online: boolean }) {
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${
-        online ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
+        online ? "bg-success-bg text-success-ink" : "bg-neutral-100 text-neutral-600"
       }`}
     >
-      <span aria-hidden className={`size-1.5 rounded-full ${online ? "bg-emerald-500" : "bg-slate-400"}`} />
+      <span aria-hidden className={`size-1.5 rounded-full ${online ? "bg-success-solid" : "bg-neutral-400"}`} />
       {online ? "Online" : "Offline"}
     </span>
   );
@@ -146,7 +146,7 @@ export default function Tvs() {
             <Fragment key={t.id}>
               <TableRow>
                 <TableCell className="font-bold">
-                  {t.name ?? <span className="font-normal text-slate-500">Sem nome</span>}
+                  {t.name ?? <span className="font-normal text-muted-foreground">Sem nome</span>}
                 </TableCell>
                 <TableCell>{when(t.pairedAt, timeZone)}</TableCell>
                 <TableCell>{when(t.lastSignalAt, timeZone)}</TableCell>
@@ -165,7 +165,7 @@ export default function Tvs() {
           ))}
           {tvs.detail.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={5} className="py-8 text-center text-slate-500">
+              <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
                 Nenhuma TV pareada nesta unidade. Use "Parear TV".
               </TableCell>
             </TableRow>
@@ -196,7 +196,7 @@ export default function Tvs() {
               autoComplete="off"
               maxLength={6}
               placeholder="000000"
-              className="h-16 max-w-xs text-center font-mono text-3xl tracking-[0.4em] md:text-3xl"
+              className="h-16 max-w-xs text-center ds-num text-3xl tracking-[0.4em] md:text-3xl"
               value={code}
               onChange={setCode}
               mask={(t) => t.replace(/\D/g, "").slice(0, 6)}

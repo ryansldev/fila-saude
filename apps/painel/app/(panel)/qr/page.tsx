@@ -49,16 +49,16 @@ export default function StaffEntryQr() {
           {qr.detail.sessions.map((s) => (
             <span
               key={s.id}
-              className="inline-flex items-center gap-2 rounded-full border-2 border-border bg-white px-3 py-1 text-sm font-bold"
+              className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-sm font-bold"
             >
-              <span className="size-2 rounded-full bg-green-600" aria-hidden />
+              <span className="size-2 rounded-full bg-success-solid" aria-hidden />
               {s.queue}
             </span>
           ))}
         </div>
       ) : null}
       <div className="grid items-start gap-4 lg:grid-cols-[260px_1fr]">
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 text-center">
+        <section className="rounded-lg border border-border bg-card p-4 text-center">
           {valid && qr.detail?.content ? (
             <>
               <EntryQr
@@ -67,34 +67,34 @@ export default function StaffEntryQr() {
                 serverNow={qr.detail.now}
                 intervalSeconds={qr.detail.intervalSeconds}
               />
-              <p className="mt-2 text-xs text-slate-500">troca sozinho a cada {qr.detail.intervalSeconds} s</p>
+              <p className="mt-2 text-xs text-muted-foreground">troca sozinho a cada {qr.detail.intervalSeconds} s</p>
             </>
           ) : (
-            <p className="px-2 py-10 text-sm text-slate-600">O código aparece quando uma sessão abrir.</p>
+            <p className="px-2 py-10 text-sm text-neutral-600">O código aparece quando uma sessão abrir.</p>
           )}
         </section>
-        <section className="grid grid-cols-[76px_1fr] items-start gap-4 rounded-2xl border border-slate-200 bg-white p-4">
+        <section className="grid grid-cols-[76px_1fr] items-start gap-4 rounded-lg border border-border bg-card p-4">
           <DrLino />
           <div className="flex flex-col gap-4">
             <Bubble className="text-[15px]">Oi! Eu explico como o QR funciona na sua unidade.</Bubble>
             <ol className="flex flex-col gap-3">
               {STEPS.map((p, i) => (
-                <li key={p.title} className="grid grid-cols-[28px_1fr] gap-3 text-sm text-slate-600">
-                  <span className="flex size-7 items-center justify-center rounded-full bg-brand-50 font-extrabold text-primary">
+                <li key={p.title} className="grid grid-cols-[28px_1fr] gap-3 text-sm text-neutral-600">
+                  <span className="flex size-7 items-center justify-center rounded-full bg-brand-50 font-semibold text-primary">
                     {i + 1}
                   </span>
                   <span>
-                    <strong className="block text-slate-900">{p.title}</strong>
+                    <strong className="block text-foreground">{p.title}</strong>
                     {p.text}
                   </span>
                 </li>
               ))}
-              <li className="grid grid-cols-[28px_1fr] gap-3 text-sm text-slate-600">
-                <span className="flex size-7 items-center justify-center rounded-full bg-amber-50 font-extrabold text-amber-800">
+              <li className="grid grid-cols-[28px_1fr] gap-3 text-sm text-neutral-600">
+                <span className="flex size-7 items-center justify-center rounded-full bg-warning-bg font-semibold text-warning-ink">
                   !
                 </span>
                 <span>
-                  <strong className="block text-slate-900">Não deu certo?</strong>
+                  <strong className="block text-foreground">Não deu certo?</strong>
                   Sem celular, câmera que não lê ou "passe na recepção": confira o documento e marque a presença na Fila
                   do dia.
                 </span>

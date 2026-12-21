@@ -32,14 +32,17 @@ export function SignalBand({ unitId, profiles }: { unitId: string | null; profil
   return (
     <div
       role="alert"
-      className={`mb-6 flex items-start gap-3 rounded-2xl border-2 border-b-4 px-4 py-3 ${
-        danger ? "border-red-300 bg-red-50" : "border-amber-300 bg-amber-50"
+      className={`mb-6 flex items-start gap-3 rounded-lg border px-4 py-3 ${
+        danger ? "border-danger-border bg-danger-bg" : "border-warning-border bg-warning-bg"
       }`}
     >
-      <WifiOffIcon className={`mt-0.5 size-5 shrink-0 ${danger ? "text-red-700" : "text-amber-700"}`} aria-hidden />
+      <WifiOffIcon
+        className={`mt-0.5 size-5 shrink-0 ${danger ? "text-danger-ink" : "text-warning-ink"}`}
+        aria-hidden
+      />
       <div className="flex min-w-0 flex-col">
-        <p className={`font-extrabold ${danger ? "text-red-950" : "text-amber-950"}`}>{band.title}</p>
-        <p className={`text-sm ${danger ? "text-red-900" : "text-amber-900"}`}>{band.text}</p>
+        <p className={`font-semibold ${danger ? "text-danger-ink" : "text-warning-ink"}`}>{band.title}</p>
+        <p className={`text-sm ${danger ? "text-danger-ink" : "text-warning-ink"}`}>{band.text}</p>
       </div>
     </div>
   );

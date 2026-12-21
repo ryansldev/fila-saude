@@ -69,8 +69,8 @@ function Group({ title, description, children }: { title: string; description: s
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-0.5">
-        <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
-        <p className="text-sm text-slate-500">{description}</p>
+        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+        <p className="text-sm text-muted-foreground">{description}</p>
       </div>
       {children}
     </div>
@@ -96,7 +96,7 @@ function AssignmentsEditor({
   const first = allowed.length === 1 ? (allowed[0]?.id ?? "") : "";
   const unitOptions = allowed.map((u) => ({ value: u.id, label: u.name }));
   const roleOptions = roles.map((fn) => ({ value: fn, label: ROLES[fn].label }));
-  const row = "grid items-end gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-[1fr_1fr_auto]";
+  const row = "grid items-end gap-4 rounded-lg border border-border bg-card p-4 sm:grid-cols-[1fr_1fr_auto]";
 
   const unitSelector = (current: string | null, onChange: (id: string) => void, error?: string) => (
     <FormField label="Unidade" error={error}>
@@ -181,7 +181,7 @@ function AssignmentsEditor({
                   errors[assignmentUnitKey("roles", i)],
                 )
               ) : (
-                <span className="pb-2 text-sm text-slate-500">Vale para todo o município</span>
+                <span className="pb-2 text-sm text-muted-foreground">Vale para todo o município</span>
               )}
               <ButtonRemove
                 label={`Remover função ${i + 1}`}
@@ -316,7 +316,7 @@ export default function Staff() {
         {users.items.map((u) => (
           <Fragment key={u.id}>
             <TableRow>
-              <TableCell className="font-semibold text-slate-900">{u.name}</TableCell>
+              <TableCell className="font-semibold text-foreground">{u.name}</TableCell>
               <TableCell>{u.login}</TableCell>
               <TableCell className="whitespace-normal">{assignmentsSummary(u, unitName)}</TableCell>
               <TableCell>
@@ -339,7 +339,7 @@ export default function Staff() {
         ))}
         {users.items.length === 0 && !users.error ? (
           <TableRow>
-            <TableCell colSpan={4} className="py-8 text-center text-slate-500">
+            <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
               Ninguém na equipe ainda. Use "Adicionar usuário".
             </TableCell>
           </TableRow>

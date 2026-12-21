@@ -292,7 +292,7 @@ export function SessionWizard({
                   );
                 })}
                 {entries.length === 0 && ready.recent ? (
-                  <p className="text-slate-600">Nenhuma fila de entrada nesta unidade. Crie uma em Filas.</p>
+                  <p className="text-neutral-600">Nenhuma fila de entrada nesta unidade. Crie uma em Filas.</p>
                 ) : null}
               </div>
             ) : null}
@@ -309,7 +309,7 @@ export function SessionWizard({
                 {path.map((p) => (
                   <div key={p.id} className="flex flex-col gap-2.5">
                     <div className="flex items-center gap-2">
-                      <h3 className="font-black">{p.label}</h3>
+                      <h3 className="font-semibold">{p.label}</h3>
                       {p.id !== d.queueId ? <Pill>só neste caminho</Pill> : null}
                     </div>
                     <div className="flex flex-wrap gap-2.5">
@@ -339,7 +339,7 @@ export function SessionWizard({
                   </div>
                 ))}
                 {rooms.length === 0 ? (
-                  <p className="text-slate-600">Nenhuma sala nesta unidade. Cadastre uma em Salas.</p>
+                  <p className="text-neutral-600">Nenhuma sala nesta unidade. Cadastre uma em Salas.</p>
                 ) : null}
               </div>
             ) : null}
@@ -350,16 +350,13 @@ export function SessionWizard({
                   const n = d.slots[c] ?? 0;
                   const put = (v: number) => set({ slots: { ...d.slots, [c]: Math.max(0, v) } });
                   return (
-                    <div
-                      key={c}
-                      className="flex items-center gap-3.5 rounded-[18px] border-2 border-b-4 border-border p-3.5"
-                    >
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-primary">
+                    <div key={c} className="flex items-center gap-3.5 rounded-[18px] border border-border p-3.5">
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-primary">
                         <ch.icon className="size-5" aria-hidden />
                       </span>
                       <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="font-black">{ch.title}</span>
-                        <span className="text-sm text-slate-600">{ch.who}</span>
+                        <span className="font-semibold">{ch.title}</span>
+                        <span className="text-sm text-neutral-600">{ch.who}</span>
                       </span>
                       <Button
                         variant="secondary"
@@ -372,7 +369,7 @@ export function SessionWizard({
                       <Text
                         aria-label={`Vagas ${ch.title}`}
                         inputMode="numeric"
-                        className="w-16 text-center font-black"
+                        className="w-16 text-center font-semibold"
                         value={String(n)}
                         onChange={(v) => put(Number(v.replace(/\D/g, "").slice(0, 4)) || 0)}
                       />
@@ -386,7 +383,7 @@ export function SessionWizard({
                     </div>
                   );
                 })}
-                <p className="text-right text-lg font-black">total {totalSlots(d)} pessoas</p>
+                <p className="text-right text-lg font-semibold">total {totalSlots(d)} pessoas</p>
               </div>
             ) : null}
             {step === "access" ? (
@@ -501,7 +498,7 @@ export function SessionWizard({
               />
             ) : null}
             {step === "summary" && warning ? (
-              <p className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">
+              <p className="rounded-lg border border-warning-border bg-warning-bg px-3 py-2 text-sm font-semibold text-warning-ink">
                 {warning}
               </p>
             ) : null}

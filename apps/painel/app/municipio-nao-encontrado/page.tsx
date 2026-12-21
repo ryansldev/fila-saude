@@ -1,5 +1,5 @@
+import { Logo } from "@fila-saude/ui/components/brand";
 import type { Metadata } from "next";
-import { Logo } from "@/components/logo";
 
 export const metadata: Metadata = { title: "Município não encontrado" };
 

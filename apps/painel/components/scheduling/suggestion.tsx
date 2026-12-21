@@ -28,12 +28,12 @@ export function Suggestion({
         ? "Sugestão (sem vagas livres)"
         : `Sugestão para ${free === 1 ? "a vaga livre" : `as ${free} vagas livres`}`;
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white">
-      <header className="border-b border-slate-100 px-5 py-4">
-        <h2 className="text-base font-extrabold text-slate-900">{title}</h2>
+    <section className="rounded-lg border border-border bg-card">
+      <header className="border-b border-neutral-100 px-5 py-4">
+        <h2 className="text-base font-semibold text-foreground">{title}</h2>
       </header>
       {d.suggestion.length === 0 ? (
-        <p className="px-5 py-4 text-slate-600">Ninguém na lista para esta sessão.</p>
+        <p className="px-5 py-4 text-neutral-600">Ninguém na lista para esta sessão.</p>
       ) : (
         <ul>
           {d.suggestion.map((x, i) => {
@@ -41,18 +41,18 @@ export function Suggestion({
             return (
               <li
                 key={x.entryId}
-                className={`flex flex-wrap items-center gap-3 border-t border-slate-100 px-5 py-3 first:border-t-0 ${x.alert ? "bg-amber-50" : ""}`}
+                className={`flex flex-wrap items-center gap-3 border-t border-neutral-100 px-5 py-3 first:border-t-0 ${x.alert ? "bg-warning-bg" : ""}`}
               >
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-bold text-slate-900">{x.name}</span>
-                    <span className="text-slate-500">· {x.age} anos</span>
-                    {x.withoutApp ? <span className="text-slate-500">· sem app</span> : null}
+                    <span className="font-bold text-foreground">{x.name}</span>
+                    <span className="text-muted-foreground">· {x.age} anos</span>
+                    {x.withoutApp ? <span className="text-muted-foreground">· sem app</span> : null}
                     {risk ? <Badge text={risk.label} tone={risk.tone} /> : null}
                     {x.selfHarm ? <Badge text="Risco de autolesão · CVV 188 · SAMU 192" tone="danger" /> : null}
                     {x.noShowAlert ? <Badge text={`${x.noShows} faltas recentes`} tone="neutral" /> : null}
                   </div>
-                  <span className="text-sm text-slate-600" title={x.risk.rule}>
+                  <span className="text-sm text-neutral-600" title={x.risk.rule}>
                     {reasonRow(x.risk, x.reasons)}
                   </span>
                 </div>

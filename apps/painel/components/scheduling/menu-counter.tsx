@@ -19,7 +19,7 @@ export function MenuCounter({ active }: { active: boolean }) {
   if (total === 0) return null;
   return (
     <span
-      className={`ml-auto rounded-full px-2 text-xs font-extrabold ${active ? "bg-white text-primary" : "bg-amber-400 text-slate-950"}`}
+      className={`ml-auto rounded-full px-2 text-xs font-semibold ${active ? "bg-card text-primary" : "bg-warning-solid text-foreground"}`}
       title={total === 1 ? "1 pessoa para ligar" : `${total} pessoas para ligar`}
     >
       {total}

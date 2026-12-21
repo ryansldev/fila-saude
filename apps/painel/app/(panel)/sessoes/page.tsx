@@ -453,7 +453,7 @@ export default function Sessions() {
           {sessions.items.map((s) => (
             <Fragment key={s.id}>
               <TableRow>
-                <TableCell className="font-semibold text-slate-900">
+                <TableCell className="font-semibold text-foreground">
                   {bandsText(s, timeZone).map((b) => (
                     <span key={b} className="block">
                       {b}
@@ -494,7 +494,7 @@ export default function Sessions() {
           ))}
           {sessions.items.length === 0 && !sessions.error ? (
             <TableRow>
-              <TableCell colSpan={7} className="py-8 text-center text-slate-500">
+              <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
                 Nenhuma sessão neste dia. Use "Adicionar sessão".
               </TableCell>
             </TableRow>

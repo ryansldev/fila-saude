@@ -18,8 +18,8 @@ export function PageHeader({
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">{title}</h1>
-        {description ? <p className="max-w-2xl text-slate-500">{description}</p> : null}
+        <h1 className="text-3xl font-semibold tracking-tight text-foreground">{title}</h1>
+        {description ? <p className="max-w-2xl text-muted-foreground">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </header>
@@ -27,18 +27,18 @@ export function PageHeader({
 }
 
 const STATES: Record<string, { label: string; class: string }> = {
-  planned: { label: "Planejada", class: "bg-slate-100 text-slate-600" },
-  open: { label: "Aberta", class: "bg-emerald-100 text-emerald-800" },
-  closed: { label: "Encerrada", class: "bg-slate-200 text-slate-700" },
-  cancelled: { label: "Cancelada", class: "bg-red-100 text-red-800" },
+  planned: { label: "Planejada", class: "bg-neutral-100 text-neutral-600" },
+  open: { label: "Aberta", class: "bg-success-bg text-success-ink" },
+  closed: { label: "Encerrada", class: "bg-neutral-200 text-neutral-700" },
+  cancelled: { label: "Cancelada", class: "bg-danger-bg text-danger-ink" },
 };
 
 /** Estado da sessão como selo: verde só quando a fila está andando. */
 export function SessionState({ state }: { state: string }) {
-  const e = STATES[state] ?? { label: state, class: "bg-slate-100 text-slate-600" };
+  const e = STATES[state] ?? { label: state, class: "bg-neutral-100 text-neutral-600" };
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${e.class}`}>
-      {state === "open" ? <span aria-hidden className="size-1.5 rounded-full bg-emerald-500" /> : null}
+      {state === "open" ? <span aria-hidden className="size-1.5 rounded-full bg-success-solid" /> : null}
       {e.label}
     </span>
   );

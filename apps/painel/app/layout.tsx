@@ -30,7 +30,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR" className={cn("h-full antialiased font-sans", inter.variable, nunito.variable)}>
-      <body className="min-h-full flex flex-col bg-white">
+      <body className="min-h-full flex flex-col bg-card">
         <ApiClientProvider>{children}</ApiClientProvider>
       </body>
     </html>

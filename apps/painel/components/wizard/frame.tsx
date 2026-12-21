@@ -106,17 +106,17 @@ export function WizardFrame({
   return (
     <div
       ref={frameRef}
-      className="relative flex min-h-[640px] flex-col overflow-hidden rounded-[22px] border border-slate-300 bg-white shadow-[0_10px_30px_#0f172a1a]"
+      className="relative flex min-h-[640px] flex-col overflow-hidden rounded-[22px] border border-neutral-300 bg-card shadow-[0_10px_30px_#0f172a1a]"
     >
       <div className="flex items-center gap-4 px-6 py-4">
         <Button variant="text" size="icon" icon={XIcon} aria-label="Sair sem salvar" onClick={onClose} />
-        <div className="h-4 flex-1 overflow-hidden rounded-full bg-[#e9eef0]" aria-hidden>
+        <div className="h-4 flex-1 overflow-hidden rounded-full bg-neutral-100" aria-hidden>
           <div
             className="h-full rounded-full bg-primary transition-[width] motion-reduce:transition-none"
             style={{ width: `${done ? 100 : ((index + 1) / total) * 100}%` }}
           />
         </div>
-        <span className="text-sm font-extrabold whitespace-nowrap text-slate-500">
+        <span className="text-sm font-semibold whitespace-nowrap text-muted-foreground">
           {Math.min(index + 1, total)} de {total}
         </span>
         <Button
@@ -148,13 +148,13 @@ export function Ask({
 }) {
   return (
     <div className="mx-auto flex w-full max-w-[700px] flex-1 flex-col gap-5 px-5 pt-2 pb-7">
-      <h2 className="text-[26px] leading-tight font-black">{title}</h2>
+      <h2 className="text-[26px] leading-tight font-semibold">{title}</h2>
       <div className="flex items-center gap-2.5">
         <DrLino className="w-20 shrink-0 sm:w-24" />
         <Bubble className="max-w-[460px]">{says}</Bubble>
       </div>
       {children}
-      {missing ? <p className="text-sm font-bold text-slate-500">{missing}</p> : null}
+      {missing ? <p className="text-sm font-bold text-muted-foreground">{missing}</p> : null}
       <Notice text={error} />
     </div>
   );
@@ -165,8 +165,8 @@ export function Done({ title, text, children }: { title: string; text: ReactNode
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3.5 p-8 text-center">
       <DrLino className="w-36" />
-      <h2 className="text-3xl font-black">{title}</h2>
-      <p className="max-w-md text-slate-600">{text}</p>
+      <h2 className="text-3xl font-semibold">{title}</h2>
+      <p className="max-w-md text-neutral-600">{text}</p>
       <div className="flex flex-wrap justify-center gap-3">{children}</div>
     </div>
   );
@@ -177,15 +177,15 @@ export const BAR = "flex items-center justify-between gap-3 border-t-2 border-bo
 /** O elogio no rodapé ao continuar. */
 export function PraiseBar({ text }: { text: string }) {
   return (
-    <div className={`${BAR} bg-[#d7f5dd]`} aria-live="polite">
-      <span className="text-xl font-black text-[#1d6b2c]">{text}</span>
+    <div className={`${BAR} bg-success-bg`} aria-live="polite">
+      <span className="text-xl font-semibold text-success-ink">{text}</span>
     </div>
   );
 }
 
 export function Pill({ children }: { children: ReactNode }) {
   return (
-    <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-[13px] font-extrabold text-[#155fa6]">{children}</span>
+    <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-[13px] font-semibold text-brand-700">{children}</span>
   );
 }
 
@@ -195,8 +195,8 @@ export function SummaryGroups({ groups }: { groups: { title: string; rows: React
     <div className="flex flex-col gap-4">
       {groups.map((g) => (
         <div key={g.title} className="flex flex-col gap-2">
-          <h3 className="font-black">{g.title}</h3>
-          <div className="overflow-hidden rounded-[18px] border-2 border-b-4 border-border">{g.rows}</div>
+          <h3 className="font-semibold">{g.title}</h3>
+          <div className="overflow-hidden rounded-[18px] border border-border">{g.rows}</div>
         </div>
       ))}
     </div>

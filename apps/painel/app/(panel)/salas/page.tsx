@@ -145,17 +145,17 @@ export default function Rooms() {
           {rooms.items.map((room) => (
             <Fragment key={room.id}>
               <TableRow>
-                <TableCell className="font-semibold text-slate-900">{room.name}</TableCell>
+                <TableCell className="font-semibold text-foreground">{room.name}</TableCell>
                 <TableCell>
                   {room.occupant ? (
                     <span className="flex flex-wrap items-center gap-2">
-                      <span className="text-slate-700">{room.occupant.name}</span>
+                      <span className="text-neutral-700">{room.occupant.name}</span>
                       <Button variant="text" size="compact" onClick={() => release(room)}>
                         Liberar a sala
                       </Button>
                     </span>
                   ) : (
-                    <span className="text-slate-400">ninguém</span>
+                    <span className="text-neutral-500">ninguém</span>
                   )}
                 </TableCell>
                 <TableCell>
@@ -170,7 +170,7 @@ export default function Rooms() {
           ))}
           {rooms.items.length === 0 && !rooms.error ? (
             <TableRow>
-              <TableCell colSpan={3} className="py-8 text-center text-slate-500">
+              <TableCell colSpan={3} className="py-8 text-center text-muted-foreground">
                 Nenhuma sala nesta unidade. Use "Adicionar sala".
               </TableCell>
             </TableRow>

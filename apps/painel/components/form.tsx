@@ -43,7 +43,7 @@ export function FormField({
   return (
     <CurrentField.Provider value={{ id, invalid: Boolean(error) }}>
       <Field data-invalid={error ? true : undefined} className={cn("gap-2", className)}>
-        <FieldLabel htmlFor={id} className="font-semibold text-slate-700">
+        <FieldLabel htmlFor={id} className="font-semibold text-neutral-700">
           {label}
         </FieldLabel>
         {children}
@@ -83,7 +83,7 @@ export function Text({
   return (
     <div className="relative w-full">
       {input}
-      <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-slate-400">
+      <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-neutral-500">
         {suffix}
       </span>
     </div>
@@ -160,7 +160,7 @@ export function Box({
 export function Notice({ text }: { text: string | null }) {
   if (!text) return null;
   return (
-    <p role="alert" className="flex items-start gap-1.5 text-sm font-extrabold text-danger-ink">
+    <p role="alert" className="flex items-start gap-1.5 text-sm font-semibold text-danger-ink">
       <CircleAlertIcon className="mt-0.5 size-4 shrink-0" strokeWidth={2.4} aria-hidden />
       <span>{text}</span>
     </p>
@@ -172,7 +172,7 @@ export function ErrorRow({ text, colSpan }: { text: string | null; colSpan: numb
   if (!text) return null;
   return (
     <TableRow className="hover:bg-transparent">
-      <TableCell colSpan={colSpan} className="bg-[#fdf1ef] py-2">
+      <TableCell colSpan={colSpan} className="bg-danger-bg py-2">
         <Notice text={text} />
       </TableCell>
     </TableRow>
@@ -181,8 +181,8 @@ export function ErrorRow({ text, colSpan }: { text: string | null; colSpan: numb
 
 export function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6">
-      <h2 className="text-lg font-bold text-slate-900">{title}</h2>
+    <section className="flex flex-col gap-4 rounded-lg border border-border bg-card p-6">
+      <h2 className="text-lg font-bold text-foreground">{title}</h2>
       {children}
     </section>
   );
@@ -191,13 +191,13 @@ export function Card({ title, children }: { title: string; children: ReactNode }
 /** Tabela do shadcn; as linhas usam `TableRow`/`TableCell` (ou <tr>/<td> com as mesmas classes). */
 export function DataTable({ header, children }: { header: string[]; children: ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <div className="overflow-hidden rounded-lg border border-border bg-card">
       <Table>
-        <TableHeader className="bg-slate-50">
+        <TableHeader className="bg-neutral-50">
           <TableRow className="hover:bg-transparent">
             {header.map((c, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: cabeçalhos podem ser vazios e repetidos.
-              <TableHead key={i} className="h-11 px-4 font-bold text-slate-500 first:pl-6 last:pr-6">
+              <TableHead key={i} className="h-11 px-4 font-bold text-muted-foreground first:pl-6 last:pr-6">
                 {c}
               </TableHead>
             ))}
@@ -239,13 +239,13 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <fieldset className="flex flex-col gap-5 border-b border-slate-100 pb-8 last:border-b-0 last:pb-0">
+    <fieldset className="flex flex-col gap-5 border-b border-neutral-100 pb-8 last:border-b-0 last:pb-0">
       <div className="flex flex-col gap-0.5">
         <div className="flex items-baseline justify-between gap-3">
-          <legend className="text-base font-bold text-slate-900">{title}</legend>
-          {aside ? <span className="text-xs text-slate-500">{aside}</span> : null}
+          <legend className="text-base font-bold text-foreground">{title}</legend>
+          {aside ? <span className="text-xs text-muted-foreground">{aside}</span> : null}
         </div>
-        {description ? <p className="text-sm text-slate-500">{description}</p> : null}
+        {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
       </div>
       {children}
     </fieldset>
@@ -280,15 +280,15 @@ export function Choice({
         <label
           key={o.value}
           className={cn(
-            "flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 transition-colors hover:border-slate-300",
+            "flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-card p-3.5 transition-colors hover:border-neutral-300",
             "has-data-checked:border-primary has-data-checked:bg-brand-50/60",
             o.disabled && "cursor-not-allowed opacity-50",
           )}
         >
           <RadioGroupItem value={o.value} disabled={o.disabled ?? false} className="mt-0.5" />
           <span className="flex flex-col gap-0.5">
-            <span className="font-semibold text-slate-900">{o.label}</span>
-            {o.description ? <span className="text-sm text-slate-500">{o.description}</span> : null}
+            <span className="font-semibold text-foreground">{o.label}</span>
+            {o.description ? <span className="text-sm text-muted-foreground">{o.description}</span> : null}
           </span>
         </label>
       ))}
@@ -312,10 +312,10 @@ export function SwitchField({
 }) {
   const id = useId();
   return (
-    <div className="flex items-start justify-between gap-4 rounded-xl border border-slate-200 bg-white p-3.5">
+    <div className="flex items-start justify-between gap-4 rounded-lg border border-border bg-card p-3.5">
       <label htmlFor={id} className="flex cursor-pointer flex-col gap-0.5">
-        <span className="font-semibold text-slate-900">{label}</span>
-        {description ? <span className="text-sm text-slate-500">{description}</span> : null}
+        <span className="font-semibold text-foreground">{label}</span>
+        {description ? <span className="text-sm text-muted-foreground">{description}</span> : null}
       </label>
       <Switch id={id} checked={checked} onCheckedChange={(v) => onChange(v === true)} disabled={disabled ?? false} />
     </div>
@@ -352,7 +352,7 @@ export function NumberField({
         className={suffix ? "pr-14" : undefined}
       />
       {suffix ? (
-        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-slate-400">
+        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-neutral-500">
           {suffix}
         </span>
       ) : null}
@@ -389,8 +389,8 @@ export function SidePanel({
   return (
     <Sheet open={open} onOpenChange={(open) => !open && onClose()}>
       <SheetContent side="right" className={SIDE_PANEL_WIDTH}>
-        <SheetHeader className="border-b border-slate-100 px-6 py-5">
-          <SheetTitle className="text-xl font-extrabold tracking-tight text-slate-900">{title}</SheetTitle>
+        <SheetHeader className="border-b border-neutral-100 px-6 py-5">
+          <SheetTitle className="text-xl font-semibold tracking-tight text-foreground">{title}</SheetTitle>
           {description ? <SheetDescription>{description}</SheetDescription> : null}
         </SheetHeader>
         <form
@@ -402,7 +402,7 @@ export function SidePanel({
         >
           <div className="flex flex-1 flex-col gap-8 overflow-y-auto px-6 py-7">{children}</div>
           {onSend || danger ? (
-            <SheetFooter className="flex-row items-center border-t border-slate-100 px-6 py-4">
+            <SheetFooter className="flex-row items-center border-t border-neutral-100 px-6 py-4">
               {danger ? (
                 <Button type="button" variant="dangerText" onClick={danger.onClick}>
                   {danger.label}

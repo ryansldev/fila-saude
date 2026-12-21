@@ -134,7 +134,7 @@ export default function TodayListPage() {
       <Notice text={queue.error} />
 
       {queue.detail && sessions.length === 0 ? (
-        <p className="text-slate-600">Nenhuma sessão hoje nesta unidade.</p>
+        <p className="text-neutral-600">Nenhuma sessão hoje nesta unidade.</p>
       ) : null}
 
       {sessions.length > 0 ? (
@@ -142,13 +142,15 @@ export default function TodayListPage() {
       ) : null}
 
       {session && (can(session.state).open || can(session.state).close) ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card px-4 py-2.5">
           <SessionState state={session.state} />
-          <span className="text-sm text-slate-700">
+          <span className="text-sm text-neutral-700">
             <strong>{session.taken}</strong>
             {session.slots === null ? " inscritos" : ` de ${session.slots} vagas ocupadas`}
           </span>
-          {session.reserve > 0 ? <span className="text-sm text-slate-500">{session.reserve} na reserva</span> : null}
+          {session.reserve > 0 ? (
+            <span className="text-sm text-muted-foreground">{session.reserve} na reserva</span>
+          ) : null}
           <div className="flex-1" />
           {can(session.state).open ? (
             <Button
@@ -198,12 +200,12 @@ export default function TodayListPage() {
       ) : null}
 
       {sessions.length > 0 && fromFilter.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center text-slate-500">
+        <div className="rounded-lg border border-dashed border-neutral-300 bg-card px-6 py-10 text-center text-muted-foreground">
           {emptyQueue(session ? [session] : sessions, timeZone, !session && can("planned").open)}
         </div>
       ) : null}
       {fromFilter.length > 0 && found.length === 0 ? (
-        <p className="text-slate-600">Ninguém com &quot;{term.trim()}&quot; na fila de hoje.</p>
+        <p className="text-neutral-600">Ninguém com &quot;{term.trim()}&quot; na fila de hoje.</p>
       ) : null}
 
       <div className="flex flex-col gap-4">

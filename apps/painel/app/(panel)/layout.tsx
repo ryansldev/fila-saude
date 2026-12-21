@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@fila-saude/ui/components/brand";
 import { Button } from "@fila-saude/ui/components/button";
 import { Toaster } from "@fila-saude/ui/components/sonner";
 import { CircleIcon, LogOutIcon } from "lucide-react";
@@ -7,7 +8,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { DialogsProvider } from "@/components/dialogs";
-import { Logo } from "@/components/logo";
 import { ProtectedContent } from "@/components/protected-content";
 import { MenuCounter } from "@/components/scheduling/menu-counter";
 import { SignalBand } from "@/components/signal-band";
@@ -81,20 +81,20 @@ function Frame({ children }: { children: ReactNode }) {
     .join("");
 
   return (
-    <div className="flex min-h-screen flex-1 bg-slate-100/70">
+    <div className="flex min-h-screen flex-1 bg-neutral-100/70">
       <nav
         aria-label="Menu do painel"
-        className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white"
+        className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-border bg-card"
       >
         <div className="flex items-center gap-2.5 px-5 pt-6 pb-5">
           <Logo className="size-9 text-primary" />
-          <span className="text-lg font-extrabold tracking-tight text-slate-900">fila saúde</span>
+          <span className="text-lg font-semibold tracking-tight text-foreground">fila saúde</span>
         </div>
         <UnitInMenu />
         <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-3">
           {groups.map((g) => (
             <div key={g.id} className="flex flex-col gap-1">
-              <p className="px-3 pb-1 text-xs font-semibold text-slate-400">{g.title}</p>
+              <p className="px-3 pb-1 text-xs font-semibold text-neutral-500">{g.title}</p>
               {g.items.map((item) => {
                 const Icon = MENU_ICONS[item.href] ?? CircleIcon;
                 const current = active(item.href);
@@ -105,8 +105,8 @@ function Frame({ children }: { children: ReactNode }) {
                     aria-current={current ? "page" : undefined}
                     className={
                       current
-                        ? "flex items-center gap-3 rounded-xl bg-primary px-3 py-2.5 font-bold text-white shadow-[0_3px_0_0_var(--color-primary-700)]"
-                        : "flex items-center gap-3 rounded-xl px-3 py-2.5 font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                        ? "flex items-center gap-3 rounded-lg bg-primary px-3 py-2.5 font-bold text-white shadow-[0_3px_0_0_var(--color-primary-700)]"
+                        : "flex items-center gap-3 rounded-lg px-3 py-2.5 font-semibold text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-foreground"
                     }
                   >
                     <Icon className="size-5 shrink-0" strokeWidth={current ? 2.4 : 2} />
@@ -118,13 +118,13 @@ function Frame({ children }: { children: ReactNode }) {
             </div>
           ))}
         </div>
-        <div className="m-3 flex items-center gap-3 rounded-2xl border border-slate-200 p-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-extrabold text-brand-600">
+        <div className="m-3 flex items-center gap-3 rounded-lg border border-border p-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-600">
             {initials}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold text-slate-900">{me.me.name}</p>
-            <p className="truncate text-xs text-slate-500">{me.me.login}</p>
+            <p className="truncate text-sm font-bold text-foreground">{me.me.name}</p>
+            <p className="truncate text-xs text-muted-foreground">{me.me.login}</p>
           </div>
           <Button
             variant="text"
@@ -137,7 +137,7 @@ function Frame({ children }: { children: ReactNode }) {
           </Button>
         </div>
         {leaveError ? (
-          <p role="alert" className="mx-3 mb-3 text-sm font-bold text-red-700">
+          <p role="alert" className="mx-3 mb-3 text-sm font-bold text-danger-ink">
             {leaveError}
           </p>
         ) : null}

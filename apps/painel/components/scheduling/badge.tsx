@@ -1,6 +1,6 @@
 import { TONE_CLASSES, type Tone } from "@/lib/scheduling";
 
-const TONES_EXTRAS = { danger: "bg-red-100 text-red-900" } as const;
+const TONES_EXTRAS = { danger: "bg-danger-bg text-danger-ink" } as const;
 
 /** Selo pequeno e arredondado: situação, risco, "sem app", alertas. */
 export function Badge({ text, tone }: { text: string; tone: Tone | keyof typeof TONES_EXTRAS }) {

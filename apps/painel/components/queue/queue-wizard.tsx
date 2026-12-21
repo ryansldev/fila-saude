@@ -401,8 +401,8 @@ function Question({
             ))}
           </div>
           {d.channels.includes("app") ? (
-            <div className="flex flex-col gap-2 rounded-2xl border-2 border-dashed border-border p-3">
-              <span className="font-extrabold">Pelo app, a pessoa precisa mostrar o papel da requisição?</span>
+            <div className="flex flex-col gap-2 rounded-lg border border-dashed border-border p-3">
+              <span className="font-semibold">Pelo app, a pessoa precisa mostrar o papel da requisição?</span>
               <Segmented
                 label="Requisição pelo app"
                 current={d.appReferral ? "yes" : "no"}
@@ -420,8 +420,8 @@ function Question({
       return (
         <div className="flex flex-col gap-3">
           {d.channels.map((c) => (
-            <div key={c} className="flex flex-col gap-2 rounded-2xl border-2 border-border p-3">
-              <span className="font-extrabold">{ARRIVAL_LABEL[c]}</span>
+            <div key={c} className="flex flex-col gap-2 rounded-lg border border-border p-3">
+              <span className="font-semibold">{ARRIVAL_LABEL[c]}</span>
               <Segmented
                 label={`Prazo de ${ARRIVAL_LABEL[c]}`}
                 current={d.release[c] ?? "opening"}
@@ -443,9 +443,9 @@ function Question({
               onChange={(prefix) => set({ prefix: prefix.replace(/[^A-Za-z]/g, "").toUpperCase() })}
             />
           </FormField>
-          <div className="flex flex-col items-center gap-1 rounded-[20px] border-2 border-b-[5px] border-border px-9 py-4">
-            <small className="font-extrabold text-slate-500">a senha fica</small>
-            <b className="text-5xl leading-none font-black text-primary">{d.prefix || "T"}-001</b>
+          <div className="flex flex-col items-center gap-1 rounded-[20px] border border-b-[5px] border-border px-9 py-4">
+            <small className="font-semibold text-muted-foreground">a senha fica</small>
+            <b className="text-5xl leading-none font-semibold text-primary">{d.prefix || "T"}-001</b>
           </div>
         </div>
       );
@@ -506,7 +506,7 @@ function Question({
           </div>
           {!d.ends ? (
             others.length === 0 ? (
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-neutral-600">
                 Ainda não há outra fila nesta unidade. Crie a de destino primeiro.
               </p>
             ) : (
@@ -523,7 +523,7 @@ function Question({
                 </div>
                 {d.destinations.length > 1 ? (
                   <div className="flex flex-col gap-2">
-                    <span className="font-extrabold">Qual já vem marcada?</span>
+                    <span className="font-semibold">Qual já vem marcada?</span>
                     <Segmented
                       label="A mais comum"
                       current={d.mostCommon ?? ""}
@@ -552,9 +552,9 @@ function Question({
               disabled={d.averageTimeMin <= 1}
               onClick={() => set({ averageTimeMin: d.averageTimeMin - 1 })}
             />
-            <span className="min-w-28 text-center text-6xl leading-none font-black">
+            <span className="min-w-28 text-center text-6xl leading-none font-semibold">
               {d.averageTimeMin}
-              <small className="block text-base font-extrabold text-slate-500">min</small>
+              <small className="block text-base font-semibold text-muted-foreground">min</small>
             </span>
             <Button
               variant="secondary"

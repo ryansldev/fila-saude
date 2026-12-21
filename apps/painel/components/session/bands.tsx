@@ -53,7 +53,7 @@ export function Bands({
               onChange={(hour) => swap(i, "start", hour)}
               {...editing}
             />
-            <span className="text-sm text-slate-500">às</span>
+            <span className="text-sm text-muted-foreground">às</span>
             <Text
               type="time"
               required
@@ -90,7 +90,7 @@ export function Bands({
           </Button>
         ) : null}
         {bands.length > 1 ? (
-          <p className="text-sm text-slate-500">No intervalo entre os horários, nenhuma sala chama.</p>
+          <p className="text-sm text-muted-foreground">No intervalo entre os horários, nenhuma sala chama.</p>
         ) : null}
       </div>
     </FormField>

@@ -417,24 +417,24 @@ function UnitHours({ unit, onClose }: { unit: Unit; onClose: () => void }) {
           <DialogDescription>{timeZoneName(unit.timeZone)}</DialogDescription>
         </DialogHeader>
         <section className="flex flex-col gap-1.5">
-          <h3 className="font-black text-slate-900">Semana</h3>
+          <h3 className="font-semibold text-foreground">Semana</h3>
           {week.map((r) => (
-            <p key={r.days} className="text-slate-700">
-              <b className="text-slate-900">{r.days}</b> {r.hours}
+            <p key={r.days} className="text-neutral-700">
+              <b className="text-foreground">{r.days}</b> {r.hours}
             </p>
           ))}
         </section>
         <section className="flex flex-col gap-1.5">
-          <h3 className="font-black text-slate-900">Datas especiais</h3>
+          <h3 className="font-semibold text-foreground">Datas especiais</h3>
           {empty ? (
-            <p className="text-slate-500">{empty}</p>
+            <p className="text-muted-foreground">{empty}</p>
           ) : (
-            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+            <ul className="divide-y divide-neutral-100 rounded-lg border border-border">
               {dates.map((d) => (
                 <li key={d.index} className="flex items-center gap-3 px-3.5 py-2.5">
                   <div className="flex flex-1 flex-col">
-                    <b className="text-slate-900">{d.name}</b>
-                    <span className="text-slate-600">{d.line}</span>
+                    <b className="text-foreground">{d.name}</b>
+                    <span className="text-neutral-600">{d.line}</span>
                   </div>
                   <OpenPill open={d.open} />
                 </li>
@@ -501,7 +501,7 @@ export default function Units() {
         {items.map((u) => (
           <Fragment key={u.id}>
             <TableRow>
-              <TableCell className="font-semibold text-slate-900">{u.name}</TableCell>
+              <TableCell className="font-semibold text-foreground">{u.name}</TableCell>
               <TableCell>{KIND_LABEL[u.kind] ?? u.kind}</TableCell>
               <TableCell>{u.cnes ?? "—"}</TableCell>
               <TableCell className="whitespace-normal">{textAddress(u.address)}</TableCell>
@@ -523,7 +523,7 @@ export default function Units() {
         ))}
         {items.length === 0 && !error ? (
           <TableRow>
-            <TableCell colSpan={6} className="py-8 text-center text-slate-500">
+            <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
               Nenhuma unidade ainda. Use "Adicionar unidade".
             </TableCell>
           </TableRow>

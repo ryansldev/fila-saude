@@ -164,7 +164,7 @@ export default function Scheduling() {
       <Notice text={list.error ?? allocation.error ?? callList.error ?? null} />
 
       {pendingChecks ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-950">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning-border bg-warning-bg px-4 py-3 text-warning-ink">
           <span>
             <strong>{pendingChecks.howMany}</strong> · {pendingChecks.oldest}
           </span>
@@ -175,17 +175,17 @@ export default function Scheduling() {
       ) : null}
 
       {list.detail && queues.length === 0 ? (
-        <p className="text-slate-600">Nenhum serviço com lista de espera nesta unidade.</p>
+        <p className="text-neutral-600">Nenhum serviço com lista de espera nesta unidade.</p>
       ) : null}
 
       {queue ? (
         <div className="grid items-start gap-4 lg:grid-cols-[280px_1fr]">
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            <h2 className="px-4 pt-4 pb-2 text-xs font-bold tracking-wide text-slate-500 uppercase">
+          <section className="overflow-hidden rounded-lg border border-border bg-card">
+            <h2 className="px-4 pt-4 pb-2 text-xs font-bold tracking-wide text-muted-foreground uppercase">
               Sessões privadas
             </h2>
             {queue.sessions.length === 0 ? (
-              <p className="px-4 pb-4 text-sm text-slate-600">
+              <p className="px-4 pb-4 text-sm text-neutral-600">
                 Nenhuma sessão privada planejada. Crie uma em Sessões para alocar a lista.
               </p>
             ) : (
@@ -199,11 +199,11 @@ export default function Scheduling() {
                       onClick={() => setSessionId(s.id)}
                       className="flex-col items-stretch gap-1"
                     >
-                      <span className="font-bold text-slate-900">{whenInTimeZone(s.start, timeZone)}</span>
-                      {s.professional ? <span className="text-sm text-slate-500">{s.professional}</span> : null}
+                      <span className="font-bold text-foreground">{whenInTimeZone(s.start, timeZone)}</span>
+                      {s.professional ? <span className="text-sm text-muted-foreground">{s.professional}</span> : null}
                       <span className="mt-1 flex items-center justify-between gap-2">
                         <SlotBars slots={s.slots} taken={s.taken} confirmed={s.confirmed} pending={s.pending} />
-                        <span className="text-xs text-slate-500">
+                        <span className="text-xs text-muted-foreground">
                           {free === null ? "" : free === 1 ? "1 livre" : `${free} livres`}
                         </span>
                       </span>
@@ -220,7 +220,7 @@ export default function Scheduling() {
                 <Suggestion d={d} sending={sending} allocate={allocate} errorFor={errorFor} />
               </>
             ) : queue.sessions.length > 0 ? (
-              <p className="text-slate-600">Carregando a sessão…</p>
+              <p className="text-neutral-600">Carregando a sessão…</p>
             ) : null}
           </div>
         </div>

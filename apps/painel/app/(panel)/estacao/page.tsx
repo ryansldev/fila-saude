@@ -375,7 +375,7 @@ export default function Room() {
           {mode === "in" && d?.session && queueNow && timeZone ? (
             <span className="flex items-center gap-2">
               <Badge variant="info">{queueNow.queue}</Badge>
-              <span className="text-sm font-bold text-slate-500">até {hourIn(queueNow.until, timeZone)}</span>
+              <span className="text-sm font-bold text-muted-foreground">até {hourIn(queueNow.until, timeZone)}</span>
             </span>
           ) : null}
         </div>
@@ -427,9 +427,9 @@ export default function Room() {
       <Notice text={errorAt("header")} />
       <Notice text={(mode === "in" ? op.error : null) ?? list.error ?? null} />
       {mode === "pick" ? (
-        <section className="flex flex-col gap-2 rounded-[18px] border border-border bg-white p-5 sm:p-7">
-          <h2 className="text-xl font-black">Em qual sala você está?</h2>
-          <p className="mb-4 max-w-[640px] text-slate-600">
+        <section className="flex flex-col gap-2 rounded-[18px] border border-border bg-card p-5 sm:p-7">
+          <h2 className="text-xl font-semibold">Em qual sala você está?</h2>
+          <p className="mb-4 max-w-[640px] text-neutral-600">
             Escolha a sala onde está este computador. Aparecem primeiro as que chamam agora uma fila que você atende.
             Ela fica guardada aqui.
           </p>
@@ -443,9 +443,9 @@ export default function Room() {
         </section>
       ) : null}
       {mode === "confirm" && savedRoom ? (
-        <section className="flex flex-col items-start gap-3 rounded-[18px] border border-border bg-white p-5 sm:p-7">
-          <h2 className="text-xl font-black">Você está na {savedRoom.name}?</h2>
-          <p className="max-w-[640px] text-slate-600">
+        <section className="flex flex-col items-start gap-3 rounded-[18px] border border-border bg-card p-5 sm:p-7">
+          <h2 className="text-xl font-semibold">Você está na {savedRoom.name}?</h2>
+          <p className="max-w-[640px] text-neutral-600">
             É a sala guardada neste computador.
             {savedRoom.occupancy.kind !== "free" && savedRoom.occupancy.kind !== "mine"
               ? ` Agora ${savedRoom.occupancy.name} está nela.`
@@ -464,8 +464,8 @@ export default function Room() {
         </section>
       ) : null}
       {mode === "in" && d?.occupant && !d.occupant.mine && d.occupant.tookOver ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-[14px] border border-amber-200 bg-amber-50 px-4 py-3">
-          <p className="flex-1 font-bold text-amber-900">
+        <div className="flex flex-wrap items-center gap-3 rounded-[14px] border border-warning-border bg-warning-bg px-4 py-3">
+          <p className="flex-1 font-bold text-warning-ink">
             {d.occupant.name} assumiu esta sala. Os comandos daqui não valem mais.
           </p>
           <Button variant="secondary" size="compact" onClick={notMe}>
@@ -482,8 +482,8 @@ export default function Room() {
         </div>
       ) : null}
       {mode === "in" && d?.session && !d.servesQueue ? (
-        <div className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-dashed border-slate-300 bg-white px-4 py-4">
-          <p className="flex-1 font-extrabold text-slate-900">
+        <div className="flex flex-wrap items-center gap-4 rounded-lg border border-dashed border-neutral-300 bg-card px-4 py-4">
+          <p className="flex-1 font-semibold text-foreground">
             {queueNow
               ? `A ${queueNow.queue} é atendida por ${queueNow.occupations.map(occupationLabel).join(" ou ")}.`
               : "A fila desta sala agora é de outra ocupação."}{" "}
@@ -498,20 +498,20 @@ export default function Room() {
       ) : null}
       {mode === "in" && d && (d.session === null || d.servesQueue) ? (
         d.session === null ? (
-          <div className="flex items-center gap-4 rounded-2xl border-2 border-dashed border-slate-300 bg-white px-4 py-4">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+          <div className="flex items-center gap-4 rounded-lg border border-dashed border-neutral-300 bg-card px-4 py-4">
+            <span className="flex size-10 items-center justify-center rounded-lg bg-neutral-100 text-muted-foreground">
               <ClockIcon className="size-5" aria-hidden />
             </span>
             <div className="flex-1">
               {here?.later[0] && timeZone ? (
-                <p className="font-extrabold text-slate-900">
+                <p className="font-semibold text-foreground">
                   Às {hourIn(here.later[0].from, timeZone)} a {here.name} chama da {here.later[0].queue}; a fila aparece
                   aqui sozinha.
                 </p>
               ) : (
                 <>
-                  <p className="font-extrabold text-slate-900">Nada nesta sala agora</p>
-                  <p className="text-sm text-slate-600">Quando a recepção abrir uma sessão, a fila aparece aqui.</p>
+                  <p className="font-semibold text-foreground">Nada nesta sala agora</p>
+                  <p className="text-sm text-neutral-600">Quando a recepção abrir uma sessão, a fila aparece aqui.</p>
                 </>
               )}
             </div>

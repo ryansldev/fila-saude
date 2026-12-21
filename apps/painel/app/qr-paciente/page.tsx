@@ -2,11 +2,10 @@
 
 import type { UnitQr } from "@fila-saude/schemas/queue";
 import type { TodaySummary } from "@fila-saude/schemas/unit";
-import { Bubble, DrLino } from "@fila-saude/ui/components/brand";
+import { Bubble, DrLino, Logo } from "@fila-saude/ui/components/brand";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { EntryQr } from "@/components/entry-qr";
-import { Logo } from "@/components/logo";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { qrVisible, speechWithoutSession } from "@/lib/qr";
 import { useMe } from "@/lib/session";
@@ -34,17 +33,17 @@ export default function PatientQr() {
     : speechWithoutSession(next, unit?.timeZone ?? "America/Sao_Paulo");
 
   return (
-    <main className="relative flex min-h-screen flex-col bg-white px-[5vw] pt-[2.4vw] pb-[4vw] text-[#111313]">
+    <main className="relative flex min-h-screen flex-col bg-card px-[5vw] pt-[2.4vw] pb-[4vw] text-neutral-900">
       <header className="flex items-center justify-between">
-        <span className="flex items-center gap-2 text-[1.25vw] font-black text-[#0c2e4e]">
+        <span className="flex items-center gap-2 text-[1.25vw] font-semibold text-brand-900">
           <Logo className="size-[1.6vw] text-primary" />
           fila saúde
         </span>
         {unit ? (
-          <span className="text-right text-[1.02vw] font-extrabold text-[#0c2e4e]">
+          <span className="text-right text-[1.02vw] font-semibold text-brand-900">
             {unit.name}
             {unit.address ? (
-              <span className="block text-[0.8em] font-semibold text-slate-500">
+              <span className="block text-[0.8em] font-semibold text-muted-foreground">
                 {unit.address.street}, {unit.address.number} — {unit.address.neighborhood}
               </span>
             ) : null}
@@ -70,8 +69,8 @@ export default function PatientQr() {
               <>
                 <ol className="flex flex-col gap-[1.1vw]">
                   {STEPS.map((p, i) => (
-                    <li key={p} className="flex items-center gap-[0.7vw] text-[1.2vw] font-bold text-[#1f2d36]">
-                      <span className="flex size-[1.8vw] shrink-0 items-center justify-center rounded-full border-b-[3px] border-brand-700 bg-primary text-[0.85em] font-black text-white">
+                    <li key={p} className="flex items-center gap-[0.7vw] text-[1.2vw] font-bold text-neutral-800">
+                      <span className="flex size-[1.8vw] shrink-0 items-center justify-center rounded-full border-b border-brand-700 bg-primary text-[0.85em] font-semibold text-white">
                         {i + 1}
                       </span>
                       {p}
@@ -82,7 +81,7 @@ export default function PatientQr() {
                   {qr.detail?.sessions.map((s) => (
                     <span
                       key={s.id}
-                      className="rounded-full bg-[#eaf5f9] px-[1vw] py-[0.2vw] text-[0.95vw] font-extrabold text-[#185b9a]"
+                      className="rounded-full bg-brand-50 px-[1vw] py-[0.2vw] text-[0.95vw] font-semibold text-brand-700"
                     >
                       {s.queue.toLowerCase()}
                     </span>
@@ -90,7 +89,7 @@ export default function PatientQr() {
                 </div>
               </>
             ) : null}
-            <p className="rounded-[1vw] bg-[#fffae8] px-[1.4vw] py-[0.9vw] text-[1vw] font-bold text-[#66520a]">
+            <p className="rounded-[1vw] bg-warning-bg px-[1.4vw] py-[0.9vw] text-[1vw] font-bold text-warning-ink">
               sem celular ou não deu certo? fale com a recepção.
             </p>
           </div>

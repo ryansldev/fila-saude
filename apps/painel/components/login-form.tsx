@@ -42,7 +42,10 @@ export function LoginForm({ navigate }: { navigate: (href: string) => void }) {
         <Password autoComplete="current-password" required value={password} onChange={setPassword} />
       </FormField>
       {state.state === "error" ? (
-        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800">
+        <p
+          role="alert"
+          className="rounded-lg border border-danger-border bg-danger-bg px-3.5 py-2.5 text-sm text-danger-ink"
+        >
           {(state.error === "locked" || state.error === "captcha" || state.error === "rate_limited") && state.message
             ? state.message
             : MESSAGES[state.error]}
@@ -50,7 +53,7 @@ export function LoginForm({ navigate }: { navigate: (href: string) => void }) {
       ) : null}
       {state.state === "error" && state.error === "captcha" ? (
         captchaFailed ? (
-          <p role="alert" className="text-sm text-red-800">
+          <p role="alert" className="text-sm text-danger-ink">
             Não foi possível carregar a verificação. Tente entrar de novo ou fale com a gestão da unidade.
           </p>
         ) : (

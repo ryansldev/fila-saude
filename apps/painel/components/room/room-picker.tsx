@@ -38,7 +38,7 @@ export function RoomPicker({
       />
       <Notice text={error} />
       {g.empty ? (
-        <p className="text-slate-600">
+        <p className="text-neutral-600">
           Nenhuma sala ou fila sua com “{search.trim()}”. Confira o nome ou apague a busca.
         </p>
       ) : null}
@@ -63,7 +63,7 @@ export function RoomPicker({
         onChoose={onChoose}
       />
       {g.now.length === 0 && g.later.length === 0 && !search.trim() ? (
-        <p className="text-slate-600">Nenhuma sala chama hoje uma fila que você atende.</p>
+        <p className="text-neutral-600">Nenhuma sala chama hoje uma fila que você atende.</p>
       ) : null}
     </div>
   );
@@ -90,7 +90,7 @@ function Group({
   if (rooms.length === 0) return null;
   return (
     <section className="flex flex-col gap-3.5">
-      <h3 className="font-black text-slate-700">
+      <h3 className="font-semibold text-neutral-700">
         {title} ({rooms.length})
       </h3>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4">
@@ -128,7 +128,7 @@ function Group({
           <Button variant="text" size="compact" onClick={() => setShown(shown + ROOMS_PER_GROUP)}>
             Mostrar mais {Math.min(ROOMS_PER_GROUP, rooms.length - shown)}
           </Button>
-          <span className="text-sm text-slate-500">
+          <span className="text-sm text-muted-foreground">
             Mostrando {shown} de {rooms.length}. Busque pelo nome para achar mais rápido.
           </span>
         </div>

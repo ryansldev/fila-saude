@@ -13,7 +13,7 @@ export function OpenPill({ open }: { open: boolean }) {
   return (
     <span
       className={`rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap ${
-        open ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"
+        open ? "bg-success-bg text-success-ink" : "bg-danger-bg text-danger-ink"
       }`}
     >
       {open ? "aberta" : "fechada"}
@@ -56,15 +56,15 @@ export function SpecialDates({
   return (
     <div className="flex flex-col gap-3">
       {rows.length > 0 ? (
-        <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+        <ul className="divide-y divide-neutral-100 rounded-lg border border-border bg-card">
           {rows.map((r) =>
             editing !== null && editing === dates[r.index] ? (
               <li key={r.index}>{form(editing)}</li>
             ) : (
               <li key={r.index} className="flex items-center gap-3 px-3.5 py-2.5">
                 <div className="flex flex-1 flex-col">
-                  <b className="text-sm text-slate-900">{r.name}</b>
-                  <span className="text-sm text-slate-600">{r.line}</span>
+                  <b className="text-sm text-foreground">{r.name}</b>
+                  <span className="text-sm text-neutral-600">{r.line}</span>
                 </div>
                 <OpenPill open={r.open} />
                 <Button type="button" variant="text" size="compact" onClick={() => setEditing(dates[r.index] ?? null)}>
@@ -100,7 +100,7 @@ export function SpecialDates({
             <PlusIcon data-icon="inline-start" />
             Adicionar data especial
           </Button>
-          {count.limit ? <span className="text-xs text-slate-500">{count.limit}</span> : null}
+          {count.limit ? <span className="text-xs text-muted-foreground">{count.limit}</span> : null}
         </div>
       )}
     </div>

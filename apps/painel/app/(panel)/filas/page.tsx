@@ -69,7 +69,7 @@ export default function Queues() {
         <DataTable header={["Nome", "Senha", "Como chega", "Quem atende", "Depois", ""]}>
           {queues.items.map((q) => (
             <TableRow key={q.id}>
-              <TableCell className="font-semibold text-slate-900">{q.name}</TableCell>
+              <TableCell className="font-semibold text-foreground">{q.name}</TableCell>
               <TableCell>{q.prefix ? `${q.prefix}-001` : "a de quem encaminha"}</TableCell>
               <TableCell className="whitespace-normal">
                 {q.channels.map((c) => CHANNEL[c.channel]).join(", ")}
@@ -104,7 +104,7 @@ export default function Queues() {
           ))}
           {queues.items.length === 0 && !queues.error ? (
             <TableRow>
-              <TableCell colSpan={6} className="py-8 text-center text-slate-500">
+              <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                 Nenhuma fila nesta unidade. Use "Nova fila".
               </TableCell>
             </TableRow>
