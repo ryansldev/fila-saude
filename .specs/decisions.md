@@ -103,6 +103,7 @@ Registro curto de cada decisão: o que, por quê e quais regras muda. A regra em
 | AD-098 | TDD só no back; no front, a regra em `lib/` com teste, sem test-first | ativa |
 | AD-099 | Volta o fluxo do gstack: uma branch e uma PR por feature, sem feature flag por enquanto | ativa |
 | AD-100 | Duas chamadas em casa por etapa: perdeu a 1ª, vai para o fim; perdeu a última, sai da fila | ativa |
+| AD-106 | O botão da web ganha o relevo do botão do app (referência: Duolingo) | ativa |
 | PD-01..PD-31 | Arquitetura do MVP | ativas (ver [plan](features/mvp-filas/plan.md); PD-14..PD-31 detalhadas nos planos das fases 1B e 2) |
 
 ## Produto
@@ -563,7 +564,7 @@ Você, 2026-12-19: "vamos fazer o DS completo do Fila Saúde [...] Todo o DS vai
 **Por quê:** um componente feito uma vez aparece igual em toda a web, e uma página nova sai montando peças prontas; dois kits lado a lado se afastam com o tempo, o problema que o design system veio resolver.
 
 ### AD-104 · A web na direção "Sóbrio": Inter, bordas finas, sem relevo
-2026-12-19 · ativa · Muda: AD-102 na web (a Geist e a Nunito no painel) e o relevo do botão do painel no [design system](features/design-system/design.md)
+2026-12-19 · parcial (AD-106) · Muda: AD-102 na web (a Geist e a Nunito no painel) e o relevo do botão do painel no [design system](features/design-system/design.md)
 Você, 2026-12-19, sobre as três direções do [canvas](https://claude.ai/artifact/K65jfXStebTM7hy9ssCEHk): "troca a Geist pela Inter", e depois "B". **Fica:** na web, Inter em toda a interface e Nunito só na marca; bordas de 1 px, sombra quase nula, cantos de 8 a 10 px, densidade de ferramenta; o azul `#1f5fbf` (trocado pelo azul do Fila Saúde na AD-105). Os princípios e os tokens estão no [design.md](features/design-system/design.md#a-web-a-partir-de-2026-12-19-ad-103-ad-104). O app não muda (Nunito e relevo).
 
 **Por quê:** quem opera a fila passa o dia na tela, e o dado precisa vir na frente; a marca fica no nome e no azul.
@@ -573,6 +574,12 @@ Você, 2026-12-19, sobre as três direções do [canvas](https://claude.ai/artif
 Você, 2026-12-20, na vitrine do design system: "tem que sempre usar o azul do fila saude". **Fica:** a escala azul da web sai do `COLOR` de `packages/design/tokens.ts`, o mesmo do app e do painel: a marca (logo, ícone) é `#2e86de`, a ação (botão, link, foco) é `#1a73c8` e o pressionado é `#185b9a`; os passos do meio são só tons entre eles. Nenhuma tela inventa outro azul; o teste do `packages/design` trava isso.
 
 **Por quê:** o azul é a marca; um tom diferente na web faz o site, o painel e o app parecerem produtos diferentes.
+
+### AD-106 · O botão da web ganha o relevo do botão do app (referência: Duolingo)
+2026-12-21 · ativa · Muda: o "sem relevo" da AD-104, só no botão
+Você, 2026-12-21, na revisão do design system: "ainda nao tá bom, manda o taste skill usar o duolingo como referencia pros botoes". **Fica:** o botão de `@fila-saude/ui` tem uma base mais escura embaixo (3 px no padrão, 2 no compacto, 4 no grande) que some quando ele afunda ao ser pressionado, cantos de 8 a 12 px e texto em negrito. O principal é azul cheio com a base azul-escura; o secundário e o de contorno vermelho são brancos, com borda e base cinza-claras (`neutral-300`) e o texto na cor da ação, como no app; o botão de texto não tem relevo; desabilitado fica plano. O resto da web (campos, cartões, tabelas) segue a AD-104.
+
+**Por quê:** o botão sóbrio, de borda fina, não parecia clicável nem combinava com o app; o relevo é a marca do Fila Saúde no app e agora também na web.
 
 ## Arquitetura
 

@@ -21,7 +21,7 @@ describe("Button do design system", () => {
       </Button>,
     );
     expect(classes(screen.getByRole("button", { name: "Recusou" }))).toEqual(
-      expect.arrayContaining(["border-danger-solid", "text-danger-ink", "h-8"]),
+      expect.arrayContaining(["border-neutral-300", "text-danger-ink", "h-8"]),
     );
   });
 

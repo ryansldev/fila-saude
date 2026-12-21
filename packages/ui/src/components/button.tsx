@@ -4,33 +4,50 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { Loader2Icon, type LucideIcon } from "lucide-react";
 
 /**
- * O botão da web (AD-104, "Sóbrio"): cheio só na ação principal; o resto com borda fina ou só texto. Foco no anel
- * azul; pressionado desce 1 px; desabilitado esmaece. As variações têm os mesmos nomes do botão do app.
+ * O botão da web, com o relevo do botão do app (referência: Duolingo, AD-106): uma base mais escura embaixo
+ * (`--lip`, na altura `--relief`) que some quando o botão afunda ao ser pressionado. Cheio só na ação principal;
+ * o secundário é branco com borda e base cinza-claras; o botão de texto não tem relevo. Foco no anel azul;
+ * desabilitado fica plano e esmaecido. As variações têm os mesmos nomes do botão do app.
  */
 const buttonVariants = cva(
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md border font-medium whitespace-nowrap transition-[background-color,border-color,color,box-shadow] duration-150 outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:border-ring active:not-disabled:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  [
+    "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 border font-bold whitespace-nowrap outline-none select-none",
+    "shadow-[0_var(--relief)_0_var(--lip)] transition-[transform,box-shadow,background-color,border-color,color] duration-100 ease-(--ds-ease-out)",
+    "active:not-disabled:translate-y-[calc(var(--relief)-1px)] active:not-disabled:shadow-[0_1px_0_var(--lip)]",
+    "focus-visible:ring-3 focus-visible:ring-ring/40",
+    "disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none",
+    "motion-reduce:active:not-disabled:translate-y-0",
+    "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  ],
   {
     variants: {
       variant: {
-        primary: "border-brand-700 bg-primary text-primary-foreground shadow-xs hover:bg-brand-700",
-        // O rótulo já identifica o botão: a borda só contorna, clara, com a sombra mínima dando o volume.
+        primary:
+          "border-transparent bg-primary text-primary-foreground [--lip:var(--color-brand-800)] hover:bg-brand-500",
         secondary:
-          "border-neutral-300 bg-card text-foreground shadow-xs hover:border-neutral-400 hover:bg-neutral-50 aria-expanded:border-neutral-400 aria-expanded:bg-neutral-50",
-        success: "border-success-solid bg-success-solid text-white shadow-xs hover:brightness-95",
-        danger: "border-danger-solid bg-danger-solid text-white shadow-xs hover:brightness-95",
-        outlineDanger: "border-danger-solid bg-card text-danger-ink shadow-xs hover:bg-danger-bg",
-        text: "border-transparent text-brand-700 hover:bg-neutral-100",
-        dangerText: "border-transparent text-danger-ink hover:bg-danger-bg",
+          "border-2 border-neutral-300 bg-card text-brand-700 [--lip:var(--color-neutral-300)] hover:bg-neutral-50 aria-expanded:bg-neutral-50",
+        success:
+          "border-transparent bg-success-solid text-white [--lip:color-mix(in_oklab,var(--color-success-solid)_70%,black)] hover:brightness-105",
+        danger:
+          "border-transparent bg-danger-solid text-white [--lip:color-mix(in_oklab,var(--color-danger-solid)_70%,black)] hover:brightness-105",
+        outlineDanger:
+          "border-2 border-neutral-300 bg-card text-danger-ink [--lip:var(--color-neutral-300)] hover:bg-danger-bg",
+        text: "border-transparent font-semibold text-brand-700 [--relief:0px] hover:bg-neutral-100",
+        dangerText: "border-transparent font-semibold text-danger-ink [--relief:0px] hover:bg-danger-bg",
       },
       size: {
-        default: "h-9 px-3.5 text-base",
-        compact: "h-8 px-2.5 text-sm",
-        large: "h-11 px-5 text-lg",
-        icon: "size-9 p-0",
-        iconCompact: "size-8 p-0",
-        iconSmall: "size-6 rounded-sm p-0 [&_svg:not([class*='size-'])]:size-3.5",
+        default: "h-9 rounded-[10px] px-3.5 text-base [--relief:3px]",
+        compact: "h-8 rounded-lg px-2.5 text-sm [--relief:2px]",
+        large: "h-11 rounded-xl px-5 text-lg [--relief:4px]",
+        icon: "size-9 rounded-[10px] p-0 [--relief:3px]",
+        iconCompact: "size-8 rounded-lg p-0 [--relief:2px]",
+        iconSmall: "size-6 rounded-md p-0 [--relief:2px] [&_svg:not([class*='size-'])]:size-3.5",
       },
     },
+    compoundVariants: [
+      // O botão de texto não tem relevo em nenhum tamanho.
+      { variant: ["text", "dangerText"], className: "[--relief:0px] shadow-none active:not-disabled:translate-y-px" },
+    ],
     defaultVariants: { variant: "primary", size: "default" },
   },
 );

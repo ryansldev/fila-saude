@@ -45,7 +45,7 @@ O painel, a TV e o site passam a ter um design system próprio da web, num pacot
 ### Princípios da web
 
 - **O dado na frente, a ferramenta some.** A equipe passa o dia na tela: bordas de 1 px, sombra quase nula, cantos de 8 a 10 px, densidade de ferramenta de trabalho. Cor forte só onde pede ação ou estado.
-- **Um botão principal por área.** O azul cheio (`brand-600`) é a ação principal; o resto é secundário (borda) ou texto.
+- **Um botão principal por área.** O azul cheio (`brand-600`) é a ação principal; o resto é secundário (branco, borda cinza-clara) ou texto. O botão tem o relevo do app, menor: uma base mais escura que afunda ao clicar (3 px no padrão; [AD-106](../../decisions.md)). É a única peça da web com relevo.
 - **Estado nunca só pela cor.** Todo estado tem palavra, e o risco tem o nome; as cinco cores do Manchester também diferem em claridade (teste).
 - **Contraste AA sempre.** 4,5 em texto e 3 em ícone e borda de controle; cada par de cor do DS está num teste (`READABLE`, `packages/design/web.ts`). Foco sempre visível, no anel azul.
 - **Inter na interface, Nunito na marca.** A Inter em todo texto, com algarismos de mesma largura nos números (`.ds-num`); a Nunito só no nome "fila saúde".
