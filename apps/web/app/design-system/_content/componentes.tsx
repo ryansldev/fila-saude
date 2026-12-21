@@ -89,7 +89,7 @@ import { Switch } from "@fila-saude/ui/components/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@fila-saude/ui/components/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@fila-saude/ui/components/tabs";
 import { Textarea } from "@fila-saude/ui/components/textarea";
-import { Ticket } from "@fila-saude/ui/components/ticket";
+import { Ticket, TicketText } from "@fila-saude/ui/components/ticket";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@fila-saude/ui/components/tooltip";
 import {
   CircleAlertIcon,
@@ -413,7 +413,7 @@ export function Cartoes() {
                   >
                     <ItemMedia>
                       <Badge variant="outline" className="ds-num w-16 justify-center">
-                        {r.ticket}
+                        <TicketText>{r.ticket}</TicketText>
                       </Badge>
                     </ItemMedia>
                     <ItemContent>
@@ -647,7 +647,9 @@ export function Tabela() {
               <TableBody>
                 {ROWS.map((r) => (
                   <TableRow key={r.ticket}>
-                    <TableCell className="ds-num font-medium">{r.ticket}</TableCell>
+                    <TableCell className="ds-num font-medium">
+                      <TicketText>{r.ticket}</TicketText>
+                    </TableCell>
                     <TableCell>{r.name}</TableCell>
                     <TableCell className="text-neutral-600">{r.queue}</TableCell>
                     <TableCell>

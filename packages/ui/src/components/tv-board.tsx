@@ -1,4 +1,5 @@
 import { Logo } from "@fila-saude/ui/components/brand";
+import { TicketText } from "@fila-saude/ui/components/ticket";
 import { cn } from "@fila-saude/ui/lib/utils";
 import { ArrowRightIcon, FootprintsIcon, UsersIcon } from "lucide-react";
 
@@ -62,7 +63,7 @@ function TvBoard({
             // A cada chamada (e rechamada: outro id) a senha e a sala entram de novo.
             <div key={current.id} className="ds-moment flex max-w-full flex-col items-center gap-[0.8cqw]">
               <p className="ds-num max-w-full truncate text-[11cqw] leading-none font-bold tracking-wide">
-                {current.ticket}
+                <TicketText>{current.ticket}</TicketText>
               </p>
               <p className="flex max-w-full items-center gap-[1cqw] text-[3.6cqw] font-semibold">
                 <ArrowRightIcon className="size-[3.4cqw] shrink-0" aria-hidden />
@@ -86,7 +87,9 @@ function TvBoard({
                 key={c.id}
                 className="ds-enter flex items-baseline justify-between gap-[1cqw] border-t-[0.1cqw] border-border py-[0.9cqw] first:border-t-0"
               >
-                <span className="ds-num text-[2.1cqw] font-bold">{c.ticket}</span>
+                <span className="ds-num text-[2.1cqw] font-bold">
+                  <TicketText>{c.ticket}</TicketText>
+                </span>
                 <span className="truncate text-[1.5cqw] text-neutral-600">{c.destination.toLowerCase()}</span>
               </li>
             ))}

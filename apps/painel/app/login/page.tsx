@@ -2,6 +2,7 @@
 
 import { Logo } from "@fila-saude/ui/components/brand";
 import { Card } from "@fila-saude/ui/components/card";
+import { TicketText } from "@fila-saude/ui/components/ticket";
 import { useRouter } from "next/navigation";
 import { LoginForm } from "@/components/login-form";
 
@@ -16,7 +17,9 @@ function ExampleCall() {
     <div aria-hidden className="w-full max-w-md select-none">
       <Card className="gap-0 p-8">
         <p className="text-sm font-semibold text-brand-600">chamando agora</p>
-        <p className="mt-2 ds-num text-7xl font-semibold tracking-wider">C-012</p>
+        <p className="mt-2 ds-num text-7xl font-semibold tracking-tight">
+          <TicketText>C-012</TicketText>
+        </p>
         <p className="mt-1 text-2xl font-semibold text-neutral-600">consultório 3</p>
       </Card>
       <ul className="mt-5 flex flex-col gap-2 px-2">

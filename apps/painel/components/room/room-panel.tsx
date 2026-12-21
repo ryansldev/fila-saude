@@ -5,6 +5,7 @@ import { Button } from "@fila-saude/ui/components/button";
 import { Card } from "@fila-saude/ui/components/card";
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@fila-saude/ui/components/item";
 import { RiskPicker } from "@fila-saude/ui/components/risk-picker";
+import { TicketText } from "@fila-saude/ui/components/ticket";
 import {
   ArrowRightIcon,
   CheckIcon,
@@ -105,7 +106,9 @@ function RoomQueue({ op, now }: { op: RoomOperation; now: number }) {
           {op.upcoming.length === 0 ? <li className="text-sm text-muted-foreground">ninguém ainda</li> : null}
           {op.upcoming.map((p) => (
             <Badge key={p.ticket} variant="outline" render={<li />} className="text-foreground">
-              <span className="ds-num font-semibold">{p.ticket}</span>
+              <span className="ds-num font-semibold">
+                <TicketText>{p.ticket}</TicketText>
+              </span>
               {p.name}
               <span className="text-muted-foreground">{waitText(p.presentSince, now)}</span>
             </Badge>
@@ -124,7 +127,9 @@ function RoomQueue({ op, now }: { op: RoomOperation; now: number }) {
           {op.onTheWay.length === 0 ? <li className="text-sm text-muted-foreground">ninguém</li> : null}
           {op.onTheWay.map((p) => (
             <Badge key={p.ticket} variant="neutral" render={<li />} className="border-dashed before:hidden">
-              <span className="ds-num font-semibold">{p.ticket}</span>
+              <span className="ds-num font-semibold">
+                <TicketText>{p.ticket}</TicketText>
+              </span>
               {p.name}
             </Badge>
           ))}
@@ -445,7 +450,9 @@ function Called({
         className="flex-row flex-wrap items-center justify-between gap-4 px-5"
       >
         <div className="flex items-center gap-5">
-          <span className="ds-num text-5xl font-semibold tracking-tight text-primary">{called.ticket}</span>
+          <span className="ds-num text-5xl font-semibold tracking-tight text-primary">
+            <TicketText>{called.ticket}</TicketText>
+          </span>
           <div className="flex flex-col gap-1">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               {phase === "called" ? "chamado, esperando entrar" : "na sua sala"}
