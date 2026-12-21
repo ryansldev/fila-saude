@@ -1,11 +1,21 @@
 "use client";
 
-import { BrandMark } from "@fila-saude/ui/components/brand";
+import { BrandMark, Logo } from "@fila-saude/ui/components/brand";
 import { Button } from "@fila-saude/ui/components/button";
-import { NavGroup, NavItem, NavMenu, Shell, ShellMain, ShellSidebar, ShellUser } from "@fila-saude/ui/components/shell";
+import { PageSearch } from "@fila-saude/ui/components/page-search";
+import {
+  NavGroup,
+  NavItem,
+  NavMenu,
+  Shell,
+  ShellBar,
+  ShellMain,
+  ShellSidebar,
+  ShellUser,
+} from "@fila-saude/ui/components/shell";
 import { Toaster } from "@fila-saude/ui/components/sonner";
 import { Spinner } from "@fila-saude/ui/components/spinner";
-import { CircleIcon, LogOutIcon } from "lucide-react";
+import { CircleIcon, LogOutIcon, PanelLeftIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
@@ -50,6 +60,7 @@ function Frame({ children }: { children: ReactNode }) {
   const path = usePathname();
   const me = useMe();
   const { current: unitId, all: units, choose } = usePanelUnit();
+  const [collapsed, setCollapsed] = useCollapsedMenu();
 
   useEffect(() => {
     if (me.state === "anonymous") router.replace("/login");
@@ -90,20 +101,28 @@ function Frame({ children }: { children: ReactNode }) {
 
   return (
     <Shell>
-      <ShellSidebar>
-        <BrandMark className="px-5" />
-        <UnitInMenu />
-        <NavMenu aria-label="Menu do painel" className="flex-1 overflow-y-auto px-3">
+      <ShellSidebar collapsed={collapsed}>
+        {collapsed ? <Logo className="mx-auto size-7 text-primary" /> : <BrandMark className="px-5" />}
+        {collapsed ? null : <UnitInMenu />}
+        <NavMenu aria-label="Menu do painel" className={`flex-1 overflow-y-auto ${collapsed ? "px-2" : "px-3"}`}>
           {groups.map((g) => (
             <NavGroup key={g.id} title={g.title}>
               {g.items.map((item) => {
                 const Icon = MENU_ICONS[item.href] ?? CircleIcon;
                 const current = active(item.href);
                 return (
-                  <NavItem key={item.href} render={<Link href={item.href} />} current={current}>
+                  <NavItem
+                    key={item.href}
+                    render={<Link href={item.href} />}
+                    current={current}
+                    title={collapsed ? item.label : undefined}
+                    className={collapsed ? "justify-center" : undefined}
+                  >
                     <Icon aria-hidden />
-                    {item.label}
-                    {item.href === "/agendamento" ? <MenuCounter /> : null}
+                    <span className={collapsed ? "sr-only" : "contents"}>
+                      {item.label}
+                      {item.href === "/agendamento" ? <MenuCounter /> : null}
+                    </span>
                   </NavItem>
                 );
               })}
@@ -127,6 +146,26 @@ function Frame({ children }: { children: ReactNode }) {
         {leaveError ? <Notice text={leaveError} className="mx-3" /> : null}
       </ShellSidebar>
       <ShellMain>
+        <ShellBar>
+          <Button
+            variant="text"
+            size="iconCompact"
+            icon={PanelLeftIcon}
+            aria-label={collapsed ? "Abrir o menu" : "Recolher o menu"}
+            aria-expanded={!collapsed}
+            title={collapsed ? "Abrir o menu" : "Recolher o menu"}
+            onClick={() => setCollapsed(!collapsed)}
+          />
+          <PageSearch
+            className="ml-auto"
+            items={menu.map((i) => ({
+              value: i.href,
+              label: i.label,
+              group: GROUPS.find((g) => g.id === i.group)?.title,
+            }))}
+            pick={(href) => router.push(href)}
+          />
+        </ShellBar>
         <SignalBand unitId={unitId} profiles={profiles.map((p) => p.profile)} />
         <DialogsProvider>
           <ProtectedContent path={path} profiles={profiles}>
@@ -137,4 +176,17 @@ function Frame({ children }: { children: ReactNode }) {
       </ShellMain>
     </Shell>
   );
+}
+
+const COLLAPSED_KEY = "painel:menu-recolhido";
+
+/** Menu recolhido ou aberto, guardado no navegador: volta como a pessoa deixou. */
+function useCollapsedMenu(): [boolean, (v: boolean) => void] {
+  const [collapsed, set] = useState(false);
+  useEffect(() => set(localStorage.getItem(COLLAPSED_KEY) === "1"), []);
+  const change = useCallback((v: boolean) => {
+    set(v);
+    localStorage.setItem(COLLAPSED_KEY, v ? "1" : "0");
+  }, []);
+  return [collapsed, change];
 }

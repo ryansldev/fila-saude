@@ -240,4 +240,48 @@ function Columns({
   );
 }
 
-export { Columns, Meter, Trend };
+/**
+ * O anel: uma parte do todo (0 a 1) em volta, com o número no meio. A parte em `chart-1` (ou no verde de "deu
+ * certo", com `tone="success"`), o resto em cinza-claro. Quem usa escreve a legenda ao lado, na mesma cor.
+ */
+function Ring({
+  value,
+  label,
+  tone = "chart",
+  className,
+}: {
+  value: number;
+  tone?: "chart" | "success";
+  /** O que vai no meio (ex.: "85%"). */
+  label: string;
+  className?: string;
+}) {
+  const r = 42;
+  const length = 2 * Math.PI * r;
+  const part = Math.max(0, Math.min(1, value));
+  return (
+    <div data-slot="ring" className={cn("relative size-36", className)}>
+      <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden="true" focusable="false">
+        <circle cx="50" cy="50" r={r} fill="none" strokeWidth="11" className="stroke-neutral-100" />
+        <circle
+          cx="50"
+          cy="50"
+          r={r}
+          fill="none"
+          strokeWidth="11"
+          strokeLinecap="round"
+          strokeDasharray={`${part * length} ${length}`}
+          className={cn(
+            "transition-[stroke-dasharray] duration-300 ease-(--ds-ease-out) motion-reduce:transition-none",
+            tone === "success" ? "stroke-success-solid" : "stroke-chart-1",
+          )}
+        />
+      </svg>
+      <span className="ds-num absolute inset-0 flex items-center justify-center text-2xl font-semibold tracking-tight">
+        {label}
+      </span>
+    </div>
+  );
+}
+
+export { Columns, Meter, Ring, Trend };

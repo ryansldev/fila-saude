@@ -5,7 +5,7 @@ import { Badge } from "@fila-saude/ui/components/badge";
 import { BrandMark, DrLino } from "@fila-saude/ui/components/brand";
 import { Button } from "@fila-saude/ui/components/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@fila-saude/ui/components/card";
-import { Meter, Trend } from "@fila-saude/ui/components/chart";
+import { Meter, Ring, Trend } from "@fila-saude/ui/components/chart";
 import { EntryQr } from "@fila-saude/ui/components/entry-qr";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@fila-saude/ui/components/field";
 import { Input } from "@fila-saude/ui/components/input";
@@ -17,6 +17,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@fila-saude/ui/components/item";
+import { PageSearch } from "@fila-saude/ui/components/page-search";
 import { type RiskColor, RiskPicker } from "@fila-saude/ui/components/risk-picker";
 import { RoomCard } from "@fila-saude/ui/components/room-card";
 import {
@@ -25,6 +26,7 @@ import {
   NavMenu,
   PageHeader,
   Shell,
+  ShellBar,
   ShellMain,
   ShellSidebar,
   ShellUser,
@@ -39,6 +41,7 @@ import {
   ListOrderedIcon,
   LogOutIcon,
   MonitorIcon,
+  PanelLeftIcon,
   PlusIcon,
   UsersIcon,
 } from "lucide-react";
@@ -65,7 +68,7 @@ export function Casca() {
       >
         <Example
           className="block p-0"
-          code={`<Shell>\n  <ShellSidebar>\n    <NavMenu aria-label="Menu do painel">\n      <NavGroup title="Gestão">\n        <NavItem render={<Link href="/indicadores" />} current>…</NavItem>\n      </NavGroup>\n    </NavMenu>\n    <ShellUser name="Ana Souza" detail="ana.souza" action={…} />\n  </ShellSidebar>\n  <ShellMain>…</ShellMain>\n</Shell>`}
+          code={`<Shell>\n  <ShellSidebar>\n    <NavMenu aria-label="Menu do painel">\n      <NavGroup title="Gestão">\n        <NavItem render={<Link href="/indicadores" />} current>…</NavItem>\n      </NavGroup>\n    </NavMenu>\n    <ShellUser name="Ana Souza" detail="ana.souza" action={…} />\n  </ShellSidebar>\n  <ShellMain>\n    <ShellBar>\n      <Button variant="text" icon={PanelLeftIcon} aria-label="Recolher o menu" />\n      <PageSearch className="ml-auto" items={…} pick={(href) => router.push(href)} />\n    </ShellBar>\n    …\n  </ShellMain>\n</Shell>`}
         >
           <Shell className="h-auto">
             <ShellSidebar className="h-auto">
@@ -109,6 +112,18 @@ export function Casca() {
               />
             </ShellSidebar>
             <ShellMain>
+              <ShellBar className="static">
+                <Button variant="text" size="iconCompact" icon={PanelLeftIcon} aria-label="Recolher o menu" />
+                <PageSearch
+                  className="ml-auto"
+                  items={[
+                    { value: "filas", label: "Filas", group: "Atendimento" },
+                    { value: "equipe", label: "Equipe", group: "Configuração" },
+                  ]}
+                  pick={() => undefined}
+                  shortcut={false}
+                />
+              </ShellBar>
               <PageHeader
                 title="Filas"
                 description="As filas de cada serviço da unidade e quem cuida de cada uma."
@@ -215,6 +230,20 @@ export function NumerosEGraficos() {
               </li>
             ))}
           </ul>
+        </Example>
+      </DocSection>
+      <DocSection
+        title="Anel"
+        lead="Uma parte do todo com o número no meio, quando ela é a resposta (nos Indicadores, quantos de quem entrou foram atendidos). A legenda fica ao lado, na mesma cor."
+      >
+        <Example code={`<Ring value={0.85} tone="success" label="85%" />`}>
+          <div className="flex items-center gap-5">
+            <Ring value={0.85} tone="success" label="85%" />
+            <p className="text-sm text-neutral-600">
+              <b className="ds-num text-foreground">93</b> atendidos de <b className="ds-num text-foreground">109</b>{" "}
+              que entraram
+            </p>
+          </div>
         </Example>
       </DocSection>
     </>

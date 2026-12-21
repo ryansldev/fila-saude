@@ -1,11 +1,11 @@
 "use client";
 
-import { AGE_BANDS, localDate } from "@fila-saude/domain";
+import { AGE_BANDS, firstName, localDate } from "@fila-saude/domain";
 import type { Indicators, NetworkIndicators } from "@fila-saude/schemas/unit";
 import { Badge, StatusDot } from "@fila-saude/ui/components/badge";
 import { Button } from "@fila-saude/ui/components/button";
 import { Card, CardGroup } from "@fila-saude/ui/components/card";
-import { Columns, Meter, Trend } from "@fila-saude/ui/components/chart";
+import { Columns, Meter, Ring, Trend } from "@fila-saude/ui/components/chart";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@fila-saude/ui/components/item";
 import { PeriodPicker } from "@fila-saude/ui/components/period-picker";
 import { PageHeader } from "@fila-saude/ui/components/shell";
@@ -159,6 +159,9 @@ export function IndicatorsView() {
           ) : null
         }
       />
+      {me.state === "authenticated" ? (
+        <p className="-mb-2 text-xl font-semibold tracking-tight">Olá, {firstName(me.me.name)}</p>
+      ) : null}
       {unit || onNetwork ? (
         <Body
           q={q}
@@ -492,8 +495,9 @@ const KPIS: { card: CardId; label: string; unit: string; kind: ChangeKind; shape
 ];
 
 /**
- * O resumo do topo: a conclusão numa frase e os 4 números, cada um no seu cartão, com a variação e a tendência. O
- * primeiro (atendidos) fica grande, com o gráfico alto; os outros três ficam empilhados ao lado.
+ * O resumo do topo, em cartões: a conclusão numa frase; os atendidos num cartão largo, com o gráfico alto, e o anel
+ * do que aconteceu com quem entrou ao lado; embaixo, espera, faltas e app. Os 4 números ficam na região "Números do
+ * período" (que não desenha caixa: os cartões dela entram na grade).
  */
 function Summary({ m, name }: { m: Indicators; name: string }) {
   return (
@@ -501,35 +505,75 @@ function Summary({ m, name }: { m: Indicators; name: string }) {
       <h2 id="resumo" className="max-w-[860px] text-[15px] font-normal text-neutral-600">
         {summaryHeadline(name, m)}
       </h2>
-      <section aria-label="Números do período" className="grid gap-4 lg:grid-cols-3 lg:grid-rows-3">
-        {KPIS.map((c, i) => {
-          const value = cardValue(m.current, c.card);
-          const delta = change(value, cardValue(m.previous, c.card), c.kind);
-          const main = i === 0;
-          return (
-            <Card key={c.card} className={cn("gap-0 p-0", main && "lg:col-span-2 lg:row-span-3")}>
-              <Stat
-                label={c.label}
-                value={value}
-                unit={c.unit.trim()}
-                delta={delta ? { ...delta, versus: versus(m) } : null}
-                className={cn(main && "h-full pb-5")}
+      <div className="grid gap-4 lg:grid-cols-3">
+        <section aria-label="Números do período" className="contents">
+          {KPIS.map((c, i) => {
+            const value = cardValue(m.current, c.card);
+            const delta = change(value, cardValue(m.previous, c.card), c.kind);
+            const main = i === 0;
+            return (
+              <Card
+                key={c.card}
+                className={cn("gap-0 p-0", main && "lg:col-span-2 lg:row-start-1", !main && "lg:row-start-2")}
               >
-                <Trend
-                  points={m.series.map((b) => ({ label: bucketLabel(b.key, m.bucket), value: cardValue(b, c.card) }))}
-                  unit={c.unit}
+                <Stat
                   label={c.label}
-                  shape={c.shape}
-                  small={!main}
-                  tall={main}
-                  className={cn(main && "flex flex-1 flex-col pt-6")}
-                />
-              </Stat>
-            </Card>
-          );
-        })}
-      </section>
+                  value={value}
+                  unit={c.unit.trim()}
+                  delta={delta ? { ...delta, versus: versus(m) } : null}
+                  className={cn(main && "h-full pb-5")}
+                >
+                  <Trend
+                    points={m.series.map((b) => ({ label: bucketLabel(b.key, m.bucket), value: cardValue(b, c.card) }))}
+                    unit={c.unit}
+                    label={c.label}
+                    shape={c.shape}
+                    small={!main}
+                    tall={main}
+                    className={cn(main && "flex flex-1 flex-col pt-6")}
+                  />
+                </Stat>
+              </Card>
+            );
+          })}
+        </section>
+        <Outcome people={m.current.people} />
+      </div>
     </section>
+  );
+}
+
+/** O anel do resumo: quantos de quem entrou foram atendidos, e os desfechos mais comuns ao lado. */
+function Outcome({ people }: { people: Indicators["current"]["people"] }) {
+  const list = outcomes(people);
+  const attended = people.entered === 0 ? 0 : people.attended / people.entered;
+  return (
+    <Card
+      role="region"
+      aria-label="Atendidos de quem entrou"
+      className="gap-4 px-5 pt-4 pb-5 lg:col-start-3 lg:row-start-1"
+    >
+      <p className="text-sm font-medium text-neutral-600">Atendidos de quem entrou</p>
+      {people.entered === 0 ? (
+        <p className="text-sm text-muted-foreground">Ninguém entrou numa fila no período.</p>
+      ) : (
+        <div className="flex flex-1 flex-wrap items-center gap-5">
+          <Ring value={attended} tone="success" label={`${Math.round(attended * 100)}%`} />
+          <ul className="flex min-w-0 flex-1 flex-col gap-2 text-sm">
+            {list.slice(0, 3).map((o) => (
+              <li key={o.key} className="flex items-center gap-2">
+                <span className="size-2 flex-none rounded-full" style={{ background: OUTCOME_COLORS[o.key] }} />
+                <span className="flex-1 text-neutral-700">{o.label}</span>
+                <b className="ds-num">{o.count.toLocaleString("pt-BR")}</b>
+              </li>
+            ))}
+            <li className="pt-1 text-neutral-600">
+              de <b className="ds-num text-foreground">{people.entered.toLocaleString("pt-BR")}</b> que entraram
+            </li>
+          </ul>
+        </div>
+      )}
+    </Card>
   );
 }
 
