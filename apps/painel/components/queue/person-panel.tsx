@@ -16,6 +16,7 @@ import { ArrowLeftIcon, CheckIcon, UserMinusIcon, XIcon } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Notice } from "@/components/form";
 import { documentFacts, guardianText, minutesSince, rowContext } from "@/lib/queue";
+import { PreRegistrationByCode } from "./pre-registration";
 import { rowId, Situation } from "./queue-table";
 
 export type AttendanceAnswer = { result: "matches" | "does_not_match"; reason?: string };
@@ -29,6 +30,7 @@ const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
  */
 export function PersonPanel({
   person,
+  unitId,
   open,
   now,
   canAttendance,
@@ -37,6 +39,7 @@ export function PersonPanel({
   onAnswer,
 }: {
   person: TodayItem;
+  unitId: string;
   open: boolean;
   now: number;
   canAttendance: boolean;
@@ -58,12 +61,14 @@ export function PersonPanel({
 
   const context = rowContext(i, now);
   const deciding = canAttendance && i.state === "remote";
-  const pending = i.pendingChecks.length > 0;
+  // Enviado e ainda não conferido: a mesma conferência valida o pré-cadastro (AD-111), com ou sem o QR recusado.
+  const sentCode = deciding && i.preRegistration?.state === "sent" ? i.preRegistration.code : null;
+  const pending = i.pendingChecks.length > 0 || sentCode !== null;
   const guardian = guardianText(i.guardian);
   const minutes = i.since ? minutesSince(i.since, now) : null;
   const time = minutes === 0 ? "Agora" : `${minutes} min`;
   const facts: [string, string][] = deciding
-    ? i.document
+    ? i.document && !sentCode
       ? documentFacts(i.document)
       : []
     : minutes === null
@@ -110,7 +115,7 @@ export function PersonPanel({
             {deciding ? (
               <p className="text-base text-neutral-600">
                 {pending
-                  ? `Falta ${context.text}. Compare com o documento da pessoa; se conferir, a presença já fica marcada.`
+                  ? `Falta ${i.pendingChecks.length > 0 ? context.text : "conferir o pré-cadastro"}. Compare com o documento da pessoa; se conferir, a presença já fica marcada.`
                   : "Compare com o documento da pessoa."}
               </p>
             ) : (
@@ -131,6 +136,7 @@ export function PersonPanel({
                 ))}
               </dl>
             ) : null}
+            {sentCode ? <PreRegistrationByCode unitId={unitId} code={sentCode} /> : null}
             {guardian ? <p className="text-base text-neutral-600">{capital(guardian.label)}.</p> : null}
             {refusing ? (
               <Field data-invalid={missing || undefined}>

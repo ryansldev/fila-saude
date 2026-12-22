@@ -11,11 +11,12 @@ import { PageHeader } from "@fila-saude/ui/components/shell";
 import { notify } from "@fila-saude/ui/components/sonner";
 import { Stat, StatGroup } from "@fila-saude/ui/components/stat";
 import { Segmented } from "@fila-saude/ui/components/toggle-group";
-import { CircleStopIcon, DoorOpenIcon, ListIcon, PlayIcon } from "lucide-react";
+import { CircleStopIcon, DoorOpenIcon, IdCardIcon, ListIcon, PlayIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import { Notice } from "@/components/form";
 import { type AttendanceAnswer, PersonPanel } from "@/components/queue/person-panel";
+import { PreRegistrationPanel } from "@/components/queue/pre-registration";
 import { QueueTable } from "@/components/queue/queue-table";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
@@ -75,6 +76,7 @@ export default function TodayListPage() {
   // `key` nova a cada abertura: a gaveta começa do zero. Ela segue montada ao fechar, até a animação acabar.
   const [opened, setOpened] = useState<{ person: TodayItem; key: number } | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [checkingId, setCheckingId] = useState(false);
   const [moved, setMoved] = useState<string | null>(null);
   // AD-087: o erro fica onde a pessoa agiu: na gaveta da pessoa (`id` do item) ou no topo (`session`).
   const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
@@ -84,6 +86,7 @@ export default function TodayListPage() {
   useEffect(() => {
     setRowError(null);
     setPanelOpen(false);
+    setCheckingId(false);
   }, [current]);
   useEffect(() => {
     if (!moved) return;
@@ -201,19 +204,26 @@ export default function TodayListPage() {
         title="Atendimentos do dia"
         description={unit?.name}
         actions={
-          session && allowed?.open ? (
-            <Button icon={PlayIcon} onClick={() => void changeSession(session.id, "open")}>
-              Abrir sessão
-            </Button>
-          ) : session && allowed?.close ? (
-            <Button
-              variant="outlineDanger"
-              icon={CircleStopIcon}
-              onClick={() => void changeSession(session.id, "close")}
-            >
-              Encerrar sessão
-            </Button>
-          ) : null
+          <>
+            {canAttendance ? (
+              <Button variant="secondary" icon={IdCardIcon} onClick={() => setCheckingId(true)}>
+                Conferir pré-cadastro
+              </Button>
+            ) : null}
+            {session && allowed?.open ? (
+              <Button icon={PlayIcon} onClick={() => void changeSession(session.id, "open")}>
+                Abrir sessão
+              </Button>
+            ) : session && allowed?.close ? (
+              <Button
+                variant="outlineDanger"
+                icon={CircleStopIcon}
+                onClick={() => void changeSession(session.id, "close")}
+              >
+                Encerrar sessão
+              </Button>
+            ) : null}
+          </>
         }
       />
       <Notice text={queue.error} />
@@ -349,12 +359,24 @@ export default function TodayListPage() {
         <PersonPanel
           key={opened.key}
           person={person}
+          unitId={current ?? ""}
           open={panelOpen}
           now={now}
           canAttendance={canAttendance}
           error={errorFor(person.id)}
           onClose={() => setPanelOpen(false)}
           onAnswer={answer}
+        />
+      ) : null}
+      {checkingId && current ? (
+        <PreRegistrationPanel
+          unitId={current}
+          onClose={() => setCheckingId(false)}
+          onCheck={(text) => {
+            setCheckingId(false);
+            notify.ok(text);
+            queue.reload();
+          }}
         />
       ) : null}
     </div>

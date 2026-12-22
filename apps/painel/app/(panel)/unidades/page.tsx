@@ -23,6 +23,7 @@ import {
   Section,
   Selection,
   SidePanel,
+  SwitchField,
   Text,
 } from "@/components/form";
 import { RowActions } from "@/components/page";
@@ -89,6 +90,20 @@ const KINDS: { value: UnitKind; label: string; description: string }[] = [
 const KIND_LABEL: Record<string, string> = Object.fromEntries(KINDS.map((t) => [t.value, t.label]));
 
 /** Rótulo sem a unidade entre parênteses: ela vai como sufixo do campo. */
+const PRE_REGISTRATION_RULES = [
+  {
+    field: "requiresPreRegistration",
+    label: "Pedir pré-cadastro",
+    description:
+      "A pessoa envia o endereço e a foto do documento antes de entrar na fila. A recepção confere na primeira ida.",
+  },
+  {
+    field: "onlyLinked",
+    label: "Só quem já foi conferido",
+    description: "A pessoa precisa levar o documento à recepção antes da primeira inscrição.",
+  },
+];
+
 const RULES: Record<(typeof CONFIG_FIELDS)[number]["field"], { label: string; suffix: string }> = {
   windowK: { label: "Janela de chamada (K)", suffix: "pessoas" },
   toleranceMin: { label: "Tolerância", suffix: "min" },
@@ -289,6 +304,7 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
   const [specialDates, setSpecialDates] = useState(unit.specialDates);
   const [effective, setEffective] = useState<EffectiveConfig | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
+  const [rules, setRules] = useState<Record<string, boolean>>({});
   const [errors, setErrors] = useState(WITHOUT_ERRORS);
   const [readError, setReadError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -325,7 +341,7 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
     if (Object.keys(notIntegers).length > 0) return setErrors({ general: null, fields: notIntegers });
     // Sem a config lida, só o horário vai (não dá para saber o que é próprio da unidade).
     const own = effective ? CONFIG_FIELDS.map((c) => c.field).filter((c) => inheritedField(effective, c).own) : [];
-    const config = effective ? configForSending(values, own) : {};
+    const config = effective ? { ...configForSending(values, own), ...rules } : {};
     const edit = { kind, ...hoursForSending(hours), specialDates };
     const body = Object.keys(config).length > 0 ? { ...edit, config } : edit;
     const invalid = validateClient(unitEditSchema, body);
@@ -403,6 +419,22 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
           </div>
         ) : null}
       </Section>
+      {effective ? (
+        <Section
+          title="Pré-cadastro"
+          description="Vale para quem entra pelo app. Uma sessão aberta ao público pode dispensar."
+        >
+          {PRE_REGISTRATION_RULES.map(({ field, label, description }) => (
+            <SwitchField
+              key={field}
+              label={label}
+              description={description}
+              checked={rules[field] ?? effective.values[field] === true}
+              onChange={(on) => setRules({ ...rules, [field]: on })}
+            />
+          ))}
+        </Section>
+      ) : null}
       <Notice text={errors.general} />
     </SidePanel>
   );
