@@ -40,7 +40,7 @@ Agendamento: considerados (A) sessões à esquerda e a sessão à direita, (B) q
 
 ## A web a partir de 2026-12-19 (AD-103, AD-104)
 
-O painel, a TV e o site passam a ter um design system próprio da web, num pacote shadcn ([plano](../ds-web/plano.md)). A direção escolhida é a **B, "Sóbrio"** ([canvas](https://claude.ai/artifact/K65jfXStebTM7hy9ssCEHk)). O app continua como descrito abaixo.
+O painel, a TV e o site passam a ter um design system próprio da web, num pacote shadcn ([plano](../../arquivo/planos/ds-web/plano.md)). A direção escolhida é a **B, "Sóbrio"** ([canvas](https://claude.ai/artifact/K65jfXStebTM7hy9ssCEHk)). O app continua como descrito abaixo.
 
 ### Princípios da web
 

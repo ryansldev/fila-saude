@@ -1,6 +1,6 @@
 # Plano: o design system completo da web (painel, TV e site)
 
-> Branch `feat/design-system-web`. Pedido seu (2026-12-19): "vamos fazer o DS completo do Fila Saúde pra poder aplicar. [...] Nao só um protótipo, mas o DS efetivamente feito e BEM feito. Todo o DS vai ser construido com base no shadcn e totalmente customizado. Vamos comecar desde os principios e componentes mais básicos até o mais complexos." Base de hoje: [design.md](../design-system/design.md) (AD-102).
+> Branch `feat/design-system-web`. Pedido seu (2026-12-19): "vamos fazer o DS completo do Fila Saúde pra poder aplicar. [...] Nao só um protótipo, mas o DS efetivamente feito e BEM feito. Todo o DS vai ser construido com base no shadcn e totalmente customizado. Vamos comecar desde os principios e componentes mais básicos até o mais complexos." Base de hoje: [design.md](../../../features/design-system/design.md) (AD-102).
 
 ## O que você decidiu
 
@@ -33,7 +33,7 @@
 - **Avisos:** cartão branco com uma barra de 4 px na cor do estado e o ícone na mesma cor; título escuro, descrição em cinza.
 - **Logo e Dr. Lino no pacote** (`brand.tsx`), já na tarefa 6: o topo da vitrine usa o logo, e o estado vazio, o Dr. Lino.
 - **`buttonVariants` direto num link** (sem o componente `Button`) não funde as classes: a borda transparente da base saiu da base e foi para as variações de texto, para o secundário mostrar a borda também num `<a>`.
-- **As `/docs` no estilo limpo** (seu pedido, 2026-12-20): ver [docs.md](../design-system/docs.md). Os títulos seguem em minúsculas, como estão no conteúdo.
+- **As `/docs` no estilo limpo** (seu pedido, 2026-12-20): ver [docs.md](../../../features/design-system/docs.md). Os títulos seguem em minúsculas, como estão no conteúdo.
 - **A vitrine e a casca só com peças do kit** (seu pedido, 2026-12-20: "não está reutilizando os componentes do próprio DS"): um só modelo de abas (o `Tabs` do kit) no topo das docs e da vitrine, nas páginas e nos blocos de código das docs; o segmentado virou a variante `segmented` do `ToggleGroup`, com a mesma cara. Trilha com o novo `Breadcrumb` do kit (está na página Navegação e filtros), cartões, molduras de tabela e anterior/próxima com o `Card`, buscas com o `InputGroup`, caixa, bolinha e chave com o `Field` e o `FieldLabel`. Fica feito à mão só o que o kit não tem: o menu lateral, o "Nesta página" e as amostras de cor.
 - **Botão de contorno vermelho com borda vermelha** (era cinza com texto vermelho e parecia quebrado, no gatilho da confirmação e no "Remover"). O cartão de exemplo mostra uma fila inteira (o estado numa pílula, três números e os próximos a chamar, com a ação no rodapé): o exemplo justifica o cartão.
 - **Paginação no modelo da sua referência** (a primeira linha da imagem): à esquerda, "Linhas por página" e "Página 1 de 25"; à direita, anterior e próxima com borda e poucos números (a primeira, a vizinha e a última), só texto, a atual em azul claro. Sem botões de primeira e última página.

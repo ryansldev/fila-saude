@@ -561,7 +561,7 @@ Você, 2026-12-18, na revisão dos Indicadores: "não precisa usar a Nunito em t
 
 ### AD-103 · Um design system da web num pacote shadcn, com vitrine no site
 2026-12-19 · ativa · Muda: o kit por app do [design system](features/design-system/design.md) (cada app com a sua pasta `components/ui`)
-Você, 2026-12-19: "vamos fazer o DS completo do Fila Saúde [...] Todo o DS vai ser construido com base no shadcn e totalmente customizado". **Fica:** painel, TV e site usam um pacote só de componentes (shadcn sobre Base UI, customizado pelos tokens de `packages/design`); o app segue os mesmos tokens e princípios com o kit dele ("Web num pacote só"). A equipe vê o DS numa página `/design-system` do site, feita com os componentes reais ("Página no site"). Ao entrar o DS, as telas já usam só ele, sem kit velho ao lado; redesenhar o layout de cada tela é outra feature ("DS + troca nas telas"). [Plano](features/ds-web/plano.md).
+Você, 2026-12-19: "vamos fazer o DS completo do Fila Saúde [...] Todo o DS vai ser construido com base no shadcn e totalmente customizado". **Fica:** painel, TV e site usam um pacote só de componentes (shadcn sobre Base UI, customizado pelos tokens de `packages/design`); o app segue os mesmos tokens e princípios com o kit dele ("Web num pacote só"). A equipe vê o DS numa página `/design-system` do site, feita com os componentes reais ("Página no site"). Ao entrar o DS, as telas já usam só ele, sem kit velho ao lado; redesenhar o layout de cada tela é outra feature ("DS + troca nas telas"). [Plano](arquivo/planos/ds-web/plano.md).
 
 **Por quê:** um componente feito uma vez aparece igual em toda a web, e uma página nova sai montando peças prontas; dois kits lado a lado se afastam com o tempo, o problema que o design system veio resolver.
 
@@ -605,7 +605,7 @@ Você, 2026-12-21, no protótipo da tela: "siga o DS"; "futuramente, vai ter fot
 2026-12-22 · ativa · Muda: RN-PERF-04, RN-PERF-05, RN-PERF-06, RN-PERF-07 e a matriz; ocupação + função de gestão + "Agendar" dão lugar a papéis
 Você, 2026-12-22: "precisamos simplificar"; "essa funcao nao seria role? reveja pra fazer um RBAC padrao"; "parece muito específico" (um papel por profissão); "o cara que gerencia vai poder criar as roles que quiser né?"; "pode liberar a funcao de excluir. Mas aí avisa que vao ficar sem as permissoes aqueles que tem ela"; e "show de bola, pode desenvolver". **Fica:** a pessoa tem um ou mais papéis em cada unidade, que se somam; as 7 permissões ficam só no papel. Seis papéis vêm prontos; a gestão municipal, e só ela, cria, ajusta e exclui os que não são do município, mesmo em uso, com o aviso de quem perde o quê. A profissão é uma por pessoa, sozinha não abre nada, e decide as filas que a pessoa chama e os atos reservados (classificar, encaminhar, respostas do questionário).
 
-**Por quê:** ocupação, função e "Agendar" eram três nomes para a mesma ideia, com 9 perfis por baixo que ninguém via; e só o gerente abria sessão, sem jeito de mudar. **Custo:** uma exceção para uma pessoa pede outro papel; ajustar um papel muda o acesso de todos que o têm. Desenho em [acesso-simples](features/acesso-simples/spec.md).
+**Por quê:** ocupação, função e "Agendar" eram três nomes para a mesma ideia, com 9 perfis por baixo que ninguém via; e só o gerente abria sessão, sem jeito de mudar. **Custo:** uma exceção para uma pessoa pede outro papel; ajustar um papel muda o acesso de todos que o têm. Desenho em [acesso-simples](arquivo/planos/acesso-simples/spec.md).
 
 ## Arquitetura
 

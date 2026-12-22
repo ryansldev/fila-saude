@@ -1,6 +1,6 @@
 # Acesso da equipe: RBAC padrão (aprovado e feito em 2026-12-22, AD-110)
 
-**Pessoa → papel (role) → permissões.** A pessoa recebe um ou mais papéis em cada unidade; as permissões ficam só no papel, nunca na pessoa. A **profissão** é um dado da pessoa, separado do papel. Substitui ocupação + função de gestão + "Agendar". As regras de hoje estão em [permissões](../../specs/permissoes/spec.md) (RN-PERF-04, 06 e 07); este arquivo guarda o porquê.
+**Pessoa → papel (role) → permissões.** A pessoa recebe um ou mais papéis em cada unidade; as permissões ficam só no papel, nunca na pessoa. A **profissão** é um dado da pessoa, separado do papel. Substitui ocupação + função de gestão + "Agendar". As regras de hoje estão em [permissões](../../../specs/permissoes/spec.md) (RN-PERF-04, 06 e 07); este arquivo guarda o porquê.
 
 No código, `role`; na tela, "função", que é a palavra da UBS.
 
