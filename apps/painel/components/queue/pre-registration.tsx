@@ -36,7 +36,7 @@ export function PreRegistrationData({ data }: { data: Details }) {
         {preRegistrationFacts(data).map(([label, value]) => (
           <div key={label} className={label === "Endereço" ? "sm:col-span-2" : undefined}>
             <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="ds-num text-base font-semibold text-foreground">{value}</dd>
+            <dd className="ds-num text-base font-semibold wrap-anywhere text-foreground">{value}</dd>
           </div>
         ))}
       </dl>
