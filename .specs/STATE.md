@@ -11,7 +11,7 @@ Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha c
 - **Revisão de UI com o design system:** feita tela a tela no painel e no app ([features/design-system/](features/design-system/)); o site novo na `main` (PR #54).
 - **Revisão de UI da jornada da demo** (painel do gestor, app, TV) na `main` (PR #66; AD-101, AD-102).
 - **Design system completo da web** (AD-103, [plano arquivado](arquivo/planos/ds-web/plano.md)) e **acesso da equipe por funções com permissões** (AD-110, [desenho arquivado](arquivo/planos/acesso-simples/spec.md)): na `main` (PR #67).
-- **Testes (2026-12-22):** API 689, domínio 802, painel 398, app 231, schemas 110, design 19, web 20, ui 2; lint limpo. **Processo (AD-092, AD-093):** a IA decide com critério e lista o que decidiu ("Decidi sem perguntar") no relatório da entrega; perguntas só de produto, todas no começo.
+- **Testes (2026-12-22):** API 689, domínio 802, painel 399, app 231, schemas 110, design 19, web 20, ui 2; lint limpo. **Processo (AD-092, AD-093):** a IA decide com critério e lista o que decidiu ("Decidi sem perguntar") no relatório da entrega; perguntas só de produto, todas no começo.
 
 ## Esperando você
 

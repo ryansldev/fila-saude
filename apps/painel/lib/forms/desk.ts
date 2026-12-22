@@ -155,6 +155,15 @@ export function deskSteps(f: DeskForm, now: number, timeZone: string): DeskStep[
   return steps;
 }
 
+/** Mudou a resposta: as perguntas que dependiam dela são feitas de novo. */
+export const answerYesNo = (
+  step: "alarm" | "harm" | "problem" | "bother" | "stuck",
+  value: "no" | "yes",
+): Partial<DeskForm> => ({
+  ...(step === "problem" ? { bother: "", stuck: "" } : step === "bother" ? { stuck: "" } : {}),
+  [step]: value,
+});
+
 /** Os dados só valem confirmados e sem erro: trocar a fila pode tornar o telefone ou o endereço obrigatório. */
 export function stepDone(f: DeskForm, step: DeskStep, errors: Record<string, string>): boolean {
   switch (step) {

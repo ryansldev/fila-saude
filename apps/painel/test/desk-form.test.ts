@@ -1,6 +1,7 @@
 import type { DeskOptions } from "@fila-saude/schemas/desk";
 import { describe, expect, it } from "vitest";
 import {
+  answerYesNo,
   asksAddress,
   type DeskForm,
   deskRequest,
@@ -80,6 +81,12 @@ describe("incluir na recepção (AD-112)", () => {
     expect(request(form({ ...moderate, stuck: "yes" })).body.answers.severity).toBe("severe");
     // Voltou e disse que não é problema novo: a gravidade respondida antes não vai.
     expect(request(form({ ...moderate, stuck: "yes", problem: "no" })).body.answers.severity).toBeNull();
+  });
+
+  it("trocar uma resposta refaz as que dependiam dela", () => {
+    const severe = form({ problem: "yes", bother: "yes", stuck: "yes" });
+    expect({ ...severe, ...answerYesNo("problem", "yes") }).toMatchObject({ problem: "yes", bother: "", stuck: "" });
+    expect({ ...severe, ...answerYesNo("bother", "yes") }).toMatchObject({ problem: "yes", bother: "yes", stuck: "" });
   });
 
   it("as condições de saúde: quando mudam a ordem e sempre na lista de espera", () => {

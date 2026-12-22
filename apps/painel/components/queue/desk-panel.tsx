@@ -14,6 +14,7 @@ import { createPortal } from "react-dom";
 import { Box, FormField, Notice, SidePanel, Text } from "@/components/form";
 import { useApi } from "@/lib/api-context";
 import {
+  answerYesNo,
   asksAddress,
   type DeskForm,
   type DeskStep,
@@ -295,10 +296,10 @@ export function DeskPanel({
     const last = current ? null : question.current?.closest("form")?.querySelector<HTMLElement>("[type=submit]");
     (field ?? (emergency ? null : last) ?? question.current)?.focus();
   }, [current, emergency, options]);
-  // Cada tentativa recusada de continuar leva ao primeiro campo com erro.
+  // Cada tentativa recusada de continuar leva ao primeiro campo com erro, ou ao aviso do endereço.
   useEffect(() => {
     if (personAttempt === 0) return;
-    const field = question.current?.querySelector('[data-invalid="true"]');
+    const field = question.current?.querySelector('[data-invalid="true"], [role="alert"]');
     field?.scrollIntoView({ block: "center" });
     field?.querySelector<HTMLElement>("input")?.focus({ preventScroll: true });
   }, [personAttempt]);
@@ -566,10 +567,10 @@ export function DeskPanel({
           <>
             <Say quietly={step === "harm"}>{SPOKEN[step]}</Say>
             <div className="grid gap-2 sm:grid-cols-2">
-              <Answer number={1} onClick={() => answer({ [step]: "no" })}>
+              <Answer number={1} onClick={() => answer(answerYesNo(step, "no"))}>
                 Não
               </Answer>
-              <Answer number={2} onClick={() => answer({ [step]: "yes" })}>
+              <Answer number={2} onClick={() => answer(answerYesNo(step, "yes"))}>
                 Sim
               </Answer>
             </div>
