@@ -21,6 +21,7 @@ import database from "infra/database";
 import { patient } from "infra/database/central/schema/auth";
 import { entry } from "infra/database/municipal/schema/entry";
 import { localPerson } from "infra/database/municipal/schema/local-person";
+import { preRegistration } from "infra/database/municipal/schema/pre-registration";
 import { queue } from "infra/database/municipal/schema/queue";
 import { room } from "infra/database/municipal/schema/room";
 import { session } from "infra/database/municipal/schema/session";
@@ -28,6 +29,7 @@ import type { TenantDatabase } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
 import { type ActionContext, runAction } from "infra/panel/action";
 import { conditionsInUnit } from "infra/panel/guard";
+import { resolvePreRegistration, verifyAccount, verifyDocument } from "infra/pre-registration";
 import { buildDay, inSession, readDay } from "./day";
 import { roomsToday } from "./occupancy";
 import { stageOf } from "./path";
@@ -35,7 +37,7 @@ import { stageOf } from "./path";
 // "52998224725" → "•••.982.247-••": o bastante para conferir com o documento sem expor o CPF inteiro.
 const maskedCpf = (cpf: string | null) => (cpf ? `•••.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-••` : null);
 
-type EntryData = Pick<QueueItem, "name" | "document" | "guardian">;
+type EntryData = Pick<QueueItem, "name" | "document" | "guardian" | "preRegistration">;
 
 /**
  * Numa consulta só (entrada ⋈ pessoa local), o que Atendimentos do dia mostra de cada pessoa: nome, documento para
@@ -52,9 +54,16 @@ async function entryData(db: TenantDatabase, ids: string[]): Promise<Map<string,
       owner: localPerson.patientId,
       guardianId: entry.guardianPatientId,
       relationship: entry.guardianRelationship,
+      code: preRegistration.code,
+      preRegistration: preRegistration.state,
     })
     .from(entry)
     .innerJoin(localPerson, eq(entry.localPersonId, localPerson.id))
+    .innerJoin(queue, eq(entry.queueId, queue.id))
+    .leftJoin(
+      preRegistration,
+      and(eq(preRegistration.localPersonId, localPerson.id), eq(preRegistration.unitId, queue.unitId)),
+    )
     .where(inArray(entry.id, ids));
   // Outra conta inscreveu quando quem inscreveu não é a própria pessoa atendida.
   const fromOtherAccount = (l: (typeof rows)[number]) => l.guardianId !== null && l.guardianId !== l.owner;
@@ -76,6 +85,7 @@ async function entryData(db: TenantDatabase, ids: string[]): Promise<Map<string,
           name: l.name,
           document: { birthDate: l.birthDate, cpf: maskedCpf(l.cpf) },
           guardian: forWhom ? { name: forWhom, relationship: l.relationship } : null,
+          preRegistration: l.code && l.preRegistration ? { code: l.code, state: l.preRegistration } : null,
         },
       ];
     }),
@@ -126,6 +136,7 @@ async function forList(
       // RN-PERF-01: documento e quem inscreveu (dado de outra conta) só para quem pode ver documentos.
       document: documents ? (data.get(i.entryId)?.document ?? null) : null,
       guardian: documents ? (data.get(i.entryId)?.guardian ?? null) : null,
+      preRegistration: documents ? (data.get(i.entryId)?.preRegistration ?? null) : null,
     })),
     reserve: inReserve,
   };
@@ -262,32 +273,27 @@ export async function markAttendanceInQueue(
         });
         return { day: r.state, entries, result: r.state };
       });
-      if (data.result !== "does_not_match") {
-        const [row] = await tx
-          .select({
-            personId: localPerson.id,
-            patientId: localPerson.patientId,
-            guardian: entry.guardianPatientId,
-          })
-          .from(entry)
-          .innerJoin(localPerson, eq(entry.localPersonId, localPerson.id))
-          .where(eq(entry.id, data.entryId));
-        if (row?.patientId && row.patientId === row.guardian) verifiedAccount = row.patientId;
-        else if (row)
-          await tx
-            .update(localPerson)
-            .set({ documentVerifiedBy: ctx.actor.userId, documentVerifiedAt: new Date(ctx.now) })
-            .where(eq(localPerson.id, row.personId));
+      const matches = data.result !== "does_not_match";
+      const [row] = await tx
+        .select({
+          personId: localPerson.id,
+          patientId: localPerson.patientId,
+          guardian: entry.guardianPatientId,
+        })
+        .from(entry)
+        .innerJoin(localPerson, eq(entry.localPersonId, localPerson.id))
+        .where(eq(entry.id, data.entryId));
+      if (row) {
+        // AD-111: a mesma conferência resolve o pré-cadastro e apaga a foto do documento.
+        const target = { unitId: queue.unitId, localPersonId: row.personId };
+        await resolvePreRegistration(tx, target, matches ? "validated" : "refused", ctx);
+        if (matches && row.patientId && row.patientId === row.guardian) verifiedAccount = row.patientId;
+        else if (matches) await verifyDocument(tx, row.personId, ctx);
       }
       return forList(tx, sessionId, day, seesDocuments(ctx, queue.unitId));
     },
   );
-  if (verifiedAccount) {
-    await database
-      .update(patient)
-      .set({ verifiedAt: new Date(ctx.now), verificationMethod: "reception", verifiedMunicipality: municipalityId })
-      .where(and(eq(patient.id, verifiedAccount), isNull(patient.verifiedAt)));
-  }
+  if (verifiedAccount) await verifyAccount(verifiedAccount, municipalityId, ctx.now);
   return list;
 }
 

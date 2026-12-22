@@ -97,16 +97,23 @@ export async function checkSignUp(
   forWhom: SignUpInput["forWhom"],
   now: number,
 ) {
-  const neutral: SignUpInput["answers"] = {
-    alarms: [],
-    reason: "follow_up",
-    severity: null,
-    conditions: [],
-    groups: [],
-  };
+  return onlyCheck(db, (tx) => signUpPatient(tx, p, sessionId, { forWhom, answers: NEUTRAL }, now));
+}
+
+/** As respostas de quem ainda não respondeu, só para conferir. */
+export const NEUTRAL: SignUpInput["answers"] = {
+  alarms: [],
+  reason: "follow_up",
+  severity: null,
+  conditions: [],
+  groups: [],
+};
+
+/** Roda `fn` numa transação que é sempre desfeita: só a recusa importa. */
+export async function onlyCheck(db: TenantDb, fn: (tx: TenantDb) => Promise<unknown>) {
   try {
     await db.transaction(async (tx) => {
-      await signUpPatient(tx as unknown as TenantDb, p, sessionId, { forWhom, answers: neutral }, now);
+      await fn(tx as unknown as TenantDb);
       throw new OnlyCheck();
     });
   } catch (err) {
@@ -183,7 +190,7 @@ export async function personFromRequest(
         "Essa pessoa já tem conta no Fila Saúde. Ela se inscreve pela própria conta.",
       );
   }
-  return { name, birthDate: birthDate, cpf: digits, patientId: null, relationship };
+  return { name, birthDate: birthDate, cpf: digits, patientId: null, relationship, informedBy: p.patientId };
 }
 
 // T3.3 / AD-018: "para mim" usa os dados da conta; "outra pessoa" fica com a conta como responsável.
@@ -210,6 +217,7 @@ export async function signUpPatient(
     answers: data.answers,
     now,
     limitPerAccount: MAX_PER_ACCOUNT,
+    requiresPreRegistration: true,
   });
   return {
     entryId: e.id,

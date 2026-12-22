@@ -15,7 +15,8 @@ import { queue } from "infra/database/municipal/schema/queue";
 import { unit } from "infra/database/municipal/schema/unit";
 import type { TenantDatabase, TenantDb } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
-import { personFromRequest } from "./app";
+import { requirePreRegistration } from "infra/pre-registration";
+import { NEUTRAL, onlyCheck, personFromRequest } from "./app";
 import { inSession, unitConfig } from "./day";
 import { joinWaitlist, lockEntry, personByCpf, queueActiveEntries, updateEntry } from "./entries";
 import { answerAllocation } from "./scheduling";
@@ -51,7 +52,7 @@ async function activeQueue(db: TenantDatabase, queueId: string) {
 
 /**
  * T5.1 / RN-LE-01..05: o paciente entra na lista de espera de um serviço, para si ou para outra pessoa.
- * Serviço com requisição espera a T5.2 (I2); vínculo e pré-cadastro ficam para a fatia 5 (I3).
+ * Serviço com requisição espera a T5.2 (I2).
  * A duplicada só mostra a entrada existente à conta responsável por ela.
  */
 export async function joinWaitlistFromApp(
@@ -66,7 +67,7 @@ export async function joinWaitlistFromApp(
     // INV-01 / L-003: trava o serviço para que pedidos simultâneos confiram a duplicada e o limite
     // por conta um depois do outro (a pessoa sem CPF não tem índice único que segure).
     await tx.select({ id: queue.id }).from(queue).where(eq(queue.id, queueId)).for("update");
-    const { s } = await activeQueue(tx, queueId);
+    const { s, u } = await activeQueue(tx, queueId);
     // AD-085: o app só inscreve onde ele é um caminho; a regulada aparece só para dizer o motivo.
     const mode = appMode(s.channels);
     if (mode === null) throw new ApiError(404, "not_found");
@@ -118,6 +119,8 @@ export async function joinWaitlistFromApp(
       }
       throw new ApiError(409, r.error);
     }
+    // RN-LE-01: por último, como na inscrição; a recusa desfaz a entrada.
+    await requirePreRegistration(tx, u, person, null);
     const e = r.state;
     return {
       entryId: e.id,
@@ -126,6 +129,15 @@ export async function joinWaitlistFromApp(
     };
   });
 }
+
+/** Verifica a entrada na lista sem gravar, na escolha de "para quem" (como `checkSignUp`). */
+export const checkWaitlist = (
+  db: TenantDb,
+  p: AuthenticatedPatient,
+  queueId: string,
+  forWhom: SignUpInput["forWhom"],
+  now: number,
+) => onlyCheck(db, (tx) => joinWaitlistFromApp(tx, p, queueId, { forWhom, answers: NEUTRAL }, now));
 
 /**
  * RN-RISCO-03 / RN-PIORA-01: a conta responsável refaz o questionário de quem está na lista ou na fila do

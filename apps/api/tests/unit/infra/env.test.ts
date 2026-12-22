@@ -17,6 +17,8 @@ const base = {
   BETTER_AUTH_SECRET: "segredo-de-teste",
 };
 
+const DOCUMENT_KEY = { DOCUMENT_KEY: "a1".repeat(32) };
+
 const single = {
   TENANT_MODE: "single",
   TENANT_SLUG: "pref-a",
@@ -98,12 +100,20 @@ describe("envSchema", () => {
     const paths = result.error?.issues.map((i) => i.path.join("."));
     expect(paths).toContain("TURNSTILE_SITE_KEY");
     expect(paths).toContain("TURNSTILE_SECRET_KEY");
-    const real = { TURNSTILE_SITE_KEY: "0x4AAAAAAAreal", TURNSTILE_SECRET_KEY: "0x4AAAAAAArealsecret" };
+    const real = {
+      TURNSTILE_SITE_KEY: "0x4AAAAAAAreal",
+      TURNSTILE_SECRET_KEY: "0x4AAAAAAArealsecret",
+      ...DOCUMENT_KEY,
+    };
     expect(envSchema.safeParse({ ...base, NODE_ENV: "production", ...real }).success).toBe(true);
   });
 
   it("APP_WEB_ORIGIN (prévia web do app) só vale fora de produção e staging", () => {
-    const real = { TURNSTILE_SITE_KEY: "0x4AAAAAAAreal", TURNSTILE_SECRET_KEY: "0x4AAAAAAArealsecret" };
+    const real = {
+      TURNSTILE_SITE_KEY: "0x4AAAAAAAreal",
+      TURNSTILE_SECRET_KEY: "0x4AAAAAAArealsecret",
+      ...DOCUMENT_KEY,
+    };
     const origin = { APP_WEB_ORIGIN: "http://localhost:8081" };
     expect(envSchema.parse({ ...base, ...origin }).APP_WEB_ORIGIN).toBe("http://localhost:8081");
     expect(envSchema.parse(base).APP_WEB_ORIGIN).toBeUndefined();
@@ -112,6 +122,12 @@ describe("envSchema", () => {
       expect(result.success).toBe(false);
       expect(result.error?.issues.map((i) => i.path.join("."))).toContain("APP_WEB_ORIGIN");
     }
+  });
+
+  it("RNF-LGPD-03: a chave das fotos tem 32 bytes, e a de desenvolvimento não vale em produção", () => {
+    expect(envSchema.safeParse({ ...base, DOCUMENT_KEY: "curta" }).success).toBe(false);
+    const result = envSchema.safeParse({ ...base, NODE_ENV: "production" });
+    expect(result.error?.issues.map((i) => i.path.join("."))).toContain("DOCUMENT_KEY");
   });
 
   it("AD-062: em staging, as chaves de teste do Turnstile também são recusadas", () => {

@@ -3,6 +3,7 @@ import { type Answers, type Entry, INACTIVE_ENTRY_STATES, signUpPublic } from "@
 import { eq } from "drizzle-orm";
 import { queue } from "infra/database/municipal/schema/queue";
 import { ApiError } from "infra/errors";
+import { requirePreRegistration } from "infra/pre-registration";
 import { inSession, unitConfig } from "./day";
 import { attendedPerson, type InformedPerson, insertEntry, personByCpf, queueActiveEntries } from "./entries";
 
@@ -13,6 +14,8 @@ export type CmdSignUp = {
   now: number;
   /** RN-ID-07: quantas pessoas a conta responsável inscreve por sessão (o app manda; o balcão não). */
   limitPerAccount?: number;
+  /** RN-LE-01: o app exige o pré-cadastro que a unidade pede; o balcão confere na hora. */
+  requiresPreRegistration?: boolean;
 };
 
 // RN-PUB-01/02 (T3.3): inscrição na sessão pública; aberta → direto na fila; lotada → reserva (S2).
@@ -55,6 +58,8 @@ export async function signUp(db: Parameters<typeof inSession>[0], sessionId: str
       c.day?.config ?? unitConfig(c.rowUnit),
     );
     if (!r.ok) throw new ApiError(409, r.error);
+    // Por último: quem já está inscrito ou chegou tarde não é mandado fotografar o documento à toa.
+    if (cmd.requiresPreRegistration) await requirePreRegistration(c.tx, c.rowUnit, cmd.person, c.row);
     const { id } = await attendedPerson(c.tx, cmd.person);
     await insertEntry(c.tx, r.state.entry, id, cmd.person.relationship ?? null);
     return { day: r.state.day, session: r.state.session, result: r.state.entry };
