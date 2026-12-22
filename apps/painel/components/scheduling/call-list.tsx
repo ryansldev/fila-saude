@@ -1,3 +1,4 @@
+import { maskPhone } from "@fila-saude/schemas/masks";
 import type { CallListItem } from "@fila-saude/schemas/queue";
 import { Badge } from "@fila-saude/ui/components/badge";
 import { Item } from "@fila-saude/ui/components/item";
@@ -48,7 +49,7 @@ export function CallList({
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             <span className="inline-flex items-center gap-1.5 font-bold text-foreground">
               <PhoneIcon className="size-4" aria-hidden />
-              {i.phone ?? "sem app: procurar na recepção"}
+              {i.phone ? maskPhone(i.phone) : "sem app: procurar na recepção"}
             </span>
             <span className="text-neutral-600">confirmar até {whenInTimeZone(i.deadline, timeZone)}</span>
             {i.lastAttempt ? (

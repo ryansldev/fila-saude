@@ -613,6 +613,12 @@ Você, 2026-12-22: "Só entra depois de enviar"; "Apagar ao conferir"; o cadastr
 
 **Por quê:** a foto só serve para a conferência; guardada depois disso, seria só risco de vazamento. No banco, ela é apagada junto com a validação, sem arquivo esquecido no disco. **Custo:** numa contestação futura, não dá para rever a foto; e quem não consegue fotografar não entra pelo app.
 
+### AD-112 · A recepção inclui quem está sem o app, com ou sem documento
+2026-12-22 · ativa · Muda: RN-PRE-06 (sem foto na recepção) e RN-LE-04
+Você, 2026-12-22: "se tá fazendo cadastro no balcao, nao precisa de foto do RG"; endereço "Obrigatório, igual ao app"; "Hoje e lista de espera"; e, sobre um cadastro provisório para quem está sem documento: "nao pow, é só dizer que nao trouxe documento e dar uma opcao de conferir documento de alguma forma depois". **Fica:** um formulário só, com "não trouxe documento" (sem CPF, a conferir depois) e "sem endereço fixo". Vale também na unidade que só atende conferidos: no balcão, quem decide é a equipe.
+
+**Por quê:** a foto existe para comparar com a pessoa, que já está ali; e falta de documento não pode barrar o atendimento. Sem documento não se pede o CPF, porque um CPF só dito poderia cair no cadastro de outra pessoa. **Custo:** quem entra sem documento e volta com ele noutro dia pode ficar com dois cadastros; juntar cadastros fica para quando o piloto pedir.
+
 ## Arquitetura
 
 As decisões PD-01..PD-13 estão na tabela de decisões do [plan](features/mvp-filas/plan.md#1-decisões-de-arquitetura), com o porquê de cada uma. Todas ativas.

@@ -1,3 +1,5 @@
+import { validCpf } from "@fila-saude/schemas/cpf";
+import { maskCpf, onlyDigits } from "@fila-saude/schemas/masks";
 import type { PreRegistrationDetails as Details } from "@fila-saude/schemas/pre-registration";
 import { Alert, AlertDescription, AlertTitle } from "@fila-saude/ui/components/alert";
 import { Button } from "@fila-saude/ui/components/button";
@@ -17,10 +19,10 @@ const path = (unitId: string, code: string) =>
 
 /** A foto do documento e os dados enviados, para comparar. */
 export function PreRegistrationData({ data }: { data: Details }) {
-  const checked = checkedText(data.state);
+  const checked = checkedText(data.state, data.atDesk);
   return (
     <div className="flex flex-col gap-5">
-      {!data.photo && data.state === "sent" ? (
+      {!data.photo && !data.atDesk && data.state === "sent" ? (
         <Notice text="A foto não abriu. Confira pelos dados ou escolha “Não confere” para a pessoa enviar outra." />
       ) : null}
       {data.photo ? (
@@ -66,18 +68,22 @@ export function PreRegistrationByCode({ unitId, code }: { unitId: string; code: 
 /** RN-PRE-03: conferir pelo ID de atendimento, sem a pessoa estar na fila. */
 export function PreRegistrationPanel({
   unitId,
+  initialCode = "",
   inQueue,
   onClose,
   onCheck,
 }: {
   unitId: string;
+  /** Já se sabe de quem é (a gaveta da pessoa): abre direto nela. */
+  initialCode?: string;
   /** Abre a gaveta de quem está na fila com esse ID; `false` se ninguém está. */
   inQueue: (code: string) => boolean;
   onClose: () => void;
   onCheck: (text: string) => void;
 }) {
   const api = useApi();
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(initialCode);
+  const [cpf, setCpf] = useState("");
   const [data, setData] = useState<Details | null>(null);
   const [refusing, setRefusing] = useState(false);
   const [reason, setReason] = useState("");
@@ -97,12 +103,18 @@ export function PreRegistrationPanel({
     }
   }
 
+  const load = () => run(async () => setData(await api.get<Details>(path(unitId, code))));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: só ao abrir (cada abertura fica registrada).
+  useEffect(() => {
+    if (initialCode) void load();
+  }, []);
+
   const search = () => {
     if (inQueue(code)) return;
-    if (code.trim()) void run(async () => setData(await api.get<Details>(path(unitId, code))));
+    if (code.trim()) void load();
   };
 
-  const check = (body: { result: "matches" } | { result: "does_not_match"; reason: string }) =>
+  const check = (body: { result: "matches"; cpf?: string } | { result: "does_not_match"; reason: string }) =>
     run(async () => {
       const d = await api.post<Details>(`${path(unitId, code)}/check`, body);
       onCheck(
@@ -126,14 +138,28 @@ export function PreRegistrationPanel({
         !data ? null : data.state === "sent" ? (
           <>
             {refusing ? null : (
-              <Button icon={CheckIcon} loading={sending} onClick={() => void check({ result: "matches" })}>
+              <Button
+                icon={CheckIcon}
+                loading={sending}
+                onClick={() => {
+                  const seen = onlyDigits(cpf);
+                  if (seen && !validCpf(seen)) return setError("CPF inválido. Confira os números.");
+                  void check({ result: "matches", ...(seen ? { cpf: seen } : {}) });
+                }}
+              >
                 Confere
               </Button>
             )}
             {/* AD-109: a saída segura à direita e com o foco. */}
-            <Button autoFocus variant="outlineDanger" icon={XIcon} disabled={sending} onClick={refuse}>
-              {refusing ? "Recusar pré-cadastro" : "Não confere"}
-            </Button>
+            {data.atDesk ? (
+              <Button autoFocus variant="secondary" onClick={onClose}>
+                Cancelar
+              </Button>
+            ) : (
+              <Button autoFocus variant="outlineDanger" icon={XIcon} disabled={sending} onClick={refuse}>
+                {refusing ? "Recusar pré-cadastro" : "Não confere"}
+              </Button>
+            )}
           </>
         ) : (
           <Button autoFocus variant="secondary" onClick={onClose}>
@@ -151,11 +177,18 @@ export function PreRegistrationPanel({
             <Alert variant="warning" role="note" className="shrink-0">
               <AlertTitle>Falta conferir</AlertTitle>
               <AlertDescription>
-                Compare a foto e os dados com o documento da pessoa e escolha “Confere” ou “Não confere”.
+                {data.atDesk
+                  ? "Foi incluída na recepção sem documento. Compare os dados com o documento que ela trouxe."
+                  : "Compare a foto e os dados com o documento da pessoa e escolha “Confere” ou “Não confere”."}
               </AlertDescription>
             </Alert>
           ) : null}
           <PreRegistrationData data={data} />
+          {data.atDesk && data.state === "sent" && !data.cpf ? (
+            <FormField label="CPF do documento (opcional)" className="sm:w-72">
+              <Text value={cpf} onChange={setCpf} mask={maskCpf} inputMode="numeric" autoComplete="off" />
+            </FormField>
+          ) : null}
           {refusing ? (
             <Field>
               <FieldLabel htmlFor="pre-registration-reason">Por que não confere?</FieldLabel>

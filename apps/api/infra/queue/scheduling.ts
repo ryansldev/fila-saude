@@ -21,6 +21,7 @@ import database from "infra/database";
 import { patient } from "infra/database/central/schema/auth";
 import { audit } from "infra/database/municipal/schema/audit";
 import { entry } from "infra/database/municipal/schema/entry";
+import { localPerson } from "infra/database/municipal/schema/local-person";
 import { queue } from "infra/database/municipal/schema/queue";
 import { session } from "infra/database/municipal/schema/session";
 import { sessionDay } from "infra/database/municipal/schema/session-day";
@@ -291,9 +292,10 @@ export async function unitCallList(ctx: ActionContext, unitId: string): Promise<
   await requireScheduler(ctx, unitId);
   const config = unitConfig(u);
   const rows = await ctx.db
-    .select({ id: entry.id, sessionId: entry.sessionId })
+    .select({ id: entry.id, sessionId: entry.sessionId, phone: localPerson.phone })
     .from(entry)
     .innerJoin(queue, eq(entry.queueId, queue.id))
+    .innerJoin(localPerson, eq(entry.localPersonId, localPerson.id))
     .where(and(eq(queue.unitId, unitId), eq(entry.state, "allocated")));
   if (rows.length === 0) return [];
   const entries = await readEntries(
@@ -301,6 +303,8 @@ export async function unitCallList(ctx: ActionContext, unitId: string): Promise<
     rows.map((l) => l.id),
   );
   const entryById = new Map(entries.map((e) => [e.id, e]));
+  // O telefone dado na recepção, para quem não tem conta (RN-LE-04).
+  const deskPhone = new Map(rows.map((l) => [l.id, l.phone]));
   const sessionIds = [...new Set(rows.map((l) => l.sessionId).filter((x): x is string => x !== null))];
   const sessions = await ctx.db
     .select({ s: session, name: queue.name })
@@ -347,7 +351,7 @@ export async function unitCallList(ctx: ActionContext, unitId: string): Promise<
     return {
       entryId: e.id,
       name: e.person.name,
-      phone: e.guardianId ? (phones.get(e.guardianId) ?? null) : null,
+      phone: (e.guardianId && phones.get(e.guardianId)) || (deskPhone.get(e.id) ?? null),
       queue: s?.name ?? "",
       session: { id: i.sessionId, start: (s?.s.start ?? new Date(0)).toISOString() },
       allocatedAt: new Date(e.allocatedAt ?? i.deadline).toISOString(),

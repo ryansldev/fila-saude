@@ -119,6 +119,12 @@ export const preRegistrationToCheck = (i: {
   preRegistration: { code: string; state: string } | null;
 }): string | null => (i.state === "remote" && i.preRegistration?.state === "sent" ? i.preRegistration.code : null);
 
+/** Já está na unidade, ou já foi atendida, e o documento ainda não foi conferido (AD-112). */
+export const documentToCheck = (i: {
+  state: string;
+  preRegistration: { code: string; state: string } | null;
+}): string | null => (i.state !== "remote" && i.preRegistration?.state === "sent" ? i.preRegistration.code : null);
+
 /**
  * Quem está na fila com esse ID e falta conferir, numa sessão aberta: a recepção confere ali, e a presença já fica
  * marcada. Só pelo pré-cadastro, a pessoa continuaria "em casa" e não seria chamada.

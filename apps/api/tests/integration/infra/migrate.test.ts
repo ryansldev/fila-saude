@@ -78,6 +78,7 @@ describe("migrateDatabase", () => {
         birth_date: { kind: "date", null: false },
         cpf: { kind: "text", null: true },
         patient_id: { kind: "text", null: true },
+        phone: { kind: "text", null: true },
         document_verified_by: { kind: "text", null: true },
         document_verified_at: { kind: "timestamp with time zone", null: true },
         created_at: { kind: "timestamp with time zone", null: false },

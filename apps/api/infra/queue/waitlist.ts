@@ -40,7 +40,7 @@ export async function unitQueues(db: TenantDb, unitId: string): Promise<UnitQueu
   });
 }
 
-async function activeQueue(db: TenantDatabase, queueId: string) {
+export async function activeQueue(db: TenantDatabase, queueId: string) {
   const [row] = await db
     .select({ s: queue, u: unit })
     .from(queue)

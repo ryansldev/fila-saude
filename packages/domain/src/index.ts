@@ -168,6 +168,16 @@ export {
 } from "./priority.ts";
 export { tokenQr, validateQr } from "./qr.ts";
 export { alarmOutcome, classify, toggleOption } from "./questionnaire.ts";
+export {
+  complete,
+  EMPTY_ANSWERS,
+  markMultiple,
+  NONE,
+  type PartialAnswers,
+  QUESTIONS,
+  type Screen,
+  screensOf,
+} from "./questions.ts";
 export type {
   Call,
   ExitReason,
