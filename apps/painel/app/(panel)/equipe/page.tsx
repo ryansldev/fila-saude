@@ -1,422 +1,123 @@
 "use client";
 
-import { assignmentUnitKey } from "@fila-saude/domain";
-import { assignmentsSchema, staffUserInputSchema } from "@fila-saude/schemas/user";
-import { PlusIcon, XIcon } from "lucide-react";
-import { Fragment, type ReactNode, useState } from "react";
-import { useConfirm } from "@/components/dialogs";
-import {
-  ButtonAddRow,
-  DataTable,
-  ErrorRow,
-  FormField,
-  Notice,
-  Password,
-  Section,
-  Selection,
-  SidePanel,
-  Text,
-} from "@/components/form";
-import { PageHeader, RowActions } from "@/components/page";
-import { Button } from "@/components/ui/button";
-import { TableCell, TableRow } from "@/components/ui/table";
-import { useToast } from "@/components/ui/toast";
-import { useApi } from "@/lib/api-context";
-import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
-import {
-  ALL_OCCUPATIONS,
-  type Assignments,
-  assignableUnits,
-  assignmentsSummary,
-  grantableRoles,
-  OCCUPATIONS,
-  type Occupation,
-  ROLES,
-  type Role,
-  registrationProblems,
-} from "@/lib/forms/user";
+import { Button } from "@fila-saude/ui/components/button";
+import { PageHeader } from "@fila-saude/ui/components/shell";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@fila-saude/ui/components/tabs";
+import { PlusIcon } from "lucide-react";
+import { useState } from "react";
+import { Notice } from "@/components/form";
+import { PeopleTable } from "@/components/staff/people-table";
+import { PersonPanel } from "@/components/staff/person-panel";
+import { RolePanel } from "@/components/staff/role-panel";
+import { RolesTable } from "@/components/staff/roles-table";
+import type { StaffPerson, StaffRole } from "@/lib/forms/user";
 import { useMe } from "@/lib/session";
 import { useList } from "@/lib/use-list";
 
-type User = Assignments & { id: string; login: string; name: string };
-type Unit = { id: string; name: string };
-
-const WITHOUT_ERRORS: SendingErrors = { general: null, fields: {} };
-const EMPTY: Assignments = { unitLinks: [], roles: [] };
-const OCCUPATION_OPTIONS = ALL_OCCUPATIONS.map((o) => ({ value: o, label: OCCUPATIONS[o].label }));
-// Só o que o login aceita (sem acento, espaço ou hífen): a pessoa vê na hora.
-const loginMask = (t: string) => t.toLowerCase().replace(/[^a-z0-9_.]/g, "");
-
-/** Botão neutro de tirar uma linha da lista (só o ícone; o nome vai no aria-label). */
-function ButtonRemove({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <Button
-      type="button"
-      variant="text"
-      size="icon"
-      className="mb-0.5"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-    >
-      <XIcon />
-    </Button>
-  );
-}
-
-/** Subtítulo de um grupo dentro da seção, com a linha de explicação. */
-function Group({ title, description, children }: { title: string; description: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-0.5">
-        <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
-        <p className="text-sm text-slate-500">{description}</p>
-      </div>
-      {children}
-    </div>
-  );
-}
-
-/** Ocupações por unidade e funções, com só o que o ator pode conceder. */
-function AssignmentsEditor({
-  value,
-  change,
-  actor,
-  units,
-  errors,
-}: {
-  value: Assignments;
-  change: (a: Assignments) => void;
-  actor: Assignments;
-  units: Unit[];
-  errors: Record<string, string>;
-}) {
-  const allowed = assignableUnits(actor, units);
-  const roles = grantableRoles(actor);
-  const first = allowed.length === 1 ? (allowed[0]?.id ?? "") : "";
-  const unitOptions = allowed.map((u) => ({ value: u.id, label: u.name }));
-  const roleOptions = roles.map((fn) => ({ value: fn, label: ROLES[fn].label }));
-  const row = "grid items-end gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-[1fr_1fr_auto]";
-
-  const unitSelector = (current: string | null, onChange: (id: string) => void, error?: string) => (
-    <FormField label="Unidade" error={error}>
-      <Selection value={current ?? ""} options={unitOptions} placeholder="Escolha a unidade" onChange={onChange} />
-    </FormField>
-  );
-
-  return (
-    <div className="flex flex-col gap-6">
-      <Group title="Ocupação na unidade" description="O que a pessoa é na unidade (o mesmo do vínculo no CNES).">
-        {value.unitLinks.map((v, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: linhas editáveis sem id próprio
-          <div key={i} className={row}>
-            {unitSelector(
-              v.unitId,
-              (id) =>
-                change({ ...value, unitLinks: value.unitLinks.map((x, j) => (j === i ? { ...x, unitId: id } : x)) }),
-              errors[assignmentUnitKey("unitLinks", i)],
-            )}
-            <FormField label="Ocupação">
-              <Selection
-                value={v.occupation}
-                options={OCCUPATION_OPTIONS}
-                onChange={(occupation) =>
-                  change({
-                    ...value,
-                    unitLinks: value.unitLinks.map((x, j) =>
-                      j === i ? { ...x, occupation: occupation as Occupation } : x,
-                    ),
-                  })
-                }
-              />
-            </FormField>
-            <ButtonRemove
-              label={`Remover ocupação ${i + 1}`}
-              onClick={() => change({ ...value, unitLinks: value.unitLinks.filter((_, j) => j !== i) })}
-            />
-          </div>
-        ))}
-        <ButtonAddRow
-          label={value.unitLinks.length === 0 ? "Adicionar ocupação" : "Adicionar outra ocupação"}
-          disabled={allowed.length === 0}
-          onClick={() =>
-            change({ ...value, unitLinks: [...value.unitLinks, { unitId: first, occupation: "reception" }] })
-          }
-        />
-      </Group>
-
-      {roles.length > 0 ? (
-        <Group
-          title="Funções e permissões"
-          description="Gestão e permissões extras. Só aparece o que você pode conceder."
-        >
-          {value.roles.map((f, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: linhas editáveis sem id próprio
-            <div key={i} className={row}>
-              <FormField label="Função">
-                <Selection
-                  value={f.role}
-                  options={roleOptions}
-                  onChange={(chosen) => {
-                    if (!chosen) return;
-                    const role = chosen as Role;
-                    const fromMunicipality = ROLES[role].scope === "municipality";
-                    change({
-                      ...value,
-                      roles: value.roles.map((x, j) =>
-                        j === i ? { role, unitId: fromMunicipality ? null : (x.unitId ?? (first || null)) } : x,
-                      ),
-                    });
-                  }}
-                />
-              </FormField>
-              {ROLES[f.role].scope === "unit" ? (
-                unitSelector(
-                  f.unitId,
-                  (id) =>
-                    change({
-                      ...value,
-                      roles: value.roles.map((x, j) => (j === i ? { ...x, unitId: id || null } : x)),
-                    }),
-                  errors[assignmentUnitKey("roles", i)],
-                )
-              ) : (
-                <span className="pb-2 text-sm text-slate-500">Vale para todo o município</span>
-              )}
-              <ButtonRemove
-                label={`Remover função ${i + 1}`}
-                onClick={() => change({ ...value, roles: value.roles.filter((_, j) => j !== i) })}
-              />
-            </div>
-          ))}
-          <ButtonAddRow
-            label={value.roles.length === 0 ? "Adicionar função" : "Adicionar outra função"}
-            onClick={() => {
-              const role = roles.includes("scheduler") ? "scheduler" : (roles[0] as Role);
-              const unitId = ROLES[role].scope === "municipality" ? null : first || null;
-              change({ ...value, roles: [...value.roles, { role, unitId }] });
-            }}
-          />
-        </Group>
-      ) : null}
-      {errors._ ? <span className="text-sm text-destructive">{errors._}</span> : null}
-    </div>
-  );
-}
-
-const clear = (a: Assignments): Assignments => ({
-  unitLinks: a.unitLinks.map((v) => ({ ...v, unitId: v.unitId })),
-  roles: a.roles.map((f) => ({ ...f, unitId: f.unitId || null })),
-});
+type Tab = "people" | "roles";
+/** O painel lateral aberto. `n` muda a cada abertura: o formulário começa do zero, e o conteúdo fica ao fechar. */
+type Editing = { n: number; open: boolean } & (
+  | { kind: "person"; person: StaffPerson | null }
+  | { kind: "role"; role: StaffRole | null }
+);
 
 export default function Staff() {
-  const api = useApi();
   const me = useMe();
-  const users = useList<User>("/v1/panel/users");
-  const { items: units } = useList<Unit>("/v1/panel/units");
-  const [v, setV] = useState({ login: "", name: "", password: "" });
-  const [assignments, setAssignments] = useState<Assignments>(EMPTY);
-  const [errors, setErrors] = useState(WITHOUT_ERRORS);
-  const [editing, setEditing] = useState<{ id: string; value: Assignments; errors: SendingErrors } | null>(null);
-  const toast = useToast();
-  // AD-087: o erro de excluir fica na linha da pessoa.
-  const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [sending, setSending] = useState(false);
-  const confirm = useConfirm();
+  const users = useList<StaffPerson>("/v1/panel/users");
+  const roles = useList<StaffRole>("/v1/panel/roles");
+  const { items: units } = useList<{ id: string; name: string }>("/v1/panel/units");
+  const [tab, setTab] = useState<Tab>("people");
+  const [editing, setEditing] = useState<Editing | null>(null);
 
   if (me.state !== "authenticated") return null;
-  const actor: Assignments = { unitLinks: me.me.unitLinks, roles: me.me.roles };
-  const unitName = (id: string | null) => (id ? (units.find((u) => u.id === id)?.name ?? "?") : "");
+  const actor = me.me.permissions;
+  // RN-PERF-06: só a gestão municipal cria, ajusta e exclui funções.
+  const managesRoles = actor.some((p) => p.permission === "manage_municipality");
+  const unitName = (id: string | null) =>
+    id === null ? "Todo o município" : (units.find((u) => u.id === id)?.name ?? "Outra unidade");
 
-  async function create() {
-    const target = clear(assignments);
-    const problems = registrationProblems(actor, target);
-    if (Object.keys(problems).length > 0) return setErrors({ general: null, fields: problems });
-    const body = { ...v, ...target };
-    const invalid = validateClient(staffUserInputSchema, body);
-    if (invalid) return setErrors(invalid);
-    setSending(true);
-    try {
-      await api.post("/v1/panel/users", body);
-      setErrors(WITHOUT_ERRORS);
-      setCreating(false);
-      toast.ok(`${v.name} cadastrado(a). Passe o login e a senha para a pessoa.`);
-      setV({ login: "", name: "", password: "" });
-      setAssignments(EMPTY);
-      users.reload();
-    } catch (err) {
-      setErrors(sendingErrors(err));
-    } finally {
-      setSending(false);
-    }
-  }
-
-  async function remove(u: User) {
-    const ok = await confirm({
-      title: `Excluir ${u.name} da equipe?`,
-      description: "A pessoa não consegue mais entrar no painel.",
-      action: "Excluir",
-      danger: true,
-    });
-    if (!ok) return;
-    try {
-      await api.del(`/v1/panel/users/${u.id}`);
-      setRowError(null);
-      if (editing?.id === u.id) setEditing(null);
-      toast.ok(`${u.name} saiu da equipe.`);
-      users.reload();
-    } catch (err) {
-      setRowError({ id: u.id, text: errorMessage(err) });
-    }
-  }
-
-  async function save() {
-    if (!editing) return;
-    const target = clear(editing.value);
-    const problems = registrationProblems(actor, target);
-    if (Object.keys(problems).length > 0)
-      return setEditing({ ...editing, errors: { general: null, fields: problems } });
-    const invalid = validateClient(assignmentsSchema, target);
-    if (invalid) return setEditing({ ...editing, errors: invalid });
-    setSending(true);
-    try {
-      await api.put(`/v1/panel/users/${editing.id}/assignments`, target);
-      toast.ok(`${nameOf(editing.id)}: ocupações e funções salvas.`);
-      setEditing(null);
-      users.reload();
-    } catch (err) {
-      const e = sendingErrors(err);
-      setEditing({ ...editing, errors: e.general ? e : { general: errorMessage(err), fields: e.fields } });
-    } finally {
-      setSending(false);
-    }
-  }
-
-  const nameOf = (id: string) => users.items.find((u) => u.id === id)?.name ?? "";
+  const n = (editing?.n ?? 0) + 1;
+  const editPerson = (person: StaffPerson | null) => setEditing({ n, open: true, kind: "person", person });
+  const editRole = (role: StaffRole | null) => setEditing({ n, open: true, kind: "role", role });
+  const close = () => setEditing((e) => e && { ...e, open: false });
+  const saved = () => {
+    close();
+    users.reload();
+    roles.reload();
+  };
 
   return (
     <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Equipe"
-        description="Quem entra no painel e o que cada pessoa faz em cada unidade."
+        description={
+          tab === "people"
+            ? "Quem entra no painel e a função de cada pessoa em cada unidade."
+            : "O que cada função pode fazer. Mudar uma função muda o acesso de todos que a têm."
+        }
         actions={
-          <Button
-            onClick={() => {
-              setErrors(WITHOUT_ERRORS);
-              setCreating(true);
-            }}
-          >
-            <PlusIcon data-icon="inline-start" strokeWidth={2.75} />
-            Adicionar usuário
-          </Button>
+          tab === "people" ? (
+            <Button icon={PlusIcon} onClick={() => editPerson(null)}>
+              Adicionar pessoa
+            </Button>
+          ) : managesRoles ? (
+            <Button icon={PlusIcon} onClick={() => editRole(null)}>
+              Criar função
+            </Button>
+          ) : null
         }
       />
-      <Notice text={users.error} />
-      <DataTable header={["Nome", "Login", "Ocupações e funções", ""]}>
-        {users.items.map((u) => (
-          <Fragment key={u.id}>
-            <TableRow>
-              <TableCell className="font-semibold text-slate-900">{u.name}</TableCell>
-              <TableCell>{u.login}</TableCell>
-              <TableCell className="whitespace-normal">{assignmentsSummary(u, unitName)}</TableCell>
-              <TableCell>
-                <RowActions
-                  {...(u.id !== me.me.id ? { exclude: { label: `Excluir ${u.name}`, onClick: () => remove(u) } } : {})}
-                  edit={{
-                    label: `Editar ${u.name}`,
-                    onClick: () =>
-                      setEditing({
-                        id: u.id,
-                        value: { unitLinks: u.unitLinks, roles: u.roles },
-                        errors: WITHOUT_ERRORS,
-                      }),
-                  }}
-                />
-              </TableCell>
-            </TableRow>
-            <ErrorRow colSpan={4} text={rowError?.id === u.id ? rowError.text : null} />
-          </Fragment>
-        ))}
-        {users.items.length === 0 && !users.error ? (
-          <TableRow>
-            <TableCell colSpan={4} className="py-8 text-center text-slate-500">
-              Ninguém na equipe ainda. Use "Adicionar usuário".
-            </TableCell>
-          </TableRow>
-        ) : null}
-      </DataTable>
-
-      <SidePanel
-        open={editing !== null}
-        onClose={() => setEditing(null)}
-        title={`Editar ${editing ? nameOf(editing.id) : "usuário"}`}
-        description="Ocupações e funções desta pessoa em cada unidade."
-        onSend={save}
-        action="Salvar"
-        sending={sending}
-      >
-        {editing ? (
-          <>
-            <Section title="O que a pessoa faz" description="Define as telas e as ações que ela vê no painel.">
-              <AssignmentsEditor
-                value={editing.value}
-                change={(value) => setEditing({ ...editing, value })}
-                actor={actor}
-                units={units}
-                errors={editing.errors.fields}
-              />
-            </Section>
-            <Notice text={editing.errors.general} />
-          </>
-        ) : null}
-      </SidePanel>
-
-      <SidePanel
-        open={creating}
-        onClose={() => setCreating(false)}
-        title="Adicionar usuário"
-        description="Login e senha inicial para o painel, e o que a pessoa faz em cada unidade."
-        onSend={create}
-        action="Cadastrar"
-        sending={sending}
-      >
-        <Section title="Acesso ao painel" description="Passe o login e a senha para a pessoa; ela entra com eles.">
-          <FormField label="Nome" error={errors.fields.name}>
-            <Text required value={v.name} onChange={(name) => setV({ ...v, name })} />
-          </FormField>
-          <div className="grid gap-x-5 gap-y-5 sm:grid-cols-2">
-            <FormField label="Login" error={errors.fields.login} hint="Letras, números, ponto ou _.">
-              <Text
-                required
-                autoCapitalize="none"
-                maxLength={30}
-                value={v.login}
-                mask={loginMask}
-                onChange={(login) => setV({ ...v, login })}
-              />
-            </FormField>
-            <FormField label="Senha inicial" error={errors.fields.password} hint="Mínimo de 8 caracteres.">
-              <Password
-                required
-                autoComplete="new-password"
-                value={v.password}
-                onChange={(password) => setV({ ...v, password })}
-              />
-            </FormField>
-          </div>
-        </Section>
-        <Section title="O que a pessoa faz" description="Define as telas e as ações que ela vê no painel.">
-          <AssignmentsEditor
-            value={assignments}
-            change={setAssignments}
-            actor={actor}
+      <Notice text={users.error ?? roles.error} />
+      <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="gap-4">
+        <TabsList>
+          <TabsTrigger value="people">Pessoas</TabsTrigger>
+          <TabsTrigger value="roles">Funções</TabsTrigger>
+        </TabsList>
+        <TabsContent value="people">
+          <PeopleTable
+            users={users.items}
+            loaded={users.loaded && !users.error}
+            roles={roles.items}
             units={units}
-            errors={errors.fields}
+            unitName={unitName}
+            actor={actor}
+            meId={me.me.id}
+            onEdit={editPerson}
           />
-        </Section>
-        <Notice text={errors.general} />
-      </SidePanel>
+        </TabsContent>
+        <TabsContent value="roles" className="flex flex-col gap-3">
+          {managesRoles ? null : (
+            <p className="text-muted-foreground">
+              Quem cria e muda funções é a gestão municipal. Você dá as funções à sua equipe, na aba Pessoas.
+            </p>
+          )}
+          <RolesTable roles={roles.items} users={users.items} onEdit={managesRoles ? editRole : null} />
+        </TabsContent>
+      </Tabs>
+
+      {editing?.kind === "person" ? (
+        <PersonPanel
+          key={editing.n}
+          open={editing.open}
+          onClose={close}
+          person={editing.person}
+          actor={actor}
+          roles={roles.items}
+          units={units}
+          unitName={unitName}
+          onSaved={saved}
+        />
+      ) : null}
+      {editing?.kind === "role" ? (
+        <RolePanel
+          key={editing.n}
+          open={editing.open}
+          onClose={close}
+          role={editing.role}
+          users={users.items}
+          onSaved={saved}
+        />
+      ) : null}
     </div>
   );
 }

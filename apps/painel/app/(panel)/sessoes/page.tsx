@@ -5,12 +5,23 @@ import type { Queue as QueueSchema } from "@fila-saude/schemas/queues";
 import type { Session } from "@fila-saude/schemas/session";
 
 import { sessionEditSchema, visibilityInputSchema } from "@fila-saude/schemas/session";
-import { PlusIcon } from "lucide-react";
+import { Badge } from "@fila-saude/ui/components/badge";
+import { Button } from "@fila-saude/ui/components/button";
+import { Card } from "@fila-saude/ui/components/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@fila-saude/ui/components/dropdown-menu";
+import { PageHeader } from "@fila-saude/ui/components/shell";
+import { notify } from "@fila-saude/ui/components/sonner";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@fila-saude/ui/components/table";
+import { ChevronLeftIcon, ChevronRightIcon, EllipsisVerticalIcon, PlusIcon, SettingsIcon, XIcon } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import {
   Choice,
-  DataTable,
   ErrorRow,
   FormField,
   Notice,
@@ -20,25 +31,25 @@ import {
   SwitchField,
   Text,
 } from "@/components/form";
-import { PageHeader, RowActions, SessionState } from "@/components/page";
+import { SessionState } from "@/components/page";
 import { Bands } from "@/components/session/bands";
 import { SessionWizard } from "@/components/session/session-wizard";
-import { Button } from "@/components/ui/button";
-import { TableCell, TableRow } from "@/components/ui/table";
-import { useToast } from "@/components/ui/toast";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
 import {
+  addDays,
   adjustVisibility,
   allowedVisibilities,
   type BandInput,
   bandsForScreen,
   bandsForSending,
   bandsText,
+  dayTitle,
   readSlots,
   sameBands,
   sessionsOfDayPath,
+  slotsForList,
   timeForScreen,
   todayInTimeZone,
   type Visibility,
@@ -305,7 +316,7 @@ function PanelEditSession({
           <Section title="Profissional" description="Opcional. Aparece para o paciente junto do horário.">
             <FormField label="Nome do profissional" error={errors.fields.professional}>
               <Text
-                placeholder="Ex.: Dra. Ana Souza"
+                placeholder="Dra. Ana Souza"
                 value={v.professional}
                 onChange={(professional) => setV({ ...v, professional })}
               />
@@ -345,7 +356,6 @@ export default function Sessions() {
   const recent = useList<Session>(current && creating ? `/v1/panel/units/${current}/sessions${recentPath}` : null);
   const wizardSessions = useList<Session>(current && creating ? sessionsOfDayPath(current, wizardDay, timeZone) : null);
   const [editing, setEditing] = useState<Session | null>(null);
-  const toast = useToast();
   // AD-087: o erro de cancelar pela tabela fica na linha da sessão (pelo painel, no painel).
   const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
   // Trocou de unidade: fecha os painéis e limpa os erros da anterior.
@@ -357,6 +367,7 @@ export default function Sessions() {
   }, [current]);
 
   const name = (id: string, list: { id: string; name: string }[]) => list.find((x) => x.id === id)?.name ?? "?";
+  const today = todayInTimeZone(timeZone);
   const time = (s: Session) => bandsText(s, timeZone).join(" e ");
 
   async function cancel(s: Session): Promise<string | false | null> {
@@ -370,7 +381,7 @@ export default function Sessions() {
     try {
       await api.post(`/v1/panel/sessions/${s.id}/cancel`, {});
       setRowError(null);
-      toast.ok(`Sessão das ${time(s)} cancelada.`);
+      notify.ok(`Sessão das ${time(s)} cancelada.`);
       sessions.reload();
       return null;
     } catch (err) {
@@ -407,7 +418,7 @@ export default function Sessions() {
           // Criou noutro dia: a lista mostra o dia dela, com o aviso.
           if (created) {
             setDay(created);
-            toast.ok("Sessão criada.");
+            notify.ok("Sessão criada.");
             setCreated(null);
           }
           sessions.reload();
@@ -426,81 +437,160 @@ export default function Sessions() {
       <PageHeader
         title="Sessões"
         description="Os horários de atendimento de cada dia, com vagas e se aparecem na agenda do app."
-        actions={
-          current ? (
-            <Button
-              onClick={() => {
-                setWizardDay(day);
-                const now = Date.now();
-                const iso = (t: number) => encodeURIComponent(new Date(t).toISOString());
-                setRecentPath(`?from=${iso(now - 56 * 864e5)}&until=${iso(now + 864e5)}`);
-                setCreating(true);
-              }}
-            >
-              <PlusIcon data-icon="inline-start" strokeWidth={2.75} />
-              Adicionar sessão
-            </Button>
-          ) : null
-        }
       />
-      <div className="flex flex-wrap items-end gap-4">
-        <FormField label="Dia" className="w-full sm:w-52">
-          <Text type="date" value={day} onChange={(fresh) => validDay(fresh) && setDay(fresh)} />
-        </FormField>
-      </div>
       <Notice text={sessions.error} />
       {current ? (
-        <DataTable header={["Horário", "Serviço", "Vagas", "Visibilidade", "Profissional", "Estado", ""]}>
-          {sessions.items.map((s) => (
-            <Fragment key={s.id}>
-              <TableRow>
-                <TableCell className="font-semibold text-slate-900">
-                  {bandsText(s, timeZone).map((b) => (
-                    <span key={b} className="block">
-                      {b}
-                    </span>
-                  ))}
-                </TableCell>
-                <TableCell>{name(s.queueId, queues)}</TableCell>
-                <TableCell>{s.slots === null ? `${s.taken} / sem limite` : `${s.taken} / ${s.slots}`}</TableCell>
-                <TableCell>
-                  {VISIBILITIES[s.visibility].label}
-                  {s.waivesPreRegistration ? " · sem pré-cadastro" : ""}
-                </TableCell>
-                <TableCell>{s.professional ?? "—"}</TableCell>
-                <TableCell>
-                  <SessionState state={s.state} />
-                </TableCell>
-                <TableCell>
-                  <RowActions
-                    {...(s.state === "planned"
-                      ? {
-                          exclude: {
-                            label: "Cancelar sessão",
-                            onClick: async () => {
-                              const why = await cancel(s);
-                              if (why) setRowError({ id: s.id, text: why });
-                            },
-                          },
-                        }
-                      : {})}
-                    {...(s.state === "planned" || s.state === "open"
-                      ? { edit: { label: "Editar sessão", onClick: () => setEditing(s) } }
-                      : {})}
-                  />
-                </TableCell>
+        <Card role="region" aria-label="Sessões do dia" className="gap-0 py-0">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="secondary"
+                size="iconCompact"
+                icon={ChevronLeftIcon}
+                aria-label="Dia anterior"
+                onClick={() => setDay(addDays(day, -1))}
+              />
+              <Button
+                variant="secondary"
+                size="iconCompact"
+                icon={ChevronRightIcon}
+                aria-label="Próximo dia"
+                onClick={() => setDay(addDays(day, 1))}
+              />
+              <h2 className="ml-1 text-base font-semibold">
+                {dayTitle(day)}{" "}
+                <span className="ds-num font-normal text-muted-foreground">{sessions.items.length}</span>
+              </h2>
+            </div>
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+              {day !== today ? (
+                <Button variant="secondary" size="compact" onClick={() => setDay(today)}>
+                  Hoje
+                </Button>
+              ) : null}
+              <Text
+                type="date"
+                aria-label="Escolher o dia"
+                value={day}
+                onChange={(fresh) => validDay(fresh) && setDay(fresh)}
+                className="w-40"
+              />
+              <Button
+                size="compact"
+                icon={PlusIcon}
+                onClick={() => {
+                  setWizardDay(day);
+                  const now = Date.now();
+                  const iso = (t: number) => encodeURIComponent(new Date(t).toISOString());
+                  setRecentPath(`?from=${iso(now - 56 * 864e5)}&until=${iso(now + 864e5)}`);
+                  setCreating(true);
+                }}
+              >
+                Adicionar sessão
+              </Button>
+            </div>
+          </div>
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-neutral-50">
+                <TableHead className="pl-5">Horário</TableHead>
+                <TableHead>Serviço</TableHead>
+                <TableHead>Vagas</TableHead>
+                <TableHead>Quem vê</TableHead>
+                <TableHead>Estado</TableHead>
+                <TableHead className="pr-5">
+                  <span className="sr-only">Ações</span>
+                </TableHead>
               </TableRow>
-              <ErrorRow colSpan={7} text={rowError?.id === s.id ? rowError.text : null} />
-            </Fragment>
-          ))}
-          {sessions.items.length === 0 && !sessions.error ? (
-            <TableRow>
-              <TableCell colSpan={7} className="py-8 text-center text-slate-500">
-                Nenhuma sessão neste dia. Use "Adicionar sessão".
-              </TableCell>
-            </TableRow>
-          ) : null}
-        </DataTable>
+            </TableHeader>
+            <TableBody>
+              {sessions.items.map((s) => {
+                const slots = slotsForList(s);
+                const editable = s.state === "planned" || s.state === "open";
+                return (
+                  <Fragment key={s.id}>
+                    <TableRow>
+                      <TableCell className="ds-num py-3 pl-5 font-semibold text-foreground">
+                        {bandsText(s, timeZone).map((b) => (
+                          <span key={b} className="block">
+                            {b}
+                          </span>
+                        ))}
+                      </TableCell>
+                      <TableCell>
+                        <span className="flex flex-col">
+                          <span className="font-medium text-foreground">{name(s.queueId, queues)}</span>
+                          {s.professional ? (
+                            <span className="text-sm text-muted-foreground">{s.professional}</span>
+                          ) : null}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="flex items-center gap-2">
+                          <span className="ds-num text-foreground">{slots.text}</span>
+                          {slots.full ? <Badge variant="warning">Lotada</Badge> : null}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="flex flex-wrap gap-1.5">
+                          <Badge variant={s.visibility === "public" ? "info" : "outline"}>
+                            {VISIBILITIES[s.visibility].label}
+                          </Badge>
+                          {s.waivesPreRegistration ? <Badge variant="outline">Sem pré-cadastro</Badge> : null}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <SessionState state={s.state} />
+                      </TableCell>
+                      <TableCell className="pr-5 text-right">
+                        {editable ? (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger
+                              render={
+                                <Button
+                                  variant="text"
+                                  size="iconCompact"
+                                  icon={EllipsisVerticalIcon}
+                                  aria-label={`Ações da sessão ${name(s.queueId, queues)}, ${time(s)}`}
+                                />
+                              }
+                            />
+                            <DropdownMenuContent align="end" className="min-w-48">
+                              <DropdownMenuItem onClick={() => setEditing(s)}>
+                                <SettingsIcon aria-hidden />
+                                Editar sessão
+                              </DropdownMenuItem>
+                              {s.state === "planned" ? (
+                                <DropdownMenuItem
+                                  variant="danger"
+                                  onClick={async () => {
+                                    const why = await cancel(s);
+                                    if (why) setRowError({ id: s.id, text: why });
+                                  }}
+                                >
+                                  <XIcon aria-hidden />
+                                  Cancelar sessão
+                                </DropdownMenuItem>
+                              ) : null}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        ) : null}
+                      </TableCell>
+                    </TableRow>
+                    <ErrorRow colSpan={6} text={rowError?.id === s.id ? rowError.text : null} />
+                  </Fragment>
+                );
+              })}
+              {sessions.items.length === 0 && !sessions.error ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
+                    Nenhuma sessão neste dia. Use "Adicionar sessão".
+                  </TableCell>
+                </TableRow>
+              ) : null}
+            </TableBody>
+          </Table>
+        </Card>
       ) : null}
       <PanelEditSession
         session={editing}
@@ -510,7 +600,7 @@ export default function Sessions() {
         cancel={cancel}
         timeZone={timeZone}
         onSave={() => {
-          toast.ok("Sessão salva.");
+          notify.ok("Sessão salva.");
           sessions.reload();
         }}
       />

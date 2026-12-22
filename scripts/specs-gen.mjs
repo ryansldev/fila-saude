@@ -60,30 +60,34 @@ const LABELS = {
   },
 };
 
-const PROFILES = [
-  "patient",
-  "sms_management",
-  "sms_regulation",
-  "unit_manager",
-  "scheduler",
-  "reception",
-  "nurse",
-  "nursing_technician",
-  "care",
-  "physician",
+const PERMISSIONS = [
+  "manage_municipality",
+  "regulate",
+  "manage_team",
+  "configure_unit",
+  "manage_sessions",
+  "view_metrics",
+  "receive_patients",
+  "schedule_waitlist",
+  "call_patients",
+  "classify_risk",
+  "nursing_answers",
+  "refer_outside",
 ];
 const MATRIX_HEADER = [
   "Ação",
-  "Paciente",
-  "Gestão SMS",
-  "Regulação SMS",
-  "Gerente da UBS",
+  "Gestão municipal",
+  "Regulação municipal",
+  "Cuidar da equipe",
+  "Configurar",
+  "Sessões",
+  "Indicadores",
+  "Receber",
   "Agendar",
-  "Recepção",
-  "Enfermeiro",
-  "Técnico de enfermagem",
-  "Atendimento",
-  "Médico",
+  "Chamar",
+  "Classificar (enfermeiro)",
+  "Respostas (enfermagem)",
+  "Encaminhar (médico)",
 ];
 
 const tableRow = (cells) => `| ${cells.join(" | ")} |`;
@@ -132,7 +136,7 @@ function permissionTable() {
   return [
     tableRow(MATRIX_HEADER),
     separator(MATRIX_HEADER.length),
-    ...MATRIX.map((l) => tableRow([l.text, ...PROFILES.map((p) => cellText(l.profiles[p]))])),
+    ...MATRIX.map((l) => tableRow([l.text, ...PERMISSIONS.map((p) => cellText(l.permissions[p]))])),
   ];
 }
 

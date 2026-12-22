@@ -1,42 +1,30 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useRef, useState } from "react";
 
-// Aparece uma vez, quando entra na tela. Só se esconde depois que o script vê o bloco fora da tela:
-// sem JavaScript (ou para quem busca a página), tudo fica visível. Com o movimento reduzido, o CSS mostra tudo.
-export function Reveal({
-  as = "div",
-  className,
-  children,
-}: {
-  as?: "div" | "li";
-  className?: string;
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLElement>(null);
-  const [state, setState] = useState<"shown" | "waiting" | "seen">("shown");
+/** Marca o bloco como visto quando um terço dele entra na tela, uma vez só (os filhos animam pelo `home.css`). */
+export function Reveal({ children, ...props }: ComponentProps<"div">) {
+  const box = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(false);
+
   useEffect(() => {
-    const el = ref.current;
+    const el = box.current;
     if (!el) return;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e?.isIntersecting) {
-          setState("seen");
-          io.disconnect();
-        } else setState((now) => (now === "shown" ? "waiting" : now));
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setShown(true);
+        observer.disconnect();
       },
-      { threshold: 0.2 },
+      { threshold: 0.3 },
     );
-    io.observe(el);
-    return () => io.disconnect();
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
-  const Tag = as;
+
   return (
-    <Tag
-      ref={ref as never}
-      className={[className, "rv", state === "waiting" ? "waiting" : ""].filter(Boolean).join(" ")}
-    >
+    <div ref={box} data-reveal="" data-shown={shown ? "" : undefined} {...props}>
       {children}
-    </Tag>
+    </div>
   );
 }

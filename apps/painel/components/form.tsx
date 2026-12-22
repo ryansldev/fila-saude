@@ -1,16 +1,40 @@
 "use client";
 
-import { CircleAlertIcon, EyeIcon, EyeOffIcon, PlusIcon } from "lucide-react";
+import { Button } from "@fila-saude/ui/components/button";
+import { CardContent, CardHeader, CardTitle, Card as KitCard } from "@fila-saude/ui/components/card";
+import { Checkbox } from "@fila-saude/ui/components/checkbox";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+  FieldTitle,
+} from "@fila-saude/ui/components/field";
+import { Input } from "@fila-saude/ui/components/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+  InputGroupText,
+} from "@fila-saude/ui/components/input-group";
+import { RadioGroup, RadioGroupItem } from "@fila-saude/ui/components/radio-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@fila-saude/ui/components/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@fila-saude/ui/components/sheet";
+import { Switch } from "@fila-saude/ui/components/switch";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@fila-saude/ui/components/table";
+import { CircleAlertIcon, EyeIcon, EyeOffIcon } from "lucide-react";
 import { createContext, type ReactNode, useContext, useId, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Switch } from "@/components/ui/switch";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
 // Kit de formulário do painel sobre o shadcn (base-nova). As telas usam só estes componentes:
@@ -36,9 +60,7 @@ export function FormField({
   return (
     <CurrentField.Provider value={{ id, invalid: Boolean(error) }}>
       <Field data-invalid={error ? true : undefined} className={cn("gap-2", className)}>
-        <FieldLabel htmlFor={id} className="font-semibold text-slate-700">
-          {label}
-        </FieldLabel>
+        <FieldLabel htmlFor={id}>{label}</FieldLabel>
         {children}
         {hint ? <FieldDescription>{hint}</FieldDescription> : null}
         {error ? <FieldError>{error}</FieldError> : null}
@@ -69,17 +91,22 @@ export function Text({
       value={value}
       onChange={(e) => onChange(mask ? mask(e.target.value) : e.target.value)}
       {...props}
-      className={suffix ? cn("pr-16", props.className) : props.className}
     />
   );
   if (!suffix) return input;
   return (
-    <div className="relative w-full">
-      {input}
-      <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-slate-400">
-        {suffix}
-      </span>
-    </div>
+    <InputGroup>
+      <InputGroupInput
+        id={field?.id}
+        aria-invalid={field?.invalid || undefined}
+        value={value}
+        onChange={(e) => onChange(mask ? mask(e.target.value) : e.target.value)}
+        {...props}
+      />
+      <InputGroupAddon align="inline-end">
+        <InputGroupText className="ds-num text-xs">{suffix}</InputGroupText>
+      </InputGroupAddon>
+    </InputGroup>
   );
 }
 
@@ -87,6 +114,7 @@ export type Option = { value: string; label: string };
 
 /** Lista de escolha (Select do shadcn). Valor vazio = nada escolhido, mostra o `placeholder`. */
 export function Selection({
+  label,
   value,
   onChange,
   options,
@@ -94,6 +122,8 @@ export function Selection({
   disabled,
   className,
 }: {
+  /** O nome para o leitor de tela, quando não há um `FormField` em volta (um filtro). */
+  label?: string;
   value: string;
   onChange: (v: string) => void;
   options: Option[];
@@ -109,7 +139,12 @@ export function Selection({
       items={options.map((o) => ({ value: o.value, label: o.label }))}
       disabled={disabled ?? false}
     >
-      <SelectTrigger id={field?.id} aria-invalid={field?.invalid || undefined} className={className ?? "w-full"}>
+      <SelectTrigger
+        id={field?.id}
+        aria-label={label}
+        aria-invalid={field?.invalid || undefined}
+        className={className ?? "w-full"}
+      >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
@@ -148,12 +183,12 @@ export function Box({
 
 /**
  * O erro no lugar onde a pessoa agiu (AD-087, regra B): embaixo do formulário, do botão ou da linha. Sucesso e
- * informação não vêm aqui: vão para o toast (`useToast`).
+ * informação não vêm aqui: vão para o toast (`notify`, do kit).
  */
-export function Notice({ text }: { text: string | null }) {
+export function Notice({ text, className }: { text: string | null; className?: string }) {
   if (!text) return null;
   return (
-    <p role="alert" className="flex items-start gap-1.5 text-sm font-extrabold text-[var(--ds-danger)]">
+    <p role="alert" className={cn("flex items-start gap-1.5 text-sm font-medium text-danger-ink", className)}>
       <CircleAlertIcon className="mt-0.5 size-4 shrink-0" strokeWidth={2.4} aria-hidden />
       <span>{text}</span>
     </p>
@@ -165,7 +200,7 @@ export function ErrorRow({ text, colSpan }: { text: string | null; colSpan: numb
   if (!text) return null;
   return (
     <TableRow className="hover:bg-transparent">
-      <TableCell colSpan={colSpan} className="bg-[#fdf1ef] py-2">
+      <TableCell colSpan={colSpan} className="bg-danger-bg py-2">
         <Notice text={text} />
       </TableCell>
     </TableRow>
@@ -174,33 +209,33 @@ export function ErrorRow({ text, colSpan }: { text: string | null; colSpan: numb
 
 export function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6">
-      <h2 className="text-lg font-bold text-slate-900">{title}</h2>
-      {children}
-    </section>
+    <KitCard>
+      <CardHeader>
+        <CardTitle>
+          <h2>{title}</h2>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">{children}</CardContent>
+    </KitCard>
   );
 }
 
 /** Tabela do shadcn; as linhas usam `TableRow`/`TableCell` (ou <tr>/<td> com as mesmas classes). */
 export function DataTable({ header, children }: { header: string[]; children: ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <KitCard className="gap-0 py-0">
       <Table>
-        <TableHeader className="bg-slate-50">
-          <TableRow className="hover:bg-transparent">
+        <TableHeader>
+          <TableRow>
             {header.map((c, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: cabeçalhos podem ser vazios e repetidos.
-              <TableHead key={i} className="h-11 px-4 font-bold text-slate-500 first:pl-6 last:pr-6">
-                {c}
-              </TableHead>
+              <TableHead key={i}>{c}</TableHead>
             ))}
           </TableRow>
         </TableHeader>
-        <TableBody className="[&_td]:px-4 [&_td]:py-3.5 [&_td:first-child]:pl-6 [&_td:last-child]:pr-6">
-          {children}
-        </TableBody>
+        <TableBody>{children}</TableBody>
       </Table>
-    </div>
+    </KitCard>
   );
 }
 
@@ -232,16 +267,16 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <fieldset className="flex flex-col gap-5 border-b border-slate-100 pb-8 last:border-b-0 last:pb-0">
+    <FieldSet className="gap-5 border-b border-border pb-8 last:border-b-0 last:pb-0">
       <div className="flex flex-col gap-0.5">
         <div className="flex items-baseline justify-between gap-3">
-          <legend className="text-base font-bold text-slate-900">{title}</legend>
-          {aside ? <span className="text-xs text-slate-500">{aside}</span> : null}
+          <FieldLegend className="mb-0">{title}</FieldLegend>
+          {aside ? <FieldDescription className="ds-num">{aside}</FieldDescription> : null}
         </div>
-        {description ? <p className="text-sm text-slate-500">{description}</p> : null}
+        {description ? <FieldDescription>{description}</FieldDescription> : null}
       </div>
       {children}
-    </fieldset>
+    </FieldSet>
   );
 }
 
@@ -269,22 +304,20 @@ export function Choice({
       className={cn("grid gap-2", grid)}
       aria-invalid={field?.invalid || undefined}
     >
-      {options.map((o) => (
-        <label
-          key={o.value}
-          className={cn(
-            "flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 transition-colors hover:border-slate-300",
-            "has-data-checked:border-primary has-data-checked:bg-primary-50/60",
-            o.disabled && "cursor-not-allowed opacity-50",
-          )}
-        >
-          <RadioGroupItem value={o.value} disabled={o.disabled ?? false} className="mt-0.5" />
-          <span className="flex flex-col gap-0.5">
-            <span className="font-semibold text-slate-900">{o.label}</span>
-            {o.description ? <span className="text-sm text-slate-500">{o.description}</span> : null}
-          </span>
-        </label>
-      ))}
+      {options.map((o) => {
+        const id = `${field?.id ?? "choice"}-${o.value}`;
+        return (
+          <FieldLabel key={o.value} htmlFor={id}>
+            <Field orientation="horizontal" data-disabled={o.disabled || undefined}>
+              <RadioGroupItem id={id} value={o.value} disabled={o.disabled ?? false} />
+              <FieldContent>
+                <FieldTitle>{o.label}</FieldTitle>
+                {o.description ? <FieldDescription>{o.description}</FieldDescription> : null}
+              </FieldContent>
+            </Field>
+          </FieldLabel>
+        );
+      })}
     </RadioGroup>
   );
 }
@@ -305,13 +338,15 @@ export function SwitchField({
 }) {
   const id = useId();
   return (
-    <div className="flex items-start justify-between gap-4 rounded-xl border border-slate-200 bg-white p-3.5">
-      <label htmlFor={id} className="flex cursor-pointer flex-col gap-0.5">
-        <span className="font-semibold text-slate-900">{label}</span>
-        {description ? <span className="text-sm text-slate-500">{description}</span> : null}
-      </label>
-      <Switch id={id} checked={checked} onCheckedChange={(v) => onChange(v === true)} disabled={disabled ?? false} />
-    </div>
+    <FieldLabel htmlFor={id}>
+      <Field orientation="horizontal" data-disabled={disabled || undefined}>
+        <FieldContent>
+          <FieldTitle>{label}</FieldTitle>
+          {description ? <FieldDescription>{description}</FieldDescription> : null}
+        </FieldContent>
+        <Switch id={id} checked={checked} onCheckedChange={(v) => onChange(v === true)} disabled={disabled ?? false} />
+      </Field>
+    </FieldLabel>
   );
 }
 
@@ -333,8 +368,8 @@ export function NumberField({
 }) {
   const field = useContext(CurrentField);
   return (
-    <div className="relative w-full sm:w-44">
-      <Input
+    <InputGroup className="sm:w-44">
+      <InputGroupInput
         id={field?.id}
         aria-invalid={field?.invalid || undefined}
         inputMode="numeric"
@@ -342,14 +377,14 @@ export function NumberField({
         placeholder={placeholder}
         disabled={disabled ?? false}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, maxDigits))}
-        className={suffix ? "pr-14" : undefined}
+        className="ds-num"
       />
       {suffix ? (
-        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-slate-400">
-          {suffix}
-        </span>
+        <InputGroupAddon align="inline-end">
+          <InputGroupText>{suffix}</InputGroupText>
+        </InputGroupAddon>
       ) : null}
-    </div>
+    </InputGroup>
   );
 }
 
@@ -382,8 +417,8 @@ export function SidePanel({
   return (
     <Sheet open={open} onOpenChange={(open) => !open && onClose()}>
       <SheetContent side="right" className={SIDE_PANEL_WIDTH}>
-        <SheetHeader className="border-b border-slate-100 px-6 py-5">
-          <SheetTitle className="text-xl font-extrabold tracking-tight text-slate-900">{title}</SheetTitle>
+        <SheetHeader className="border-b border-border px-6 py-5">
+          <SheetTitle>{title}</SheetTitle>
           {description ? <SheetDescription>{description}</SheetDescription> : null}
         </SheetHeader>
         <form
@@ -395,7 +430,7 @@ export function SidePanel({
         >
           <div className="flex flex-1 flex-col gap-8 overflow-y-auto px-6 py-7">{children}</div>
           {onSend || danger ? (
-            <SheetFooter className="flex-row items-center border-t border-slate-100 px-6 py-4">
+            <SheetFooter className="flex-row items-center border-t border-border px-6 py-4">
               {danger ? (
                 <Button type="button" variant="dangerText" onClick={danger.onClick}>
                   {danger.label}
@@ -418,18 +453,6 @@ export function SidePanel({
   );
 }
 
-/**
- * Acrescentar uma linha a uma lista do formulário (ocupação, função, intervalo): bloco tracejado de
- * largura total, no lugar onde a nova linha vai aparecer.
- */
-export function ButtonAddRow({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
-  return (
-    <Button variant="secondary" icon={PlusIcon} onClick={onClick} disabled={disabled} className="w-full">
-      {label}
-    </Button>
-  );
-}
-
 /** Senha com o botão de mostrar/esconder dentro do campo (olho). */
 export function Password({
   value,
@@ -440,18 +463,26 @@ export function Password({
   onChange: (v: string) => void;
 }) {
   const [see, setSee] = useState(false);
+  const field = useContext(CurrentField);
   return (
-    <div className="relative">
-      <Text type={see ? "text" : "password"} value={value} onChange={onChange} className="pr-12" {...props} />
-      <Button
-        variant="text"
-        size="icon"
-        icon={see ? EyeOffIcon : EyeIcon}
-        onClick={() => setSee(!see)}
-        aria-label={see ? "Esconder senha" : "Mostrar senha"}
-        title={see ? "Esconder senha" : "Mostrar senha"}
-        className="absolute inset-y-1 right-1"
+    <InputGroup>
+      <InputGroupInput
+        id={field?.id}
+        aria-invalid={field?.invalid || undefined}
+        type={see ? "text" : "password"}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        {...props}
       />
-    </div>
+      <InputGroupAddon align="inline-end">
+        <InputGroupButton
+          size="icon-xs"
+          icon={see ? EyeOffIcon : EyeIcon}
+          onClick={() => setSee(!see)}
+          aria-label={see ? "Esconder senha" : "Mostrar senha"}
+          title={see ? "Esconder senha" : "Mostrar senha"}
+        />
+      </InputGroupAddon>
+    </InputGroup>
   );
 }

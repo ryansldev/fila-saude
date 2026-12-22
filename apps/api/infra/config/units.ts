@@ -14,7 +14,7 @@ import { and, asc, eq, gt, inArray, isNull, lt } from "drizzle-orm";
 import { entry } from "infra/database/municipal/schema/entry";
 import { queue } from "infra/database/municipal/schema/queue";
 import { session } from "infra/database/municipal/schema/session";
-import { unitLink, userRole } from "infra/database/municipal/schema/staff";
+import { userRole } from "infra/database/municipal/schema/staff";
 import { unit } from "infra/database/municipal/schema/unit";
 import { ApiError, domainFields } from "infra/errors";
 import { type ActionContext, runAction } from "infra/panel/action";
@@ -133,10 +133,10 @@ export async function editUnit(ctx: ActionContext, id: string, data: UnitEdit): 
   });
 }
 
-// Gestor (escopo município) vê todas; os outros, as unidades dos seus perfis.
+// Gestor (escopo município) vê todas; os outros, as unidades em que têm permissão.
 export async function listUnits(ctx: ActionContext): Promise<Unit[]> {
-  const all = ctx.actor.profiles.some((p) => p.unitId === null);
-  const ids = ctx.actor.profiles.map((p) => p.unitId).filter((x): x is string => x !== null);
+  const all = ctx.actor.permissions.some((p) => p.unitId === null);
+  const ids = ctx.actor.permissions.map((p) => p.unitId).filter((x): x is string => x !== null);
   if (!all && ids.length === 0) return [];
   const active = isNull(unit.archivedAt);
   const rows = await ctx.db
@@ -159,7 +159,7 @@ export async function unitConfig(ctx: ActionContext, id: string): Promise<Effect
 }
 
 export function canSeeUnit(ctx: ActionContext, id: string): boolean {
-  return ctx.actor.profiles.some((p) => p.unitId === null || p.unitId === id);
+  return ctx.actor.permissions.some((p) => p.unitId === null || p.unitId === id);
 }
 
 // Remover = arquivar: a unidade some das listas e a equipe perde as atribuições nela; o histórico fica.
@@ -186,7 +186,6 @@ export async function removeUnit(ctx: ActionContext, id: string): Promise<void> 
         );
         if (active > 0) throw new ApiError(409, "unit_has_entries", undefined, undefined, { activeEntries: active });
       }
-      await tx.delete(unitLink).where(eq(unitLink.unitId, id));
       await tx.delete(userRole).where(eq(userRole.unitId, id));
       await tx
         .update(unit)

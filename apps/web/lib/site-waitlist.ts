@@ -35,11 +35,3 @@ export async function sendSiteWaitlist(input: unknown, url: string, fetcher: Fet
     return { kind: "failed", message: SEND_FAILED };
   }
 }
-
-// A TV da abertura: uma tela de 1000×562 encolhida até a moldura (14 px de cada lado). Abaixo de 440 px,
-// só a chamada e o QR, numa tela de 600 de largura e altura medida (`smallHeight`).
-export function fitTv(width: number, smallHeight = 0): { small: boolean; scale: number; height: number } {
-  const small = width < 440;
-  const scale = (width - 28) / (small ? 600 : 1000);
-  return { small, scale, height: (small ? smallHeight : 562) * scale + 32 };
-}

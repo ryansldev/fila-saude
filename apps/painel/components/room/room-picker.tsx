@@ -1,11 +1,11 @@
 "use client";
 
 import type { StationRoom, StationRooms } from "@fila-saude/schemas/queue";
+import { Button } from "@fila-saude/ui/components/button";
+import { SearchField } from "@fila-saude/ui/components/input-group";
+import { RoomCard } from "@fila-saude/ui/components/room-card";
 import { useState } from "react";
 import { Notice } from "@/components/form";
-import { Button } from "@/components/ui/button";
-import { RoomChoice } from "@/components/ui/room-card";
-import { Search } from "@/components/ui/search";
 import { cardText, groupRooms, lockText, ROOMS_PER_GROUP } from "@/lib/station-rooms";
 
 /**
@@ -30,16 +30,17 @@ export function RoomPicker({
   const g = groupRooms(list.rooms, search, current);
   return (
     <div className="flex flex-col gap-6">
-      <Search
+      <SearchField
         value={search}
         onChange={setSearch}
         label="Buscar sala ou fila"
-        placeholder="buscar sala ou fila, ex.: consultório 12, cardiologia"
+        placeholder="buscar sala ou fila, como consultório 12 ou cardiologia"
+        className="sm:w-md"
       />
       <Notice text={error} />
       {g.empty ? (
-        <p className="text-slate-600">
-          Nenhuma sala ou fila sua com “{search.trim()}”. Confira o nome ou apague a busca.
+        <p className="text-neutral-600">
+          Nenhuma sala ou fila sua com "{search.trim()}". Confira o nome ou apague a busca.
         </p>
       ) : null}
       <Group
@@ -63,7 +64,7 @@ export function RoomPicker({
         onChoose={onChoose}
       />
       {g.now.length === 0 && g.later.length === 0 && !search.trim() ? (
-        <p className="text-slate-600">Nenhuma sala chama hoje uma fila que você atende.</p>
+        <p className="text-neutral-600">Nenhuma sala chama hoje uma fila que você atende.</p>
       ) : null}
     </div>
   );
@@ -90,25 +91,35 @@ function Group({
   if (rooms.length === 0) return null;
   return (
     <section className="flex flex-col gap-3.5">
-      <h3 className="font-black text-slate-700">
+      <h3 className="font-semibold text-neutral-700">
         {title} ({rooms.length})
       </h3>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(250px,100%),1fr))] gap-4">
         {rooms.slice(0, shown).map((r) => {
           const t = cardText(r, group, list.timeZone);
+          const lock = lockText(r.occupancy, list.timeZone);
           return (
-            <li key={r.id}>
-              <RoomChoice
+            <li key={r.id} className="flex flex-col gap-2">
+              <RoomCard
                 name={r.name}
-                queue={t.queue}
-                when={t.when}
-                sub={t.sub}
+                queue={t.queue || undefined}
+                lines={[t.when, t.sub].filter((l): l is string => Boolean(l))}
                 current={r.id === current}
-                lock={lockText(r.occupancy, list.timeZone)}
+                locked={lock ? { pill: lock.pill, reason: lock.text } : null}
                 disabled={sending}
-                onChoose={() => onChoose(r, false)}
-                onTakeOver={() => onChoose(r, true)}
+                onClick={() => onChoose(r, false)}
               />
+              {lock?.takeOver ? (
+                <Button
+                  variant="secondary"
+                  size="compact"
+                  disabled={sending}
+                  onClick={() => onChoose(r, true)}
+                  className="self-start"
+                >
+                  Assumir mesmo assim
+                </Button>
+              ) : null}
             </li>
           );
         })}
@@ -118,7 +129,7 @@ function Group({
           <Button variant="text" size="compact" onClick={() => setShown(shown + ROOMS_PER_GROUP)}>
             Mostrar mais {Math.min(ROOMS_PER_GROUP, rooms.length - shown)}
           </Button>
-          <span className="text-sm text-slate-500">
+          <span className="text-sm text-muted-foreground">
             Mostrando {shown} de {rooms.length}. Busque pelo nome para achar mais rápido.
           </span>
         </div>

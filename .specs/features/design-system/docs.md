@@ -19,7 +19,18 @@ A organização do AbacatePay (versão ao lado da marca, abas no topo, seção a
 
 (A) AbacatePay claro, leve e em frase normal; (B) AbacatePay escuro com o nosso azul (foge do DS); (C) a estrutura do AbacatePay com o jeito Fila Saúde. **C**, sua escolha. Para o Dr. Lino: (A) conversando ao lado da coluna de ações, (C) grande no topo, como a landing. **C**.
 
-## O desenho
+## O estilo de hoje (2026-12-20)
+
+Pedido seu: "replique esse mesmo estilo mais limpo nas /docs", o da vitrine do design system da web (AD-103, AD-104). Valem a estrutura e o Dr. Lino abaixo; saem o relevo, a Nunito no texto e o azul de fundo no menu:
+
+- Tokens da web (`packages/design/web.ts`) nas variáveis do Fumadocs; Inter na interface, a Nunito só no nome fila saúde.
+- Topo com o logo do kit (`BrandMark`), a versão em pílula e os botões do `@fila-saude/ui`. Abas e item ativo do menu em cinza-claro, sem sublinhado nem botão azul.
+- Título em semibold, a seção acima dele em texto pequeno cinza. Cartões, código, fluxo, passos e anterior/próxima com borda de 1 px, cantos de 8 a 10 px e sombra quase nula.
+- Avisos com o `Alert` do kit; botões do herói com `buttonVariants`.
+- Os títulos seguem em minúsculas, como estão no conteúdo.
+- **Mesma casca da vitrine** (seu pedido, 2026-12-20: "puxa o layout da pagina de DS pra de docs"): `apps/web/components/doc-shell`, usado pelas `/docs` e pelo `/design-system`. Topo com a marca, a pílula, a busca no centro e as abas embaixo; menu lateral por grupo (no celular, num painel); trilha, título e subtítulo; "Nesta página" à direita; anterior e próxima em cartões. Nas docs, as abas e o menu saem da árvore do Fumadocs, a busca é a dele, e a referência da API ocupa a largura toda (sem "Nesta página"). O conteúdo das duas não mudou.
+
+## O desenho (2026-11-18; o estilo acima vale por cima)
 
 - **Topo:** a marca e a versão atual em pílula clara; a busca no centro (borda do DS); à direita, `llms.txt`, o GitHub como botão-ícone do kit e **"baixar o OpenAPI"** (`.ds-btn-primary`, compacto).
 - **Abas:** "guias" e a referência de cada versão, com ícone; a ativa em azul com sublinhado grosso.

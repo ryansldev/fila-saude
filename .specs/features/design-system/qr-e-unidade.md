@@ -39,24 +39,20 @@
 
 ### Tela da equipe (`/qr`, dentro do painel)
 
-- Cabeçalho "QR de entrada" e a frase "Quem já se inscreveu entra na fila de hoje lendo este código ao chegar."; à direita, o botão `principal` **"Abrir para o paciente (tela cheia)"** com ícone de monitor.
-- As sessões abertas como pílulas (bolinha verde e o nome do serviço).
-- À esquerda, o QR (~220 px) com a barrinha de troca e "troca sozinho a cada 30 s".
-- À direita, o Dr. Lino (fundo branco) com o balão "Oi! Eu explico como o QR funciona na sua unidade." e quatro passos. **Balão suave, de mensagem**: fundo azul bem claro (`#eef5fa`), sem borda nem relevo, cantos bem arredondados e uma pontinha virada para o Dr. Lino (vale para as duas telas):
-  1. **Deixe o código à vista de quem chega**: na TV da sala de espera ou num monitor virado para o balcão ("Abrir para o paciente").
-  2. **A pessoa lê com o celular** e passa de "a caminho" para "na unidade" na Fila do dia. Não precisa fazer nada.
-  3. **O código troca a cada 30 s**: assim ninguém entra na fila de casa com uma foto dele.
-  4. **Não deu certo?** Sem celular, câmera que não lê ou "passe na recepção": confira o documento e marque a presença na Fila do dia.
-- Sem sessão aberta: no lugar do QR, "O código aparece quando uma sessão abrir." (os passos continuam).
+Refeita em 2026-12-22, com protótipo aprovado ("parece bom"); antes, o Dr. Lino explicava o QR à equipe ao lado de um código pequeno.
 
-### Tela do paciente (`/qr/paciente`, fora do layout do painel, como `/tv`)
+- Cabeçalho "QR de entrada" e a frase "Quem já se inscreveu lê este código ao chegar e entra na fila de hoje."
+- **O centro é a tela do paciente, ao vivo e reduzida**, num cartão com a situação e o botão `primary` **"Abrir no monitor"** (outra aba; F11 para tela cheia). O Dr. Lino fala só com o paciente, dentro dela.
+- A situação: **No ar** ("Vale para Acolhimento e Curativo"), **Sem código** (quando a sessão abre, ou que nenhuma abre hoje) ou **Fora do ar** (a API não respondeu; a tela tenta de novo sozinha).
+- Ao lado, **"Não deu certo?"**, com "Marcar presença" (leva a Atendimentos do dia, só para quem marca), e **"Como funciona"**, em três passos.
 
-- Fundo branco, tela cheia, sem menu; exige a sessão da equipe (é aberta por ela).
+### Tela do paciente (`/qr-paciente`, fora do layout do painel, como `/tv`)
+
+- Fundo branco, sem menu; exige a sessão da equipe (é aberta por ela).
 - No topo, a marca "fila saúde" e a unidade (nome e endereço curto).
-- **Três colunas**, com respiro largo nas margens: o QR (~30% da largura) na moldura, com a barrinha de troca; o **Dr. Lino grande, mais ou menos da altura do QR**, acenando; e o texto.
-- O texto, numa coluna alinhada ao balão: o balão "chegou? que bom! leia o código com a câmera do celular.", os 3 passos curtos ("abra a câmera do celular", "aponte para o código ao lado", "pronto! fique de olho na TV"), os serviços abertos como etiquetas e "sem celular ou não deu certo? fale com a recepção.".
-- **Texto grande para ser lido de longe** (fala ~1,5% da largura da tela, passos ~1,2%, aviso ~1%; ajustadas em 2026-11-16), com a mesma distância entre os blocos.
-- Sem sessão aberta: o Dr. Lino diz "a fila abre às HH:MM." no lugar do código (ou "hoje não tem atendimento por aqui.").
+- **Três colunas**: o QR (38% da largura útil; era 30% até 2026-12-22) com a barrinha de troca; o **Dr. Lino**, acenando; e o texto: o balão "chegou? que bom! leia o código com a câmera do celular.", os 3 passos curtos, os serviços abertos como etiquetas e "sem celular ou não deu certo? fale com a recepção.".
+- **Texto grande para ser lido de longe** (fala ~1,5% da largura da tela, passos ~1,2%, aviso ~1%).
+- **Sem código, o Dr. Lino fica no centro e diz por quê:** "a fila abre às HH:MM.", "hoje não tem atendimento por aqui." ou, se a API não responde, "o código já volta. se tiver pressa, fale com a recepção." (a fila pode estar aberta: nunca dizer que não tem atendimento).
 - Textos em minúsculas, como no app.
 
 ### O QR (componente do kit)

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "base-nova",
+  "rsc": true,
+  "tsx": true,
+  "tailwind": { "config": "", "css": "../design/web.css", "baseColor": "neutral", "cssVariables": true },
+  "iconLibrary": "lucide",
+  "aliases": {
+    "components": "@fila-saude/ui/components",
+    "utils": "@fila-saude/ui/lib/utils",
+    "ui": "@fila-saude/ui/components",
+    "lib": "@fila-saude/ui/lib",
+    "hooks": "@fila-saude/ui/hooks"
+  }
+}

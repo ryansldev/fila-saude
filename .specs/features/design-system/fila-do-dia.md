@@ -1,5 +1,13 @@
 # Fila do dia: a unidade inteira, com busca
 
+> **A tela de hoje (2026-12-21, [AD-109](../../decisions.md)).** O resto deste documento é o desenho de 2026-11-16, que ela substituiu; seguem valendo a rota, a busca por nome, senha e CPF e a permissão de abrir e encerrar.
+>
+> - **Topo:** título, unidade e, com um serviço escolhido, "Abrir sessão" ou "Encerrar sessão". Embaixo, as pílulas de serviço e os números: esperando, espera média, maior espera e, com um serviço, as vagas ocupadas.
+> - **Lista:** uma tabela (pessoa, situação, espera). O filtro por lugar (todos, para conferir, na unidade, em casa, já saíram) traz a contagem. Em "todos", quem falta conferir fica num grupo próprio, no topo; na unidade, os chamados e depois quem espera há mais tempo (não é a ordem da chamada).
+> - **Busca:** no dia todo, sem os filtros, inclusive quem já saiu; Enter abre a pessoa quando só sobrou uma.
+> - **Gaveta:** toda linha abre. Antes da presença, o que falta conferir, nascimento, CPF mascarado e a decisão; depois, só a situação e o tempo. A foto do documento entra aqui quando existir.
+> - **Salas agora:** a situação e a senha em atendimento, sem nenhum nome.
+
 > Desenho combinado na conversa de 2026-11-16 (segunda tela da revisão de UI, depois do Agendamento). Protótipo em `.superpowers/brainstorm/` (fora do git). Base: [design.md](design.md) (design system).
 
 ## Por quê

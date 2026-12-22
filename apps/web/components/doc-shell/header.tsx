@@ -1,0 +1,74 @@
+"use client";
+
+import { Badge } from "@fila-saude/ui/components/badge";
+import { BrandMark } from "@fila-saude/ui/components/brand";
+import { Button } from "@fila-saude/ui/components/button";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@fila-saude/ui/components/sheet";
+import { Tabs, TabsList, TabsTrigger } from "@fila-saude/ui/components/tabs";
+import { MenuIcon } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { type ReactNode, useState } from "react";
+import { Sidebar } from "./sidebar";
+import { activeTab, type NavGroup, type NavTab } from "./types";
+
+/** O topo: a marca com a pílula, a busca no centro, as ações à direita e as abas embaixo. */
+export function Header({
+  home,
+  label,
+  search,
+  actions,
+  tabs,
+  groups,
+}: {
+  home: string;
+  label: ReactNode;
+  search: ReactNode;
+  actions?: ReactNode;
+  tabs: NavTab[];
+  groups?: NavGroup[];
+}) {
+  const pathname = usePathname();
+  const active = activeTab(tabs, pathname);
+  const [menu, setMenu] = useState(false);
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
+      <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-4 px-4 sm:gap-6 sm:px-6">
+        <Sheet open={menu} onOpenChange={setMenu}>
+          <SheetTrigger
+            render={
+              <Button variant="text" size="icon" icon={MenuIcon} aria-label="Abrir o menu" className="lg:hidden" />
+            }
+          />
+          <SheetContent side="left" className="w-72 overflow-y-auto p-5">
+            <SheetTitle className="sr-only">Menu</SheetTitle>
+            <div className="mt-8">
+              <Sidebar groups={groups} tabs={tabs} onNavigate={() => setMenu(false)} />
+            </div>
+          </SheetContent>
+        </Sheet>
+        <Link href={home} className="flex shrink-0 items-center gap-2.5">
+          <BrandMark />
+          <Badge variant="outline" className="max-sm:hidden">
+            {label}
+          </Badge>
+        </Link>
+        <div className="flex min-w-0 flex-1 justify-center max-md:justify-end">{search}</div>
+        {actions ? <div className="flex shrink-0 items-center gap-2 max-md:hidden">{actions}</div> : null}
+      </div>
+      <div className="mx-auto flex h-12 max-w-[1400px] items-center overflow-x-auto px-4 sm:px-6">
+        {/* As abas do kit (as mesmas das páginas), cada uma um link. */}
+        <Tabs value={active?.href ?? null}>
+          <TabsList aria-label="Seções">
+            {tabs.map((t) => (
+              <TabsTrigger key={t.href} value={t.href} nativeButton={false} render={<Link href={t.href} />}>
+                {t.title}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      </div>
+    </header>
+  );
+}

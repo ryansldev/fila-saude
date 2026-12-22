@@ -42,7 +42,8 @@
     "design:gen": "npm -w @fila-saude/design run gen",
     "test:design": "npm -w @fila-saude/design run test",
     "docs:openapi": "npm -w @fila-saude/api run docs:openapi",
-    "test:web": "npm -w @fila-saude/web run test"
+    "test:web": "npm -w @fila-saude/web run test",
+    "test:ui": "npm -w @fila-saude/ui run test"
   },
   "engines": {
     "node": "24.x"

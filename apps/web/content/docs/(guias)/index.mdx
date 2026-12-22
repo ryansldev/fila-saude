@@ -6,7 +6,6 @@ hero: true
 ---
 
 <Hero
-  section="começar"
   title="a fila do posto, do celular"
   lead="O paciente espera em casa e a unidade chama na hora certa. Aqui você integra o app, o painel e a TV com a API."
   speech="oi! eu sou o Dr. Lino."
@@ -15,12 +14,46 @@ hero: true
   secondary={{ href: "/docs/conceitos", label: "ver os conceitos" }}
 />
 
+## a primeira chamada
+
+Com a API rodando no seu computador ([ambiente local](/docs/ambiente-local)), liste os municípios. Não pede login.
+
+```bash
+curl http://localhost:3333/v1/municipalities
+```
+
+```json title="Resposta"
+[{ "slug": "exemplo", "name": "Município Exemplo", "uf": "SP" }]
+```
+
 ## como funciona
 
-<Flow steps={["se inscreve", "espera em casa", "check-in pelo QR", "é chamado"]} />
+Cada passo do paciente e as rotas da API que ele usa.
 
-O paciente se inscreve pelo app e espera em casa. No dia, o app mostra a posição e avisa a hora de sair.
-Na unidade, ele lê o QR da recepção, e o profissional chama pela estação: a TV mostra a senha.
+<Journey
+  steps={[
+    {
+      title: "se inscreve",
+      text: "Pelo app, numa sessão aberta da unidade.",
+      routes: ["POST /v1/municipalities/{slug}/sessions/{sessionId}/sign-ups"],
+    },
+    {
+      title: "espera em casa",
+      text: "No dia, o app mostra a posição e avisa a hora de sair.",
+      routes: ["GET /v1/municipalities/{slug}/mine"],
+    },
+    {
+      title: "faz o check-in pelo QR",
+      text: "Na unidade, lê o QR da recepção.",
+      routes: ["POST /v1/municipalities/{slug}/check-in"],
+    },
+    {
+      title: "é chamado",
+      text: "O profissional chama pela estação, e a TV mostra a senha.",
+      routes: ["POST /v1/panel/rooms/{roomId}/call", "GET /v1/tv/screen"],
+    },
+  ]}
+/>
 
 ## por onde começar
 

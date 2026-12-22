@@ -2,6 +2,10 @@
 
 import { type Channel, isInternal, type QueueSetup, sessionMode, type UnitHours } from "@fila-saude/domain";
 import type { Session, SessionInput } from "@fila-saude/schemas/session";
+import { Alert, AlertDescription } from "@fila-saude/ui/components/alert";
+import { Button } from "@fila-saude/ui/components/button";
+import { Item, ItemMedia } from "@fila-saude/ui/components/item";
+import { OptionCard, SummaryRow, TagToggle } from "@fila-saude/ui/components/option-card";
 import {
   CalendarIcon,
   DoorOpenIcon,
@@ -20,8 +24,6 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FormField, Text } from "@/components/form";
 import { Bands } from "@/components/session/bands";
-import { Button } from "@/components/ui/button";
-import { OptionCard, SummaryRow, TagToggle } from "@/components/ui/option-card";
 import {
   Ask,
   BAR,
@@ -292,7 +294,7 @@ export function SessionWizard({
                   );
                 })}
                 {entries.length === 0 && ready.recent ? (
-                  <p className="text-slate-600">Nenhuma fila de entrada nesta unidade. Crie uma em Filas.</p>
+                  <p className="text-neutral-600">Nenhuma fila de entrada nesta unidade. Crie uma em Filas.</p>
                 ) : null}
               </div>
             ) : null}
@@ -309,7 +311,7 @@ export function SessionWizard({
                 {path.map((p) => (
                   <div key={p.id} className="flex flex-col gap-2.5">
                     <div className="flex items-center gap-2">
-                      <h3 className="font-black">{p.label}</h3>
+                      <h3 className="font-semibold">{p.label}</h3>
                       {p.id !== d.queueId ? <Pill>só neste caminho</Pill> : null}
                     </div>
                     <div className="flex flex-wrap gap-2.5">
@@ -339,7 +341,7 @@ export function SessionWizard({
                   </div>
                 ))}
                 {rooms.length === 0 ? (
-                  <p className="text-slate-600">Nenhuma sala nesta unidade. Cadastre uma em Salas.</p>
+                  <p className="text-neutral-600">Nenhuma sala nesta unidade. Cadastre uma em Salas.</p>
                 ) : null}
               </div>
             ) : null}
@@ -350,16 +352,13 @@ export function SessionWizard({
                   const n = d.slots[c] ?? 0;
                   const put = (v: number) => set({ slots: { ...d.slots, [c]: Math.max(0, v) } });
                   return (
-                    <div
-                      key={c}
-                      className="flex items-center gap-3.5 rounded-[18px] border-2 border-b-4 border-[var(--ds-line)] p-3.5"
-                    >
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary">
-                        <ch.icon className="size-5" aria-hidden />
-                      </span>
+                    <Item key={c} variant="outline" className="flex-nowrap gap-3.5 p-3.5">
+                      <ItemMedia variant="tile">
+                        <ch.icon aria-hidden />
+                      </ItemMedia>
                       <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="font-black">{ch.title}</span>
-                        <span className="text-sm text-slate-600">{ch.who}</span>
+                        <span className="font-semibold">{ch.title}</span>
+                        <span className="text-sm text-neutral-600">{ch.who}</span>
                       </span>
                       <Button
                         variant="secondary"
@@ -372,7 +371,7 @@ export function SessionWizard({
                       <Text
                         aria-label={`Vagas ${ch.title}`}
                         inputMode="numeric"
-                        className="w-16 text-center font-black"
+                        className="w-16 text-center font-semibold"
                         value={String(n)}
                         onChange={(v) => put(Number(v.replace(/\D/g, "").slice(0, 4)) || 0)}
                       />
@@ -383,10 +382,10 @@ export function SessionWizard({
                         aria-label={`Mais uma vaga ${ch.title}`}
                         onClick={() => put(n + 1)}
                       />
-                    </div>
+                    </Item>
                   );
                 })}
-                <p className="text-right text-lg font-black">total {totalSlots(d)} pessoas</p>
+                <p className="text-right text-lg font-semibold">total {totalSlots(d)} pessoas</p>
               </div>
             ) : null}
             {step === "access" ? (
@@ -412,7 +411,7 @@ export function SessionWizard({
                 {d.visibility === "public" ? (
                   <div className="flex">
                     <TagToggle
-                      label="dispensar o pré-cadastro (ex.: plantão)"
+                      label="dispensar o pré-cadastro, como num plantão"
                       pressed={d.waivesPreRegistration}
                       onToggle={() => set({ waivesPreRegistration: !d.waivesPreRegistration })}
                     />
@@ -501,9 +500,9 @@ export function SessionWizard({
               />
             ) : null}
             {step === "summary" && warning ? (
-              <p className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">
-                {warning}
-              </p>
+              <Alert variant="warning">
+                <AlertDescription>{warning}</AlertDescription>
+              </Alert>
             ) : null}
           </Ask>
           {praise ? (

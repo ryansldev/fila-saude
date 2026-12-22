@@ -38,7 +38,7 @@ export function closeConfirm(name: string, closing: Closing): { title: string; d
     return {
       title: `Fechar ${name} e encerrar a sessão?`,
       description:
-        "É a última estação aberta do atendimento: sem ela, ninguém mais seria atendido hoje. A sessão é encerrada e quem ainda espera é remanejado (ou leva falta, se perdeu o prazo de chegada). Não dá para desfazer.",
+        "É a última estação aberta do atendimento: sem ela, ninguém mais seria atendido hoje. A sessão é encerrada e quem ainda espera é remanejado, ou leva falta se perdeu o prazo de chegada. Não dá para desfazer.",
       action: "Fechar e encerrar",
     };
   }
@@ -46,7 +46,7 @@ export function closeConfirm(name: string, closing: Closing): { title: string; d
     return {
       title: `Fechar ${name} e a triagem de hoje?`,
       description:
-        "É a última estação aberta da triagem. Quem espera a triagem é remanejado (ou leva falta, se perdeu o prazo de chegada), e a sessão não aceita gente nova até a triagem reabrir. Quem já passou pela triagem segue no atendimento.",
+        "É a última estação aberta da triagem. Quem espera a triagem é remanejado, ou leva falta se perdeu o prazo de chegada. A sessão não aceita gente nova até a triagem reabrir. Quem já passou pela triagem segue no atendimento.",
       action: "Fechar a triagem",
     };
   }
@@ -93,7 +93,7 @@ export function pauseStartText(startsAt: string, now: number, timeZone: string):
   if (startsNow(startsAt, now)) return "A pausa começa agora.";
   const t = Date.parse(startsAt);
   const min = Math.round((t - now) / MIN);
-  return `A pausa começa às ${hhmm(t, timeZone)}, daqui a ${min} min: quem já está a caminho chega e é atendido. Até lá, chame normalmente.`;
+  return `A pausa começa às ${hhmm(t, timeZone)}, daqui a ${min} min: quem já está a caminho chega e é atendido. Até lá, siga chamando.`;
 }
 
 /** O botão que confirma a pausa. */
@@ -122,7 +122,8 @@ export function pauseBack(
   }
   if (!/^\d{2}:\d{2}$/.test(time)) return { error: "Escolha o horário da volta." };
   const until = localToInstant(`${instantToLocal(start, timeZone).slice(0, 10)}T${time}`, timeZone);
-  if (until <= start) return { error: `A volta precisa ser depois do início da pausa (${hhmm(start, timeZone)}).` };
+  if (until <= start)
+    return { error: `A volta precisa ser depois das ${hhmm(start, timeZone)}, quando a pausa começa.` };
   return { back: { at: new Date(until).toISOString() }, until };
 }
 
@@ -154,7 +155,7 @@ export function scheduledBand(
 ): { title: string; text: string; pill: string | null } {
   return {
     title: `Pausa às ${hhmm(Date.parse(from), timeZone)}`,
-    text: "Chame normalmente até lá. Quem já recebeu 'venha agora' ainda vem; se chegar no prazo, perguntamos se você atende antes.",
+    text: 'Siga chamando até lá. Quem já recebeu "venha agora" ainda vem. Se chegar no prazo, perguntamos se você atende antes.',
     pill: until === null ? null : `volta às ${hhmm(Date.parse(until), timeZone)}`,
   };
 }

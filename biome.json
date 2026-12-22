@@ -7,7 +7,7 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!packages/design/tokens.css"]
+    "includes": ["**", "!packages/design/web.css"]
   },
   "formatter": {
     "enabled": true,
@@ -23,7 +23,7 @@
         "noLabelWithoutControl": {
           "level": "error",
           "options": {
-            "inputComponents": ["Checkbox", "RadioGroupItem"]
+            "inputComponents": ["Checkbox", "RadioGroupItem", "Input"]
           }
         }
       }

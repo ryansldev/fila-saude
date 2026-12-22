@@ -103,6 +103,9 @@ Registro curto de cada decisão: o que, por quê e quais regras muda. A regra em
 | AD-098 | TDD só no back; no front, a regra em `lib/` com teste, sem test-first | ativa |
 | AD-099 | Volta o fluxo do gstack: uma branch e uma PR por feature, sem feature flag por enquanto | ativa |
 | AD-100 | Duas chamadas em casa por etapa: perdeu a 1ª, vai para o fim; perdeu a última, sai da fila | ativa |
+| AD-106 | O botão da web ganha o relevo do botão do app (referência: Duolingo) | ativa |
+| AD-107 | Os campos da web têm a borda clara | ativa |
+| AD-108 | O painel com o conteúdo num quadro e os números em cartões | ativa |
 | PD-01..PD-31 | Arquitetura do MVP | ativas (ver [plan](features/mvp-filas/plan.md); PD-14..PD-31 detalhadas nos planos das fases 1B e 2) |
 
 ## Produto
@@ -551,10 +554,58 @@ Você, 2026-12-18, na revisão de UI da jornada da demo, começando pelo painel 
 **Por quê:** quem decide a compra é a gestão; numa demo a tela precisa contar a história em segundos, e a SMS não precisa de dado de paciente para ver a unidade cheia.
 
 ### AD-102 · No painel, números, dados e texto pequeno em Geist; o resto em Nunito
-2026-12-18 · ativa · Muda: a fonte única do [design system](features/design-system/design.md) (Nunito em tudo)
+2026-12-18 · substituída por AD-104 · Muda: a fonte única do [design system](features/design-system/design.md) (Nunito em tudo)
 Você, 2026-12-18, na revisão dos Indicadores: "não precisa usar a Nunito em tudo, podemos usar a Geist também, mas não em todos os casos". **Fica:** valores, células de número, mapas e contagens em Geist (classe `.ds-num` do `packages/design`, com algarismos de mesma largura); títulos, rótulos, nomes de pessoas e unidades e textos em Nunito. Depois, no mesmo dia ("a Nunito não funciona muito bem com textos muito pequenos também"): texto de 13 px ou menos também em Geist (classe `.ds-small`). O app continua só em Nunito.
 
 **Por quê:** números alinhados e texto pequeno mais nítido nas telas de dados, sem perder a cara do produto, que fica na Nunito.
+
+### AD-103 · Um design system da web num pacote shadcn, com vitrine no site
+2026-12-19 · ativa · Muda: o kit por app do [design system](features/design-system/design.md) (cada app com a sua pasta `components/ui`)
+Você, 2026-12-19: "vamos fazer o DS completo do Fila Saúde [...] Todo o DS vai ser construido com base no shadcn e totalmente customizado". **Fica:** painel, TV e site usam um pacote só de componentes (shadcn sobre Base UI, customizado pelos tokens de `packages/design`); o app segue os mesmos tokens e princípios com o kit dele ("Web num pacote só"). A equipe vê o DS numa página `/design-system` do site, feita com os componentes reais ("Página no site"). Ao entrar o DS, as telas já usam só ele, sem kit velho ao lado; redesenhar o layout de cada tela é outra feature ("DS + troca nas telas"). [Plano](arquivo/planos/ds-web/plano.md).
+
+**Por quê:** um componente feito uma vez aparece igual em toda a web, e uma página nova sai montando peças prontas; dois kits lado a lado se afastam com o tempo, o problema que o design system veio resolver.
+
+### AD-104 · A web na direção "Sóbrio": Inter, bordas finas, sem relevo
+2026-12-19 · parcial (AD-106) · Muda: AD-102 na web (a Geist e a Nunito no painel) e o relevo do botão do painel no [design system](features/design-system/design.md)
+Você, 2026-12-19, sobre as três direções do [canvas](https://claude.ai/artifact/K65jfXStebTM7hy9ssCEHk): "troca a Geist pela Inter", e depois "B". **Fica:** na web, Inter em toda a interface e Nunito só na marca; bordas de 1 px, sombra quase nula, cantos de 8 a 10 px, densidade de ferramenta; o azul `#1f5fbf` (trocado pelo azul do Fila Saúde na AD-105). Os princípios e os tokens estão no [design.md](features/design-system/design.md#a-web-a-partir-de-2026-12-19-ad-103-ad-104). O app não muda (Nunito e relevo).
+
+**Por quê:** quem opera a fila passa o dia na tela, e o dado precisa vir na frente; a marca fica no nome e no azul.
+
+### AD-105 · A web usa o azul do Fila Saúde
+2026-12-20 · ativa · Muda: o azul `#1f5fbf` da AD-104
+Você, 2026-12-20, na vitrine do design system: "tem que sempre usar o azul do fila saude". **Fica:** a escala azul da web sai do `COLOR` de `packages/design/tokens.ts`, o mesmo do app e do painel: a marca (logo, ícone) é `#2e86de`, a ação (botão, link, foco) é `#1a73c8` e o pressionado é `#185b9a`; os passos do meio são só tons entre eles. Nenhuma tela inventa outro azul; o teste do `packages/design` trava isso.
+
+**Por quê:** o azul é a marca; um tom diferente na web faz o site, o painel e o app parecerem produtos diferentes.
+
+### AD-106 · O botão da web ganha o relevo do botão do app (referência: Duolingo)
+2026-12-21 · ativa · Muda: o "sem relevo" da AD-104, só no botão
+Você, 2026-12-21, na revisão do design system: "ainda nao tá bom, manda o taste skill usar o duolingo como referencia pros botoes". **Fica:** o botão de `@fila-saude/ui` tem uma base mais escura embaixo (3 px no padrão, 2 no compacto, 4 no grande) que some quando ele afunda ao ser pressionado, cantos de 8 a 12 px e texto em negrito. O principal é azul cheio com a base azul-escura; o secundário e o de contorno vermelho são brancos, com borda e base cinza-claras (`neutral-300`) e o texto na cor da ação, como no app; o botão de texto não tem relevo; desabilitado fica plano. O resto da web (campos, cartões, tabelas) segue a AD-104.
+
+**Por quê:** o botão sóbrio, de borda fina, não parecia clicável nem combinava com o app; o relevo é a marca do Fila Saúde no app e agora também na web.
+
+### AD-107 · Os campos da web têm a borda clara
+2026-12-21 · ativa · Muda: a borda forte dos campos (`neutral-500`, 3:1) da revisão do design system
+Você, 2026-12-21, depois do novo login: "esses inputs tao com bordas muito marcadas atoa". **Fica:** campo, área de texto, lista, busca e as escolhas em cartão usam a borda `neutral-300`, a mesma do botão secundário; o foco continua com a borda e o anel azuis, e o erro, vermelhos. A caixa de marcar e a bolinha ficam com `neutral-400`, para não sumirem no branco.
+
+**Por quê:** a borda forte pesava a tela sem ajudar: o rótulo em cima já diz onde digitar, e o campo fica em fundo branco. **Custo:** a borda clara não chega a 3:1 contra o fundo (WCAG 1.4.11); o rótulo visível em todo campo é o que identifica o controle.
+
+### AD-108 · O painel com o conteúdo num quadro e os números em cartões
+2026-12-21 · ativa · Muda: a casca do painel (menu com borda e conteúdo no fundo da página) e o resumo dos Indicadores numa faixa só
+Você, 2026-12-21, com imagens de painéis de referência: "se inspira nesse layout pro painel"; depois, "reveja as cores de background", "deixa o botao de encolher no próprio menu lateral e a busca podemos pensar depois" e "se algo for ficar mais claro, tem que ser o menu. Isso porque ele está um nível acima na UI". **Fica:** o menu no branco, parado, com o botão de recolher ao lado da marca (recolhido, vira uma coluna de ícones e volta como a pessoa deixou); o conteúdo num quadro cinza-claro de cantos redondos, solto da borda, que rola sozinho, com os cartões brancos se destacando nele. Nos números, a variação vai numa pílula ao lado do valor. Nos Indicadores ("remova o texto de olá", "deixe os gráficos menores", "melhore o layout de tudo que tá pra baixo"): os 4 números numa fileira de cartões, com a data da comparação uma vez só, acima deles; os atendidos por dia e, ao lado, o anel de quantos de quem entrou foram atendidos; embaixo, um assunto por aba (sem "Todos" nem "Em breve"); o quadro "Agora" só aparece com atendimento acontecendo. O tema continua claro.
+
+**Por quê:** o quadro separa o que é navegação do que é trabalho e deixa o cabeçalho de cada tela no mesmo lugar; o cartão grande dá ao número principal o gráfico que dá para ler.
+
+### AD-109 · Atendimentos do dia em tabela com gaveta, e a saída segura com o foco
+2026-12-21 · ativa · Muda: a lista em grupos do [fila-do-dia](features/design-system/fila-do-dia.md), o verde para confirmar e a posição do "Voltar" nas confirmações
+Você, 2026-12-21, no protótipo da tela: "siga o DS"; "futuramente, vai ter foto de rg e etc entao talvez valha a pena pensar em um drawer"; "talvez colocar o success como azul normal"; "deixa o nao confere como autofocus e a direita (cancelar sempre como acao primária)"; e "aprovado, pode aplicar". **Fica:** uma tabela só, com quem falta conferir num grupo no topo; toda linha abre uma gaveta, onde a recepção compara o documento e marca a presença; a busca olha o dia todo, sem os filtros; ao lado, as salas com a situação e a senha, para toda a equipe da unidade, sem o nome do paciente nem de quem está na sala. Nas decisões (confirmações e a gaveta), a saída segura ("Não confere", "Cancelar", "Voltar") fica à direita e com o foco, e confirmar é o azul da ação principal, à esquerda. Os formulários (salvar) seguem como estavam.
+
+**Por quê:** a busca presa ao filtro dizia "ninguém" para quem estava na fila de outro serviço; a gaveta tem lugar para a foto do documento; e um Enter apressado não marca presença nem encerra sessão. **Custo:** pelo teclado, "Confere" fica um Shift+Tab antes.
+
+### AD-110 · Acesso da equipe por papéis com permissões, e a profissão à parte
+2026-12-22 · ativa · Muda: RN-PERF-04, RN-PERF-05, RN-PERF-06, RN-PERF-07 e a matriz; ocupação + função de gestão + "Agendar" dão lugar a papéis
+Você, 2026-12-22: "precisamos simplificar"; "essa funcao nao seria role? reveja pra fazer um RBAC padrao"; "parece muito específico" (um papel por profissão); "o cara que gerencia vai poder criar as roles que quiser né?"; "pode liberar a funcao de excluir. Mas aí avisa que vao ficar sem as permissoes aqueles que tem ela"; e "show de bola, pode desenvolver". **Fica:** a pessoa tem um ou mais papéis em cada unidade, que se somam; as 7 permissões ficam só no papel. Seis papéis vêm prontos; a gestão municipal, e só ela, cria, ajusta e exclui os que não são do município, mesmo em uso, com o aviso de quem perde o quê. A profissão é uma por pessoa, sozinha não abre nada, e decide as filas que a pessoa chama e os atos reservados (classificar, encaminhar, respostas do questionário).
+
+**Por quê:** ocupação, função e "Agendar" eram três nomes para a mesma ideia, com 9 perfis por baixo que ninguém via; e só o gerente abria sessão, sem jeito de mudar. **Custo:** uma exceção para uma pessoa pede outro papel; ajustar um papel muda o acesso de todos que o têm. Desenho em [acesso-simples](arquivo/planos/acesso-simples/spec.md).
 
 ## Arquitetura
 

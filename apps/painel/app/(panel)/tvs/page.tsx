@@ -1,14 +1,16 @@
 "use client";
 
 import { pairingInputSchema, tvRenameSchema, type UnitTv } from "@fila-saude/schemas/tv";
+import { Badge } from "@fila-saude/ui/components/badge";
+import { Button } from "@fila-saude/ui/components/button";
+import { PageHeader } from "@fila-saude/ui/components/shell";
+import { notify } from "@fila-saude/ui/components/sonner";
+import { TableCell, TableRow } from "@fila-saude/ui/components/table";
 import { PlusIcon } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import { DataTable, ErrorRow, FormField, Notice, Section, SidePanel, Text } from "@/components/form";
-import { PageHeader, RowActions } from "@/components/page";
-import { Button } from "@/components/ui/button";
-import { TableCell, TableRow } from "@/components/ui/table";
-import { useToast } from "@/components/ui/toast";
+import { RowActions } from "@/components/page";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
@@ -22,16 +24,7 @@ const when = (iso: string | null, timeZone: string) =>
 
 /** Situação da TV como selo: verde quando mandou sinal há pouco. */
 function Situation({ online }: { online: boolean }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${
-        online ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
-      }`}
-    >
-      <span aria-hidden className={`size-1.5 rounded-full ${online ? "bg-emerald-500" : "bg-slate-400"}`} />
-      {online ? "Online" : "Offline"}
-    </span>
-  );
+  return <Badge variant={online ? "success" : "neutral"}>{online ? "Online" : "Offline"}</Badge>;
 }
 
 /** RN-TV-01 / RN-TV-06: parear pelo código que a TV mostra em `/tv`, ver se está online e revogar. */
@@ -46,7 +39,6 @@ export default function Tvs() {
   const [name, setName] = useState("");
   // AS3: a TV que está ganhando (ou trocando) de nome.
   const [renaming, setRenaming] = useState<UnitTv | null>(null);
-  const toast = useToast();
   // AD-087: o erro de revogar fica na linha da TV.
   const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
   const [errors, setErrors] = useState<SendingErrors>(WITHOUT_ERRORS);
@@ -72,7 +64,7 @@ export default function Tvs() {
       await api.post(`/v1/panel/units/${current}/tvs`, body);
       setCode("");
       setPairing(false);
-      toast.ok("TV pareada. Ela já mostra a fila da unidade.");
+      notify.ok("TV pareada. Ela já mostra a fila da unidade.");
       tvs.reload();
     } catch (err) {
       const e = sendingErrors(err);
@@ -98,7 +90,7 @@ export default function Tvs() {
     try {
       await api.patch(`/v1/panel/tvs/${renaming.id}`, body);
       setRenaming(null);
-      toast.ok("Nome da TV salvo.");
+      notify.ok("Nome da TV salvo.");
       tvs.reload();
     } catch (err) {
       const e = sendingErrors(err);
@@ -119,7 +111,7 @@ export default function Tvs() {
     try {
       await api.del(`/v1/panel/tvs/${id}`);
       setRowError(null);
-      toast.ok("TV revogada. Ela volta para a tela de pareamento.");
+      notify.ok("TV revogada. Ela volta para a tela de pareamento.");
       tvs.reload();
     } catch (err) {
       setRowError({ id, text: errorMessage(err) });
@@ -147,7 +139,7 @@ export default function Tvs() {
             <Fragment key={t.id}>
               <TableRow>
                 <TableCell className="font-bold">
-                  {t.name ?? <span className="font-normal text-slate-500">Sem nome</span>}
+                  {t.name ?? <span className="font-normal text-muted-foreground">Sem nome</span>}
                 </TableCell>
                 <TableCell>{when(t.pairedAt, timeZone)}</TableCell>
                 <TableCell>{when(t.lastSignalAt, timeZone)}</TableCell>
@@ -166,7 +158,7 @@ export default function Tvs() {
           ))}
           {tvs.detail.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={5} className="py-8 text-center text-slate-500">
+              <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
                 Nenhuma TV pareada nesta unidade. Use "Parear TV".
               </TableCell>
             </TableRow>
@@ -184,7 +176,7 @@ export default function Tvs() {
       >
         <Section title="Nome da TV" description="Aparece no aviso do painel quando a TV fica sem sinal.">
           <FormField label="Nome" error={errors.fields.name}>
-            <Text placeholder="Ex.: TV da recepção" maxLength={40} value={name} onChange={setName} />
+            <Text placeholder="TV da recepção" maxLength={40} value={name} onChange={setName} />
           </FormField>
         </Section>
         <Section
@@ -197,7 +189,7 @@ export default function Tvs() {
               autoComplete="off"
               maxLength={6}
               placeholder="000000"
-              className="h-16 max-w-xs text-center font-mono text-3xl tracking-[0.4em] md:text-3xl"
+              className="h-16 max-w-xs text-center ds-num text-3xl tracking-[0.4em] md:text-3xl"
               value={code}
               onChange={setCode}
               mask={(t) => t.replace(/\D/g, "").slice(0, 6)}
@@ -217,7 +209,7 @@ export default function Tvs() {
       >
         <Section title="Nome">
           <FormField label="Nome" error={errors.fields.name}>
-            <Text placeholder="Ex.: TV da recepção" maxLength={40} value={name} onChange={setName} />
+            <Text placeholder="TV da recepção" maxLength={40} value={name} onChange={setName} />
           </FormField>
         </Section>
         <Notice text={errors.general} />

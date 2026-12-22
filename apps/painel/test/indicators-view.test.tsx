@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { IndicatorsView } from "@/app/(panel)/indicadores/indicators-view";
 import type { Api } from "@/lib/api";
 import { ApiProvider } from "@/lib/api-context";
+import { access } from "./access";
 
 const search = { value: "" };
 vi.mock("next/navigation", () => ({
@@ -24,9 +25,9 @@ const ME = {
   id: "g",
   name: "Gerente",
   login: "gerente",
-  unitLinks: [],
+  occupation: null,
   roles: [],
-  profiles: [{ profile: "unit_manager", unitId: UNIT.id }],
+  permissions: access("unit_manager", UNIT.id),
 };
 const people = (p: Partial<Record<string, number>> = {}) => ({
   entered: 0,
@@ -106,10 +107,10 @@ describe("Indicadores da unidade num período (IND-01)", () => {
     expect(paths.some((p) => /\/units\/.+\/indicators\?from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}$/.test(p))).toBe(
       true,
     );
-    expect(screen.getByText("+50%").className).toContain("emerald");
-    expect(screen.getByText("+6 min").className).toContain("red");
+    expect(screen.getByText("+50%").className).toContain("success");
+    expect(screen.getByText("+6 min").className).toContain("danger");
     expect(screen.getByText("igual")).toBeDefined(); // desistência: 10% e 10%
-    expect(screen.getByText("−10 p.p.").className).toContain("emerald"); // faltas: 15% → 5%
+    expect(screen.getByText("−10 p.p.").className).toContain("success"); // faltas: 15% → 5%
   });
 
   it("período sem ninguém: atendidos 0 e o resto sem medida, sem variação", async () => {

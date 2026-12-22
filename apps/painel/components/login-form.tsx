@@ -1,9 +1,10 @@
 "use client";
 
+import { Alert, AlertDescription } from "@fila-saude/ui/components/alert";
+import { Button } from "@fila-saude/ui/components/button";
 import { type FormEvent, useCallback, useState } from "react";
 import { FormField, Password, Text } from "@/components/form";
 import { Turnstile } from "@/components/turnstile";
-import { Button } from "@/components/ui/button";
 import { type LoginError, useLogin } from "@/lib/session";
 
 const MESSAGES: Record<LoginError, string> = {
@@ -42,15 +43,17 @@ export function LoginForm({ navigate }: { navigate: (href: string) => void }) {
         <Password autoComplete="current-password" required value={password} onChange={setPassword} />
       </FormField>
       {state.state === "error" ? (
-        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800">
-          {(state.error === "locked" || state.error === "captcha" || state.error === "rate_limited") && state.message
-            ? state.message
-            : MESSAGES[state.error]}
-        </p>
+        <Alert variant="danger">
+          <AlertDescription>
+            {(state.error === "locked" || state.error === "captcha" || state.error === "rate_limited") && state.message
+              ? state.message
+              : MESSAGES[state.error]}
+          </AlertDescription>
+        </Alert>
       ) : null}
       {state.state === "error" && state.error === "captcha" ? (
         captchaFailed ? (
-          <p role="alert" className="text-sm text-red-800">
+          <p role="alert" className="text-sm text-danger-ink">
             Não foi possível carregar a verificação. Tente entrar de novo ou fale com a gestão da unidade.
           </p>
         ) : (

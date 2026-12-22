@@ -1,19 +1,22 @@
 "use client";
 
 import type { CallListItem, QueueWaitlist, SessionAllocation } from "@fila-saude/schemas/queue";
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@fila-saude/ui/components/alert";
+import { Button } from "@fila-saude/ui/components/button";
+import { Card, CardHeader, CardTitle } from "@fila-saude/ui/components/card";
+import { ItemButton } from "@fila-saude/ui/components/item";
+import { PageHeader } from "@fila-saude/ui/components/shell";
+import { notify } from "@fila-saude/ui/components/sonner";
+import { Segmented } from "@fila-saude/ui/components/toggle-group";
+import { PhoneIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import { Notice, Selection, SidePanel } from "@/components/form";
-import { PageHeader } from "@/components/page";
 import { CallList } from "@/components/scheduling/call-list";
 import type { Answer } from "@/components/scheduling/kinds";
 import { SessionSlots } from "@/components/scheduling/session-slots";
 import { SlotBars } from "@/components/scheduling/slot-bars";
 import { Suggestion } from "@/components/scheduling/suggestion";
-import { Button } from "@/components/ui/button";
-import { ListItem } from "@/components/ui/list-item";
-import { Segmented } from "@/components/ui/segmented";
-import { useToast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
@@ -43,7 +46,6 @@ export default function Scheduling() {
     sessionId ? `/v1/panel/sessions/${sessionId}/allocation` : null,
     10_000,
   );
-  const toast = useToast();
   // AD-087: o erro de alocar ou de registrar a resposta fica na linha da pessoa.
   const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
   const [sending, setSending] = useState(false);
@@ -89,7 +91,7 @@ export default function Scheduling() {
       // Trocou de sessão durante o pedido: a vista é da anterior e não vai para a tela (a nova recarrega).
       if (sessionIdRef.current === asked) allocation.setDetail(r);
       setRowError(null);
-      toast.ok(`Vaga marcada para ${name}. O app pede a confirmação; se não responder, ligue.`);
+      notify.ok(`Vaga marcada para ${name}. O app pede a confirmação; se não responder, ligue.`);
       callList.reload();
       list.reload();
       announceCallListChange();
@@ -111,7 +113,7 @@ export default function Scheduling() {
       !(await confirm({
         title: `${name} recusou?`,
         description:
-          "A vaga fica livre. A pessoa volta para a lista com a data de entrada de antes (quem foi remanejado e já recusou uma vez tem o pedido encerrado).",
+          "A vaga fica livre. A pessoa volta para a lista com a data de entrada de antes. Quem foi remanejado e já recusou uma vez tem o pedido encerrado.",
         action: "Registrar recusa",
         danger: true,
       }))
@@ -126,7 +128,7 @@ export default function Scheduling() {
         no_contact: "Tentativa anotada. Tente de novo mais tarde.",
       };
       setRowError(null);
-      toast.ok(texts[answer]);
+      notify.ok(texts[answer]);
       updateEverything();
     } catch (e) {
       // A pessoa pode ter respondido pelo app enquanto isso: a tela volta ao estado de agora.
@@ -165,48 +167,59 @@ export default function Scheduling() {
       <Notice text={list.error ?? allocation.error ?? callList.error ?? null} />
 
       {pendingChecks ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-950">
-          <span>
-            <strong>{pendingChecks.howMany}</strong> · {pendingChecks.oldest}
-          </span>
-          <Button size="compact" variant="secondary" onClick={() => setSeeCallList(true)}>
-            Ver lista de ligação
-          </Button>
-        </div>
+        <Alert variant="warning">
+          <PhoneIcon aria-hidden />
+          <AlertTitle>{pendingChecks.howMany}</AlertTitle>
+          <AlertDescription>{pendingChecks.oldest}</AlertDescription>
+          <AlertAction>
+            <Button size="compact" variant="secondary" onClick={() => setSeeCallList(true)}>
+              Ver lista de ligação
+            </Button>
+          </AlertAction>
+        </Alert>
       ) : null}
 
       {list.detail && queues.length === 0 ? (
-        <p className="text-slate-600">Nenhum serviço com lista de espera nesta unidade.</p>
+        <p className="text-neutral-600">Nenhum serviço com lista de espera nesta unidade.</p>
       ) : null}
 
       {queue ? (
         <div className="grid items-start gap-4 lg:grid-cols-[280px_1fr]">
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            <h2 className="px-4 pt-4 pb-2 text-xs font-bold tracking-wide text-slate-500 uppercase">
-              Sessões privadas
-            </h2>
+          <Card size="sm" className="gap-2">
+            <CardHeader>
+              <CardTitle>
+                <h2>Sessões privadas</h2>
+              </CardTitle>
+            </CardHeader>
             {queue.sessions.length === 0 ? (
-              <p className="px-4 pb-4 text-sm text-slate-600">
+              <p className="px-3 text-sm text-neutral-600">
                 Nenhuma sessão privada planejada. Crie uma em Sessões para alocar a lista.
               </p>
             ) : (
-              queue.sessions.map((s) => {
-                const free = s.slots === null ? null : Math.max(0, s.slots - s.taken);
-                return (
-                  <ListItem key={s.id} selected={s.id === sessionId} onClick={() => setSessionId(s.id)}>
-                    <span className="font-bold text-slate-900">{whenInTimeZone(s.start, timeZone)}</span>
-                    {s.professional ? <span className="text-sm text-slate-500">{s.professional}</span> : null}
-                    <span className="mt-1 flex items-center justify-between gap-2">
-                      <SlotBars slots={s.slots} taken={s.taken} confirmed={s.confirmed} pending={s.pending} />
-                      <span className="text-xs text-slate-500">
-                        {free === null ? "" : free === 1 ? "1 livre" : `${free} livres`}
+              <div className="flex flex-col gap-1 px-2 pb-2">
+                {queue.sessions.map((s) => {
+                  const free = s.slots === null ? null : Math.max(0, s.slots - s.taken);
+                  return (
+                    <ItemButton
+                      key={s.id}
+                      aria-current={s.id === sessionId || undefined}
+                      onClick={() => setSessionId(s.id)}
+                      className="flex-col items-stretch gap-1"
+                    >
+                      <span className="font-semibold text-foreground">{whenInTimeZone(s.start, timeZone)}</span>
+                      {s.professional ? <span className="text-sm text-muted-foreground">{s.professional}</span> : null}
+                      <span className="mt-1 flex items-center justify-between gap-2">
+                        <SlotBars slots={s.slots} taken={s.taken} confirmed={s.confirmed} pending={s.pending} />
+                        <span className="text-xs text-muted-foreground">
+                          {free === null ? "" : free === 1 ? "1 livre" : `${free} livres`}
+                        </span>
                       </span>
-                    </span>
-                  </ListItem>
-                );
-              })
+                    </ItemButton>
+                  );
+                })}
+              </div>
             )}
-          </section>
+          </Card>
           <div className="flex flex-col gap-4">
             {d ? (
               <>
@@ -214,7 +227,7 @@ export default function Scheduling() {
                 <Suggestion d={d} sending={sending} allocate={allocate} errorFor={errorFor} />
               </>
             ) : queue.sessions.length > 0 ? (
-              <p className="text-slate-600">Carregando a sessão…</p>
+              <p className="text-neutral-600">Carregando a sessão…</p>
             ) : null}
           </div>
         </div>

@@ -38,6 +38,24 @@ Relevo do painel: considerados plano, 3 px e 4 px; **escolhido 3 px** ("relevo l
 
 Agendamento: considerados (A) sessões à esquerda e a sessão à direita, (B) quadro por etapa e (C) a tela de hoje arrumada. **Escolhido A.**
 
+## A web a partir de 2026-12-19 (AD-103, AD-104)
+
+O painel, a TV e o site passam a ter um design system próprio da web, num pacote shadcn ([plano](../../arquivo/planos/ds-web/plano.md)). A direção escolhida é a **B, "Sóbrio"** ([canvas](https://claude.ai/artifact/K65jfXStebTM7hy9ssCEHk)). O app continua como descrito abaixo.
+
+### Princípios da web
+
+- **O dado na frente, a ferramenta some.** A equipe passa o dia na tela: bordas de 1 px, sombra quase nula, cantos de 8 a 10 px, densidade de ferramenta de trabalho. Cor forte só onde pede ação ou estado.
+- **Um botão principal por área.** O azul cheio (`brand-600`) é a ação principal; o resto é secundário (branco, borda cinza-clara) ou texto. O botão tem o relevo do app, menor: uma base mais escura que afunda ao clicar (3 px no padrão; [AD-106](../../decisions.md)). É a única peça da web com relevo.
+- **Estado nunca só pela cor.** Todo estado tem palavra, e o risco tem o nome; as cinco cores do Manchester também diferem em claridade (teste).
+- **Contraste AA sempre.** 4,5 em texto e 3 em ícone e borda de controle; cada par de cor do DS está num teste (`READABLE`, `packages/design/web.ts`). Foco sempre visível, no anel azul.
+- **Inter na interface, Nunito na marca.** A Inter em todo texto, com algarismos de mesma largura nos números (`.ds-num`); a Nunito só no nome "fila saúde".
+- **Movimento curto e com motivo.** A curva e as durações do `MOTION`; só opacidade e transform; com movimento reduzido, só o fade.
+- **Palavras do dia a dia**, as mesmas das telas de hoje; nomes de pessoas com a primeira letra maiúscula.
+
+### Tokens da web
+
+`packages/design/web.ts` (fonte única) gera o `web.css` (`npm run design:gen`): as escalas `--ds-web-*` (neutros de 0 a 900, marca de 50 a 900, sucesso, aviso, perigo e informação com fundo, borda, texto e cor cheia, risco), as variáveis do shadcn ligadas a elas, e no `@theme` do Tailwind as cores, a fonte (`sans`, `brand`), a escala de texto (12 a 40 px, corpo de 14), os cantos e as sombras.
+
 ## O design system
 
 ### Tokens (`packages/design`)

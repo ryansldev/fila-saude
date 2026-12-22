@@ -1,78 +1,86 @@
+import { notify, Toaster } from "@fila-saude/ui/components/sonner";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ToastProvider, useToast } from "@/components/ui/toast";
 
-afterEach(cleanup);
 beforeEach(() => {
   vi.useFakeTimers();
-  return () => vi.useRealTimers();
+});
+afterEach(() => {
+  act(() => {
+    toast.dismiss();
+    vi.runAllTimers();
+  });
+  cleanup();
+  vi.useRealTimers();
 });
 
-let toast: ReturnType<typeof useToast> | null = null;
-function Probe() {
-  toast = useToast();
-  return null;
-}
-const mount = () =>
-  render(
-    <ToastProvider>
-      <Probe />
-    </ToastProvider>,
-  );
+const mount = () => render(<Toaster />);
+// O sonner tira o aviso depois da animação de saída: um pouco de folga além do tempo de vida.
+const gone = (text: string) => screen.queryByText(text) === null;
+// O sonner põe o aviso na tela no tick seguinte.
+const emit = (fn: () => void) =>
+  act(() => {
+    fn();
+    vi.advanceTimersByTime(0);
+  });
+const visible = () => document.querySelectorAll('[data-sonner-toast][data-visible="true"]');
 
 describe("avisos em toast (regra B: resultado em toast, erro no lugar)", () => {
-  it("o sucesso aparece como status e some sozinho em 6 s", () => {
+  it("o sucesso aparece e some sozinho em 6 s", () => {
     mount();
-    act(() => toast?.ok("Sala criada."));
-    expect(screen.getByRole("status").textContent).toContain("Sala criada.");
+    emit(() => notify.ok("Sala criada."));
+    expect(screen.getByText("Sala criada.")).toBeDefined();
     act(() => vi.advanceTimersByTime(5_900));
-    expect(screen.queryByText("Sala criada.")).not.toBeNull();
-    act(() => vi.advanceTimersByTime(200));
-    expect(screen.queryByText("Sala criada.")).toBeNull();
+    expect(gone("Sala criada.")).toBe(false);
+    act(() => vi.advanceTimersByTime(1_000));
+    expect(gone("Sala criada.")).toBe(true);
   });
 
   it("AD-087: o tempo de cada aviso não recomeça quando outro chega ou sai", () => {
     mount();
-    act(() => toast?.ok("Sala criada."));
+    emit(() => notify.ok("Sala criada."));
     act(() => vi.advanceTimersByTime(3_000));
-    act(() => toast?.ok("Ana encaminhada."));
-    act(() => vi.advanceTimersByTime(3_100));
-    expect(screen.queryByText("Sala criada.")).toBeNull();
-    expect(screen.queryByText("Ana encaminhada.")).not.toBeNull();
-    act(() => vi.advanceTimersByTime(2_900));
-    expect(screen.queryByText("Ana encaminhada.")).toBeNull();
+    emit(() => notify.ok("Ana encaminhada."));
+    act(() => vi.advanceTimersByTime(3_900));
+    expect(gone("Sala criada.")).toBe(true);
+    expect(gone("Ana encaminhada.")).toBe(false);
+    act(() => vi.advanceTimersByTime(3_000));
+    expect(gone("Ana encaminhada.")).toBe(true);
   });
 
   it("a informação fica 8 s", () => {
     mount();
-    act(() => toast?.info("A sala mudou de fila."));
+    emit(() => notify.info("A sala mudou de fila."));
     act(() => vi.advanceTimersByTime(7_900));
-    expect(screen.queryByText("A sala mudou de fila.")).not.toBeNull();
-    act(() => vi.advanceTimersByTime(200));
-    expect(screen.queryByText("A sala mudou de fila.")).toBeNull();
+    expect(gone("A sala mudou de fila.")).toBe(false);
+    act(() => vi.advanceTimersByTime(1_000));
+    expect(gone("A sala mudou de fila.")).toBe(true);
   });
 
-  it("fechar tira o aviso na hora", () => {
+  it("fechar tira o aviso", () => {
     mount();
-    act(() => toast?.ok("Sessão salva."));
+    emit(() => notify.ok("Sessão salva."));
     fireEvent.click(screen.getByRole("button", { name: "Fechar aviso" }));
-    expect(screen.queryByText("Sessão salva.")).toBeNull();
+    act(() => vi.advanceTimersByTime(1_000));
+    expect(gone("Sessão salva.")).toBe(true);
   });
 
-  it("no máximo 3 ao mesmo tempo: o mais antigo sai", () => {
+  it("no máximo 3 à vista: o mais antigo sai de vista", () => {
     mount();
-    act(() => {
-      for (const t of ["um", "dois", "três", "quatro"]) toast?.ok(t);
+    emit(() => {
+      for (const t of ["um", "dois", "três", "quatro"]) notify.ok(t);
     });
-    expect(screen.queryByText("um")).toBeNull();
-    expect(screen.getAllByRole("status")).toHaveLength(3);
+    const shown = [...visible()].map((el) => el.textContent);
+    expect(shown).toHaveLength(3);
+    expect(shown.some((t) => t?.includes("um"))).toBe(false);
   });
 
   it("o mesmo texto de novo não empilha", () => {
     mount();
-    act(() => {
-      toast?.ok("Nome da TV salvo.");
-      toast?.ok("Nome da TV salvo.");
+    emit(() => {
+      notify.ok("Nome da TV salvo.");
+      notify.ok("Nome da TV salvo.");
     });
     expect(screen.getAllByText("Nome da TV salvo.")).toHaveLength(1);
   });

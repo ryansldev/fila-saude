@@ -40,13 +40,13 @@ O cartão da sala que outra pessoa ocupa fica apagado, com o cadeado, a pílula 
 - **Em pausa:** "em pausa: Rita", "em pausa até 09:00. não dá para assumir uma sala em pausa." Sem botão.
 - **Livre, com ação há menos de 30 min:** "em uso: Lia", "sala livre, última ação há 18 min. libera para assumir com 30 min parada; antes, peça para Lia sair." Sem botão.
 - **Livre e parada há 30 min ou mais:** "em uso: Marta", "tela parada há 40 min. se Marta já saiu, você pode assumir." e **assumir mesmo assim** (`secundario`, compacto). Confirma: "assumir a Triagem 2?", "a tela de Marta está parada há 40 min. ela sai da sala e vê quem assumiu, com “não fui eu que saí” para avisar a coordenação." (**cancelar** e **assumir a sala**).
-- Depois de assumir, o aviso "você assumiu a Triagem 2 (1 de 3 na última hora). na tela de Marta aparece: “Bia assumiu esta sala”, com “não fui eu que saí”."
+- Depois de assumir, o aviso "você assumiu a Triagem 2, a 1ª de 3 na última hora. na tela de Marta aparece: “Bia assumiu esta sala”, com “não fui eu que saí”."
 - **Passou de 3 na hora:** "você já assumiu 3 salas na última hora. para outra, fale com a coordenação." Sem botão.
 
 ### A estação depois de escolher
 
 - O topo mostra a pílula da fila e "até 11:00".
-- A sala muda de fila no dia: segue sozinha e avisa "desde 13:00 a Sala de curativo chama da Coleta (antes: Curativo). a sala continua a mesma."
+- A sala muda de fila no dia: segue sozinha e avisa "desde 13:00 a Sala de curativo chama da Coleta, no lugar da Curativo. a sala continua a mesma."
 - Nada nesta sala agora: "às 13:00 a Sala de curativo chama da Coleta; a fila aparece aqui sozinha."
 - A fila da sala é de outra ocupação: "a Consulta clínica é atendida por médico(a)", com **trocar de sala**.
 - Nenhuma sessão no resto do dia: "quando a recepção abrir uma, a fila aparece aqui.", com **trocar de sala**.

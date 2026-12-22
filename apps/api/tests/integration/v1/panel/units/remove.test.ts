@@ -36,7 +36,7 @@ describe("DELETE /v1/panel/units/:id", () => {
     const list = (await request("GET", "/v1/panel/units", manager)).body.map((u: { id: string }) => u.id);
     expect(list).not.toContain(id);
     expect((await request("GET", `/v1/panel/units/${id}`, manager)).status).toBe(404);
-    expect((await request("GET", "/v1/panel/me", nurse.cookie)).body.unitLinks).toEqual([]);
+    expect((await request("GET", "/v1/panel/me", nurse.cookie)).body.roles).toEqual([]);
   });
 
   it("gerente não remove unidade → 403", async () => {

@@ -26,34 +26,20 @@ describe("estiloDoBotao (design system)", () => {
     });
   });
 
-  it("painel: padrão 40 px com relevo leve (3 → 2, desce 1); compacto 32 px; ícone sem relevo", () => {
-    expect(buttonStyle("panel", "primary", "default")).toMatchObject({
-      height: 40,
-      radius: 10,
-      relief: 3,
-      pressedRelief: 2,
-      pressDepth: 1,
-      fontSize: 15,
-    });
-    expect(buttonStyle("panel", "primary", "compact")).toMatchObject({ height: 32, radius: 8, fontSize: 13 });
-    expect(buttonStyle("panel", "text", "icon")).toMatchObject({ height: 32, relief: 0 });
-  });
-
-  it("texto e textoPerigo: sem fundo e sem relevo, nas duas plataformas; textoPerigo em vermelho", () => {
+  it("texto e textoPerigo: sem fundo e sem relevo, textoPerigo em vermelho", () => {
     for (const v of ["text", "dangerText"] as const) {
       expect(buttonStyle("app", v, "default")).toMatchObject({ relief: 0, background: "transparent" });
-      expect(buttonStyle("panel", v, "default")).toMatchObject({ relief: 0, background: "transparent" });
     }
-    expect(buttonStyle("app", "dangerText", "default").text).toBe("#993029");
+    expect(buttonStyle("app", "dangerText", "default").text).toBe("#b42318");
   });
 
   it("perigo é cheio (só emergência); perigoContorno é branco com texto vermelho", () => {
     expect(buttonStyle("app", "danger", "default")).toMatchObject({
-      background: "#993029",
-      shadow: "#6e1f1a",
+      background: "#b42318",
+      shadow: "#7a1810",
       text: "#ffffff",
     });
-    expect(buttonStyle("panel", "outlineDanger", "default")).toMatchObject({ background: "#ffffff", text: "#993029" });
+    expect(buttonStyle("app", "outlineDanger", "default")).toMatchObject({ background: "#ffffff", text: "#b42318" });
   });
 
   it("no app, todo botão tem pelo menos 44 px (alvo de toque)", () => {

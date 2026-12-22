@@ -1,10 +1,11 @@
 "use client";
 
 import { firstName } from "@fila-saude/domain";
+import { Badge } from "@fila-saude/ui/components/badge";
+import { SearchSelect } from "@fila-saude/ui/components/search-select";
 import { AmbulanceIcon, DoorOpenIcon, HospitalIcon, HouseIcon } from "lucide-react";
 import { useId } from "react";
 import { FormField, Text } from "@/components/form";
-import { Combobox } from "@/components/ui/combobox";
 import {
   type Choice,
   type Destination,
@@ -51,10 +52,10 @@ export function DestinationPicker({
   const common = new Set(destinations.filter((d) => d.mostCommon).map((d) => d.queueId));
   return (
     <div className="flex flex-col gap-2">
-      <h3 id={title} className="font-extrabold text-slate-900">
+      <h3 id={title} className="font-semibold text-foreground">
         Para onde {firstName(name)} vai?
       </h3>
-      <Combobox
+      <SearchSelect
         items={options}
         value={value}
         onValueChange={onChoose}
@@ -69,9 +70,7 @@ export function DestinationPicker({
                   title: (
                     <>
                       {destinationLabel(destinations, c)}
-                      <span className="rounded-full border border-[#fed7aa] bg-[#fff7ed] px-2.5 text-xs font-extrabold text-[#9a3412]">
-                        fora da unidade
-                      </span>
+                      <Badge variant="warning">fora da unidade</Badge>
                     </>
                   ),
                   sub: "sai da fila desta unidade",
@@ -82,11 +81,7 @@ export function DestinationPicker({
                   title: (
                     <>
                       {destinationLabel(destinations, c)}
-                      {common.has(c) ? (
-                        <span className="rounded-full border border-[#cfe3f7] bg-[#eaf3fc] px-2.5 text-xs font-extrabold text-[var(--ds-action)]">
-                          a mais comum
-                        </span>
-                      ) : null}
+                      {common.has(c) ? <Badge variant="info">a mais comum</Badge> : null}
                     </>
                   ),
                   sub: "mesma sessão, mesma senha",
@@ -101,14 +96,14 @@ export function DestinationPicker({
       />
       {field ? (
         <FormField label={field.label} error={placeError ?? undefined} className="max-w-[480px]">
-          <Text value={place} onChange={onPlace} maxLength={80} placeholder="ex.: UPA Zona Norte, Hospital Regional" />
+          <Text value={place} onChange={onPlace} maxLength={80} placeholder="UPA Zona Norte, Hospital Regional" />
         </FormField>
       ) : null}
       <p
         className={
           outside
-            ? "rounded-xl bg-[#fff7ed] px-3.5 py-2.5 text-sm font-bold text-[#7c2d12]"
-            : "text-sm font-bold text-slate-600"
+            ? "rounded-lg bg-warning-bg px-3.5 py-2.5 text-sm font-bold text-warning-ink"
+            : "text-sm font-bold text-neutral-600"
         }
       >
         {whereText(destinations, value, name)}

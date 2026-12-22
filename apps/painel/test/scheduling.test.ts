@@ -11,12 +11,13 @@ import {
   slotText,
   whenInTimeZone,
 } from "@/lib/scheduling";
+import { access } from "./access";
 
 const TIME_ZONE = "America/Sao_Paulo";
 
 describe("agendamento no painel (fatia 4)", () => {
   it("menu: quem agenda vê 'Agendamento' (e não mais 'Em breve')", () => {
-    expect(panelMenu([{ profile: "scheduler", unitId: "u1" }]).map((i) => i.label)).toEqual(["Agendamento"]);
+    expect(panelMenu(access("scheduler", "u1")).map((i) => i.label)).toEqual(["Agendamento"]);
   });
 
   it("data e hora no fuso da unidade, com o dia da semana", () => {

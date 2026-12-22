@@ -50,8 +50,9 @@ describe("TV branca (PainelDaTv)", () => {
       />,
     );
     const call = screen.getByRole("region", { name: "chamando agora" });
-    expect(call.className).toContain("bg-[var(--ds-action)]");
-    expect(within(call).getByText("C-012")).toBeDefined();
+    expect(call.className).toContain("bg-primary");
+    // A senha vem em pedaços (o hífen fora dos algarismos de largura fixa); o texto lido é o mesmo.
+    expect(call.textContent).toContain("C-012");
     expect(within(call).getByText("consultório 3")).toBeDefined();
   });
 

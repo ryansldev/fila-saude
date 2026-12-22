@@ -1,69 +1,82 @@
 "use client";
 
+import { BrandMark } from "@fila-saude/ui/components/brand";
+import { Card } from "@fila-saude/ui/components/card";
+import { Meter } from "@fila-saude/ui/components/chart";
+import { TvBoard } from "@fila-saude/ui/components/tv-board";
+import { styledQr } from "@fila-saude/ui/lib/qr";
 import { useRouter } from "next/navigation";
+import { useMemo } from "react";
 import { LoginForm } from "@/components/login-form";
-import { Logo } from "@/components/logo";
 
-/** Uma chamada como a TV da sala de espera mostra: o momento que o sistema existe para organizar. */
-function ExampleCall() {
-  const last = [
-    { password: "C-011", destination: "consultório 1" },
-    { password: "V-004", destination: "sala de procedimentos" },
-    { password: "C-010", destination: "triagem" },
-  ];
-  return (
-    <div aria-hidden className="w-full max-w-md select-none">
-      <div className="rounded-3xl bg-white p-8 text-slate-900 shadow-[0_12px_0_0_rgb(0_0_0/0.12)]">
-        <p className="text-sm font-bold text-primary-600">chamando agora</p>
-        <p className="mt-2 font-mono text-7xl font-extrabold tracking-wider">C-012</p>
-        <p className="mt-1 text-2xl font-bold text-slate-600">consultório 3</p>
-      </div>
-      <ul className="mt-5 flex flex-col gap-2 px-2">
-        {last.map((c) => (
-          <li key={c.password} className="flex items-baseline justify-between text-white/80">
-            <span className="font-mono text-xl font-bold text-white">{c.password}</span>
-            <span className="text-base">{c.destination}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
+/**
+ * O login: o formulário num cartão à esquerda e, à direita, um painel azul com a frase e uma prévia do produto (a TV
+ * da sala de espera e a espera média), com dados de exemplo. No celular, só o formulário.
+ */
 export default function Login() {
   const router = useRouter();
   return (
-    <main className="grid min-h-screen flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <section className="flex flex-col justify-between gap-10 bg-white px-6 py-8 sm:px-12 lg:px-16">
-        <div className="flex items-center gap-2.5">
-          <Logo className="size-9 text-primary" />
-          <span className="text-lg font-extrabold tracking-tight text-slate-900">fila saúde</span>
-        </div>
-        <div className="mx-auto flex w-full max-w-sm flex-col gap-8">
-          <div className="flex flex-col gap-2">
-            <h1 className="text-4xl font-extrabold tracking-tight text-slate-900">Entrar no painel</h1>
-            <p className="text-slate-500">Para a equipe das unidades e da secretaria de saúde.</p>
+    <main className="grid min-h-screen flex-1 gap-4 bg-background p-4 lg:grid-cols-2">
+      <section className="flex flex-col items-center justify-center gap-6 px-2 py-8">
+        <BrandMark />
+        <Card className="w-full max-w-md gap-6 px-6 py-8 sm:px-8">
+          <div className="flex flex-col gap-1 text-center">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">Entrar no painel</h1>
+            <p className="text-muted-foreground">Para a equipe das unidades e da secretaria de saúde.</p>
           </div>
           <LoginForm navigate={(href) => router.push(href)} />
-          <p className="text-sm text-slate-500">
+          <p className="text-center text-sm text-muted-foreground">
             Esqueceu a senha ou o login? Peça a quem cadastra a equipe da sua unidade.
           </p>
-        </div>
-        <p className="text-xs text-slate-400">Fila Saúde · espera em casa, atendimento na hora certa.</p>
+        </Card>
       </section>
-      <section className="relative hidden flex-col items-center justify-center gap-10 overflow-hidden bg-primary px-12 lg:flex">
-        <div className="relative flex w-full max-w-md flex-col gap-3">
-          <p className="text-3xl leading-tight font-extrabold text-white">
-            A fila da unidade, organizada do balcão à TV da sala de espera.
+      <Card className="hidden items-center justify-center gap-10 overflow-hidden border-transparent bg-primary px-12 py-12 text-center text-white lg:flex">
+        <div className="flex max-w-lg flex-col gap-4">
+          <p className="text-4xl leading-tight font-semibold tracking-tight">
+            Que bom te ver! Entre para organizar a fila da unidade.
           </p>
-          <p className="text-lg text-white/80">
-            Quem espera em casa sabe a hora de sair. Quem chega lê o QR. A recepção vê quem precisa de ajuda.
+          <p className="text-lg text-white/85">
+            Quem espera em casa sabe a hora de sair, e a TV da sala chama pela senha, nunca pelo nome.
           </p>
         </div>
-        <div className="relative w-full max-w-md">
-          <ExampleCall />
-        </div>
-      </section>
+        <Preview />
+        <p className="text-sm text-white/70">Dados de exemplo.</p>
+      </Card>
     </main>
+  );
+}
+
+/** A prévia: a TV de verdade do kit (`TvBoard`) e, por cima, um cartão com a espera média. Só ilustra. */
+function Preview() {
+  const qr = useMemo(() => styledQr("filasaude://check-in?u=exemplo&t=login"), []);
+  return (
+    <div aria-hidden className="pointer-events-none relative mt-8 w-full max-w-xl select-none">
+      <Card className="aspect-video w-full gap-0 overflow-hidden p-0 text-left text-foreground">
+        <TvBoard
+          className="h-full"
+          unit="UBS Centro"
+          hour="09:20"
+          careStarted
+          current={{ id: "c12", ticket: "C-012", destination: "Consultório 3" }}
+          last={[
+            { id: "c11", ticket: "C-011", destination: "Consultório 1" },
+            { id: "v4", ticket: "V-004", destination: "Sala de vacina" },
+            { id: "c10", ticket: "C-010", destination: "Triagem" },
+          ]}
+          queues={[
+            { name: "Consulta médica", waiting: 4, onTheWay: 2 },
+            { name: "Vacina", waiting: 1, onTheWay: 0 },
+          ]}
+          qrSvg={qr}
+        />
+      </Card>
+      <Card className="absolute -top-16 -right-8 w-44 gap-2 p-4 text-left text-foreground">
+        <span className="text-sm text-neutral-600">Espera média</span>
+        <span className="ds-num text-2xl leading-none font-semibold">
+          17<span className="ml-1 text-sm font-medium text-neutral-600">min</span>
+        </span>
+        <Meter value={0.45} tone="primary" />
+      </Card>
+    </div>
   );
 }

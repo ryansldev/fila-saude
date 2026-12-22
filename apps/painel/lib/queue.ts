@@ -1,13 +1,10 @@
-import { type Action, can, instantToLocal, type SessionState } from "@fila-saude/domain";
-import type { Relationship } from "@fila-saude/schemas/queue";
-import type { UserProfile } from "@/lib/navigation";
+import { type Action, can, instantToLocal, type ScopedPermission, type SessionState } from "@fila-saude/domain";
+import type { Relationship, TodayRoom } from "@fila-saude/schemas/queue";
+import { accessInUnit } from "@/lib/navigation";
 
-const inUnit = (profiles: UserProfile[], unitId: string) =>
-  profiles.filter((p) => p.unitId === null || p.unitId === unitId).map((p) => p.profile);
-
-/** Botões de Atendimentos do dia pela matriz, só com os perfis que valem na unidade (PD-38); a API confere de novo. */
-export function queueActions(profiles: UserProfile[], unitId: string, sessionState: SessionState) {
-  const list = inUnit(profiles, unitId);
+/** Botões de Atendimentos do dia pela matriz, só com as permissões que valem na unidade (PD-38); a API confere de novo. */
+export function queueActions(access: ScopedPermission[], unitId: string, sessionState: SessionState) {
+  const list = accessInUnit(access, unitId).map((p) => p.permission);
   const p = (a: Action) => can(list, a);
   return {
     open: sessionState === "planned" && p("open_cancel_close_session"),
@@ -33,6 +30,7 @@ export function stopwatch(since: string, now: number): string {
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
 
+const AND = new Intl.ListFormat("pt-BR");
 const PENDING_CHECKS: Record<string, string> = {
   account: "a conta",
   attended_person: "a pessoa atendida",
@@ -40,10 +38,13 @@ const PENDING_CHECKS: Record<string, string> = {
   priority: "a prioridade",
 };
 
-/** O que comparar com o documento: nascimento e CPF mascarado, cada um no seu lugar da linha. */
-export function documentText(d: { birthDate: string; cpf: string | null }): [string, string] {
-  const [a, m, day] = d.birthDate.split("-");
-  return [`nasc. ${day}/${m}/${a}`, d.cpf ? `CPF ${d.cpf}` : "sem CPF"];
+/** O que comparar com o documento, cada dado com o seu rótulo: nascimento e CPF mascarado. */
+export function documentFacts(d: { birthDate: string; cpf: string | null }): [string, string][] {
+  const [y, m, day] = d.birthDate.split("-");
+  return [
+    ["Nascimento", `${day}/${m}/${y}`],
+    ["CPF", d.cpf ?? "Não informado"],
+  ];
 }
 
 type ItemWithState = { ticket: string; state: string; pendingChecks: string[] };
@@ -61,6 +62,57 @@ export function groupQueue<T extends ItemWithState>(items: T[]) {
     onTheWay: byTicket(items.filter((i) => i.state === "remote" && i.pendingChecks.length === 0)),
     closed: byTicket(items.filter((i) => !["remote", "present", "called"].includes(i.state))),
   };
+}
+
+/** Onde a pessoa está, para o filtro da lista: as contagens somam "todos" sem quem já saiu. */
+export type Place = "all" | "check" | "unit" | "home" | "gone";
+
+/**
+ * A lista por lugar. Na unidade, os chamados primeiro e, em cada parte, quem espera há mais tempo; não é a ordem da
+ * chamada, que também olha prioridade e risco.
+ */
+export function queueByPlace<T extends ItemWithState & { since: string | null }>(items: T[]): Record<Place, T[]> {
+  const g = groupQueue(items);
+  // Sem hora (dia antigo), no fim; empate segue a senha.
+  const longest = (l: T[]) => l.toSorted((a, b) => (a.since ?? "9").localeCompare(b.since ?? "9"));
+  const unit = [...longest(g.called), ...longest(g.inUnit)];
+  return {
+    all: [...g.reception, ...unit, ...g.onTheWay],
+    check: g.reception,
+    unit,
+    home: g.onTheWay,
+    gone: g.closed,
+  };
+}
+
+/** Os números do topo: quantos esperam na unidade, a espera média e a maior, em minutos (`null` sem ninguém). */
+export function waitNumbers(items: { state: string; since: string | null }[], now: number) {
+  const present = items.filter((i) => i.state === "present");
+  const waits = present.flatMap((i) => (i.since ? [minutesSince(i.since, now)] : []));
+  const total = waits.reduce((n, w) => n + w, 0);
+  return {
+    waiting: present.length,
+    average: waits.length ? Math.round(total / waits.length) : null,
+    longest: waits.length ? Math.max(...waits) : null,
+  };
+}
+
+/** A pílula da situação: a palavra, a sala de quem foi chamado e a cor, que só reforça. */
+export function situation(i: { state: string; pendingChecks: string[]; room: string | null }) {
+  if (i.state === "called") return { label: "Chamado", detail: i.room, tone: "success" as const };
+  if (i.state === "present") return { label: "Esperando", detail: null, tone: "neutral" as const };
+  if (i.state === "remote" && i.pendingChecks.length > 0)
+    return { label: "Para conferir", detail: null, tone: "warning" as const };
+  return { label: i.state === "remote" ? "Em casa" : stateLabel(i.state), detail: null, tone: "outline" as const };
+}
+
+/** O que cada sala faz agora, para a recepção: a senha, nunca o nome. */
+export function roomText(r: Pick<TodayRoom, "state" | "ticket" | "until">, timeZone: string) {
+  if (r.state === "serving") return { text: `Com ${r.ticket}`, tone: "success" as const };
+  if (r.state === "ready") return { text: "Livre para chamar", tone: "success" as const };
+  if (r.state === "empty") return { text: "Vazia", tone: "neutral" as const };
+  const until = r.until && instantToLocal(Date.parse(r.until), timeZone).slice(11, 16);
+  return { text: until ? `Pausa até ${until}` : "Em pausa", tone: "warning" as const };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -116,7 +168,7 @@ export function rowContext(
     return { text: i.stage === "triage" ? "esperando a triagem" : "esperando o atendimento", time, tone: "neutral" };
   if (i.state === "remote" && i.pendingChecks.length > 0)
     return {
-      text: `conferir ${i.pendingChecks.map((p) => PENDING_CHECKS[p] ?? p).join(", ")}`,
+      text: `conferir ${AND.format(i.pendingChecks.map((p) => PENDING_CHECKS[p] ?? p))}`,
       time: null,
       tone: "alert",
     };

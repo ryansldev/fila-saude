@@ -7,7 +7,7 @@ import { CONFLICT_CODES, panelSchema } from "infra/openapi/schemas";
 import { panelContext } from "infra/panel/action";
 import z from "zod";
 
-// T2.2 / RN-PERF-04: a equipe do painel, com ocupações e funções.
+// T2.2 / RN-PERF-04: a equipe do painel, com a profissão e os papéis.
 export default async function (app: FastifyInstance) {
   const typed = app.withTypeProvider<ZodTypeProvider>();
   const create = panelSchema({

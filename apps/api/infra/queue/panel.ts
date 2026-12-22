@@ -29,6 +29,7 @@ import { ApiError } from "infra/errors";
 import { type ActionContext, runAction } from "infra/panel/action";
 import { conditionsInUnit } from "infra/panel/guard";
 import { buildDay, inSession, readDay } from "./day";
+import { roomsToday } from "./occupancy";
 import { stageOf } from "./path";
 
 // "52998224725" → "•••.982.247-••": o bastante para conferir com o documento sem expor o CPF inteiro.
@@ -295,11 +296,11 @@ export const QUEUE_ACTIONS: Action[] = ["open_cancel_close_session", "verify_and
 
 /** RN-PERF-01: a recepção e quem agenda veem os documentos; os outros perfis da unidade, não. */
 const seesDocuments = (ctx: ActionContext, unitId: string) =>
-  conditionsInUnit(ctx.actor.profiles, "view_documents", unitId) !== null;
+  conditionsInUnit(ctx.actor.permissions, "view_documents", unitId) !== null;
 
 export async function fromUnitStaff(ctx: ActionContext, unitId: string) {
   for (const action of QUEUE_ACTIONS) {
-    if (conditionsInUnit(ctx.actor.profiles, action, unitId) !== null) return;
+    if (conditionsInUnit(ctx.actor.permissions, action, unitId) !== null) return;
   }
   throw new ApiError(403, "no_permission");
 }
@@ -382,5 +383,9 @@ export async function todayList(ctx: ActionContext, unitId: string): Promise<Tod
       });
     }
   }
-  return { now: new Date(ctx.now).toISOString(), sessions, items };
+  const open = loaded
+    .filter(({ s }) => s.state === "open")
+    .map(({ s, day }) => ({ id: s.id, roomIds: s.rooms.map((r) => r.roomId), day }));
+  const rooms = await roomsToday(ctx.db, today.rooms, open, ctx.now);
+  return { now: new Date(ctx.now).toISOString(), sessions, items, rooms };
 }

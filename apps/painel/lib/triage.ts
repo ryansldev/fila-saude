@@ -9,8 +9,8 @@ export type TriageColor = {
   description: string;
   /** Tempo-alvo para o primeiro atendimento médico, no Manchester padrão. */
   targetTime: string;
-  /** Pílula clara: bolinha da cor; marcada, pinta inteira (laranja e amarelo com texto escuro). */
-  tone: { dot: string; full: string };
+  /** A bolinha da cor (os tokens de risco do kit). */
+  dot: string;
 };
 
 /**
@@ -31,38 +31,35 @@ export const TRIAGE_COLORS: TriageColor[] = (
       color: "red",
       label: "Vermelho",
       description: "Emergência",
-      tone: { dot: "bg-red-600", full: "border-red-700 bg-red-600 text-white" },
+      dot: "bg-risk-red",
     },
     {
       level: "very_urgent",
       color: "orange",
       label: "Laranja",
       description: "Muito urgente",
-      tone: {
-        dot: "bg-orange-500",
-        full: "border-orange-600 bg-orange-500 text-gray-950",
-      },
+      dot: "bg-risk-orange",
     },
     {
       level: "urgent",
       color: "yellow",
       label: "Amarelo",
       description: "Urgente",
-      tone: { dot: "bg-amber-400", full: "border-amber-500 bg-amber-400 text-gray-950" },
+      dot: "bg-risk-yellow",
     },
     {
       level: "attention",
       color: "green",
       label: "Verde",
       description: "Pouco urgente",
-      tone: { dot: "bg-green-600", full: "border-green-700 bg-green-600 text-white" },
+      dot: "bg-risk-green",
     },
     {
       level: "routine",
       color: "blue",
       label: "Azul",
       description: "Não urgente",
-      tone: { dot: "bg-blue-600", full: "border-blue-700 bg-blue-600 text-white" },
+      dot: "bg-risk-blue",
     },
   ] satisfies Omit<TriageColor, "targetTime">[]
 ).map((c) => ({ ...c, targetTime: targetTime(c.level) }));

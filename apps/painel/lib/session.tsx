@@ -120,7 +120,7 @@ export function useLogin(navigate: (href: string) => void) {
       setState({ state: "sending" });
       try {
         const me = await signIn(api, login, password, captcha);
-        navigate(panelMenu(me.profiles)[0]?.href ?? "/em-breve");
+        navigate(panelMenu(me.permissions)[0]?.href ?? "/em-breve");
       } catch (e) {
         if (e instanceof EntryError) setState({ state: "error", error: e.kind, message: e.userMessage });
         else setState({ state: "error", error: "network" });

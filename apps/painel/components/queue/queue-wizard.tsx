@@ -2,6 +2,12 @@
 
 import { OCCUPATIONS, type Occupation } from "@fila-saude/domain";
 import type { QueueInput } from "@fila-saude/schemas/queues";
+import { Button, buttonVariants } from "@fila-saude/ui/components/button";
+import { Item } from "@fila-saude/ui/components/item";
+import { OptionCard, SummaryRow, TagToggle } from "@fila-saude/ui/components/option-card";
+import { Textarea } from "@fila-saude/ui/components/textarea";
+import { Ticket } from "@fila-saude/ui/components/ticket";
+import { Segmented } from "@fila-saude/ui/components/toggle-group";
 import {
   ArrowRightLeftIcon,
   ClockIcon,
@@ -19,10 +25,6 @@ import {
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FormField, Text } from "@/components/form";
-import { Button } from "@/components/ui/button";
-import { OptionCard, SummaryRow, TagToggle } from "@/components/ui/option-card";
-import { Segmented } from "@/components/ui/segmented";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Ask,
   BAR,
@@ -58,28 +60,28 @@ const ARRIVALS: { id: Arrival; title: string; text: string; example: string; ico
     id: "app",
     title: "pelo app",
     text: "a pessoa escolhe o dia e entra de casa",
-    example: "ex.: vacina, curativo",
+    example: "por exemplo, vacina e curativo",
     icon: SmartphoneIcon,
   },
   {
     id: "desk",
     title: "pelo balcão",
     text: "a recepção inclui quem chega sem app",
-    example: "ex.: quem chega à unidade",
+    example: "por exemplo, quem chega à unidade",
     icon: StoreIcon,
   },
   {
     id: "regulation",
     title: "pela regulação",
     text: "a central marca a vaga",
-    example: "ex.: especialidades",
+    example: "por exemplo, especialidades",
     icon: LandmarkIcon,
   },
   {
     id: "forward",
     title: "encaminhada por outra fila",
     text: "quem atende manda a pessoa para cá",
-    example: "ex.: consulta depois da triagem",
+    example: "por exemplo, a consulta depois da triagem",
     icon: ArrowRightLeftIcon,
   },
 ];
@@ -211,7 +213,7 @@ export function QueueWizard({
           <Button variant="secondary" onClick={onClose}>
             Voltar para as filas
           </Button>
-          <Link href="/sessoes" className="ds-btn ds-btn-primary ds-btn-default">
+          <Link href="/sessoes" className={buttonVariants()}>
             Abrir uma sessão
           </Link>
         </Done>
@@ -362,7 +364,7 @@ function Question({
       return (
         <div className="flex flex-col gap-4">
           <FormField label="Nome">
-            <Text autoFocus placeholder="Ex.: Triagem" value={d.name} onChange={(name) => set({ name })} />
+            <Text autoFocus placeholder="Triagem" value={d.name} onChange={(name) => set({ name })} />
           </FormField>
           <div className="flex flex-wrap gap-2">
             {TEMPLATES.map((t) => (
@@ -401,8 +403,8 @@ function Question({
             ))}
           </div>
           {d.channels.includes("app") ? (
-            <div className="flex flex-col gap-2 rounded-2xl border-2 border-dashed border-[var(--ds-line)] p-3">
-              <span className="font-extrabold">Pelo app, a pessoa precisa mostrar o papel da requisição?</span>
+            <Item variant="outline" className="flex-col items-stretch gap-2 border-dashed p-3">
+              <span className="font-semibold">Pelo app, a pessoa precisa mostrar o papel da requisição?</span>
               <Segmented
                 label="Requisição pelo app"
                 current={d.appReferral ? "yes" : "no"}
@@ -412,7 +414,7 @@ function Question({
                   { id: "yes", label: "sim, manda a foto" },
                 ]}
               />
-            </div>
+            </Item>
           ) : null}
         </div>
       );
@@ -420,15 +422,15 @@ function Question({
       return (
         <div className="flex flex-col gap-3">
           {d.channels.map((c) => (
-            <div key={c} className="flex flex-col gap-2 rounded-2xl border-2 border-[var(--ds-line)] p-3">
-              <span className="font-extrabold">{ARRIVAL_LABEL[c]}</span>
+            <Item key={c} variant="outline" className="flex-col items-stretch gap-2 p-3">
+              <span className="font-semibold">{ARRIVAL_LABEL[c]}</span>
               <Segmented
                 label={`Prazo de ${ARRIVAL_LABEL[c]}`}
                 current={d.release[c] ?? "opening"}
                 change={(v) => set({ release: { ...d.release, [c]: v } })}
                 options={RELEASES}
               />
-            </div>
+            </Item>
           ))}
         </div>
       );
@@ -443,9 +445,9 @@ function Question({
               onChange={(prefix) => set({ prefix: prefix.replace(/[^A-Za-z]/g, "").toUpperCase() })}
             />
           </FormField>
-          <div className="flex flex-col items-center gap-1 rounded-[20px] border-2 border-b-[5px] border-[var(--ds-line)] px-9 py-4">
-            <small className="font-extrabold text-slate-500">a senha fica</small>
-            <b className="text-5xl leading-none font-black text-[var(--ds-action)]">{d.prefix || "T"}-001</b>
+          <div className="flex flex-col items-center gap-2">
+            <small className="font-semibold text-muted-foreground">a senha fica</small>
+            <Ticket size="lg">{d.prefix || "T"}-001</Ticket>
           </div>
         </div>
       );
@@ -474,7 +476,7 @@ function Question({
       return (
         <div className="flex flex-wrap gap-2.5">
           {(Object.keys(OCCUPATIONS) as Occupation[])
-            .filter((o) => OCCUPATIONS[o].roles.length > 0)
+            .filter((o) => OCCUPATIONS[o].calls)
             .map((o) => (
               <TagToggle
                 key={o}
@@ -506,7 +508,7 @@ function Question({
           </div>
           {!d.ends ? (
             others.length === 0 ? (
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-neutral-600">
                 Ainda não há outra fila nesta unidade. Crie a de destino primeiro.
               </p>
             ) : (
@@ -523,7 +525,7 @@ function Question({
                 </div>
                 {d.destinations.length > 1 ? (
                   <div className="flex flex-col gap-2">
-                    <span className="font-extrabold">Qual já vem marcada?</span>
+                    <span className="font-semibold">Qual já vem marcada?</span>
                     <Segmented
                       label="A mais comum"
                       current={d.mostCommon ?? ""}
@@ -552,9 +554,9 @@ function Question({
               disabled={d.averageTimeMin <= 1}
               onClick={() => set({ averageTimeMin: d.averageTimeMin - 1 })}
             />
-            <span className="min-w-28 text-center text-6xl leading-none font-black">
+            <span className="min-w-28 text-center text-6xl leading-none font-semibold">
               {d.averageTimeMin}
-              <small className="block text-base font-extrabold text-slate-500">min</small>
+              <small className="block text-base font-semibold text-muted-foreground">min</small>
             </span>
             <Button
               variant="secondary"
@@ -620,7 +622,7 @@ function Summary({
                 onOpen={() => open("prefix")}
                 changed={changed.includes("prefix")}
               >
-                <span className="text-[var(--ds-action)]">
+                <span className="text-primary">
                   {d.prefix ? `${d.prefix}-001` : mode === "duplicate" ? "escolha a letra nova" : "falta a letra"}
                 </span>
               </SummaryRow>,

@@ -1,16 +1,16 @@
+import { Button } from "@fila-saude/ui/components/button";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Button } from "@/components/ui/button";
 
 afterEach(cleanup);
 
 const classes = (el: HTMLElement) => el.className.split(/\s+/);
 
 describe("Button do design system", () => {
-  it("padrão: principal, tamanho padrão, nas classes do tokens.css", () => {
+  it("padrão: principal, tamanho padrão, nas classes do kit", () => {
     render(<Button>Alocar</Button>);
     expect(classes(screen.getByRole("button", { name: "Alocar" }))).toEqual(
-      expect.arrayContaining(["ds-btn", "ds-btn-primary", "ds-btn-default"]),
+      expect.arrayContaining(["bg-primary", "h-9"]),
     );
   });
 
@@ -21,7 +21,7 @@ describe("Button do design system", () => {
       </Button>,
     );
     expect(classes(screen.getByRole("button", { name: "Recusou" }))).toEqual(
-      expect.arrayContaining(["ds-btn-outlineDanger", "ds-btn-compact"]),
+      expect.arrayContaining(["border-neutral-300", "text-danger-ink", "h-8"]),
     );
   });
 

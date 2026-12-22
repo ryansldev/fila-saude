@@ -146,10 +146,10 @@ export function bucketLabel(key: string, bucket: Bucket): string {
   return bucket === "week" ? `semana de ${day}` : day;
 }
 
-/** Com o que a variação compara (ao lado da pílula): "que no mesmo dia da semana passada" ou "que em 1 a 14 de nov.". */
+/** Com o que a variação compara (embaixo da pílula): "comparado com o mesmo dia da semana passada" ou "comparado com 1 a 14 de nov.". */
 export function versus(m: Pick<Indicators, "from" | "to" | "previousFrom" | "previousTo">): string {
-  if (m.from === m.to) return "que no mesmo dia da semana passada";
-  return `que em ${periodLabel({ from: m.previousFrom, to: m.previousTo })}`;
+  if (m.from === m.to) return "comparado com o mesmo dia da semana passada";
+  return `comparado com ${periodLabel({ from: m.previousFrom, to: m.previousTo })}`;
 }
 
 type People = Tally["people"];
@@ -252,8 +252,8 @@ export function networkReading(net: NetworkIndicators): string | null {
   const first = `${most.name} atende mais gente`;
   if (!slow) return `${first}.`;
   return slow.id === most.id
-    ? `${first} e tem a maior espera (${slow.current.wait.averageMin} min).`
-    : `${first}; ${slow.name} tem a maior espera (${slow.current.wait.averageMin} min).`;
+    ? `${first} e tem a maior espera, ${slow.current.wait.averageMin} min.`
+    : `${first}. ${slow.name} tem a maior espera, ${slow.current.wait.averageMin} min.`;
 }
 
 type Sections = Indicators["sections"];
@@ -344,7 +344,7 @@ export function systemRows(s: Operations["system"]): { label: string; value: str
     { label: 'Chegaram até 20 min depois do "venha agora"', value: inTime },
     { label: 'Perderam a vez depois do "venha agora"', value: s.turnLost.toLocaleString("pt-BR") },
     { label: "Rechamadas", value: s.recalls.toLocaleString("pt-BR") },
-    { label: "Pulos (vez passada para o próximo)", value: s.skips.toLocaleString("pt-BR") },
+    { label: "Pulos, quando a vez passa para o próximo", value: s.skips.toLocaleString("pt-BR") },
     { label: "Minutos em modo manual (sem internet)", value: `${s.manualMin.toLocaleString("pt-BR")} min` },
   ];
 }

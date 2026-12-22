@@ -1,26 +1,29 @@
-import { assignmentUnitKey } from "@fila-saude/domain";
-import { assignmentsSchema, staffUserInputSchema } from "@fila-saude/schemas/user";
+import { staffUserInputSchema } from "@fila-saude/schemas/user";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api";
 import { errorMessage, sendingErrors, validateClient } from "@/lib/forms/errors";
 import {
+  addDays,
   adjustVisibility,
   allowedVisibilities,
   bandsForScreen,
   bandsForSending,
   bandsProblem,
   bandsText,
+  dayTitle,
   editBand,
   readSlots,
   sameBands,
   sessionsOfDayPath,
+  slotsForList,
   timeForScreen,
   timeForSending,
   validDay,
 } from "@/lib/forms/session";
 import { configForSending, inheritedField } from "@/lib/forms/unit";
-import { assignableUnits, grantableRoles, registrationProblems } from "@/lib/forms/user";
+import { initials, searchStaff, staffPage } from "@/lib/forms/user";
 import { panelMenu } from "@/lib/navigation";
+import { access } from "./access";
 
 describe("erros da API nos formulários", () => {
   it("erro 400 da API aparece no campo certo", () => {
@@ -31,7 +34,7 @@ describe("erros da API nos formulários", () => {
     });
   });
   it("409 ultimo_gestor e login_em_uso mostram a mensagem", () => {
-    expect(errorMessage(new ApiError(409, "last_manager"))).toMatch(/último gestor/i);
+    expect(errorMessage(new ApiError(409, "last_manager"))).toMatch(/última pessoa na gestão/i);
     expect(errorMessage(new ApiError(409, "login_in_use"))).toMatch(/login já está em uso/i);
   });
   it("409 servico_com_entradas mostra quantas entradas", () => {
@@ -77,40 +80,6 @@ describe("unidade", () => {
   it("limpar um valor próprio envia null e volta a herdar", () => {
     expect(configForSending({ windowK: "", toleranceMin: "" }, ["toleranceMin"])).toEqual({ toleranceMin: null });
     expect(configForSending({ windowK: "4" }, [])).toEqual({ windowK: 4 });
-  });
-});
-
-describe("equipe", () => {
-  const sms = { unitLinks: [], roles: [{ role: "sms_management" as const, unitId: null }] };
-  const manager = { unitLinks: [], roles: [{ role: "unit_manager" as const, unitId: "u1" }] };
-  const units = [
-    { id: "u1", name: "UBS 1" },
-    { id: "u2", name: "UBS 2" },
-  ];
-
-  it("RN-PERF-04: o formulário só oferece o que quem está logado pode conceder", () => {
-    expect(grantableRoles(sms)).toEqual(["sms_management", "sms_regulation", "unit_manager", "scheduler"]);
-    expect(grantableRoles(manager)).toEqual(["scheduler"]);
-    expect(assignableUnits(sms, units).map((u) => u.id)).toEqual(["u1", "u2"]);
-    expect(assignableUnits(manager, units).map((u) => u.id)).toEqual(["u1"]);
-  });
-
-  it("ocupação exige a unidade; função de gerente exige a unidade; nada marcado pede ao menos uma", () => {
-    expect(registrationProblems(sms, { unitLinks: [], roles: [] })).toEqual({
-      _: "Informe ao menos uma ocupação ou função.",
-    });
-    expect(registrationProblems(sms, { unitLinks: [], roles: [{ role: "unit_manager", unitId: null }] })).toEqual({
-      "roles.0.unitId": "Escolha a unidade.",
-    });
-    expect(registrationProblems(sms, { unitLinks: [{ unitId: "u1", occupation: "nurse" }], roles: [] })).toEqual({});
-  });
-
-  it("gerente que tenta cadastrar em outra UBS recebe o aviso antes de enviar", () => {
-    expect(
-      registrationProblems(manager, { unitLinks: [{ unitId: "u2", occupation: "physician" }], roles: [] }),
-    ).toEqual({
-      _: "Você só cadastra a equipe da sua unidade, sem função de gestão.",
-    });
   });
 });
 
@@ -304,10 +273,7 @@ describe("sessão", () => {
 
 describe("menu", () => {
   it("menu sem Regras do município; TVs entram na fatia 2", () => {
-    const labels = panelMenu([
-      { profile: "sms_management", unitId: null },
-      { profile: "unit_manager", unitId: "u1" },
-    ]).map((i) => i.label);
+    const labels = panelMenu([...access("sms_management", null), ...access("unit_manager", "u1")]).map((i) => i.label);
     expect(labels).not.toContain("Regras do município");
     expect(labels).toEqual([
       "Indicadores",
@@ -375,7 +341,7 @@ describe("validação no painel antes de enviar (revisão 2026-11-13)", () => {
       login: "maria silva",
       name: "",
       password: "curta",
-      unitLinks: [],
+      occupation: null,
       roles: [],
     });
     expect(r?.fields.login).toMatch(/letras sem acento/);
@@ -386,7 +352,7 @@ describe("validação no painel antes de enviar (revisão 2026-11-13)", () => {
         login: "maria",
         name: "Maria",
         password: "segredo12",
-        unitLinks: [],
+        occupation: null,
         roles: [],
       }),
     ).toBeNull();
@@ -397,18 +363,6 @@ describe("sessões do dia", () => {
   it("pede à API o intervalo do dia no fuso da unidade, com from e until", () => {
     expect(sessionsOfDayPath("u1", "2026-11-17", "America/Sao_Paulo")).toBe(
       "/v1/panel/units/u1/sessions?from=2026-11-17T03%3A00%3A00.000Z&until=2026-11-18T03%3A00%3A00.000Z",
-    );
-  });
-});
-
-describe("unidade de um vínculo ou função", () => {
-  it("o erro chega na linha certa do editor", () => {
-    const e = validateClient(assignmentsSchema, {
-      unitLinks: [{ unitId: "", occupation: "nurse" }],
-      roles: [{ role: "scheduler", unitId: "x" }],
-    });
-    expect(Object.keys(e?.fields ?? {})).toEqual(
-      expect.arrayContaining([assignmentUnitKey("unitLinks", 0), assignmentUnitKey("roles", 0)]),
     );
   });
 });
@@ -444,5 +398,43 @@ describe("sessão provisória com caminho (AD-085)", async () => {
     // Como na API: a interna desativada não entra no caminho.
     const off = queues.map((x) => (x.id === "consulta" ? { ...x, active: false } : { ...x, active: true }));
     expect(pathChoices("triagem", off)).toEqual([{ id: "triagem", label: "triagem" }]);
+  });
+});
+
+describe("lista da equipe", () => {
+  it("a página da lista volta para a última que existe quando a lista encolhe", () => {
+    const list = Array.from({ length: 41 }, (_, i) => i);
+    expect(staffPage(list, 1)).toMatchObject({ current: 1, last: 2, text: "Mostrando 21 a 40 de 41" });
+    expect(staffPage(list, 9)).toMatchObject({ rows: [40], current: 2, text: "Mostrando 41 a 41 de 41" });
+    expect(staffPage([], 3)).toMatchObject({ rows: [], current: 0, last: 0 });
+  });
+
+  it("a busca acha pelo nome sem acento e pelo login", () => {
+    const people = [
+      { name: "Técnica de Enfermagem", login: "tecnica" },
+      { name: "Médico Exemplo", login: "medico" },
+    ];
+    expect(searchStaff(people, "tecnica").map((p) => p.login)).toEqual(["tecnica"]);
+    expect(searchStaff(people, "MEDICO").map((p) => p.login)).toEqual(["medico"]);
+    expect(searchStaff(people, "  ")).toHaveLength(2);
+  });
+
+  it("as iniciais do avatar", () => {
+    expect(initials("Gerente Exemplo")).toBe("GE");
+    expect(initials("Ana")).toBe("A");
+  });
+});
+
+describe("lista de sessões do dia", () => {
+  it("o título do dia e a troca de dia, virando o mês e o ano", () => {
+    expect(dayTitle("2026-12-21")).toBe("Segunda-feira, 21 de dezembro de 2026");
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDays("2027-03-01", -1)).toBe("2027-02-28");
+  });
+
+  it("as vagas: lotada quando todas foram tomadas; sem limite conta os inscritos", () => {
+    expect(slotsForList({ taken: 12, slots: 12 })).toEqual({ text: "12 de 12", full: true });
+    expect(slotsForList({ taken: 2, slots: 10 })).toEqual({ text: "2 de 10", full: false });
+    expect(slotsForList({ taken: 1, slots: null })).toEqual({ text: "1 inscrito", full: false });
   });
 });

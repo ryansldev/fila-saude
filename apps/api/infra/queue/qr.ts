@@ -68,7 +68,7 @@ export async function qrFromOpen(
 
 export async function unitQr(ctx: ActionContext, slug: string, unitId: string): Promise<UnitQr> {
   await requireUnit(ctx.db, unitId);
-  if (!QR_ACTIONS.some((a) => conditionsInUnit(ctx.actor.profiles, a, unitId) !== null)) {
+  if (!QR_ACTIONS.some((a) => conditionsInUnit(ctx.actor.permissions, a, unitId) !== null)) {
     throw new ApiError(403, "no_permission");
   }
   return qrContent(ctx.db, slug, unitId, ctx.now);

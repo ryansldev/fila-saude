@@ -1,4 +1,4 @@
-import { type Action, can, type Profile } from "@fila-saude/domain";
+import { type Action, can, type ScopedPermission } from "@fila-saude/domain";
 import {
   Building2Icon,
   CalendarCheckIcon,
@@ -19,7 +19,6 @@ import {
 /** Seções da barra lateral: a gestão (AD-095), o dia a dia na unidade e a configuração. */
 export type MenuGroup = "manager" | "care" | "configuration";
 export type MenuItem = { label: string; href: string; group: MenuGroup };
-export type UserProfile = { profile: Profile; unitId: string | null };
 
 /** Item aparece para quem pode alguma das ações. */
 export type Candidate = MenuItem & { actions: Action[] };
@@ -69,14 +68,14 @@ const COMING_SOON: MenuItem = { label: "Em breve", href: "/em-breve", group: "ca
 
 /**
  * Menu do painel (PD-09, `specs/permissoes`): cada item só aparece se `pode` permitir a ação dele.
- * Papéis acumulam; quem tem papel no painel mas nenhum item ganha um único "Em breve" até as próximas fatias.
+ * As permissões se somam; quem tem alguma mas nenhum item ganha um único "Em breve" até as próximas fatias.
  */
-export function panelMenu(profiles: UserProfile[]): MenuItem[] {
-  const list = profiles.map((p) => p.profile);
+export function panelMenu(access: ScopedPermission[]): MenuItem[] {
+  const list = access.map((p) => p.permission);
   const menu: MenuItem[] = MENU_ITEMS.filter((c) => c.actions.some((a) => can(list, a))).map(
     ({ label, href, group }) => ({ label, href, group }),
   );
-  if (menu.length === 0 && list.some((p) => p !== "patient")) menu.push(COMING_SOON);
+  if (menu.length === 0 && list.length > 0) menu.push(COMING_SOON);
   return menu;
 }
 
@@ -85,29 +84,33 @@ export function panelMenu(profiles: UserProfile[]): MenuItem[] {
  * do item. "Em breve" é de quem está logado; caminho fora do menu segue (o 404 do Next responde).
  * A API confere de novo: isto só evita mostrar a tela.
  */
-export function canAccess(path: string, profiles: UserProfile[]): boolean {
+export function canAccess(path: string, access: ScopedPermission[]): boolean {
   const item = MENU_ITEMS.find((c) => path === c.href || path.startsWith(`${c.href}/`));
   if (!item) return true;
-  const list = profiles.map((p) => p.profile);
+  const list = access.map((p) => p.permission);
   return item.actions.some((a) => can(list, a));
 }
 
-/** Os perfis que valem na unidade escolhida: os dela e os do município (unidade nula); sem unidade, todos. */
-export function profilesInUnit<P extends UserProfile>(profiles: P[], unitId: string | null): P[] {
-  if (unitId === null) return profiles;
-  return profiles.filter((p) => p.unitId === null || p.unitId === unitId);
+/** O menu começa recolhido? No celular, sempre: aberto, ele cobre a tela. Nas outras, como a pessoa deixou. */
+export const menuStartsCollapsed = (width: number, stored: string | null): boolean => isNarrow(width) || stored === "1";
+export const isNarrow = (width: number): boolean => width < 768;
+
+/** As permissões que valem na unidade escolhida: as dela e as do município (unidade nula); sem unidade, todas. */
+export function accessInUnit(access: ScopedPermission[], unitId: string | null): ScopedPermission[] {
+  if (unitId === null) return access;
+  return access.filter((p) => p.unitId === null || p.unitId === unitId);
 }
 
 /**
  * A página não vale na unidade escolhida, mas vale em outra unidade da pessoa (por exemplo, o destino
  * depois do login): a unidade para onde trocar, em vez de mostrar "Sem acesso". `null` = não troca.
  */
-export function unitForPath<P extends UserProfile>(
+export function unitForPath(
   path: string,
-  profiles: P[],
+  access: ScopedPermission[],
   unitIds: string[],
   current: string | null,
 ): string | null {
-  if (canAccess(path, profilesInUnit(profiles, current))) return null;
-  return unitIds.find((id) => id !== current && canAccess(path, profilesInUnit(profiles, id))) ?? null;
+  if (canAccess(path, accessInUnit(access, current))) return null;
+  return unitIds.find((id) => id !== current && canAccess(path, accessInUnit(access, id))) ?? null;
 }

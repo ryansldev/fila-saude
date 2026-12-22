@@ -1,6 +1,6 @@
 import { session, sessionRoom } from "infra/database/municipal/schema/session";
 import orchestrator from "tests/orchestrator";
-import { loggedInUser, occupation } from "tests/panel";
+import { grant, loggedInUser, occupation } from "tests/panel";
 import { queueScenario, signUpPerson } from "tests/queue";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -13,9 +13,12 @@ beforeAll(async () => {
 afterAll(() => orchestrator.dropMunicipalities());
 
 describe("abrir, ver a fila e encerrar a sessão (T3.4, T3.9)", () => {
-  it("F1: a fila depende da atribuição — ACS e gestão SMS (sem ação da fila) levam 403; recepção vê", async () => {
+  it("F1: a fila depende da atribuição — ACS que só agenda e gestão municipal (sem ação da fila) levam 403; recepção vê", async () => {
     const acs = (
-      await loggedInUser(c.slug, c.manager, "community_health_agent", occupation(c.unitId, "community_health_agent"))
+      await loggedInUser(c.slug, c.manager, "community_health_agent", {
+        occupation: "community_health_agent",
+        roles: [grant("scheduler", c.unitId)],
+      })
     ).cookie;
     expect((await c.request("GET", `/v1/panel/sessions/${c.sessionId}/list`, c.manager)).status).toBe(403);
     expect((await c.request("GET", `/v1/panel/units/${c.unitId}/today-list`, c.manager)).status).toBe(403);

@@ -102,7 +102,7 @@ export function draftProblems(d: Draft): Record<string, string> {
   if (!d.startDate || !d.startTime) missing.start = "Escolha a data e a hora.";
   if (!d.endDate || !d.endTime) missing.end = "Escolha a data e a hora.";
   if (d.open === null) missing.open = "Escolha aberta ou fechada.";
-  if (d.repeat !== "none" && d.until === "") missing.until = "Escolha a data do “Até”.";
+  if (d.repeat !== "none" && d.until === "") missing.until = 'Escolha a data do "Até".';
   if (Object.keys(missing).length > 0) return missing;
   return validateClient(specialDateSchema, toSpecialDate(d))?.fields ?? {};
 }
@@ -122,7 +122,7 @@ const OTHER_TIMES: Record<Exclude<Repeat, "none">, string> = {
 };
 
 const dmy = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
-const about = (d: SpecialDate) => `“${d.name}” (${REPEAT_TEXT[d.repeat]}, ${d.open ? "aberta" : "fechada"})`;
+const about = (d: SpecialDate) => `"${d.name}", ${REPEAT_TEXT[d.repeat]} e ${d.open ? "aberta" : "fechada"}`;
 
 /**
  * D4-b (2026-12-10): o aviso amarelo de qual data vale onde a nova se sobrepõe a outra. A frase muda com a
@@ -132,10 +132,10 @@ export function overlapWarnings(fresh: SpecialDate, others: SpecialDate[], timeZ
   const wins = replacedSpecialDates(fresh, others, timeZone, now).map(({ date, day }) =>
     date.repeat === "none"
       ? `Em ${dmy(day)} esta data vale no lugar de ${about(date)}, onde as duas se encontram.`
-      : `Em ${dmy(day)} esta data vale no lugar de ${about(date)}. ${OTHER_TIMES[date.repeat]}, “${date.name}” continua.`,
+      : `Em ${dmy(day)} esta data vale no lugar de ${about(date)}. ${OTHER_TIMES[date.repeat]}, "${date.name}" continua.`,
   );
   const loses = replacingSpecialDates(fresh, others, timeZone, now).map(
-    ({ date, day }) => `Em ${dmy(day)} ${about(date)} vale no lugar desta data.`,
+    ({ date, day }) => `Em ${dmy(day)}, ${about(date)}, vale no lugar desta data.`,
   );
   return [...wins, ...loses];
 }

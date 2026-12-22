@@ -146,7 +146,7 @@ describe("triagem (T6.1, fatia 3)", () => {
   });
 });
 
-describe("quem chama na sala: a fila da sessão aceita a ocupação (PD-46, AD-085)", () => {
+describe("quem chama na sala: a fila da sessão aceita a profissão (PD-46, AD-085)", () => {
   it("o médico chama na Consulta e não na Triagem (só enfermeiro, RN-PERF-05)", async () => {
     const doctor = (await loggedInUser(c.slug, c.manager, "medico_caminho", occupation(c.unitId, "physician"))).cookie;
     const op = (room: string) => c.request("GET", `/v1/panel/rooms/${room}/operation`, doctor);

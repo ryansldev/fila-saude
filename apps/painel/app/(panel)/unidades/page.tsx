@@ -3,6 +3,12 @@
 import { defaultHours, type SpecialDate } from "@fila-saude/domain";
 import { maskPostalCode, onlyDigits } from "@fila-saude/schemas/masks";
 import { type UnitKind, unitEditSchema, unitInputSchema } from "@fila-saude/schemas/unit";
+import { Button } from "@fila-saude/ui/components/button";
+import { Card } from "@fila-saude/ui/components/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@fila-saude/ui/components/dialog";
+import { PageHeader } from "@fila-saude/ui/components/shell";
+import { notify } from "@fila-saude/ui/components/sonner";
+import { TableCell, TableRow } from "@fila-saude/ui/components/table";
 import { PlusIcon } from "lucide-react";
 import { type ComponentProps, Fragment, useEffect, useMemo, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
@@ -19,13 +25,9 @@ import {
   SidePanel,
   Text,
 } from "@/components/form";
-import { PageHeader, RowActions } from "@/components/page";
+import { RowActions } from "@/components/page";
 import { OpenPill, SpecialDates } from "@/components/special-dates";
 import { TimeEditor } from "@/components/time-editor";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { TableCell, TableRow } from "@/components/ui/table";
-import { useToast } from "@/components/ui/toast";
 import { useApi } from "@/lib/api-context";
 import { usePanelUnit } from "@/lib/current-unit";
 import { errorMessage, type SendingErrors, sendingErrors, validateClient } from "@/lib/forms/errors";
@@ -205,7 +207,7 @@ function NewUnit({
     >
       <Section title="Identificação" description="Como a unidade aparece no app e no painel.">
         <FormField label="Nome" error={errors.fields.name}>
-          {text("name", { required: true, placeholder: "Ex.: UBS Centro" })}
+          {text("name", { required: true, placeholder: "UBS Centro" })}
         </FormField>
         <FormField label="Tipo" error={errors.fields.kind}>
           <Choice
@@ -363,7 +365,7 @@ function ConfigureUnit({ unit, onClose, onSave }: { unit: Unit; onClose: () => v
       </Section>
       <Section
         title="Horário"
-        description="Dias sem intervalo ficam fechados. As datas especiais (feriado, plantão, campanha) ficam logo abaixo."
+        description="Dias sem intervalo ficam fechados. As datas especiais, como feriado, plantão e campanha, ficam logo abaixo."
       >
         <HoursFields hours={hours} change={setHours} errors={errors.fields} />
       </Section>
@@ -417,29 +419,31 @@ function UnitHours({ unit, onClose }: { unit: Unit; onClose: () => void }) {
           <DialogDescription>{timeZoneName(unit.timeZone)}</DialogDescription>
         </DialogHeader>
         <section className="flex flex-col gap-1.5">
-          <h3 className="font-black text-slate-900">Semana</h3>
+          <h3 className="font-semibold text-foreground">Semana</h3>
           {week.map((r) => (
-            <p key={r.days} className="text-slate-700">
-              <b className="text-slate-900">{r.days}</b> {r.hours}
+            <p key={r.days} className="text-neutral-700">
+              <b className="text-foreground">{r.days}</b> {r.hours}
             </p>
           ))}
         </section>
         <section className="flex flex-col gap-1.5">
-          <h3 className="font-black text-slate-900">Datas especiais</h3>
+          <h3 className="font-semibold text-foreground">Datas especiais</h3>
           {empty ? (
-            <p className="text-slate-500">{empty}</p>
+            <p className="text-muted-foreground">{empty}</p>
           ) : (
-            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
-              {dates.map((d) => (
-                <li key={d.index} className="flex items-center gap-3 px-3.5 py-2.5">
-                  <div className="flex flex-1 flex-col">
-                    <b className="text-slate-900">{d.name}</b>
-                    <span className="text-slate-600">{d.line}</span>
-                  </div>
-                  <OpenPill open={d.open} />
-                </li>
-              ))}
-            </ul>
+            <Card className="gap-0 py-0">
+              <ul className="divide-y">
+                {dates.map((d) => (
+                  <li key={d.index} className="flex items-center gap-3 px-3.5 py-2.5">
+                    <div className="flex flex-1 flex-col">
+                      <b className="text-foreground">{d.name}</b>
+                      <span className="text-neutral-600">{d.line}</span>
+                    </div>
+                    <OpenPill open={d.open} />
+                  </li>
+                ))}
+              </ul>
+            </Card>
           )}
         </section>
       </DialogContent>
@@ -461,7 +465,6 @@ export default function Units() {
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const viewed = items.find((u) => u.id === viewing) ?? null;
-  const toast = useToast();
   // AD-087: o erro de remover fica na linha da unidade.
   const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
   const confirm = useConfirm();
@@ -478,7 +481,7 @@ export default function Units() {
       await api.del(`/v1/panel/units/${u.id}`);
       setRowError(null);
       if (open === u.id) setOpen(null);
-      toast.ok(`Unidade ${u.name} removida.`);
+      notify.ok(`Unidade ${u.name} removida.`);
       reload();
     } catch (err) {
       setRowError({ id: u.id, text: errorMessage(err) });
@@ -502,7 +505,7 @@ export default function Units() {
         {items.map((u) => (
           <Fragment key={u.id}>
             <TableRow>
-              <TableCell className="font-semibold text-slate-900">{u.name}</TableCell>
+              <TableCell className="font-semibold text-foreground">{u.name}</TableCell>
               <TableCell>{KIND_LABEL[u.kind] ?? u.kind}</TableCell>
               <TableCell>{u.cnes ?? "—"}</TableCell>
               <TableCell className="whitespace-normal">{textAddress(u.address)}</TableCell>
@@ -524,7 +527,7 @@ export default function Units() {
         ))}
         {items.length === 0 && !error ? (
           <TableRow>
-            <TableCell colSpan={6} className="py-8 text-center text-slate-500">
+            <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
               Nenhuma unidade ainda. Use "Adicionar unidade".
             </TableCell>
           </TableRow>
@@ -538,7 +541,7 @@ export default function Units() {
           onClose={() => setOpen(null)}
           onSave={(name) => {
             setOpen(null);
-            toast.ok(`Unidade ${name} salva.`);
+            notify.ok(`Unidade ${name} salva.`);
             reload();
           }}
         />
@@ -548,7 +551,7 @@ export default function Units() {
         onClose={() => setCreating(false)}
         onCreate={(name) => {
           setCreating(false);
-          toast.ok(`Unidade ${name} criada.`);
+          notify.ok(`Unidade ${name} criada.`);
           reload();
         }}
       />

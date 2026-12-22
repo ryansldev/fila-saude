@@ -10,20 +10,20 @@ const ok = (s: { safeParse: (v: unknown) => { success: boolean } }, v: unknown) 
 const id = "6f1c1f0e-8f0a-4b5e-9d0e-1c2b3a4d5e6f";
 
 describe("staffMeSchema", () => {
-  it("euPainelSchema aceita perfis com e sem unidade e recusa perfil paciente", () => {
+  it("euPainelSchema aceita permissões com e sem unidade e recusa a que não existe", () => {
     const me = {
       id: "u1",
       name: "Ana",
       login: "ana",
-      unitLinks: [{ unitId: id, occupation: "reception" }],
-      roles: [{ role: "sms_management", unitId: null }],
-      profiles: [
-        { profile: "sms_management", unitId: null },
-        { profile: "reception", unitId: id },
+      occupation: "nurse",
+      roles: [{ roleId: id, unitId: id }],
+      permissions: [
+        { permission: "manage_municipality", unitId: null },
+        { permission: "call_patients", unitId: id },
       ],
     };
     expect(ok(staffMeSchema, me)).toBe(true);
-    expect(ok(staffMeSchema, { ...me, profiles: [{ profile: "patient", unitId: null }] })).toBe(false);
+    expect(ok(staffMeSchema, { ...me, permissions: [{ permission: "patient", unitId: null }] })).toBe(false);
   });
 });
 
@@ -52,11 +52,11 @@ describe("contratos da configuração da v0.1", () => {
     expect(ok(queueEditSchema, { averageTimeMin: 10 })).toBe(true);
     expect(ok(queueEditSchema, { prefix: "ABCD" })).toBe(false);
   });
-  it("atribuições: ocupação na unidade e função com escopo; ocupação desconhecida recusada", () => {
-    expect(ok(assignmentsSchema, { unitLinks: [{ unitId: id, occupation: "nurse" }], roles: [] })).toBe(true);
-    expect(ok(assignmentsSchema, { unitLinks: [{ unitId: id, occupation: "triage" }], roles: [] })).toBe(false);
-    expect(ok(assignmentsSchema, { unitLinks: [], roles: [{ role: "unit_manager", unitId: id }] })).toBe(true);
-    expect(ok(assignmentsSchema, { unitLinks: [], roles: [{ role: "admin", unitId: id }] })).toBe(false);
+  it("atribuições: profissão e papéis com escopo; profissão ou papel mal formado recusado", () => {
+    expect(ok(assignmentsSchema, { occupation: "nurse", roles: [] })).toBe(true);
+    expect(ok(assignmentsSchema, { occupation: "triage", roles: [] })).toBe(false);
+    expect(ok(assignmentsSchema, { occupation: null, roles: [{ roleId: id, unitId: id }] })).toBe(true);
+    expect(ok(assignmentsSchema, { occupation: null, roles: [{ roleId: "admin", unitId: id }] })).toBe(false);
   });
   it("um caso válido de cada saída", () => {
     expect(
@@ -125,8 +125,8 @@ describe("contratos da configuração da v0.1", () => {
         id: "x",
         login: "ana",
         name: "Ana",
-        unitLinks: [],
-        roles: [{ role: "sms_management", unitId: null }],
+        occupation: null,
+        roles: [{ roleId: id, unitId: null }],
       }),
     ).toBe(true);
   });

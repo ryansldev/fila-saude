@@ -1,3 +1,4 @@
+import { READY_ROLES } from "@fila-saude/domain";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { createStaffUser } from "infra/auth/panel";
@@ -9,14 +10,14 @@ import { migrateDatabase } from "infra/database/migrate";
 import { staffUser } from "infra/database/municipal/schema/auth";
 import { schemaMunicipal, type TenantDb } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
-import { grantAssignments } from "infra/panel/profiles";
+import { grantAssignments } from "infra/panel/access";
 import { Pool } from "pg";
 import { databaseForSlug, isReservedSlug, validateSlug } from "./slug";
 
 export type ManagerData = { login: string; name: string; password: string };
 export type TenantData = { slug: string; name: string; uf: string; timeZone?: string; manager?: ManagerData | null };
 
-// T1.9: o primeiro usuário do município, com a função Gestão SMS. Idempotente: login existente é reaproveitado.
+// T1.9: o primeiro usuário do município, com o papel da gestão municipal. Idempotente: login existente é reaproveitado.
 async function createManager(url: string, manager: ManagerData): Promise<string> {
   const pool = new Pool({ connectionString: url, max: 1 });
   try {
@@ -26,7 +27,12 @@ async function createManager(url: string, manager: ManagerData): Promise<string>
       .from(staffUser)
       .where(eq(staffUser.username, manager.login.toLowerCase()));
     const id = exists?.id ?? (await createStaffUser(db, manager)).id;
-    await grantAssignments(db, id, { unitLinks: [], roles: [{ role: "sms_management", unitId: null }] }, null);
+    await grantAssignments(
+      db,
+      id,
+      { occupation: null, roles: [{ roleId: READY_ROLES.sms_management.id, unitId: null }] },
+      null,
+    );
     return id;
   } finally {
     await pool.end();

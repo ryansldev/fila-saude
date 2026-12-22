@@ -175,8 +175,8 @@ describe("staffUserInputSchema", () => {
     login: "ana",
     name: "Ana",
     password: "12345678",
-    unitLinks: [],
-    roles: [{ role: "sms_management", unitId: null }],
+    occupation: null,
+    roles: [{ roleId: id, unitId: null }],
   };
   it("aceita válido", () => expect(ok(staffUserInputSchema, u)).toBe(true));
   it("login 2/3", () => {
@@ -191,10 +191,10 @@ describe("staffUserInputSchema", () => {
     expect(ok(staffUserInputSchema, { ...u, password: "1234567" })).toBe(false);
     expect(ok(staffUserInputSchema, { ...u, password: "12345678" })).toBe(true);
   });
-  it("ocupação com unidadeId uuid; ocupação inválida recusada", () => {
-    expect(ok(staffUserInputSchema, { ...u, unitLinks: [{ occupation: "reception", unitId: id }] })).toBe(true);
-    expect(ok(staffUserInputSchema, { ...u, unitLinks: [{ occupation: "patient", unitId: id }] })).toBe(false);
-    expect(ok(staffUserInputSchema, { ...u, unitLinks: [{ occupation: "reception", unitId: "x" }] })).toBe(false);
+  it("profissão conhecida ou nenhuma; papel e unidade com uuid", () => {
+    expect(ok(staffUserInputSchema, { ...u, occupation: "nurse", roles: [{ roleId: id, unitId: id }] })).toBe(true);
+    expect(ok(staffUserInputSchema, { ...u, occupation: "reception" })).toBe(false);
+    expect(ok(staffUserInputSchema, { ...u, roles: [{ roleId: id, unitId: "x" }] })).toBe(false);
   });
 });
 

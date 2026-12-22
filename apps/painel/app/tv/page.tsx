@@ -2,12 +2,13 @@
 
 import { LiveClient, type LiveSocket } from "@fila-saude/schemas/live";
 import type { TvRecord, TvState } from "@fila-saude/schemas/tv";
+import { Logo } from "@fila-saude/ui/components/brand";
+import { Button } from "@fila-saude/ui/components/button";
+import { WallCode, WallNotice } from "@fila-saude/ui/components/wall";
+import { styledQr } from "@fila-saude/ui/lib/qr";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Logo } from "@/components/logo";
 import { TvPanel } from "@/components/tv/tv-panel";
-import { Button } from "@/components/ui/button";
 import { liveUrl } from "@/lib/api";
-import { styledQr } from "@/lib/qr";
 import { apiUrl } from "@/lib/tenant";
 import {
   type Announcements,
@@ -193,11 +194,11 @@ export default function Tv() {
   const offline = failures >= OFFLINE_LONG || (disconnected && state?.state !== "paired");
 
   return (
-    <main className="flex min-h-screen flex-col bg-white font-[family-name:var(--font-nunito)] text-[#0c2e4e]">
+    <main className="flex min-h-screen flex-col bg-card text-brand-900">
       {offline ? (
         <Center>
-          <p className="text-5xl font-extrabold">reconectando…</p>
-          <p className="text-2xl text-slate-500">a fila volta a aparecer quando a internet voltar.</p>
+          <p className="text-5xl font-semibold">reconectando…</p>
+          <p className="text-2xl text-muted-foreground">a fila volta a aparecer quando a internet voltar.</p>
         </Center>
       ) : !state ? (
         <Center>
@@ -207,10 +208,8 @@ export default function Tv() {
         <Center>
           <Logo className="size-20 text-primary" />
           <p className="text-3xl">para ligar esta TV, digite no painel da unidade o código</p>
-          <p className="rounded-3xl bg-[#eef5fa] px-16 py-8 font-mono text-[10rem] leading-none font-extrabold tracking-[0.2em] text-[#0c2e4e]">
-            {state.code}
-          </p>
-          <p className="text-xl text-slate-500">no painel: TVs › parear TV</p>
+          <WallCode>{state.code}</WallCode>
+          <p className="text-xl text-muted-foreground">no painel: TVs › parear TV</p>
         </Center>
       ) : !started ? (
         <Center>
@@ -218,7 +217,7 @@ export default function Tv() {
           <p className="text-4xl font-bold">{state.unit.name}</p>
           <Button
             variant="primary"
-            className="h-24 rounded-2xl px-12 text-4xl"
+            className="h-24 rounded-lg px-12 text-4xl"
             onClick={() => {
               // RN-TV-04: o navegador só libera o som depois de um toque.
               audio.current = new AudioContext();
@@ -227,7 +226,7 @@ export default function Tv() {
           >
             iniciar painel
           </Button>
-          <p className="text-xl text-slate-500">toque uma vez para ligar o som das chamadas.</p>
+          <p className="text-xl text-muted-foreground">toque uma vez para ligar o som das chamadas.</p>
         </Center>
       ) : (
         <>
@@ -238,11 +237,7 @@ export default function Tv() {
             last={lastAnnounced(announcements, state.calls).slice(0, 4)}
             svg={disconnected ? null : svg}
           />
-          {disconnected ? (
-            <p className="fixed bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-amber-100 px-5 py-2 text-xl font-bold text-amber-900">
-              sem conexão, reconectando…
-            </p>
-          ) : null}
+          {disconnected ? <WallNotice>sem conexão, reconectando…</WallNotice> : null}
         </>
       )}
     </main>

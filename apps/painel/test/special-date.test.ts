@@ -111,7 +111,7 @@ describe("RN-HOR-02 e RN-HOR-03: o formulário em branco (2026-12-10) e os erros
       start: "Escolha a data e a hora.",
       end: "Escolha a data e a hora.",
       open: "Escolha aberta ou fechada.",
-      until: "Escolha a data do “Até”.",
+      until: 'Escolha a data do "Até".',
     });
   });
   const full = draftFrom(date({ name: "Véspera", start: "2026-12-24T13:00", end: "2026-12-24T17:00", repeat: "none" }));
@@ -151,7 +151,7 @@ describe("RN-HOR-04, D4-b: o aviso de qual data vale (2026-12-10: a frase muda c
   it("tela 6: a nova vence o Natal", () => {
     const campaign = fresh({ name: "Campanha", start: "2026-12-25T08:00", end: "2026-12-25T12:00", open: true });
     expect(overlapWarnings(campaign, [natal], TZ, BEFORE)).toEqual([
-      "Em 25/12/2026 esta data vale no lugar de “Natal” (todo ano, fechada). Nos outros anos, “Natal” continua.",
+      'Em 25/12/2026 esta data vale no lugar de "Natal", todo ano e fechada. Nos outros anos, "Natal" continua.',
     ]);
   });
   it("toda semana, a cada 2 semanas e todo mês", () => {
@@ -159,21 +159,21 @@ describe("RN-HOR-04, D4-b: o aviso de qual data vale (2026-12-10: a frase muda c
     const saturday = (repeat: SpecialDate["repeat"]) =>
       date({ name: "Plantão de sábado", start: "2027-01-02T08:00", end: "2027-01-02T12:00", repeat });
     expect(overlapWarnings(pest, [saturday("weekly")], TZ, BEFORE)).toEqual([
-      "Em 16/01/2027 esta data vale no lugar de “Plantão de sábado” (toda semana, aberta). Nas outras semanas, “Plantão de sábado” continua.",
+      'Em 16/01/2027 esta data vale no lugar de "Plantão de sábado", toda semana e aberta. Nas outras semanas, "Plantão de sábado" continua.',
     ]);
     expect(overlapWarnings(pest, [saturday("biweekly")], TZ, BEFORE)).toEqual([
-      "Em 16/01/2027 esta data vale no lugar de “Plantão de sábado” (a cada 2 semanas, aberta). Nas outras semanas, “Plantão de sábado” continua.",
+      'Em 16/01/2027 esta data vale no lugar de "Plantão de sábado", a cada 2 semanas e aberta. Nas outras semanas, "Plantão de sábado" continua.',
     ]);
     const mutirao = date({ name: "Mutirão", start: "2027-01-16T08:00", end: "2027-01-16T12:00", repeat: "monthly" });
     expect(overlapWarnings(pest, [mutirao], TZ, BEFORE)).toEqual([
-      "Em 16/01/2027 esta data vale no lugar de “Mutirão” (todo mês, aberta). Nos outros meses, “Mutirão” continua.",
+      'Em 16/01/2027 esta data vale no lugar de "Mutirão", todo mês e aberta. Nos outros meses, "Mutirão" continua.',
     ]);
   });
   it("as duas não repetem: vale a fechada, onde as duas se encontram", () => {
     const campaign = date({ name: "Campanha", start: "2026-12-24T08:00", end: "2026-12-24T17:00", repeat: "none" });
     const closed = fresh({ name: "Falta de luz", start: "2026-12-24T13:00", end: "2026-12-24T18:00" });
     expect(overlapWarnings(closed, [campaign], TZ, BEFORE)).toEqual([
-      "Em 24/12/2026 esta data vale no lugar de “Campanha” (não repete, aberta), onde as duas se encontram.",
+      'Em 24/12/2026 esta data vale no lugar de "Campanha", não repete e aberta, onde as duas se encontram.',
     ]);
   });
   it("a nova que perde também avisa", () => {
@@ -185,7 +185,7 @@ describe("RN-HOR-04, D4-b: o aviso de qual data vale (2026-12-10: a frase muda c
       open: false,
     });
     expect(overlapWarnings(date({}), [recess], TZ, BEFORE)).toEqual([
-      "Em 25/12/2026 “Recesso” (não repete, fechada) vale no lugar desta data.",
+      'Em 25/12/2026, "Recesso", não repete e fechada, vale no lugar desta data.',
     ]);
   });
   it("sem sobreposição, nenhum aviso", () => {

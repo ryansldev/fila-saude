@@ -5,7 +5,7 @@ import { ApiError } from "infra/errors";
 import { panelSchema } from "infra/openapi/schemas";
 import { staffUser } from "infra/panel/session";
 
-// T1.9 / RN-PERF-01: quem está logado e os perfis com escopo.
+// T1.9 / RN-PERF-01: quem está logado e as permissões com escopo.
 export default async function (app: FastifyInstance) {
   const schema = panelSchema({ summary: "Quem está logado", response: { 200: staffMeSchema } });
   app.withTypeProvider<ZodTypeProvider>().get("/", { schema }, async (req) => {

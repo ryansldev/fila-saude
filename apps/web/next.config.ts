@@ -5,7 +5,7 @@ import { CURRENT_API_VERSION } from "./lib/api-versions";
 const withMDX = createMDX();
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@fila-saude/design", "@fila-saude/schemas"],
+  transpilePackages: ["@fila-saude/design", "@fila-saude/schemas", "@fila-saude/ui"],
   // Dois layouts raiz (landing e docs): o 404 de endereço desconhecido é o `app/global-not-found.tsx`.
   experimental: { globalNotFound: true },
   // Ferramentas de IA e leitores de Markdown: `/docs/<página>.md` serve o Markdown da página.

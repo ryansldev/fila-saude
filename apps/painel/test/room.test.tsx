@@ -153,7 +153,7 @@ describe("lib/estacao", () => {
       expect(pauseStartText(at(0), NOW, TZ)).toBe("A pausa começa agora.");
       expect(pauseActionText(at(0), NOW, TZ)).toBe("Pausar agora");
       expect(pauseStartText(at(30), NOW, TZ)).toBe(
-        "A pausa começa às 10:30, daqui a 30 min: quem já está a caminho chega e é atendido. Até lá, chame normalmente.",
+        "A pausa começa às 10:30, daqui a 30 min: quem já está a caminho chega e é atendido. Até lá, siga chamando.",
       );
       expect(pauseActionText(at(30), NOW, TZ)).toBe("Pausar às 10:30");
     });
@@ -165,7 +165,7 @@ describe("lib/estacao", () => {
       expect(pauseBack("at", "11:15", at(0), TZ)).toEqual({ back: { at: at(75) }, until: NOW + 75 * 60_000 });
       expect(pauseBack("at", "", at(0), TZ)).toEqual({ error: "Escolha o horário da volta." });
       expect(pauseBack("at", "10:20", at(30), TZ)).toEqual({
-        error: "A volta precisa ser depois do início da pausa (10:30).",
+        error: "A volta precisa ser depois das 10:30, quando a pausa começa.",
       });
       expect(backText(NOW + 75 * 60_000, TZ)).toBe(
         "Volta às 11:15. Com todas as estações da etapa em pausa, o app mostra aos pacientes a pausa e a hora em que a primeira estação volta.",
@@ -178,7 +178,7 @@ describe("lib/estacao", () => {
     it("pausa marcada: a faixa diz quando começa, que segue chamando, e a volta", () => {
       expect(scheduledBand(at(30), at(90), TZ)).toEqual({
         title: "Pausa às 10:30",
-        text: "Chame normalmente até lá. Quem já recebeu 'venha agora' ainda vem; se chegar no prazo, perguntamos se você atende antes.",
+        text: 'Siga chamando até lá. Quem já recebeu "venha agora" ainda vem. Se chegar no prazo, perguntamos se você atende antes.',
         pill: "volta às 11:30",
       });
       expect(scheduledBand(at(30), null, TZ).pill).toBeNull();

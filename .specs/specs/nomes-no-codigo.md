@@ -42,7 +42,6 @@ O código, os campos da API e do banco, os comentários e os testes são em ingl
 | remanejamento | `reassignment` |
 | requisição (pedido médico) | `referral` |
 | pré-cadastro | `preRegistration` |
-| vínculo (com a unidade) | `unitLink` |
 | contingência | `contingency` |
 | auditoria | `audit` |
 | aviso (push) | `notice` (canal de push: `push`) |
@@ -64,9 +63,8 @@ O código, os campos da API e do banco, os comentários e os testes são em ingl
 | declaração | `declared` |
 | usuário do painel | `staffUser` |
 | equipe | `staff` |
-| ocupação | `occupation` |
-| função (de gestão) | `role` |
-| perfil (de permissão) | `profile` |
+| profissão (ocupação) | `occupation` |
+| papel ("função", na tela) | `role` (tabela `staff_role`) |
 | permissão / ação | `permission` / `action` |
 | questionário | `questionnaire` |
 | respostas | `answers` |
@@ -99,9 +97,10 @@ O código, os campos da API e do banco, os comentários e os testes são em ingl
 | gravidade: leve, moderado, forte | `mild`, `moderate`, `severe` |
 | condições: diabetes, pressão alta, coração, respiratória, câncer, imunidade baixa | `diabetes`, `high_blood_pressure`, `heart`, `respiratory`, `cancer`, `low_immunity` |
 | grupos: gestante, lactante, criança de colo, PcD, TEA, mobilidade reduzida, doador de sangue, obesidade | `pregnant`, `breastfeeding`, `infant_in_arms`, `disability`, `autism`, `reduced_mobility`, `blood_donor`, `obesity` |
-| funções: gestão SMS, regulação SMS, gerente UBS, agendar | `sms_management`, `sms_regulation`, `unit_manager`, `scheduler` |
-| perfis: paciente, recepção, enfermeiro, técnico de enfermagem, atendimento (+ as funções) | `patient`, `reception`, `nurse`, `nursing_technician`, `care` |
-| ocupações: médico, enfermeiro, técnico de enfermagem, cirurgião-dentista, auxiliar de saúde bucal, ACS, recepção, farmacêutico, psicólogo, fisioterapeuta, nutricionista, assistente social | `physician`, `nurse`, `nursing_technician`, `dentist`, `oral_health_assistant`, `community_health_agent`, `reception`, `pharmacist`, `psychologist`, `physiotherapist`, `nutritionist`, `social_worker` |
+| papéis prontos: gestão municipal, regulação, gerente da unidade, recepção, agendamento, atendimento | `sms_management`, `sms_regulation`, `unit_manager`, `reception`, `scheduler`, `care` |
+| permissões do papel: receber, agendar, chamar, sessões, configurar, indicadores, equipe | `receive_patients`, `schedule_waitlist`, `call_patients`, `manage_sessions`, `configure_unit`, `view_metrics`, `manage_team` |
+| permissões fixas: gestão municipal, regulação; da profissão: classificar, respostas, encaminhar | `manage_municipality`, `regulate`; `classify_risk`, `nursing_answers`, `refer_outside` |
+| profissões: médico, enfermeiro, técnico de enfermagem, cirurgião-dentista, auxiliar de saúde bucal, ACS, farmacêutico, psicólogo, fisioterapeuta, nutricionista, assistente social | `physician`, `nurse`, `nursing_technician`, `dentist`, `oral_health_assistant`, `community_health_agent`, `pharmacist`, `psychologist`, `physiotherapist`, `nutritionist`, `social_worker` |
 | tipo de unidade: UBS, policlínica, UPA | `ubs`, `polyclinic`, `upa` |
 
 Códigos de erro e ações de permissão seguem as mesmas palavras em `snake_case` (ex.: `transicao_proibida` → `forbidden_transition`, `sem_vaga` → `no_slot`, `conferir_e_marcar_presenca` → `verify_and_mark_attendance`).

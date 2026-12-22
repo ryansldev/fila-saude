@@ -10,7 +10,10 @@ const MESSAGES: Record<string, string | ((e: ApiError) => string)> = {
   no_permission: "Você não tem permissão para isso.",
   not_found: "Não encontrado. Recarregue a página.",
   invalid_input: "Confira os campos destacados.",
-  last_manager: "Este é o último gestor do município: ele não pode perder o perfil.",
+  last_manager: "Esta é a última pessoa na gestão do município: ela não pode perder essa função.",
+  own_access: "Você não muda o seu próprio acesso. Peça a outra pessoa da gestão.",
+  role_name_in_use: "Já existe uma função com esse nome.",
+  fixed_role: "Esta função é fixa: não muda nem sai da lista.",
   login_in_use: "Este login já está em uso.",
   prefix_in_use: "Este prefixo já está em uso nesta unidade.",
   session_open: "Há sessão aberta desta fila. Espere ela encerrar.",
@@ -28,19 +31,20 @@ const MESSAGES: Record<string, string | ((e: ApiError) => string)> = {
   unit_has_entries: (e) =>
     `A unidade tem ${String(e.data?.activeEntries ?? "")} pacientes na lista de espera. Não dá para remover agora.`,
   remove_self: "Você não pode remover você mesmo da equipe.",
-  room_has_call: "Há paciente chamado. Finalize o atendimento ou marque 'não compareceu' antes.",
+  room_has_call: 'Há paciente chamado. Finalize o atendimento ou marque "Não compareceu" antes.',
   outside_place_required: "Escreva para onde a pessoa vai.",
   invalid_destination: "Esse destino não vale mais para esta fila. Atualize a página e escolha de novo.",
   room_paused: 'A estação está em pausa. Toque em "Voltar agora" para chamar de novo.',
   pause_has_waiting: "Quem chegou no prazo ainda não foi chamado. Escolha atender antes de pausar ou pausar agora.",
   session_break: "A sessão está no intervalo entre as faixas de horário. A estação volta a chamar no fim dele.",
-  pause_during_outage: "A unidade está sem sinal (modo manual). Pause depois que o sinal voltar, ou feche a estação.",
+  pause_during_outage:
+    "A unidade está sem sinal e em modo manual. Pause depois que o sinal voltar, ou feche a estação.",
   closes_session:
     'Outra estação acabou de fechar: esta agora é a última aberta do atendimento, e fechá-la encerra a sessão. Toque em "Fechar a estação" de novo para confirmar.',
   closes_queue:
     'Outra estação acabou de fechar: esta agora é a última aberta da triagem, e fechá-la fecha a triagem de hoje. Toque em "Fechar a estação" de novo para confirmar.',
   entry_closed: "A triagem desta sessão está fechada: não entra gente nova até ela reabrir.",
-  room_already_paused: "A estação já tem uma pausa. Volte (ou desmarque a pausa) antes de pausar de novo.",
+  room_already_paused: "A estação já tem uma pausa. Volte ou desmarque a pausa antes de pausar de novo.",
   pause_back_before_start: "A volta precisa ser depois do início da pausa e de agora.",
   reason_required: "Escreva o motivo.",
   room_in_use: "A estação está em uma sessão planejada ou aberta. Tire-a dessas sessões antes.",
@@ -49,10 +53,10 @@ const MESSAGES: Record<string, string | ((e: ApiError) => string)> = {
     if (e.data?.reason === "serving") return `${name} está atendendo nesta sala. Não dá para assumir agora.`;
     if (e.data?.reason === "paused") return `A sala de ${name} está em pausa. Não dá para assumir uma sala em pausa.`;
     if (e.data?.reason === "idle")
-      return `A tela de ${name} está parada há ${String(e.data?.idleMin ?? 30)} min. Toque em “Assumir mesmo assim” para assumir a sala.`;
+      return `A tela de ${name} está parada há ${String(e.data?.idleMin ?? 30)} min. Toque em "Assumir mesmo assim" para assumir a sala.`;
     return `${name} está nesta sala. Libera para assumir com 30 min parada; antes, peça para ${name} sair.`;
   },
-  room_not_entered: "Entre na sala antes de chamar (toque em “Trocar de sala”).",
+  room_not_entered: 'Entre na sala antes de chamar. Toque em "Trocar de sala".',
   room_not_yours: (e) => `${String(e.data?.name ?? "Outra pessoa")} está nesta sala agora. Troque de sala.`,
   take_over_limit: "Você já assumiu 3 salas na última hora. Para outra, fale com a coordenação.",
   session_closed: "Nenhuma sessão aberta para isso agora.",

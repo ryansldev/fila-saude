@@ -21,7 +21,6 @@ export const VARIANTS: readonly Variant[] = [
 ];
 
 export type AppSize = "default" | "medium";
-export type PanelSize = "default" | "compact" | "icon";
 
 export type ButtonStyle = {
   background: string;
@@ -40,7 +39,7 @@ export type ButtonStyle = {
 
 type Colors = Pick<ButtonStyle, "background" | "border" | "shadow" | "text">;
 
-/** As cores de cada variação: iguais no app e no painel. */
+/** As cores de cada variação no app. */
 const COLORS: Record<Variant, Colors> = {
   primary: { background: COLOR.action, border: COLOR.action, shadow: COLOR.actionShadow, text: "#ffffff" },
   secondary: { background: COLOR.surface, border: COLOR.line, shadow: COLOR.line, text: COLOR.action },
@@ -54,26 +53,19 @@ const COLORS: Record<Variant, Colors> = {
 
 type Density = Omit<ButtonStyle, keyof Colors | "fontWeight">;
 
-/** App (Duolingo): relevo grande. Painel (portal do iFood): o mesmo botão, com relevo leve. */
+/** App (Duolingo): relevo grande. A web usa o botão do `@fila-saude/ui` (AD-103). */
 const DENSITIES = {
   app: {
     default: { height: 56, radius: 16, fontSize: 18, relief: 5, pressedRelief: 2, pressDepth: 3, paddingX: 22 },
     medium: { height: 44, radius: 14, fontSize: 16, relief: 4, pressedRelief: 2, pressDepth: 2, paddingX: 16 },
   },
-  panel: {
-    default: { height: 40, radius: 10, fontSize: 15, relief: 3, pressedRelief: 2, pressDepth: 1, paddingX: 16 },
-    compact: { height: 32, radius: 8, fontSize: 13, relief: 3, pressedRelief: 2, pressDepth: 1, paddingX: 12 },
-    icon: { height: 32, radius: 8, fontSize: 13, relief: 0, pressedRelief: 0, pressDepth: 0, paddingX: 0 },
-  },
-} satisfies { app: Record<AppSize, Density>; panel: Record<PanelSize, Density> };
+} satisfies { app: Record<AppSize, Density> };
 
 const NO_RELIEF: Variant[] = ["text", "dangerText"];
 
 /** O estilo de um botão do design system: cores da variação + medidas da densidade da plataforma. */
-export function buttonStyle(platform: "app", variant: Variant, size: AppSize): ButtonStyle;
-export function buttonStyle(platform: "panel", variant: Variant, size: PanelSize): ButtonStyle;
-export function buttonStyle(platform: "app" | "panel", variant: Variant, size: AppSize | PanelSize): ButtonStyle {
-  const d: Density = (DENSITIES[platform] as Record<string, Density>)[size] as Density;
+export function buttonStyle(platform: "app", variant: Variant, size: AppSize): ButtonStyle {
+  const d: Density = DENSITIES[platform][size];
   const plan = NO_RELIEF.includes(variant);
   return {
     ...COLORS[variant],

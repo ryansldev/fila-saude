@@ -1,8 +1,9 @@
 "use client";
 
+import { Button } from "@fila-saude/ui/components/button";
+import { Card } from "@fila-saude/ui/components/card";
 import { PlusIcon, XIcon } from "lucide-react";
 import { Text } from "@/components/form";
-import { Button } from "@/components/ui/button";
 import { addInterval, canAddInterval, DAYS, type DayKey, intervalKey, type Time } from "@/lib/forms/time";
 
 /**
@@ -29,14 +30,14 @@ export function TimeEditor({
   };
 
   return (
-    <div className="flex flex-col divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+    <Card className="gap-0 divide-y py-0">
       {DAYS.map(({ key, name }) => {
         const intervals = value[key] ?? [];
         return (
           <div key={key} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-start sm:gap-4">
-            <span className="w-24 shrink-0 pt-1.5 text-sm font-semibold text-slate-900">{name}</span>
+            <span className="w-24 shrink-0 pt-1.5 text-sm font-semibold text-foreground">{name}</span>
             <div className="flex flex-1 flex-col gap-2">
-              {intervals.length === 0 ? <span className="pt-1.5 text-sm text-slate-400">Fechado</span> : null}
+              {intervals.length === 0 ? <span className="pt-1.5 text-sm text-neutral-500">Fechado</span> : null}
               {intervals.map((iv, i) => {
                 const error = errors[intervalKey(key, i)];
                 return (
@@ -51,7 +52,7 @@ export function TimeEditor({
                         value={iv.opens}
                         onChange={(hour) => swap(key, i, "opens", hour)}
                       />
-                      <span className="text-sm text-slate-500">às</span>
+                      <span className="text-sm text-muted-foreground">às</span>
                       <Text
                         type="time"
                         aria-label={`${name}, fim do intervalo ${i + 1}`}
@@ -93,6 +94,6 @@ export function TimeEditor({
           </div>
         );
       })}
-    </div>
+    </Card>
   );
 }

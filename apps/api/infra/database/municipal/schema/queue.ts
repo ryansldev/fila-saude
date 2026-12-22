@@ -1,7 +1,7 @@
 import type { Channel, ReleaseBefore } from "@fila-saude/domain";
 import { sql } from "drizzle-orm";
 import { boolean, check, integer, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
-import { occupation } from "./staff";
+import { occupation } from "./occupation";
 import { unit } from "./unit";
 
 // specs/modelo · AD-085: a fila da unidade; a letra da senha é única na unidade.

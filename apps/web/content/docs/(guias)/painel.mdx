@@ -6,10 +6,10 @@ section: integrar
 ---
 
 O painel fala com a API pelo endereço do município (`{{PANEL_URL}}/v1/panel/…`), com a
-sessão da equipe ([autenticação](/docs/autenticacao)). Cada ação confere se o perfil da pessoa pode
+sessão da equipe ([autenticação](/docs/autenticacao)). Cada ação confere se as permissões da pessoa deixam
 fazer aquilo na unidade.
 
-Para saber quem está logado e com quais perfis, chame [`GET /v1/panel/me`](/docs/api/atual/painel/panel-me-get).
+Para saber quem está logado e com quais permissões, chame [`GET /v1/panel/me`](/docs/api/atual/painel/panel-me-get).
 
 ## configurar
 
@@ -22,7 +22,8 @@ Para saber quem está logado e com quais perfis, chame [`GET /v1/panel/me`](/doc
 | Configuração efetiva, com a origem de cada valor | [`GET …/units/{unitId}/config`](/docs/api/atual/painel/panel-units-unitid-config-get) |
 | QR de entrada da unidade | [`GET …/units/{unitId}/qr`](/docs/api/atual/painel/panel-units-unitid-qr-get) |
 | TVs | [listar](/docs/api/atual/painel/panel-units-unitid-tvs-get), [parear pelo código](/docs/api/atual/painel/panel-units-unitid-tvs-post), [revogar](/docs/api/atual/painel/panel-tvs-tvid-delete) (ver [TV](/docs/tv)) |
-| Equipe | [listar](/docs/api/atual/painel/panel-users-get), [criar](/docs/api/atual/painel/panel-users-post), [trocar ocupações e funções](/docs/api/atual/painel/panel-users-userid-assignments-put), [remover](/docs/api/atual/painel/panel-users-userid-delete) |
+| Funções da equipe e as permissões de cada uma | [listar](/docs/api/atual/painel/panel-roles-get), [criar](/docs/api/atual/painel/panel-roles-post), [mudar](/docs/api/atual/painel/panel-roles-roleid-put), [excluir](/docs/api/atual/painel/panel-roles-roleid-delete) |
+| Equipe | [listar](/docs/api/atual/painel/panel-users-get), [criar](/docs/api/atual/painel/panel-users-post), [trocar profissão e funções](/docs/api/atual/painel/panel-users-userid-assignments-put), [remover](/docs/api/atual/painel/panel-users-userid-delete) |
 
 ## marcar os dias
 

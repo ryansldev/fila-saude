@@ -153,25 +153,27 @@ describe("dev:seed", () => {
     expect(s?.start.toISOString()).toBe("2026-11-14T16:00:00.000Z");
   });
 
-  it("exemplo: cada pessoa da equipe loga no painel com os seus papéis", async () => {
+  it("exemplo: cada pessoa da equipe loga no painel com as suas permissões", async () => {
+    const MANAGER = ["manage_sessions", "configure_unit", "view_metrics", "manage_team"];
+    const NURSE = ["classify_risk", "nursing_answers"];
     const expected: Record<string, string[]> = {
-      gestor: ["sms_management"],
-      regulacao: ["sms_regulation"],
+      gestor: ["manage_municipality"],
+      regulacao: ["regulate"],
       // O gerente e a enfermeira e o médico do pronto atendimento valem também na Unidade Mista São José.
-      gerente: ["unit_manager", "unit_manager"],
-      recepcao: ["reception", "scheduler"],
-      enfermeira: ["nurse", "nurse"],
-      enfermeiro: ["nurse"],
-      tecnica: ["nursing_technician"],
-      medica: ["care", "physician"],
-      medico: ["care", "physician", "care", "physician"],
-      dentista: ["care"],
+      gerente: [...MANAGER, ...MANAGER],
+      recepcao: ["receive_patients", "schedule_waitlist"],
+      enfermeira: ["call_patients", "call_patients", ...NURSE, ...NURSE],
+      enfermeiro: ["call_patients", ...NURSE],
+      tecnica: ["call_patients", "nursing_answers"],
+      medica: ["call_patients", "refer_outside"],
+      medico: ["call_patients", "call_patients", "refer_outside", "refer_outside"],
+      dentista: ["call_patients"],
     };
     expect(summary.users.map((u) => u.login).sort()).toEqual(Object.keys(expected).sort());
     for (const u of summary.users) {
       const cookie = await orchestrator.loginStaff(slug, u.login, u.password);
       const me = await orchestrator.panelRequest(slug, "GET", "/v1/panel/me", { cookie });
-      expect(me.body.profiles.map((p: { profile: string }) => p.profile)).toEqual(expected[u.login]);
+      expect(me.body.permissions.map((p: { permission: string }) => p.permission)).toEqual(expected[u.login]);
     }
   });
 
@@ -236,7 +238,7 @@ describe("dev:seed", () => {
     for (const login of ["enfermeira", "medico"]) {
       const cookie = await orchestrator.loginStaff(slug, login, "exemplo123");
       const me = await orchestrator.panelRequest(slug, "GET", "/v1/panel/me", { cookie });
-      expect(me.body.profiles.map((p: { unitId: string }) => p.unitId)).toContain(mixed?.id);
+      expect(me.body.permissions.map((p: { unitId: string }) => p.unitId)).toContain(mixed?.id);
     }
   });
 
