@@ -607,6 +607,12 @@ Você, 2026-12-22: "precisamos simplificar"; "essa funcao nao seria role? reveja
 
 **Por quê:** ocupação, função e "Agendar" eram três nomes para a mesma ideia, com 9 perfis por baixo que ninguém via; e só o gerente abria sessão, sem jeito de mudar. **Custo:** uma exceção para uma pessoa pede outro papel; ajustar um papel muda o acesso de todos que o têm. Desenho em [acesso-simples](arquivo/planos/acesso-simples/spec.md).
 
+### AD-111 · Pré-cadastro enviado antes de entrar, e a foto apagada ao conferir
+2026-12-22 · ativa · Muda: RN-PRE-01, RN-PRE-03, RNF-LGPD-04 e a PD-32 (fotos em disco)
+Você, 2026-12-22: "Só entra depois de enviar"; "Apagar ao conferir"; o cadastro de quem não tem celular, "Junto com o Balcão, depois". **Fica:** na unidade que exige, a inscrição e a lista de espera pelo app só entram com o pré-cadastro enviado; a foto do documento fica cifrada no banco do município, cada abertura é registrada, e ela some na mesma gravação em que a recepção confere (ou recusa). O número do Cartão SUS é opcional e a foto dele não é pedida, pela Lei 14.534/2023 (o CPF basta, vedado exigir outro número).
+
+**Por quê:** a foto só serve para a conferência; guardada depois disso, seria só risco de vazamento. No banco, ela é apagada junto com a validação, sem arquivo esquecido no disco. **Custo:** numa contestação futura, não dá para rever a foto; e quem não consegue fotografar não entra pelo app.
+
 ## Arquitetura
 
 As decisões PD-01..PD-13 estão na tabela de decisões do [plan](features/mvp-filas/plan.md#1-decisões-de-arquitetura), com o porquê de cada uma. Todas ativas.
