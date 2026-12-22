@@ -17,7 +17,15 @@ import { SignalBand } from "@/components/signal-band";
 import { UnitInMenu } from "@/components/unit-in-menu";
 import { useApi } from "@/lib/api-context";
 import { UnitProvider, usePanelUnit } from "@/lib/current-unit";
-import { accessInUnit, MENU_ICONS, type MenuGroup, panelMenu, unitForPath } from "@/lib/navigation";
+import {
+  accessInUnit,
+  isNarrow,
+  MENU_ICONS,
+  type MenuGroup,
+  menuStartsCollapsed,
+  panelMenu,
+  unitForPath,
+} from "@/lib/navigation";
 import { useUntilNextAction } from "@/lib/next-action";
 import { leave, MeProvider, useMe } from "@/lib/session";
 
@@ -50,7 +58,7 @@ function Frame({ children }: { children: ReactNode }) {
   const path = usePathname();
   const me = useMe();
   const { current: unitId, all: units, choose } = usePanelUnit();
-  const [collapsed, setCollapsed] = useCollapsedMenu();
+  const [collapsed, setCollapsed] = useCollapsedMenu(path);
 
   useEffect(() => {
     if (me.state === "anonymous") router.replace("/login");
@@ -162,13 +170,14 @@ function Frame({ children }: { children: ReactNode }) {
 
 const COLLAPSED_KEY = "painel:menu-recolhido";
 
-/** Menu recolhido ou aberto, guardado no navegador: volta como a pessoa deixou. */
-function useCollapsedMenu(): [boolean, (v: boolean) => void] {
+/** Menu recolhido ou aberto, guardado no navegador: volta como a pessoa deixou. No celular, recolhe a cada página. */
+function useCollapsedMenu(path: string): [boolean, (v: boolean) => void] {
   const [collapsed, set] = useState(false);
-  useEffect(() => set(localStorage.getItem(COLLAPSED_KEY) === "1"), []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `path` é o gatilho.
+  useEffect(() => set(menuStartsCollapsed(window.innerWidth, localStorage.getItem(COLLAPSED_KEY))), [path]);
   const change = useCallback((v: boolean) => {
     set(v);
-    localStorage.setItem(COLLAPSED_KEY, v ? "1" : "0");
+    if (!isNarrow(window.innerWidth)) localStorage.setItem(COLLAPSED_KEY, v ? "1" : "0");
   }, []);
   return [collapsed, change];
 }

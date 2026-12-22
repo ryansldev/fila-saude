@@ -1,6 +1,6 @@
 import { can, GRANTABLE } from "@fila-saude/domain";
 import { describe, expect, it } from "vitest";
-import { MENU_ITEMS, panelMenu, unitForPath } from "@/lib/navigation";
+import { MENU_ITEMS, menuStartsCollapsed, panelMenu, unitForPath } from "@/lib/navigation";
 import { access } from "./access";
 
 const labels = (mine: Parameters<typeof panelMenu>[0]) => panelMenu(mine).map((i) => i.label);
@@ -77,4 +77,12 @@ describe("página que só vale em outra unidade da pessoa", () => {
     expect(unitForPath("/atendimentos", mine, ["u1", "u2"], "u2")).toBeNull();
     expect(unitForPath("/agendamento", mine, ["u1", "u2"], "u2")).toBeNull();
   });
+});
+
+// Regression: ISSUE-001 — no celular o menu aberto deixava a tela com um terço da largura (/qa, 2026-12-22).
+it("o menu começa recolhido no celular; no computador, como a pessoa deixou", () => {
+  expect(menuStartsCollapsed(390, null)).toBe(true);
+  expect(menuStartsCollapsed(390, "0")).toBe(true);
+  expect(menuStartsCollapsed(1280, null)).toBe(false);
+  expect(menuStartsCollapsed(1280, "1")).toBe(true);
 });

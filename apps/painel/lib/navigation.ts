@@ -91,6 +91,10 @@ export function canAccess(path: string, access: ScopedPermission[]): boolean {
   return item.actions.some((a) => can(list, a));
 }
 
+/** O menu começa recolhido? No celular, sempre: aberto, ele cobre a tela. Nas outras, como a pessoa deixou. */
+export const menuStartsCollapsed = (width: number, stored: string | null): boolean => isNarrow(width) || stored === "1";
+export const isNarrow = (width: number): boolean => width < 768;
+
 /** As permissões que valem na unidade escolhida: as dela e as do município (unidade nula); sem unidade, todas. */
 export function accessInUnit(access: ScopedPermission[], unitId: string | null): ScopedPermission[] {
   if (unitId === null) return access;
