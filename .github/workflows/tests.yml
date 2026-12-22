@@ -1,18 +1,39 @@
 name: Automated Tests
 on: pull_request
 
+# Um push novo na PR cancela a rodada anterior.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  vitest:
-    name: vitest
+  # Os arquivos da API rodam em série (um Postgres e um servidor, PD-19): cada parte tem os seus, noutra máquina.
+  api:
+    name: "@fila-saude/api (${{ matrix.shard }}/4)"
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: "package.json"
           cache: "npm"
-      - run: npm ci
+      # Só a API e a raiz: sem o Expo e o Next.
+      - run: npm ci -w @fila-saude/api --include-workspace-root
       - run: npm run test
+        env:
+          VITEST_ARGS: --shard=${{ matrix.shard }}/4
+  # A verificação obrigatória da `main`: só passa se as partes da API passarem.
+  vitest:
+    name: vitest
+    needs: api
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.api.result }}" = success
   packages:
     name: ${{ matrix.suite }}
     runs-on: ubuntu-latest
@@ -38,6 +59,6 @@ jobs:
         with:
           node-version-file: "package.json"
           cache: "npm"
-      - run: npm ci
+      - run: npm ci -w @fila-saude/web --include-workspace-root
       # O site e as docs (AD-066): a referência da API sai de apps/api/openapi/v1.json.
       - run: npm -w @fila-saude/web run build

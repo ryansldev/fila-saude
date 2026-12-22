@@ -1,6 +1,11 @@
 name: Linting
 on: pull_request
 
+# Um push novo na PR cancela a rodada anterior.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   biome:
     name: Biome
