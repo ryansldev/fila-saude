@@ -1,6 +1,13 @@
 "use client";
 
-import { type Action, can, instantToLocal, type Profile, type SpecialDate, type WeekTime } from "@fila-saude/domain";
+import {
+  type Action,
+  can,
+  instantToLocal,
+  type ScopedPermission,
+  type SpecialDate,
+  type WeekTime,
+} from "@fila-saude/domain";
 import type { StaffMe } from "@fila-saude/schemas/auth";
 import {
   createContext,
@@ -14,6 +21,7 @@ import {
 } from "react";
 import { useApi } from "@/lib/api-context";
 import { errorMessage } from "@/lib/forms/errors";
+import { accessInUnit } from "@/lib/navigation";
 import { useMe } from "@/lib/session";
 
 /** A unidade como a lista do painel devolve (o que a troca de unidade e a tela do paciente mostram). */
@@ -32,20 +40,20 @@ export type UnitSummary = {
 
 const KEY = "fila-painel:unidade-atual";
 
-/** Gestor (escopo município) vê todas; os outros, as unidades dos seus perfis. */
+/** Gestor (escopo município) vê todas; os outros, as unidades em que têm permissão. */
 export function userUnits(me: StaffMe): { all: boolean; ids: string[] } {
-  if (me.profiles.some((p) => p.unitId === null)) return { all: true, ids: [] };
-  return { all: false, ids: [...new Set(me.profiles.map((p) => p.unitId as string))] };
+  if (me.permissions.some((p) => p.unitId === null)) return { all: true, ids: [] };
+  return { all: false, ids: [...new Set(me.permissions.map((p) => p.unitId as string))] };
 }
 
-/** Só as unidades em que os perfis podem alguma das ações da página (as outras dariam 403 em tudo). */
+/** Só as unidades em que a pessoa pode alguma das ações da página (as outras dariam 403 em tudo). */
 export function unitsForAction<U extends { id: string }>(
   units: U[],
-  profiles: { profile: Profile; unitId: string | null }[],
+  access: ScopedPermission[],
   actions: Action[],
 ): U[] {
   return units.filter((u) => {
-    const there = profiles.filter((p) => p.unitId === null || p.unitId === u.id).map((p) => p.profile);
+    const there = accessInUnit(access, u.id).map((p) => p.permission);
     return actions.some((a) => can(there, a));
   });
 }
@@ -159,7 +167,7 @@ export function useCurrentUnit(actions?: Action[]) {
   const units = useMemo(() => {
     if (!actions) return all;
     if (me.state !== "authenticated") return [];
-    return unitsForAction(all, me.me.profiles, actions);
+    return unitsForAction(all, me.me.permissions, actions);
   }, [all, me, actionKey]);
   const current = chosen && units.some((u) => u.id === chosen) ? chosen : null;
   return { units, current, choose, error, loaded, reload, unit: units.find((u) => u.id === current) ?? null };

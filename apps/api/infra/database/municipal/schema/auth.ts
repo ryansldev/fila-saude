@@ -1,4 +1,5 @@
 import { boolean, index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { occupation } from "./occupation";
 
 // PD-39: auth do painel no banco do tenant, com nomes que não se confundem com `sessao` (atendimento).
 export const staffUser = pgTable("staff_user", {
@@ -9,6 +10,8 @@ export const staffUser = pgTable("staff_user", {
   image: text("image"),
   username: text("username").unique(),
   displayUsername: text("display_username"),
+  // RN-PERF-07: decide as filas que a pessoa chama e os atos reservados; sozinha não abre nada.
+  occupation: occupation("occupation"),
   // Pessoa removida da equipe: sem senha, sessões nem atribuições; o registro fica pela auditoria.
   removedAt: timestamp("removed_at", { withTimezone: true }),
   createdAt: timestamp("created_at").defaultNow().notNull(),

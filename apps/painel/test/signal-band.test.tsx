@@ -28,7 +28,7 @@ describe("QP2: a faixa de alerta de sinal no painel", () => {
     });
     render(
       <ApiProvider api={api}>
-        <SignalBand unitId="u1" profiles={["reception"]} />
+        <SignalBand unitId="u1" permissions={["receive_patients"]} />
       </ApiProvider>,
     );
     await act(async () => {
@@ -55,7 +55,7 @@ describe("QP2: a faixa de alerta de sinal no painel", () => {
     const api: Api = { ...apiWith(async () => [TV]), openLive: () => socket };
     render(
       <ApiProvider api={api}>
-        <SignalBand unitId="u1" profiles={["reception"]} />
+        <SignalBand unitId="u1" permissions={["receive_patients"]} />
       </ApiProvider>,
     );
     act(() => {
@@ -77,7 +77,7 @@ describe("QP2: a faixa de alerta de sinal no painel", () => {
     const get = vi.fn(async () => [TV]);
     render(
       <ApiProvider api={apiWith(get)}>
-        <SignalBand unitId="u1" profiles={[]} />
+        <SignalBand unitId="u1" permissions={[]} />
       </ApiProvider>,
     );
     expect(get).not.toHaveBeenCalled();

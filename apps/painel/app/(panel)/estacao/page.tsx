@@ -489,7 +489,7 @@ export default function Room() {
           <p className="flex-1 font-semibold text-foreground">
             {queueNow
               ? `A ${queueNow.queue} é atendida por ${queueNow.occupations.map(occupationLabel).join(" ou ")}.`
-              : "A fila desta sala agora é de outra ocupação."}{" "}
+              : "A fila desta sala agora é de outra profissão."}{" "}
             {here?.later.find((s) => s.serves) && timeZone
               ? `Às ${hourIn((here.later.find((s) => s.serves) ?? here.later[0]).from, timeZone)} a sala chama uma fila sua; ela aparece aqui sozinha.`
               : ""}

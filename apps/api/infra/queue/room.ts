@@ -48,11 +48,11 @@ import { and, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core";
 import { SESSION } from "infra/config/common";
 import { requireRoom } from "infra/config/rooms";
+import { staffUser } from "infra/database/municipal/schema/auth";
 import { entry } from "infra/database/municipal/schema/entry";
 import { queue } from "infra/database/municipal/schema/queue";
 import { session, sessionRoom } from "infra/database/municipal/schema/session";
 import { sessionDay } from "infra/database/municipal/schema/session-day";
-import { unitLink } from "infra/database/municipal/schema/staff";
 import { tv } from "infra/database/municipal/schema/tv";
 import { unit } from "infra/database/municipal/schema/unit";
 import type { TenantDatabase } from "infra/database/tenants";
@@ -112,25 +112,18 @@ export async function openSession(db: TenantDatabase, roomId: string): Promise<C
 }
 
 /**
- * PD-46 / AD-085: a ressalva de `operate_calls`: quem opera tem, na unidade, uma ocupação que a fila da sala aceita
- * agora. Sem sessão aberta a sala não chama ninguém, e a tela só mostra isso.
+ * PD-46 / AD-085: a ressalva de `operate_calls`: a fila da sala aceita agora a profissão de quem opera. Sem sessão
+ * aberta a sala não chama ninguém, e a tela só mostra isso.
  */
-export const caveatsOf = (ctx: ActionContext, unitId: string, current: Current | null): Caveats => ({
+export const caveatsOf = (ctx: ActionContext, current: Current | null): Caveats => ({
   [OPERATE_CAVEAT]: async () => {
     if (!current) return true;
     if (current.queue.occupations.length === 0) return false;
-    const [link] = await ctx.db
-      .select({ id: unitLink.userId })
-      .from(unitLink)
-      .where(
-        and(
-          eq(unitLink.userId, ctx.actor.userId),
-          eq(unitLink.unitId, unitId),
-          inArray(unitLink.occupation, current.queue.occupations as (typeof unitLink.$inferSelect)["occupation"][]),
-        ),
-      )
-      .limit(1);
-    return link !== undefined;
+    const [me] = await ctx.db
+      .select({ occupation: staffUser.occupation })
+      .from(staffUser)
+      .where(eq(staffUser.id, ctx.actor.userId));
+    return me?.occupation != null && current.queue.occupations.includes(me.occupation);
   },
 });
 
@@ -337,7 +330,8 @@ function pauseStartsAt(day: SessionDay, roomId: string, now: number): string | n
 }
 
 /** RN-PERF-05: só o enfermeiro confirma o nível de risco (Cofen 661/2021). */
-const canClassify = (ctx: ActionContext, unitId: string) => allowed(ctx.actor.profiles, "confirm_risk_level", unitId);
+const canClassify = (ctx: ActionContext, unitId: string) =>
+  allowed(ctx.actor.permissions, "confirm_risk_level", unitId);
 
 /** Quem opera: classifica o risco (RN-PERF-05) e encerra a sessão (FE1, gestão da unidade). */
 type Operator = {
@@ -349,8 +343,8 @@ type Operator = {
 };
 const operator = async (ctx: ActionContext, unitId: string, db: TenantDatabase, roomId: string): Promise<Operator> => ({
   classifies: await canClassify(ctx, unitId),
-  refersOutside: await allowed(ctx.actor.profiles, "refer_outside", unitId),
-  closesSession: await allowed(ctx.actor.profiles, SESSION, unitId),
+  refersOutside: await allowed(ctx.actor.permissions, "refer_outside", unitId),
+  closesSession: await allowed(ctx.actor.permissions, SESSION, unitId),
   occupant: await occupantForScreen(db, roomId, ctx.actor.userId, ctx.now),
 });
 
@@ -363,12 +357,12 @@ export async function roomOperation(
   const e = await requireRoom(ctx.db, roomId);
   onUnit?.(e.unitId);
   const cur = await openSession(ctx.db, roomId);
-  if (!(await allowed(ctx.actor.profiles, OPERATE, e.unitId, caveatsOf(ctx, e.unitId, null))))
+  if (!(await allowed(ctx.actor.permissions, OPERATE, e.unitId, caveatsOf(ctx, null))))
     throw new ApiError(403, "no_permission");
   const who = await operator(ctx, e.unitId, ctx.db, roomId);
-  // AD-085/086: a pessoa entrou numa sala que agora chama a fila de outra ocupação (a de "mais tarde hoje"): a tela
+  // AD-085/086: a pessoa entrou numa sala que agora chama a fila de outra profissão (a de "mais tarde hoje"): a tela
   // abre e diz isso, sem ninguém da fila (nome de paciente só para quem atende a fila).
-  if (!(await allowed(ctx.actor.profiles, OPERATE, e.unitId, caveatsOf(ctx, e.unitId, cur))))
+  if (!(await allowed(ctx.actor.permissions, OPERATE, e.unitId, caveatsOf(ctx, cur))))
     return { ...(await build(ctx.db, e, cur, null, ctx.now, who)), servesQueue: false };
   await roomSignal(ctx.db, roomId, ctx.now);
   const day = cur ? await readDay(ctx.db, cur.session.id) : null;
@@ -491,7 +485,7 @@ export async function commandInRoom(
       action: OPERATE,
       target: { kind: "room", id: roomId },
       unitId: e.unitId,
-      caveats: caveatsOf(ctx, e.unitId, await openSession(ctx.db, roomId)),
+      caveats: caveatsOf(ctx, await openSession(ctx.db, roomId)),
       data: (r) => ({
         command,
         before,
@@ -505,7 +499,7 @@ export async function commandInRoom(
       const s = await openSession(tx, roomId);
       if (!s) throw new ApiError(409, "session_closed", undefined, "Nenhuma sessão aberta nesta estação.");
       // A permissão foi decidida antes da transação; a sessão pode ter aberto no meio: confere de novo nesta.
-      if (!(await allowed(ctx.actor.profiles, OPERATE, e.unitId, caveatsOf(ctx, e.unitId, s))))
+      if (!(await allowed(ctx.actor.permissions, OPERATE, e.unitId, caveatsOf(ctx, s))))
         throw new ApiError(403, "no_permission");
       // AD-086: só quem está na sala opera; o comando conta como a última ação dela.
       await requireOccupant(tx, roomId, ctx.actor.userId, ctx.now);

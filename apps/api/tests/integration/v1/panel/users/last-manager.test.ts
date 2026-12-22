@@ -1,3 +1,4 @@
+import { READY_ROLES } from "@fila-saude/domain";
 import { eq } from "drizzle-orm";
 import { userRole } from "infra/database/municipal/schema/staff";
 import orchestrator from "tests/orchestrator";
@@ -27,7 +28,7 @@ describe("o município nunca fica sem Gestão SMS", () => {
       .municipalityDatabase(slug)
       .selectDistinct({ id: userRole.userId })
       .from(userRole)
-      .where(eq(userRole.role, "sms_management"));
+      .where(eq(userRole.roleId, READY_ROLES.sms_management.id));
     expect(left).toHaveLength(1);
   });
 });

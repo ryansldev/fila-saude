@@ -33,7 +33,7 @@ import {
 } from "@fila-saude/ui/components/sheet";
 import { Switch } from "@fila-saude/ui/components/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@fila-saude/ui/components/table";
-import { CircleAlertIcon, EyeIcon, EyeOffIcon, PlusIcon } from "lucide-react";
+import { CircleAlertIcon, EyeIcon, EyeOffIcon } from "lucide-react";
 import { createContext, type ReactNode, useContext, useId, useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -450,18 +450,6 @@ export function SidePanel({
         </form>
       </SheetContent>
     </Sheet>
-  );
-}
-
-/**
- * Acrescentar uma linha a uma lista do formulário (ocupação, função, intervalo): bloco tracejado de
- * largura total, no lugar onde a nova linha vai aparecer.
- */
-export function ButtonAddRow({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
-  return (
-    <Button variant="secondary" icon={PlusIcon} onClick={onClick} disabled={disabled} className="w-full">
-      {label}
-    </Button>
   );
 }
 

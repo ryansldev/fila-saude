@@ -20,8 +20,8 @@ export default function StaffEntryQr() {
   const me = useMe();
   const data = useUnitQr();
   const status = qrStatus(data.state, data.qr?.sessions.map((s) => s.queue) ?? [], data.nextOpening, data.timeZone);
-  const profiles = me.state === "authenticated" ? me.me.profiles : [];
-  const canMark = data.current !== null && queueActions(profiles, data.current, "open").attendance;
+  const access = me.state === "authenticated" ? me.me.permissions : [];
+  const canMark = data.current !== null && queueActions(access, data.current, "open").attendance;
 
   return (
     <div className="flex w-full flex-col gap-6">

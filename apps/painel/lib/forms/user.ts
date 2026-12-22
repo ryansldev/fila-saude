@@ -1,84 +1,176 @@
 import {
   type Assignments,
+  accessOf,
   canRegister,
+  GRANTABLE,
+  type GrantablePermission,
+  isFixedRole,
+  isGrantableRole,
+  manageableUnits,
   OCCUPATIONS,
   type Occupation,
-  ROLES,
-  type Role,
-  staffProblems,
+  type Permission,
+  type RoleGrant,
+  type ScopedPermission,
+  type StaffRole,
 } from "@fila-saude/domain";
 
-export type { Assignments, Occupation, Role };
-export { canRegister, OCCUPATIONS, ROLES };
+export type { Assignments, Occupation, StaffRole };
+export { GRANTABLE, isFixedRole, OCCUPATIONS };
 
-const ALL_ROLES = Object.keys(ROLES) as Role[];
+export type StaffPerson = Assignments & { id: string; login: string; name: string };
+
+const NO_ACCESS: Assignments = { occupation: null, roles: [] };
 export const ALL_OCCUPATIONS = Object.keys(OCCUPATIONS) as Occupation[];
 
-const isSms = (a: Assignments) => a.roles.some((f) => f.role === "sms_management");
-const manages = (a: Assignments) => new Set(a.roles.filter((f) => f.role === "unit_manager").map((f) => f.unitId));
+/** Cada permissão que a gestão marca num papel: o nome, o nome curto (cabeçalho da tabela) e o que ela abre. */
+export const PERMISSION_TEXT: Record<GrantablePermission, { label: string; short: string; description: string }> = {
+  receive_patients: {
+    label: "Receber pacientes",
+    short: "Receber",
+    description: "Conferir documento, marcar presença, incluir no balcão.",
+  },
+  schedule_waitlist: {
+    label: "Agendar da lista de espera",
+    short: "Agendar",
+    description: "Escolher quem ocupa a vaga. Vê também a resposta sobre autolesão.",
+  },
+  call_patients: {
+    label: "Chamar pacientes",
+    short: "Chamar",
+    description: "Só nas filas que aceitam a profissão da pessoa.",
+  },
+  manage_sessions: {
+    label: "Abrir e encerrar sessões",
+    short: "Sessões",
+    description: "Começar e terminar a fila do dia.",
+  },
+  configure_unit: {
+    label: "Configurar filas, salas e TVs",
+    short: "Configurar",
+    description: "Montar como a unidade funciona.",
+  },
+  view_metrics: {
+    label: "Ver indicadores",
+    short: "Indicadores",
+    description: "Espera, atendidos e faltas da unidade.",
+  },
+  manage_team: {
+    label: "Cuidar da equipe",
+    short: "Equipe",
+    description: "Cadastrar pessoas e dar funções na unidade.",
+  },
+};
 
-/** RN-PERF-04: SMS concede qualquer função; o gerente, só "agendar"; os outros, nada. */
-export function grantableRoles(actor: Assignments): Role[] {
-  if (isSms(actor)) return ALL_ROLES;
-  return manages(actor).size > 0 ? ["scheduler"] : [];
+const DAY: GrantablePermission[] = ["receive_patients", "schedule_waitlist", "call_patients"];
+/** As caixas do painel da função, em dois grupos. */
+export const PERMISSION_GROUPS: { title: string; items: GrantablePermission[] }[] = [
+  { title: "No dia a dia", items: DAY },
+  { title: "Na gestão da unidade", items: GRANTABLE.filter((p) => !DAY.includes(p)) },
+];
+
+/** O que não se marca: vem dos papéis fixos do município ou da profissão. */
+const OTHER_TEXT: Record<Exclude<Permission, GrantablePermission>, string> = {
+  manage_municipality: "Tudo na gestão do município: unidades, equipe, funções e indicadores",
+  regulate: "Lançar pacientes da regulação em todas as unidades",
+  classify_risk: "Classificar o risco (pela profissão)",
+  nursing_answers: "Ver as respostas do questionário (pela profissão)",
+  refer_outside: "Encaminhar para UPA ou hospital (pela profissão)",
+};
+const permissionLabel = (p: Permission) =>
+  p in PERMISSION_TEXT ? PERMISSION_TEXT[p as GrantablePermission].label : OTHER_TEXT[p as keyof typeof OTHER_TEXT];
+const ORDER: Permission[] = [...GRANTABLE, ...(Object.keys(OTHER_TEXT) as (keyof typeof OTHER_TEXT)[])];
+
+/** O que uma pessoa pode fazer com estes papéis num lugar, em frases, na ordem da tela. */
+export function abilities(roleIds: string[], occupation: Occupation | null, roles: StaffRole[]): string[] {
+  const access = accessOf({ occupation, roles: roleIds.map((roleId) => ({ roleId, unitId: null })) }, roles);
+  return ORDER.filter((p) => access.some((a) => a.permission === p)).map(permissionLabel);
 }
 
-/** SMS atribui em qualquer unidade; o gerente, só nas que ele gerencia. */
-export function assignableUnits<U extends { id: string }>(actor: Assignments, units: U[]): U[] {
-  if (isSms(actor)) return units;
-  const mine = manages(actor);
-  return units.filter((u) => mine.has(u.id));
+/** "Chamar pacientes" sem uma profissão que alguma fila aceite não chama ninguém: o aviso no formulário. */
+export function callWarning(roleIds: string[], occupation: Occupation | null, roles: StaffRole[]): string | null {
+  const calls = roles.some((r) => roleIds.includes(r.id) && r.permissions.includes("call_patients"));
+  if (!calls || (occupation && OCCUPATIONS[occupation].calls)) return null;
+  return occupation
+    ? "Nenhuma fila aceita esta profissão: a pessoa não chama ninguém."
+    : "Sem profissão de saúde, nenhuma fila aceita esta pessoa.";
 }
 
-/** Problemas de forma (escopo) e de permissão, antes de enviar. */
-export function registrationProblems(actor: Assignments, target: Assignments): Record<string, string> {
-  const shape = staffProblems(target);
-  if (Object.keys(shape).length > 0) return shape;
-  if (!canRegister(actor, target)) return { _: "Você só cadastra a equipe da sua unidade, sem função de gestão." };
-  return {};
+/** Os papéis da pessoa num lugar; `unitId: null` é o município todo. */
+export type AccessPlace = { unitId: string | null; roleIds: string[] };
+export type AccessDraft = { occupation: Occupation | null; places: AccessPlace[] };
+
+export function accessPlaces(roles: RoleGrant[]): AccessPlace[] {
+  const places = new Map<string | null, string[]>();
+  for (const { roleId, unitId } of roles) places.set(unitId, [...(places.get(unitId) ?? []), roleId]);
+  return [...places].map(([unitId, roleIds]) => ({ unitId, roleIds }));
 }
 
-/** Uma função da pessoa e onde ela vale; `units: null` é o município todo. */
-export type AccessLine = { key: Occupation | Role; label: string; management: boolean; units: string[] | null };
+export const toAssignments = (d: AccessDraft): Assignments => ({
+  occupation: d.occupation,
+  roles: d.places.flatMap((p) => p.roleIds.map((roleId) => ({ roleId, unitId: p.unitId }))),
+});
 
-/** O acesso de uma pessoa, uma linha por função: a mesma função em duas unidades é uma linha só. */
-export function accessLines(a: Assignments, unitName: (id: string) => string): AccessLine[] {
-  const lines = new Map<string, AccessLine>();
-  const add = (key: Occupation | Role, label: string, management: boolean, unitId: string | null) => {
-    const line = lines.get(key) ?? { key, label, management, units: unitId ? [] : null };
-    if (unitId) line.units?.push(unitName(unitId));
-    lines.set(key, line);
+export function draftProblem(d: AccessDraft): string | null {
+  if (d.places.length === 0) return "Dê ao menos uma função à pessoa.";
+  if (d.places.some((p) => p.roleIds.length === 0))
+    return "Marque ao menos uma função em cada lugar, ou tire a pessoa dele.";
+  return null;
+}
+
+/** RN-PERF-04 na tela: o que quem está logado muda nesta pessoa (`null` = cadastro novo). A API confere de novo. */
+export function reach(actor: ScopedPermission[], person: Assignments | null, roles: StaffRole[]) {
+  const target = person ?? NO_ACCESS;
+  const units = manageableUnits(actor, target, roles);
+  const everywhere = units === "all";
+  const place = (unitId: string | null) => everywhere || (unitId !== null && units.includes(unitId));
+  return {
+    place,
+    any: everywhere || target.roles.some((g) => place(g.unitId)),
+    occupation: target.roles.every((g) => place(g.unitId)),
+    remove: canRegister(actor, target, roles),
+    /** Os papéis que se pode dar num lugar. */
+    options: (unitId: string | null) =>
+      roles.filter((r) => isFixedRole(r.id) === (unitId === null) && (everywhere || isGrantableRole(r))),
+    /** Onde ainda dá para dar acesso: as unidades que faltam e, para a gestão municipal, o município (`null`). */
+    free: (all: string[], used: AccessPlace[]) =>
+      [...all, ...(everywhere ? [null] : [])].filter((u) => place(u) && !used.some((p) => p.unitId === u)),
   };
-  for (const r of a.roles.filter((r) => ROLES[r.role].management)) add(r.role, ROLES[r.role].label, true, r.unitId);
-  for (const l of a.unitLinks) add(l.occupation, OCCUPATIONS[l.occupation].label, false, l.unitId);
-  for (const r of a.roles.filter((r) => !ROLES[r.role].management)) add(r.role, ROLES[r.role].label, false, r.unitId);
-  return [...lines.values()];
 }
 
-/** As unidades numa linha só: até duas pelo nome; com mais, a primeira e quantas faltam. */
-export function unitsText(units: string[] | null): string {
-  if (!units) return "Todo o município";
-  const [first, second, ...rest] = units;
-  if (!second) return first ?? "";
-  return rest.length === 0 ? `${first} e ${second}` : `${first} e mais ${units.length - 1}`;
+/** Até três nomes; com mais, dois e quantos faltam. */
+function names(people: { name: string }[]): string {
+  const list = people.map((p) => p.name);
+  const short = list.length > 3 ? [...list.slice(0, 2), `mais ${list.length - 2} pessoas`] : list;
+  return new Intl.ListFormat("pt-BR").format(short);
 }
 
-export type StaffFilter = { term: string; unit: string; access: string };
+export const holders = <T extends Assignments>(users: T[], roleId: string): T[] =>
+  users.filter((u) => u.roles.some((g) => g.roleId === roleId));
 
-/** A lista da equipe em ordem alfabética, com a busca e os filtros (vazio = todos). */
+/** RN-PERF-06: o aviso antes de excluir: primeiro quem fica sem acesso, depois quem só perde uma parte. */
+export function removalText(role: StaffRole, users: StaffPerson[]): string {
+  const has = holders(users, role.id);
+  if (has.length === 0) return "Ninguém tem esta função hoje.";
+  const out = has.filter((u) => u.roles.every((g) => g.roleId === role.id));
+  const keep = has.filter((u) => !out.includes(u));
+  const text: string[] = [];
+  if (out.length === 1) text.push(`${names(out)} fica sem usar o painel, porque não tem outra função.`);
+  if (out.length > 1) text.push(`${names(out)} ficam sem usar o painel, porque não têm outra função.`);
+  if (keep.length === 1) text.push(`${names(keep)} perde as permissões desta função e continua com as outras.`);
+  if (keep.length > 1) text.push(`${names(keep)} perdem as permissões desta função e continuam com as outras.`);
+  if (role.permissions.includes("call_patients")) text.push("Quem estiver numa sala e não puder mais chamar sai dela.");
+  return text.join(" ");
+}
+
+export type StaffFilter = { term: string; unit: string; role: string };
+
+/** A lista da equipe em ordem alfabética; unidade e função valem juntas: a função naquela unidade (vazio = todas). */
 export function filterStaff<T extends Assignments & { name: string; login: string }>(users: T[], f: StaffFilter): T[] {
+  const matches = (g: RoleGrant) => (!f.unit || g.unitId === f.unit) && (!f.role || g.roleId === f.role);
   return searchStaff(users, f.term)
-    .filter((u) => !f.unit || [...u.unitLinks, ...u.roles].some((x) => x.unitId === f.unit))
-    .filter((u) => !f.access || accessLines(u, String).some((l) => l.key === f.access))
+    .filter((u) => (!f.unit && !f.role) || u.roles.some(matches))
     .toSorted((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-}
-
-/** As funções que alguém da equipe tem, para o filtro. */
-export function accessOptions(users: Assignments[]): { value: string; label: string }[] {
-  const all = new Map(users.flatMap((u) => accessLines(u, String).map((l) => [l.key as string, l.label] as const)));
-  return [...all]
-    .map(([value, label]) => ({ value, label }))
-    .toSorted((a, b) => a.label.localeCompare(b.label, "pt-BR"));
 }
 
 export const STAFF_PAGE = 20;

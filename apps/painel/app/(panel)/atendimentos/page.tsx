@@ -110,10 +110,10 @@ export default function TodayListPage() {
     }
   }
 
-  const profiles = me.state === "authenticated" ? me.me.profiles : [];
+  const access = me.state === "authenticated" ? me.me.permissions : [];
   const session = sessions.find((s) => s.id === filter) ?? null;
   const can = (state: Parameters<typeof queueActions>[2]) =>
-    current ? queueActions(profiles, current, state) : { open: false, close: false, attendance: false };
+    current ? queueActions(access, current, state) : { open: false, close: false, attendance: false };
   const canAttendance = can("open").attendance;
   const now = queue.detail ? Date.parse(queue.detail.now) : Date.now();
 

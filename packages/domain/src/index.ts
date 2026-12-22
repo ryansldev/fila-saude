@@ -138,8 +138,14 @@ export {
   periodStats,
   previousPeriod,
 } from "./period-stats.ts";
-export type { Action, Cell, MatrixRow, Profile } from "./permissions.ts";
-export { can, cellText, conditions, MATRIX, OPERATE_CAVEAT, PROFILES } from "./permissions.ts";
+export type {
+  Action,
+  Cell,
+  GrantablePermission,
+  MatrixRow,
+  Permission,
+} from "./permissions.ts";
+export { can, cellText, conditions, GRANTABLE, MATRIX, OPERATE_CAVEAT, TEAM_CAVEAT } from "./permissions.ts";
 export type { GivePriorityContext, Group, LegalPriority } from "./priority.ts";
 export {
   canGivePriority,
@@ -212,7 +218,18 @@ export {
   signalAlerts,
   TV_ALERT_MS,
 } from "./signal-alerts.ts";
-export type { Assignments, Occupation, Role, ScopedProfile, ScopedRole, UnitLink } from "./staff.ts";
-export { assignmentUnitKey, canRegister, OCCUPATIONS, ROLES, rolesOf, staffProblems } from "./staff.ts";
+export type { Assignments, Occupation, ReadyRole, RoleGrant, ScopedPermission, StaffRole } from "./staff.ts";
+export {
+  accessOf,
+  canRegister,
+  isFixedRole,
+  isGrantableRole,
+  manageableUnits,
+  mergeAssignments,
+  OCCUPATIONS,
+  READY_ROLE_LIST,
+  READY_ROLES,
+  staffProblems,
+} from "./staff.ts";
 export { ageAt, dayWindow, eve, instantToLocal, localDate, localToInstant, sameDay } from "./time.ts";
 export { type UnitNow, unitNow } from "./unit-now.ts";

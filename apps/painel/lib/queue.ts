@@ -1,13 +1,10 @@
-import { type Action, can, instantToLocal, type SessionState } from "@fila-saude/domain";
+import { type Action, can, instantToLocal, type ScopedPermission, type SessionState } from "@fila-saude/domain";
 import type { Relationship, TodayRoom } from "@fila-saude/schemas/queue";
-import type { UserProfile } from "@/lib/navigation";
+import { accessInUnit } from "@/lib/navigation";
 
-const inUnit = (profiles: UserProfile[], unitId: string) =>
-  profiles.filter((p) => p.unitId === null || p.unitId === unitId).map((p) => p.profile);
-
-/** Botões de Atendimentos do dia pela matriz, só com os perfis que valem na unidade (PD-38); a API confere de novo. */
-export function queueActions(profiles: UserProfile[], unitId: string, sessionState: SessionState) {
-  const list = inUnit(profiles, unitId);
+/** Botões de Atendimentos do dia pela matriz, só com as permissões que valem na unidade (PD-38); a API confere de novo. */
+export function queueActions(access: ScopedPermission[], unitId: string, sessionState: SessionState) {
+  const list = accessInUnit(access, unitId).map((p) => p.permission);
   const p = (a: Action) => can(list, a);
   return {
     open: sessionState === "planned" && p("open_cancel_close_session"),

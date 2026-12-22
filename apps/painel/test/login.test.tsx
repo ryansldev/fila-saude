@@ -1,9 +1,11 @@
+import { READY_ROLES } from "@fila-saude/domain";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LoginForm } from "@/components/login-form";
 import { type Api, ApiError } from "@/lib/api";
 import { ApiProvider } from "@/lib/api-context";
+import { access } from "./access";
 
 afterEach(cleanup);
 
@@ -72,9 +74,9 @@ describe("login", () => {
       id: "p1",
       name: "Ana",
       login: "ana.souza",
-      unitLinks: [],
-      roles: [{ role: "unit_manager", unitId: "6f1c1f0e-8f0a-4b5e-9d0e-1c2b3a4d5e6f" }],
-      profiles: [{ profile: "unit_manager", unitId: "6f1c1f0e-8f0a-4b5e-9d0e-1c2b3a4d5e6f" }],
+      occupation: null,
+      roles: [{ roleId: READY_ROLES.unit_manager.id, unitId: "6f1c1f0e-8f0a-4b5e-9d0e-1c2b3a4d5e6f" }],
+      permissions: access("unit_manager", "6f1c1f0e-8f0a-4b5e-9d0e-1c2b3a4d5e6f"),
     });
     const navigateOk = build(ok);
     fillAndSend();
@@ -134,9 +136,9 @@ describe("login", () => {
       id: "p1",
       name: "Ana",
       login: "ana.souza",
-      unitLinks: [],
-      roles: [{ role: "sms_management", unitId: null }],
-      profiles: [{ profile: "sms_management", unitId: null }],
+      occupation: null,
+      roles: [{ roleId: READY_ROLES.sms_management.id, unitId: null }],
+      permissions: access("sms_management", null),
     });
     const navigate = build(api);
     fillAndSend();
@@ -152,9 +154,9 @@ describe("login", () => {
       id: "p1",
       name: "Ana",
       login: "ana.souza",
-      unitLinks: [],
-      roles: [{ role: "sms_management", unitId: null }],
-      profiles: [{ profile: "sms_management", unitId: null }],
+      occupation: null,
+      roles: [{ roleId: READY_ROLES.sms_management.id, unitId: null }],
+      permissions: access("sms_management", null),
     };
     const api = apiWithLogin(async () => ({}), me);
     const post = api.post;

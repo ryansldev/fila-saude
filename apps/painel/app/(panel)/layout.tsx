@@ -17,7 +17,7 @@ import { SignalBand } from "@/components/signal-band";
 import { UnitInMenu } from "@/components/unit-in-menu";
 import { useApi } from "@/lib/api-context";
 import { UnitProvider, usePanelUnit } from "@/lib/current-unit";
-import { MENU_ICONS, type MenuGroup, panelMenu, profilesInUnit, unitForPath } from "@/lib/navigation";
+import { accessInUnit, MENU_ICONS, type MenuGroup, panelMenu, unitForPath } from "@/lib/navigation";
 import { useUntilNextAction } from "@/lib/next-action";
 import { leave, MeProvider, useMe } from "@/lib/session";
 
@@ -57,17 +57,17 @@ function Frame({ children }: { children: ReactNode }) {
   }, [me.state, router]);
 
   // A página vale em outra unidade da pessoa (o destino do login, um link): troca para ela.
-  const allProfiles = me.state === "authenticated" ? me.me.profiles : null;
+  const allAccess = me.state === "authenticated" ? me.me.permissions : null;
   useEffect(() => {
-    if (!allProfiles || units.length === 0) return;
+    if (!allAccess || units.length === 0) return;
     const other = unitForPath(
       path,
-      allProfiles,
+      allAccess,
       units.map((u) => u.id),
       unitId,
     );
     if (other) choose(other);
-  }, [path, allProfiles, units, unitId, choose]);
+  }, [path, allAccess, units, unitId, choose]);
 
   if (me.state === "error")
     return (
@@ -82,8 +82,8 @@ function Frame({ children }: { children: ReactNode }) {
       </div>
     );
 
-  const profiles = profilesInUnit(me.me.profiles, unitId);
-  const menu = panelMenu(profiles);
+  const access = accessInUnit(me.me.permissions, unitId);
+  const menu = panelMenu(access);
   const groups = GROUPS.map((g) => ({ ...g, items: menu.filter((i) => i.group === g.id) })).filter(
     (g) => g.items.length > 0,
   );
@@ -147,13 +147,14 @@ function Frame({ children }: { children: ReactNode }) {
         {leaveError ? <Notice text={leaveError} className="mx-3" /> : null}
       </ShellSidebar>
       <ShellMain>
-        <SignalBand unitId={unitId} profiles={profiles.map((p) => p.profile)} />
+        <SignalBand unitId={unitId} permissions={access.map((p) => p.permission)} />
         <DialogsProvider>
-          <ProtectedContent path={path} profiles={profiles}>
+          <ProtectedContent path={path} access={access}>
             {children}
           </ProtectedContent>
         </DialogsProvider>
-        <Toaster />
+        {/* À esquerda: à direita ela cobriria o "Salvar" do painel lateral. */}
+        <Toaster position="bottom-left" />
       </ShellMain>
     </Shell>
   );

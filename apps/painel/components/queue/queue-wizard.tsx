@@ -476,7 +476,7 @@ function Question({
       return (
         <div className="flex flex-wrap gap-2.5">
           {(Object.keys(OCCUPATIONS) as Occupation[])
-            .filter((o) => OCCUPATIONS[o].roles.length > 0)
+            .filter((o) => OCCUPATIONS[o].calls)
             .map((o) => (
               <TagToggle
                 key={o}

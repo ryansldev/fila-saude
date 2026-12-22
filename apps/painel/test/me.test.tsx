@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Api } from "@/lib/api";
 import { ApiProvider } from "@/lib/api-context";
 import { useMe } from "@/lib/session";
+import { access } from "./access";
 
 afterEach(cleanup);
 
@@ -19,7 +20,7 @@ function apiWith(me: unknown): Api {
 describe("useMe", () => {
   it("eu fora do contrato vira erro", async () => {
     render(
-      <ApiProvider api={apiWith({ id: "x", name: "Ana", profiles: [{ profile: "patient", unitId: null }] })}>
+      <ApiProvider api={apiWith({ id: "x", name: "Ana", permissions: [{ permission: "patient", unitId: null }] })}>
         <Shows />
       </ApiProvider>,
     );
@@ -32,9 +33,9 @@ describe("useMe", () => {
           id: "x",
           name: "Ana",
           login: "ana",
-          unitLinks: [],
+          occupation: null,
           roles: [],
-          profiles: [{ profile: "sms_management", unitId: null }],
+          permissions: access("sms_management", null),
         })}
       >
         <Shows />

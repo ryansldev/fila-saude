@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { IndicatorsView } from "@/app/(panel)/indicadores/indicators-view";
 import type { Api } from "@/lib/api";
 import { ApiProvider } from "@/lib/api-context";
+import { access } from "./access";
 
 const search = { value: "" };
 vi.mock("next/navigation", () => ({
@@ -24,9 +25,9 @@ const ME = {
   id: "g",
   name: "Gerente",
   login: "gerente",
-  unitLinks: [],
+  occupation: null,
   roles: [],
-  profiles: [{ profile: "unit_manager", unitId: UNIT.id }],
+  permissions: access("unit_manager", UNIT.id),
 };
 const people = (p: Partial<Record<string, number>> = {}) => ({
   entered: 0,

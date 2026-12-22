@@ -1,15 +1,17 @@
-import type { Assignments, Occupation, Role } from "@fila-saude/domain";
+import { type Assignments, type Occupation, READY_ROLES, type ReadyRole } from "@fila-saude/domain";
 import orchestrator from "tests/orchestrator";
 
-// Atribuições prontas para os testes (RN-PERF-04).
-export const sms = (): Assignments => ({ unitLinks: [], roles: [{ role: "sms_management", unitId: null }] });
+// Acessos prontos para os testes (RN-PERF-04), com os papéis que todo município tem.
+export const grant = (role: ReadyRole, unitId: string | null) => ({ roleId: READY_ROLES[role].id, unitId });
+export const sms = (): Assignments => ({ occupation: null, roles: [grant("sms_management", null)] });
 export const unitManagerRoles = (unitId: string): Assignments => ({
-  unitLinks: [],
-  roles: [{ role: "unit_manager", unitId }],
+  occupation: null,
+  roles: [grant("unit_manager", unitId)],
 });
-export const occupation = (unitId: string, o: Occupation, ...roles: Role[]): Assignments => ({
-  unitLinks: [{ unitId, occupation: o }],
-  roles: roles.map((role) => ({ role, unitId })),
+/** Quem trabalha na unidade: a recepção, ou uma profissão com Atendimento; `roles` são os papéis a mais. */
+export const occupation = (unitId: string, o: Occupation | "reception", ...roles: ReadyRole[]): Assignments => ({
+  occupation: o === "reception" ? null : o,
+  roles: [o === "reception" ? "reception" : "care", ...roles].map((r) => grant(r as ReadyRole, unitId)),
 });
 
 export const UNIT = {

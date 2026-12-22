@@ -6,8 +6,8 @@ import {
   localToInstant,
   OCCUPATIONS,
   type Occupation,
-  ROLES,
-  type Role,
+  READY_ROLES,
+  type ReadyRole,
 } from "@fila-saude/domain";
 import type { QueueInput } from "@fila-saude/schemas/queues";
 import type { SpecialDate, UnitInput } from "@fila-saude/schemas/unit";
@@ -251,63 +251,50 @@ export async function seedExample(deps: {
       ],
     });
     const users: ExampleSummary["users"] = [
-      { id: managerId, role: ROLES.sms_management.label, login: "gestor", password: EXAMPLE_PASSWORD },
+      { id: managerId, role: READY_ROLES.sms_management.name, login: "gestor", password: EXAMPLE_PASSWORD },
     ];
     const register = async (ctx: ActionContext, login: string, name: string, role: string, a: Assignments) => {
       const u = await createUser(ctx, { login, name, password: EXAMPLE_PASSWORD, ...a });
       users.push({ id: u.id, role, login, password: EXAMPLE_PASSWORD });
       return u.id;
     };
-    const only = (role: Role, unitId: string | null): Assignments => ({
-      unitLinks: [],
-      roles: [{ role, unitId }],
-    });
-    const occupation = (o: Occupation, ...roles: Role[]): Assignments => ({
-      unitLinks: [{ unitId: ubs.id, occupation: o }],
-      roles: roles.map((role) => ({ role, unitId: ubs.id })),
-    });
+    const grant = (role: ReadyRole, unitId: string | null) => ({ roleId: READY_ROLES[role].id, unitId });
 
     // A SMS cadastra a regulação e o gerente da UBS (RN-PERF-04).
-    await register(
-      asManager,
-      "regulacao",
-      "Regulação Exemplo",
-      ROLES.sms_regulation.label,
-      only("sms_regulation", null),
-    );
+    await register(asManager, "regulacao", "Regulação Exemplo", READY_ROLES.sms_regulation.name, {
+      occupation: null,
+      roles: [grant("sms_regulation", null)],
+    });
     const unitManagerId = await register(
       asManager,
       "gerente",
       "Gerente Exemplo",
-      ROLES.unit_manager.label,
+      READY_ROLES.unit_manager.name,
       // Gerencia também a Unidade Mista São José, para montar o pronto atendimento dela.
-      {
-        unitLinks: [],
-        roles: [
-          { role: "unit_manager", unitId: ubs.id },
-          { role: "unit_manager", unitId: saoJose.id },
-        ],
-      },
+      { occupation: null, roles: [grant("unit_manager", ubs.id), grant("unit_manager", saoJose.id)] },
     );
 
     // O gerente cadastra a equipe da própria unidade.
     const asUnitManager = await userContext(db, unitManagerId, now);
-    const staff: [string, string, Occupation, Role[]][] = [
-      ["recepcao", "Recepção Exemplo", "reception", ["scheduler"]],
+    const staff: [string, string, Occupation | null, ReadyRole[]][] = [
+      ["recepcao", "Recepção Exemplo", null, ["reception", "scheduler"]],
       // Duas equipes de Saúde da Família: dois de cada (dá para ver a sala do outro em uso).
-      ["enfermeira", "Enfermeira Exemplo", "nurse", []],
-      ["enfermeiro", "Enfermeiro Exemplo", "nurse", []],
-      ["tecnica", "Técnica de Enfermagem Exemplo", "nursing_technician", []],
-      ["medica", "Médica Exemplo", "physician", []],
-      ["medico", "Médico Exemplo", "physician", []],
-      ["dentista", "Dentista Exemplo", "dentist", []],
+      ["enfermeira", "Enfermeira Exemplo", "nurse", ["care"]],
+      ["enfermeiro", "Enfermeiro Exemplo", "nurse", ["care"]],
+      ["tecnica", "Técnica de Enfermagem Exemplo", "nursing_technician", ["care"]],
+      ["medica", "Médica Exemplo", "physician", ["care"]],
+      ["medico", "Médico Exemplo", "physician", ["care"]],
+      ["dentista", "Dentista Exemplo", "dentist", ["care"]],
     ];
     // A enfermeira e o médico também atendem no pronto atendimento da Unidade Mista São José.
     const urgentCare = new Set(["enfermeira", "medico"]);
-    for (const [login, name, o, roles] of staff) {
-      const label = [OCCUPATIONS[o].label, ...roles.map((f) => ROLES[f].label)].join(" + ");
-      const a = occupation(o, ...roles);
-      if (urgentCare.has(login)) a.unitLinks.push({ unitId: saoJose.id, occupation: o });
+    for (const [login, name, occupation, roles] of staff) {
+      const label = [
+        ...(occupation ? [OCCUPATIONS[occupation].label] : []),
+        ...roles.map((r) => READY_ROLES[r].name),
+      ].join(" + ");
+      const a: Assignments = { occupation, roles: roles.map((r) => grant(r, ubs.id)) };
+      if (urgentCare.has(login)) a.roles.push(grant("care", saoJose.id));
       await register(asUnitManager, login, name, label, a);
     }
     const idOf = (login: string) => users.find((u) => u.login === login)?.id as string;

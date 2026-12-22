@@ -1,4 +1,13 @@
-import { type Assignments, assignmentUnitKey, canRegister, staffProblems } from "@fila-saude/domain";
+import {
+  type Assignments,
+  canRegister,
+  mergeAssignments,
+  READY_ROLES,
+  type RoleGrant,
+  type StaffRole,
+  staffProblems,
+  TEAM_CAVEAT,
+} from "@fila-saude/domain";
 import type { AssignmentsInput, StaffUser, StaffUserInput } from "@fila-saude/schemas/user";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { createStaffUser } from "infra/auth/panel";
@@ -7,20 +16,16 @@ import { userRole } from "infra/database/municipal/schema/staff";
 import { unit } from "infra/database/municipal/schema/unit";
 import type { TenantDatabase } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
+import { assignmentsOf, grantAssignments, replaceAssignments, staffRoles, userAssignments } from "infra/panel/access";
 import { type ActionContext, runAction } from "infra/panel/action";
-import { assignmentsOf, grantAssignments, replaceAssignments, userAssignments } from "infra/panel/profiles";
 import { STAFF } from "./common";
 
-const MANAGER_CAVEAT = "da própria unidade, sem função de gestão";
-
-// Forma (escopo de cada função, ao menos uma atribuição) e unidades existentes no tenant.
-async function validateAssignments(db: TenantDatabase, a: AssignmentsInput): Promise<Assignments> {
+// Forma (papel que existe, no lugar certo, ao menos um) e unidades existentes no tenant.
+async function validateAssignments(db: TenantDatabase, a: Assignments, roles: StaffRole[]): Promise<void> {
   const fields: Record<string, string[]> = Object.fromEntries(
-    Object.entries(staffProblems(a)).map(([k, v]) => [k, [v]]),
+    Object.entries(staffProblems(a, roles)).map(([k, v]) => [k, [v]]),
   );
-  const ids = [
-    ...new Set([...a.unitLinks.map((v) => v.unitId), ...a.roles.map((f) => f.unitId)].filter((x) => x !== null)),
-  ] as string[];
+  const ids = [...new Set(a.roles.flatMap((g) => g.unitId ?? []))];
   if (ids.length > 0) {
     const found = new Set(
       // Unidade removida (arquivada) não recebe ninguém (R1).
@@ -31,25 +36,21 @@ async function validateAssignments(db: TenantDatabase, a: AssignmentsInput): Pro
           .where(and(inArray(unit.id, ids), isNull(unit.archivedAt)))
       ).map((u) => u.id),
     );
-    a.unitLinks.forEach((v, i) => {
-      if (!found.has(v.unitId)) fields[assignmentUnitKey("unitLinks", i)] = ["unidade não encontrada"];
-    });
-    a.roles.forEach((f, i) => {
-      if (f.unitId && !found.has(f.unitId)) fields[assignmentUnitKey("roles", i)] = ["unidade não encontrada"];
+    a.roles.forEach((g, i) => {
+      if (g.unitId && !found.has(g.unitId)) fields[`roles.${i}.unitId`] = ["unidade não encontrada"];
     });
   }
   if (Object.keys(fields).length > 0) throw new ApiError(400, "invalid_input", fields);
-  return a;
 }
 
-// A unidade em que o guard confere o gerente: a primeira com atribuição; sem nenhuma, só o município conta.
-function targetUnit(...targets: Assignments[]): string | null {
-  for (const a of targets) {
-    const u = a.unitLinks[0]?.unitId ?? a.roles.find((f) => f.unitId)?.unitId;
-    if (u) return u;
-  }
-  return null;
+/** A unidade da ação (guard, auditoria e aviso às telas): uma da pessoa que o ator cuida; senão, a primeira dela. */
+function targetUnit(ctx: ActionContext, ...targets: Assignments[]): string | null {
+  const units = targets.flatMap((a) => a.roles.flatMap((g) => g.unitId ?? []));
+  const cares = (u: string) => ctx.actor.permissions.some((p) => p.permission === "manage_team" && p.unitId === u);
+  return units.find(cares) ?? units[0] ?? null;
 }
+
+const isManager = (g: RoleGrant) => g.roleId === READY_ROLES.sms_management.id;
 
 async function userWithAssignments(db: TenantDatabase, id: string): Promise<StaffUser> {
   const [u] = await db
@@ -60,21 +61,21 @@ async function userWithAssignments(db: TenantDatabase, id: string): Promise<Staf
   return { id: u.id, login: u.username ?? "", name: u.name, ...(await userAssignments(db, id)) };
 }
 
-// RN-PERF-04: quem cria quem passa pela matriz (gestão SMS livre; gerente com a ressalva) e por `canRegister`.
+// RN-PERF-04: quem cria quem passa pela matriz (gestão municipal livre; quem cuida da equipe, com a ressalva).
 export async function createUser(ctx: ActionContext, data: StaffUserInput): Promise<StaffUser> {
-  const target = await validateAssignments(ctx.db, data);
-  const actor = await userAssignments(ctx.db, ctx.actor.userId);
+  const target: Assignments = { occupation: data.occupation, roles: data.roles };
+  const roles = await staffRoles(ctx.db);
+  await validateAssignments(ctx.db, target, roles);
   return runAction(
     ctx,
     {
       action: STAFF,
       target: { kind: "user", id: (u) => u.id },
-      unitId: targetUnit(target),
-      caveats: { [MANAGER_CAVEAT]: () => canRegister(actor, target) },
-      data: (u) => ({ unitLinks: u.unitLinks, roles: u.roles }),
+      unitId: targetUnit(ctx, target),
+      caveats: { [TEAM_CAVEAT]: () => canRegister(ctx.actor.permissions, target, roles) },
+      data: (u) => ({ occupation: u.occupation, roles: u.roles }),
     },
     async (tx) => {
-      if (!canRegister(actor, target)) throw new ApiError(403, "no_permission");
       const { id } = await createStaffUser(tx, { login: data.login, name: data.name, password: data.password });
       await grantAssignments(tx, id, target, ctx.actor.userId);
       return userWithAssignments(tx, id);
@@ -82,12 +83,11 @@ export async function createUser(ctx: ActionContext, data: StaffUserInput): Prom
   );
 }
 
-// Gestão SMS vê todos; o gerente, quem tem alguma atribuição nas unidades dele; os outros, ninguém.
+// A gestão municipal vê todos; quem cuida da equipe, quem tem algum papel nas unidades dele; os outros, ninguém.
 export async function listUsers(ctx: ActionContext): Promise<StaffUser[]> {
-  const actor = await userAssignments(ctx.db, ctx.actor.userId);
-  const sms = actor.roles.some((f) => f.role === "sms_management");
-  const manages = new Set(actor.roles.filter((f) => f.role === "unit_manager").map((f) => f.unitId));
-  if (!sms && manages.size === 0) throw new ApiError(403, "no_permission");
+  const everyone = ctx.actor.permissions.some((p) => p.permission === "manage_municipality");
+  const cares = new Set(ctx.actor.permissions.filter((p) => p.permission === "manage_team").map((p) => p.unitId));
+  if (!everyone && cares.size === 0) throw new ApiError(403, "no_permission");
   const users = await ctx.db
     .select()
     .from(staffUser)
@@ -101,48 +101,46 @@ export async function listUsers(ctx: ActionContext): Promise<StaffUser[]> {
     id: u.id,
     login: u.username ?? "",
     name: u.name,
-    ...(assignments.get(u.id) ?? { unitLinks: [], roles: [] }),
+    ...(assignments.get(u.id) ?? { occupation: null, roles: [] }),
   }));
-  if (sms) return all;
-  return all.filter(
-    (u) => u.unitLinks.some((v) => manages.has(v.unitId)) || u.roles.some((f) => manages.has(f.unitId)),
-  );
+  return everyone ? all : all.filter((u) => u.roles.some((g) => cares.has(g.unitId)));
 }
 
-// Tira a Gestão SMS de alguém só se sobrar outra. A trava de transação põe em fila as remoções
+// Tira a gestão municipal de alguém só se sobrar outra. A trava de transação põe em fila as remoções
 // simultâneas: sem ela, os dois últimos gestores removendo um ao outro veriam dois cada um.
 async function requireAnotherManager(db: TenantDatabase) {
   await db.execute(sql`select pg_advisory_xact_lock(hashtext('fila-saude:last-manager'))`);
   const sms = await db
     .selectDistinct({ id: userRole.userId })
     .from(userRole)
-    .where(eq(userRole.role, "sms_management"));
+    .where(eq(userRole.roleId, READY_ROLES.sms_management.id));
   if (sms.length <= 1) throw new ApiError(409, "last_manager");
 }
 
-// RN-PERF-04: o ator precisa poder cadastrar a pessoa como ela está e como vai ficar.
+// RN-PERF-04: nas unidades que o ator não cuida, o acesso da pessoa fica como está. Ninguém muda o próprio.
 export async function switchAssignments(
   ctx: ActionContext,
   userId: string,
   fresh: AssignmentsInput,
 ): Promise<StaffUser> {
+  if (userId === ctx.actor.userId) throw new ApiError(409, "own_access");
   const current = await userWithAssignments(ctx.db, userId);
-  const target = await validateAssignments(ctx.db, fresh);
-  const actor = await userAssignments(ctx.db, ctx.actor.userId);
-  const can = () => canRegister(actor, current) && canRegister(actor, target);
+  const roles = await staffRoles(ctx.db);
+  const target = mergeAssignments(ctx.actor.permissions, current, fresh, roles);
+  if (!target) throw new ApiError(403, "no_permission");
+  await validateAssignments(ctx.db, target, roles);
   return runAction(
     ctx,
     {
       action: STAFF,
       target: { kind: "user", id: userId },
-      unitId: targetUnit(current, target),
-      caveats: { [MANAGER_CAVEAT]: can },
-      data: (u) => ({ unitLinks: u.unitLinks, roles: u.roles }),
+      unitId: targetUnit(ctx, current, target),
+      // `mergeAssignments` já conferiu a pessoa.
+      caveats: { [TEAM_CAVEAT]: () => true },
+      data: (u) => ({ occupation: u.occupation, roles: u.roles }),
     },
     async (tx) => {
-      if (!can()) throw new ApiError(403, "no_permission");
-      const wasSms = current.roles.some((f) => f.role === "sms_management");
-      if (wasSms && !target.roles.some((f) => f.role === "sms_management")) await requireAnotherManager(tx);
+      if (current.roles.some(isManager) && !target.roles.some(isManager)) await requireAnotherManager(tx);
       await replaceAssignments(tx, userId, target, ctx.actor.userId);
       return userWithAssignments(tx, userId);
     },
@@ -154,21 +152,19 @@ export async function switchAssignments(
 export async function removeUser(ctx: ActionContext, userId: string): Promise<void> {
   if (userId === ctx.actor.userId) throw new ApiError(409, "remove_self");
   const current = await userWithAssignments(ctx.db, userId);
-  const actor = await userAssignments(ctx.db, ctx.actor.userId);
-  const can = () => canRegister(actor, current);
+  const roles = await staffRoles(ctx.db);
   await runAction(
     ctx,
     {
       action: STAFF,
       target: { kind: "user", id: userId },
-      unitId: targetUnit(current),
-      caveats: { [MANAGER_CAVEAT]: can },
+      unitId: targetUnit(ctx, current),
+      caveats: { [TEAM_CAVEAT]: () => canRegister(ctx.actor.permissions, current, roles) },
       data: () => ({ removed: true }),
     },
     async (tx) => {
-      if (!can()) throw new ApiError(403, "no_permission");
-      if (current.roles.some((f) => f.role === "sms_management")) await requireAnotherManager(tx);
-      await replaceAssignments(tx, userId, { unitLinks: [], roles: [] }, ctx.actor.userId);
+      if (current.roles.some(isManager)) await requireAnotherManager(tx);
+      await replaceAssignments(tx, userId, { occupation: null, roles: [] }, ctx.actor.userId);
       await tx.delete(panelSession).where(eq(panelSession.userId, userId));
       await tx.delete(panelAccount).where(eq(panelAccount.userId, userId));
       await tx

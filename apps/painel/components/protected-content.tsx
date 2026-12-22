@@ -1,23 +1,24 @@
 "use client";
 
+import type { ScopedPermission } from "@fila-saude/domain";
 import { buttonVariants } from "@fila-saude/ui/components/button";
 import { PageHeader } from "@fila-saude/ui/components/shell";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { canAccess, panelMenu, type UserProfile } from "@/lib/navigation";
+import { canAccess, panelMenu } from "@/lib/navigation";
 
 /** Só mostra a página para quem pode acessá-la; os outros veem o aviso e o caminho para o que podem usar. */
 export function ProtectedContent({
   path,
-  profiles,
+  access,
   children,
 }: {
   path: string;
-  profiles: UserProfile[];
+  access: ScopedPermission[];
   children: ReactNode;
 }) {
-  if (canAccess(path, profiles)) return children;
-  const destination = panelMenu(profiles)[0];
+  if (canAccess(path, access)) return children;
+  const destination = panelMenu(access)[0];
   return (
     <PageHeader
       title="Sem acesso"

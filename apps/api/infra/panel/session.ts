@@ -1,9 +1,9 @@
-import { type Assignments, rolesOf } from "@fila-saude/domain";
+import { type Assignments, accessOf, type ScopedPermission } from "@fila-saude/domain";
 import type { FastifyRequest } from "fastify";
 import { tenantAuth } from "infra/auth/panel";
-import { type ScopedProfile, userAssignments } from "./profiles";
+import { staffRoles, userAssignments } from "./access";
 
-export type StaffUser = Assignments & { id: string; name: string; login: string; profiles: ScopedProfile[] };
+export type StaffUser = Assignments & { id: string; name: string; login: string; permissions: ScopedPermission[] };
 
 function headers(req: FastifyRequest): Headers {
   const h = new Headers();
@@ -28,7 +28,7 @@ async function fetch(req: FastifyRequest): Promise<StaffUser | null> {
     name: u.name,
     login: u.username ?? "",
     ...assignments,
-    profiles: rolesOf(assignments) as ScopedProfile[],
+    permissions: accessOf(assignments, await staffRoles(tenant.db)),
   };
 }
 

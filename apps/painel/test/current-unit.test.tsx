@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "@/lib/api";
 import { ApiProvider } from "@/lib/api-context";
 import { unitsForAction, useCurrentUnit, userUnits } from "@/lib/current-unit";
+import { access } from "./access";
 
 afterEach(() => {
   cleanup();
@@ -48,9 +49,9 @@ describe("unidade atual", () => {
         id: "a",
         name: "A",
         login: "a",
-        unitLinks: [],
+        occupation: null,
         roles: [],
-        profiles: [{ profile: "sms_management", unitId: null }],
+        permissions: access("sms_management", null),
       }),
     ).toEqual({ all: true, ids: [] });
     expect(
@@ -58,12 +59,9 @@ describe("unidade atual", () => {
         id: "a",
         name: "A",
         login: "a",
-        unitLinks: [],
+        occupation: null,
         roles: [],
-        profiles: [
-          { profile: "unit_manager", unitId: U1.id },
-          { profile: "reception", unitId: U1.id },
-        ],
+        permissions: [...access("unit_manager", U1.id), ...access("reception", U1.id)],
       }),
     ).toEqual({ all: false, ids: [U1.id] });
   });
@@ -100,18 +98,9 @@ describe("unidade atual", () => {
 
 describe("unidades para a ação da página (revisão 2026-11-13)", () => {
   it("gerente em U1 e recepção em U2: na tela de sessões só U1; na fila, as duas", () => {
-    const profiles = [
-      { profile: "unit_manager" as const, unitId: U1.id },
-      { profile: "reception" as const, unitId: U2.id },
-    ];
-    expect(unitsForAction([U1, U2], profiles, ["configure_queues_sessions_rooms_tv"]).map((u) => u.id)).toEqual([
-      U1.id,
-    ]);
-    expect(
-      unitsForAction([U1, U2], profiles, ["verify_and_mark_attendance", "open_cancel_close_session"]),
-    ).toHaveLength(2);
-    expect(
-      unitsForAction([U1, U2], [{ profile: "sms_management", unitId: null }], ["create_units_and_rules"]),
-    ).toHaveLength(2);
+    const mine = [...access("unit_manager", U1.id), ...access("reception", U2.id)];
+    expect(unitsForAction([U1, U2], mine, ["configure_queues_sessions_rooms_tv"]).map((u) => u.id)).toEqual([U1.id]);
+    expect(unitsForAction([U1, U2], mine, ["verify_and_mark_attendance", "open_cancel_close_session"])).toHaveLength(2);
+    expect(unitsForAction([U1, U2], access("sms_management", null), ["create_units_and_rules"])).toHaveLength(2);
   });
 });

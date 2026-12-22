@@ -2,12 +2,13 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ProtectedContent } from "@/components/protected-content";
 import { canAccess } from "@/lib/navigation";
+import { access } from "./access";
 
 afterEach(cleanup);
 
-const manager = [{ profile: "unit_manager" as const, unitId: "u1" }];
-const sms = [{ profile: "sms_management" as const, unitId: null }];
-const reception = [{ profile: "reception" as const, unitId: "u1" }];
+const manager = access("unit_manager", "u1");
+const sms = access("sms_management", null);
+const reception = access("reception", "u1");
 
 describe("acesso às páginas do painel", () => {
   it("cada página exige a ação do item do menu, inclusive em subcaminhos", () => {
@@ -28,7 +29,7 @@ describe("acesso às páginas do painel", () => {
 
   it("sem permissão a página não renderiza e aparece o aviso com o caminho de volta", () => {
     render(
-      <ProtectedContent path="/unidades" profiles={reception}>
+      <ProtectedContent path="/unidades" access={reception}>
         <p>conteúdo secreto</p>
       </ProtectedContent>,
     );
@@ -39,7 +40,7 @@ describe("acesso às páginas do painel", () => {
 
   it("com permissão a página renderiza", () => {
     render(
-      <ProtectedContent path="/unidades" profiles={sms}>
+      <ProtectedContent path="/unidades" access={sms}>
         <p>conteúdo da SMS</p>
       </ProtectedContent>,
     );

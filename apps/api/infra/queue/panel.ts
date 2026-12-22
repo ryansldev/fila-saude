@@ -296,11 +296,11 @@ export const QUEUE_ACTIONS: Action[] = ["open_cancel_close_session", "verify_and
 
 /** RN-PERF-01: a recepção e quem agenda veem os documentos; os outros perfis da unidade, não. */
 const seesDocuments = (ctx: ActionContext, unitId: string) =>
-  conditionsInUnit(ctx.actor.profiles, "view_documents", unitId) !== null;
+  conditionsInUnit(ctx.actor.permissions, "view_documents", unitId) !== null;
 
 export async function fromUnitStaff(ctx: ActionContext, unitId: string) {
   for (const action of QUEUE_ACTIONS) {
-    if (conditionsInUnit(ctx.actor.profiles, action, unitId) !== null) return;
+    if (conditionsInUnit(ctx.actor.permissions, action, unitId) !== null) return;
   }
   throw new ApiError(403, "no_permission");
 }

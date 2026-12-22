@@ -1,6 +1,6 @@
 "use client";
 
-import { type Action, can, type Profile } from "@fila-saude/domain";
+import { type Action, can, type Permission } from "@fila-saude/domain";
 import type { SignalAlertOutput } from "@fila-saude/schemas/unit";
 import { Alert, AlertDescription, AlertTitle } from "@fila-saude/ui/components/alert";
 import { WifiOffIcon } from "lucide-react";
@@ -12,8 +12,8 @@ import { useQuery } from "@/lib/use-query";
 const QUEUE_ACTIONS: Action[] = ["open_cancel_close_session", "verify_and_mark_attendance", "operate_calls"];
 
 /** QP2: a faixa no topo de todas as telas do painel da unidade quando a TV ou uma estação perde o sinal. */
-export function SignalBand({ unitId, profiles }: { unitId: string | null; profiles: Profile[] }) {
-  const sees = unitId !== null && QUEUE_ACTIONS.some((a) => can(profiles, a));
+export function SignalBand({ unitId, permissions }: { unitId: string | null; permissions: Permission[] }) {
+  const sees = unitId !== null && QUEUE_ACTIONS.some((a) => can(permissions, a));
   // Ao vivo: o servidor remonta a faixa a cada ping (25 s), então um alerta novo não espera a consulta de 30 s.
   const { detail, error } = useQuery<SignalAlertOutput[]>(
     sees ? `/v1/panel/units/${unitId}/signal-alerts` : null,

@@ -6,10 +6,10 @@ import { switchAssignments } from "infra/config/users";
 import { CONFLICT_CODES, idParams, panelSchema } from "infra/openapi/schemas";
 import { panelContext } from "infra/panel/action";
 
-// RN-PERF-04: ocupações e funções de quem já está na equipe.
+// RN-PERF-04: profissão e papéis de quem já está na equipe.
 export default async function (app: FastifyInstance) {
   const schema = panelSchema({
-    summary: "Trocar ocupações e funções",
+    summary: "Trocar profissão e funções",
     params: idParams("userId"),
     body: assignmentsSchema,
     response: { 200: staffUserSchema },

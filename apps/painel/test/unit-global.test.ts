@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addressRows, initialUnit, summaryText } from "@/lib/current-unit";
-import { panelMenu, profilesInUnit } from "@/lib/navigation";
+import { accessInUnit, panelMenu } from "@/lib/navigation";
+import { access } from "./access";
 
 describe("a unidade no menu, para o painel inteiro", () => {
   it("escolha inicial: a guardada se ainda valer; senão, a primeira; sem unidades, nenhuma", () => {
@@ -11,19 +12,16 @@ describe("a unidade no menu, para o painel inteiro", () => {
   });
 
   it("o menu mostra só o que a pessoa pode fazer na unidade escolhida", () => {
-    const profiles = [
-      { profile: "reception" as const, unitId: "u1" },
-      { profile: "scheduler" as const, unitId: "u2" },
-    ];
-    const labels = (u: string) => panelMenu(profilesInUnit(profiles, u)).map((i) => i.label);
+    const mine = [...access("reception", "u1"), ...access("scheduler", "u2")];
+    const labels = (u: string) => panelMenu(accessInUnit(mine, u)).map((i) => i.label);
     expect(labels("u1")).toEqual(["Atendimentos do dia", "QR de entrada"]);
     expect(labels("u2")).toEqual(["Agendamento"]);
   });
 
   it("perfil do município (unidade nula) vale em toda unidade", () => {
-    const profiles = [{ profile: "sms_management" as const, unitId: null }];
-    expect(profilesInUnit(profiles, "u9")).toEqual(profiles);
-    expect(profilesInUnit(profiles, null)).toEqual(profiles);
+    const mine = access("sms_management", null);
+    expect(accessInUnit(mine, "u9")).toEqual(mine);
+    expect(accessInUnit(mine, null)).toEqual(mine);
   });
 
   it("o que acontece hoje na unidade, em palavras", () => {

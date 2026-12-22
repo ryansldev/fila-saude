@@ -1,5 +1,4 @@
-import { assignmentUnitKey } from "@fila-saude/domain";
-import { assignmentsSchema, staffUserInputSchema } from "@fila-saude/schemas/user";
+import { staffUserInputSchema } from "@fila-saude/schemas/user";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api";
 import { errorMessage, sendingErrors, validateClient } from "@/lib/forms/errors";
@@ -22,20 +21,9 @@ import {
   validDay,
 } from "@/lib/forms/session";
 import { configForSending, inheritedField } from "@/lib/forms/unit";
-import {
-  accessLines,
-  accessOptions,
-  assignableUnits,
-  canRegister,
-  filterStaff,
-  grantableRoles,
-  initials,
-  registrationProblems,
-  searchStaff,
-  staffPage,
-  unitsText,
-} from "@/lib/forms/user";
+import { initials, searchStaff, staffPage } from "@/lib/forms/user";
 import { panelMenu } from "@/lib/navigation";
+import { access } from "./access";
 
 describe("erros da API nos formulários", () => {
   it("erro 400 da API aparece no campo certo", () => {
@@ -46,7 +34,7 @@ describe("erros da API nos formulários", () => {
     });
   });
   it("409 ultimo_gestor e login_em_uso mostram a mensagem", () => {
-    expect(errorMessage(new ApiError(409, "last_manager"))).toMatch(/último gestor/i);
+    expect(errorMessage(new ApiError(409, "last_manager"))).toMatch(/última pessoa na gestão/i);
     expect(errorMessage(new ApiError(409, "login_in_use"))).toMatch(/login já está em uso/i);
   });
   it("409 servico_com_entradas mostra quantas entradas", () => {
@@ -92,40 +80,6 @@ describe("unidade", () => {
   it("limpar um valor próprio envia null e volta a herdar", () => {
     expect(configForSending({ windowK: "", toleranceMin: "" }, ["toleranceMin"])).toEqual({ toleranceMin: null });
     expect(configForSending({ windowK: "4" }, [])).toEqual({ windowK: 4 });
-  });
-});
-
-describe("equipe", () => {
-  const sms = { unitLinks: [], roles: [{ role: "sms_management" as const, unitId: null }] };
-  const manager = { unitLinks: [], roles: [{ role: "unit_manager" as const, unitId: "u1" }] };
-  const units = [
-    { id: "u1", name: "UBS 1" },
-    { id: "u2", name: "UBS 2" },
-  ];
-
-  it("RN-PERF-04: o formulário só oferece o que quem está logado pode conceder", () => {
-    expect(grantableRoles(sms)).toEqual(["sms_management", "sms_regulation", "unit_manager", "scheduler"]);
-    expect(grantableRoles(manager)).toEqual(["scheduler"]);
-    expect(assignableUnits(sms, units).map((u) => u.id)).toEqual(["u1", "u2"]);
-    expect(assignableUnits(manager, units).map((u) => u.id)).toEqual(["u1"]);
-  });
-
-  it("ocupação exige a unidade; função de gerente exige a unidade; nada marcado pede ao menos uma", () => {
-    expect(registrationProblems(sms, { unitLinks: [], roles: [] })).toEqual({
-      _: "Informe ao menos uma ocupação ou função.",
-    });
-    expect(registrationProblems(sms, { unitLinks: [], roles: [{ role: "unit_manager", unitId: null }] })).toEqual({
-      "roles.0.unitId": "Escolha a unidade.",
-    });
-    expect(registrationProblems(sms, { unitLinks: [{ unitId: "u1", occupation: "nurse" }], roles: [] })).toEqual({});
-  });
-
-  it("gerente que tenta cadastrar em outra UBS recebe o aviso antes de enviar", () => {
-    expect(
-      registrationProblems(manager, { unitLinks: [{ unitId: "u2", occupation: "physician" }], roles: [] }),
-    ).toEqual({
-      _: "Você só cadastra a equipe da sua unidade, sem função de gestão.",
-    });
   });
 });
 
@@ -319,10 +273,7 @@ describe("sessão", () => {
 
 describe("menu", () => {
   it("menu sem Regras do município; TVs entram na fatia 2", () => {
-    const labels = panelMenu([
-      { profile: "sms_management", unitId: null },
-      { profile: "unit_manager", unitId: "u1" },
-    ]).map((i) => i.label);
+    const labels = panelMenu([...access("sms_management", null), ...access("unit_manager", "u1")]).map((i) => i.label);
     expect(labels).not.toContain("Regras do município");
     expect(labels).toEqual([
       "Indicadores",
@@ -390,7 +341,7 @@ describe("validação no painel antes de enviar (revisão 2026-11-13)", () => {
       login: "maria silva",
       name: "",
       password: "curta",
-      unitLinks: [],
+      occupation: null,
       roles: [],
     });
     expect(r?.fields.login).toMatch(/letras sem acento/);
@@ -401,7 +352,7 @@ describe("validação no painel antes de enviar (revisão 2026-11-13)", () => {
         login: "maria",
         name: "Maria",
         password: "segredo12",
-        unitLinks: [],
+        occupation: null,
         roles: [],
       }),
     ).toBeNull();
@@ -412,18 +363,6 @@ describe("sessões do dia", () => {
   it("pede à API o intervalo do dia no fuso da unidade, com from e until", () => {
     expect(sessionsOfDayPath("u1", "2026-11-17", "America/Sao_Paulo")).toBe(
       "/v1/panel/units/u1/sessions?from=2026-11-17T03%3A00%3A00.000Z&until=2026-11-18T03%3A00%3A00.000Z",
-    );
-  });
-});
-
-describe("unidade de um vínculo ou função", () => {
-  it("o erro chega na linha certa do editor", () => {
-    const e = validateClient(assignmentsSchema, {
-      unitLinks: [{ unitId: "", occupation: "nurse" }],
-      roles: [{ role: "scheduler", unitId: "x" }],
-    });
-    expect(Object.keys(e?.fields ?? {})).toEqual(
-      expect.arrayContaining([assignmentUnitKey("unitLinks", 0), assignmentUnitKey("roles", 0)]),
     );
   });
 });
@@ -463,59 +402,11 @@ describe("sessão provisória com caminho (AD-085)", async () => {
 });
 
 describe("lista da equipe", () => {
-  it("o acesso, uma linha por função: a gestão primeiro e a mesma função em duas unidades numa linha só", () => {
-    const both = {
-      unitLinks: [
-        { unitId: "u1", occupation: "nurse" as const },
-        { unitId: "u2", occupation: "nurse" as const },
-      ],
-      roles: [
-        { role: "scheduler" as const, unitId: "u1" },
-        { role: "sms_regulation" as const, unitId: null },
-      ],
-    };
-    const lines = accessLines(both, (id) => (id === "u1" ? "UBS Centro" : "Unidade Mista"));
-    expect(lines.map((l) => [l.key, l.management, unitsText(l.units)])).toEqual([
-      ["sms_regulation", true, "Todo o município"],
-      ["nurse", false, "UBS Centro e Unidade Mista"],
-      ["scheduler", false, "UBS Centro"],
-    ]);
-    expect(unitsText(["A", "B", "C"])).toBe("A e mais 2");
-  });
-
-  it("a lista em ordem alfabética, com filtro de unidade e de função", () => {
-    const person = (name: string, unitId: string, occupation: "nurse" | "reception") => ({
-      name,
-      login: name.toLowerCase(),
-      unitLinks: [{ unitId, occupation }],
-      roles: [],
-    });
-    const team = [person("Zeca", "u1", "nurse"), person("Ágata", "u2", "nurse"), person("Bia", "u1", "reception")];
-    const names = (f: object) => filterStaff(team, { term: "", unit: "", access: "", ...f }).map((u) => u.name);
-    expect(names({})).toEqual(["Ágata", "Bia", "Zeca"]);
-    expect(names({ unit: "u1" })).toEqual(["Bia", "Zeca"]);
-    expect(names({ unit: "u1", access: "nurse" })).toEqual(["Zeca"]);
-    expect(accessOptions(team).map((o) => o.value)).toEqual(["nurse", "reception"]);
-  });
-
   it("a página da lista volta para a última que existe quando a lista encolhe", () => {
     const list = Array.from({ length: 41 }, (_, i) => i);
     expect(staffPage(list, 1)).toMatchObject({ current: 1, last: 2, text: "Mostrando 21 a 40 de 41" });
     expect(staffPage(list, 9)).toMatchObject({ rows: [40], current: 2, text: "Mostrando 41 a 41 de 41" });
     expect(staffPage([], 3)).toMatchObject({ rows: [], current: 0, last: 0 });
-  });
-
-  it("RN-PERF-04: o gerente não muda a si mesmo nem quem também trabalha fora das unidades dele", () => {
-    const manager = { unitLinks: [], roles: [{ role: "unit_manager" as const, unitId: "u1" }] };
-    const at = (...ids: string[]) => ({
-      unitLinks: ids.map((unitId) => ({ unitId, occupation: "nurse" as const })),
-      roles: [],
-    });
-    expect([
-      canRegister(manager, at("u1")),
-      canRegister(manager, at("u1", "u2")),
-      canRegister(manager, manager),
-    ]).toEqual([true, false, false]);
   });
 
   it("a busca acha pelo nome sem acento e pelo login", () => {

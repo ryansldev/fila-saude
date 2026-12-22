@@ -7,7 +7,7 @@ import { panelContext } from "infra/panel/action";
 import { require } from "infra/panel/guard";
 import { networkIndicators } from "infra/queue/indicators";
 
-// AD-096, IND-04: os Indicadores da rede no período. Sem unidade, só passa quem tem o perfil no município (a gestão da SMS).
+// AD-096, IND-04: os Indicadores da rede no período. Sem unidade, só passa quem tem a permissão no município (a gestão da SMS).
 const canView = require("view_unit_metrics");
 
 export default async function (app: FastifyInstance) {

@@ -19,7 +19,6 @@ import { staffUser } from "infra/database/municipal/schema/auth";
 import { queue } from "infra/database/municipal/schema/queue";
 import { room, roomOccupant } from "infra/database/municipal/schema/room";
 import { session, sessionRoom } from "infra/database/municipal/schema/session";
-import { unitLink } from "infra/database/municipal/schema/staff";
 import { unit } from "infra/database/municipal/schema/unit";
 import type { TenantDatabase } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
@@ -180,7 +179,7 @@ async function forScreen(
 }
 
 /** Entrar, sair e avisar não dependem da fila de agora: só de operar alguma estação na unidade. */
-const inUnit = (ctx: ActionContext, unitId: string) => caveatsOf(ctx, unitId, null);
+const inUnit = (ctx: ActionContext) => caveatsOf(ctx, null);
 
 /**
  * Entrar na sala (AD-086): a livre ocupa, a parada há 30 min só com `takeOver`, até 3 por hora. Uma pessoa, uma sala:
@@ -205,9 +204,9 @@ export async function enterRoom(
       action: OPERATE,
       target: { kind: "room", id: roomId },
       unitId: e.unitId,
-      // Entrar não depende da fila de agora (a sala de "mais tarde hoje" pode chamar agora outra ocupação): quem não
+      // Entrar não depende da fila de agora (a sala de "mais tarde hoje" pode chamar agora outra profissão): quem não
       // atende a fila só não chama, e a estação mostra por quê.
-      caveats: inUnit(ctx, e.unitId),
+      caveats: inUnit(ctx),
       data: () => ({
         command: state === "took_over" ? "take_over" : state === "stayed" ? "stay" : "enter",
         ...(from ? { from } : {}),
@@ -303,7 +302,7 @@ export async function leaveRoom(ctx: ActionContext, roomId: string): Promise<voi
       action: OPERATE,
       target: { kind: "room", id: roomId },
       unitId: e.unitId,
-      caveats: inUnit(ctx, e.unitId),
+      caveats: inUnit(ctx),
       data: () => ({ command: "leave" }),
     },
     async (tx) => {
@@ -339,7 +338,7 @@ export async function notMe(ctx: ActionContext, roomId: string): Promise<void> {
       action: OPERATE,
       target: { kind: "room", id: roomId },
       unitId: e.unitId,
-      caveats: inUnit(ctx, e.unitId),
+      caveats: inUnit(ctx),
       data: () => ({ command: "not_me", occupant: occupant.userId }),
     },
     async (tx) => {
@@ -496,7 +495,7 @@ export async function occupantForScreen(db: TenantDatabase, roomId: string, me: 
 export async function stationRooms(ctx: ActionContext, unitId: string): Promise<StationRooms> {
   const u = await requireUnit(ctx.db, unitId);
   // A lista é de quem opera alguma estação na unidade; a fila de cada sala diz depois se a pessoa a atende.
-  if (!(await allowed(ctx.actor.profiles, OPERATE, unitId, caveatsOf(ctx, unitId, null))))
+  if (!(await allowed(ctx.actor.permissions, OPERATE, unitId, caveatsOf(ctx, null))))
     throw new ApiError(403, "no_permission");
   const rooms = await ctx.db
     .select({ id: room.id, name: room.name })
@@ -527,14 +526,11 @@ export async function stationRooms(ctx: ActionContext, unitId: string): Promise<
       ),
     )
     .orderBy(asc(session.start));
-  const mine = new Set(
-    (
-      await ctx.db
-        .select({ occupation: unitLink.occupation })
-        .from(unitLink)
-        .where(and(eq(unitLink.userId, ctx.actor.userId), eq(unitLink.unitId, unitId)))
-    ).map((l) => l.occupation as string),
-  );
+  const [me] = await ctx.db
+    .select({ occupation: staffUser.occupation })
+    .from(staffUser)
+    .where(eq(staffUser.id, ctx.actor.userId));
+  const mine = me?.occupation;
   const ids = rooms.map((r) => r.id);
   const occupied = new Set(
     ids.length === 0
@@ -553,8 +549,8 @@ export async function stationRooms(ctx: ActionContext, unitId: string): Promise<
     const slot = (s: (typeof own)[number]) => ({
       queueId: s.queueId,
       queue: s.queue,
-      occupations: s.occupations as StationRooms["rooms"][number]["later"][number]["occupations"],
-      serves: s.occupations.some((o) => mine.has(o)),
+      occupations: s.occupations,
+      serves: mine != null && s.occupations.includes(mine),
       from: s.start.toISOString(),
       until: s.end.toISOString(),
     });

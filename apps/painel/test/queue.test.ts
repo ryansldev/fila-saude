@@ -16,11 +16,12 @@ import {
   validFilter,
   waitNumbers,
 } from "@/lib/queue";
+import { access } from "./access";
 
 describe("atendimentos do dia no painel (T3.4, T3.7)", () => {
   it("botões pela matriz e pela unidade do perfil (PD-38)", () => {
-    const manager = [{ profile: "unit_manager" as const, unitId: "u1" }];
-    const reception = [{ profile: "reception" as const, unitId: "u1" }];
+    const manager = access("unit_manager", "u1");
+    const reception = access("reception", "u1");
     expect(queueActions(manager, "u1", "planned")).toEqual({ open: true, close: false, attendance: false });
     expect(queueActions(manager, "u1", "open")).toEqual({ open: false, close: true, attendance: false });
     expect(queueActions(manager, "u2", "planned").open).toBe(false);

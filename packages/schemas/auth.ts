@@ -1,6 +1,6 @@
 import z from "zod";
 import { cpfSchema } from "./cpf";
-import { assignmentsSchema, scopedProfileSchema } from "./user.ts";
+import { assignmentsSchema, scopedPermissionSchema } from "./user.ts";
 
 // "Hoje" no fuso do Brasil (AAAA-MM-DD), para a data de nascimento não ficar no futuro.
 function todaySaoPaulo() {
@@ -41,13 +41,12 @@ export const patientRegistrationSchema = z.object({
 
 export type PatientRegistration = z.infer<typeof patientRegistrationSchema>;
 
-// PD-23 / RN-PERF-01: `GET /v1/painel/eu`: ocupações e funções, e os papéis de permissão que saem delas
-// (`perfis`). O painel nunca tem o papel paciente.
+// PD-23 / RN-PERF-01: `GET /v1/panel/me`: a profissão e os papéis, e as permissões que saem deles, por unidade.
 export const staffMeSchema = assignmentsSchema.extend({
   id: z.string(),
   name: z.string(),
   login: z.string(),
-  profiles: z.array(scopedProfileSchema),
+  permissions: z.array(scopedPermissionSchema),
 });
 
 export type StaffMe = z.infer<typeof staffMeSchema>;

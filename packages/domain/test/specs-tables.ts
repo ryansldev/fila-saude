@@ -159,33 +159,37 @@ export function readTables(): RowSpec[] {
   return rows;
 }
 
-export const MATRIX_PROFILES = [
-  "patient",
-  "sms_management",
-  "sms_regulation",
-  "unit_manager",
-  "scheduler",
-  "reception",
-  "nurse",
-  "nursing_technician",
-  "care",
-  "physician",
+export const MATRIX_PERMISSIONS = [
+  "manage_municipality",
+  "regulate",
+  "manage_team",
+  "configure_unit",
+  "manage_sessions",
+  "view_metrics",
+  "receive_patients",
+  "schedule_waitlist",
+  "call_patients",
+  "classify_risk",
+  "nursing_answers",
+  "refer_outside",
 ] as const;
 
 export type MatrixRowSpec = { text: string; cells: string[] };
 
 const MATRIX_HEADER = [
   "Ação",
-  "Paciente",
-  "Gestão SMS",
-  "Regulação SMS",
-  "Gerente da UBS",
+  "Gestão municipal",
+  "Regulação municipal",
+  "Cuidar da equipe",
+  "Configurar",
+  "Sessões",
+  "Indicadores",
+  "Receber",
   "Agendar",
-  "Recepção",
-  "Enfermeiro",
-  "Técnico de enfermagem",
-  "Atendimento",
-  "Médico",
+  "Chamar",
+  "Classificar (enfermeiro)",
+  "Respostas (enfermagem)",
+  "Encaminhar (médico)",
 ];
 
 const rowCells = (row: string): string[] =>
@@ -195,10 +199,10 @@ const rowCells = (row: string): string[] =>
     .split("|")
     .map((x) => x.trim());
 
-/** Linhas da matriz de `specs/permissoes` (texto da ação + as 9 células, na ordem das colunas). */
+/** Linhas da matriz de `specs/permissoes` (texto da ação + as células, na ordem das colunas). */
 export function readMatrix(): MatrixRowSpec[] {
   const text = readFileSync(resolve(ROOT, "permissoes", "spec.md"), "utf8").split("\n");
-  const start = text.findIndex((l) => /^\|\s*Ação\s*\|\s*Paciente\s*\|/.test(l));
+  const start = text.findIndex((l) => /^\|\s*Ação\s*\|\s*Gestão municipal\s*\|/.test(l));
   if (start < 0) throw new Error("matriz de permissões não encontrada");
   const header = rowCells(text[start] ?? "");
   if (header.join("|") !== MATRIX_HEADER.join("|")) {
@@ -207,7 +211,7 @@ export function readMatrix(): MatrixRowSpec[] {
   const rows: MatrixRowSpec[] = [];
   for (let i = start + 2; i < text.length && (text[i] ?? "").startsWith("|"); i++) {
     const c = rowCells(text[i] ?? "");
-    if (c.length !== 1 + MATRIX_PROFILES.length)
+    if (c.length !== 1 + MATRIX_PERMISSIONS.length)
       throw new Error(`linha da matriz com ${c.length - 1} células: ${c[0]}`);
     rows.push({ text: c[0] ?? "", cells: c.slice(1) });
   }

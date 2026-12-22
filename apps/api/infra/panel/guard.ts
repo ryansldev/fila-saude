@@ -1,34 +1,33 @@
-import { type Action, conditions } from "@fila-saude/domain";
+import { type Action, conditions, type ScopedPermission } from "@fila-saude/domain";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { ApiError } from "infra/errors";
 import { isPanelRoute, isUnder } from "infra/routes/versions";
-import type { ScopedProfile } from "./profiles";
 import { staffUser } from "./session";
 
 // Texto da ressalva na MATRIZ → conferência feita pela rota.
 export type Caveats = Partial<Record<string, () => boolean | Promise<boolean>>>;
 
-// PD-38: contam os perfis de escopo município e, com unidade, os da mesma unidade.
+// PD-38: contam as permissões do município e, com unidade, as da mesma unidade.
 export function conditionsInUnit(
-  profiles: ScopedProfile[],
+  permissions: ScopedPermission[],
   action: Action,
   unitId: string | null,
 ): "free" | string[] | null {
-  const valid = profiles.filter((p) => p.unitId === null || (unitId !== null && p.unitId === unitId));
+  const valid = permissions.filter((p) => p.unitId === null || (unitId !== null && p.unitId === unitId));
   return conditions(
-    valid.map((p) => p.profile),
+    valid.map((p) => p.permission),
     action,
   );
 }
 
 // P1 / PD-38: fechado por padrão — ressalva só passa com conferência que devolve true.
 export async function allowed(
-  profiles: ScopedProfile[],
+  permissions: ScopedPermission[],
   action: Action,
   unitId: string | null,
   caveats: Caveats = {},
 ): Promise<boolean> {
-  const c = conditionsInUnit(profiles, action, unitId);
+  const c = conditionsInUnit(permissions, action, unitId);
   if (c === null) return false;
   if (c === "free") return true;
   for (const r of c) {
@@ -50,7 +49,7 @@ export function require(action: Action, options: Options = {}) {
     const user = await staffUser(req);
     if (!user) throw new ApiError(401, "not_authenticated");
     const unitId = options.unit ? await options.unit(req) : null;
-    if (!(await allowed(user.profiles, action, unitId, options.caveats?.(req)))) {
+    if (!(await allowed(user.permissions, action, unitId, options.caveats?.(req)))) {
       throw new ApiError(403, "no_permission");
     }
   };

@@ -1,6 +1,6 @@
 import { userRole } from "infra/database/municipal/schema/staff";
 import orchestrator from "tests/orchestrator";
-import { unitManagerRoles } from "tests/panel";
+import { grant, occupation, sms, unitManagerRoles } from "tests/panel";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let a: string;
@@ -16,26 +16,27 @@ beforeAll(async () => {
 afterAll(() => orchestrator.dropMunicipalities());
 
 describe("GET /v1/panel/me", () => {
-  it("T1.9: eu devolve os perfis com escopo", async () => {
+  it("T1.9: eu devolve os papéis e as permissões, cada uma com o seu alcance", async () => {
     const cookie = await orchestrator.loginManager(a);
     const r = await orchestrator.panelRequest(a, "GET", "/v1/panel/me", { cookie });
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({
       login: "gestor",
-      roles: [{ role: "sms_management", unitId: null }],
-      profiles: [{ profile: "sms_management", unitId: null }],
+      ...sms(),
+      permissions: [{ permission: "manage_municipality", unitId: null }],
     });
   });
 
-  it("RN-PERF-01: enfermeira que também agenda tem os dois papéis", async () => {
-    const u = await orchestrator.createUserWithProfiles(a, "dupla", {
-      unitLinks: [{ unitId, occupation: "nurse" }],
-      roles: [{ role: "scheduler", unitId }],
-    });
+  it("RN-PERF-01: enfermeira que também agenda soma os dois papéis e o que é da profissão", async () => {
+    const u = await orchestrator.createUserWithProfiles(a, "dupla", occupation(unitId, "nurse", "scheduler"));
     const cookie = await orchestrator.loginStaff(a, u.login, u.password);
     const r = await orchestrator.panelRequest(a, "GET", "/v1/panel/me", { cookie });
-    expect(r.body.profiles).toHaveLength(2);
-    expect(r.body.profiles.map((p: { profile: string }) => p.profile).sort()).toEqual(["nurse", "scheduler"]);
+    expect(r.body.permissions.map((p: { permission: string }) => p.permission).sort()).toEqual([
+      "call_patients",
+      "classify_risk",
+      "nursing_answers",
+      "schedule_waitlist",
+    ]);
   });
 
   it("sem sessão → 401; cookie do paciente da central → 401", async () => {
@@ -47,13 +48,13 @@ describe("GET /v1/panel/me", () => {
   it("modelo: SMS com unidade e gerente sem unidade recusados pelo banco", async () => {
     const db = orchestrator.municipalityDatabase(a);
     const u = await orchestrator.createUserWithProfiles(a, "escopo", unitManagerRoles(unitId));
-    await expect(db.insert(userRole).values({ userId: u.id, role: "sms_management", unitId })).rejects.toThrow();
-    await expect(db.insert(userRole).values({ userId: u.id, role: "unit_manager", unitId: null })).rejects.toThrow();
+    await expect(db.insert(userRole).values({ userId: u.id, ...grant("sms_management", unitId) })).rejects.toThrow();
+    await expect(db.insert(userRole).values({ userId: u.id, ...grant("unit_manager", null) })).rejects.toThrow();
   });
 
-  it("perfil de A não aparece no eu de B", async () => {
+  it("acesso de A não aparece no eu de B", async () => {
     const cookieB = await orchestrator.loginManager(b);
     const r = await orchestrator.panelRequest(b, "GET", "/v1/panel/me", { cookie: cookieB });
-    expect(r.body.profiles).toEqual([{ profile: "sms_management", unitId: null }]);
+    expect(r.body.permissions).toEqual([{ permission: "manage_municipality", unitId: null }]);
   });
 });

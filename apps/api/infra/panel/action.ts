@@ -1,26 +1,26 @@
-import type { Action } from "@fila-saude/domain";
+import type { Action, ScopedPermission } from "@fila-saude/domain";
 import type { FastifyInstance, FastifyRequest, RouteOptions } from "fastify";
 import { audit } from "infra/database/municipal/schema/audit";
 import type { TenantDb, TenantTx } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
 import { notifyUnit } from "infra/live/notify";
 import { isPanelRoute } from "infra/routes/versions";
+import { userAccess } from "./access";
 import { allowed, type Caveats, isPanelAuth } from "./guard";
-import { type ScopedProfile, userProfiles } from "./profiles";
 import { staffUser } from "./session";
 
 // PD-41: quem faz, onde e quando. Rotas e scripts passam pelo mesmo contexto.
-export type ActionContext = { db: TenantDb; actor: { userId: string; profiles: ScopedProfile[] }; now: number };
+export type ActionContext = { db: TenantDb; actor: { userId: string; permissions: ScopedPermission[] }; now: number };
 
 export async function panelContext(req: FastifyRequest): Promise<ActionContext> {
   if (!req.tenant) await req.server.requireTenant(req);
   const user = await staffUser(req);
   if (!user || !req.tenant) throw new ApiError(401, "not_authenticated");
-  return { db: req.tenant.db, actor: { userId: user.id, profiles: user.profiles }, now: Date.now() };
+  return { db: req.tenant.db, actor: { userId: user.id, permissions: user.permissions }, now: Date.now() };
 }
 
 export async function userContext(db: TenantDb, userId: string, now: number): Promise<ActionContext> {
-  return { db, actor: { userId, profiles: await userProfiles(db, userId) }, now };
+  return { db, actor: { userId, permissions: await userAccess(db, userId) }, now };
 }
 
 export type ActionMeta<T> = {
@@ -40,7 +40,7 @@ export async function runAction<T>(
   fn: (tx: TenantTx) => Promise<T>,
 ): Promise<T> {
   if (meta.requiresReason && !meta.reason?.trim()) throw new ApiError(400, "reason_required");
-  if (!(await allowed(ctx.actor.profiles, meta.action, meta.unitId ?? null, meta.caveats))) {
+  if (!(await allowed(ctx.actor.permissions, meta.action, meta.unitId ?? null, meta.caveats))) {
     throw new ApiError(403, "no_permission");
   }
   return ctx.db.transaction(async (tx) => {

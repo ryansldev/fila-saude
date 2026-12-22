@@ -53,7 +53,7 @@ const ANSWER_MESSAGES: Record<string, string> = {
 const answerError = (code: string) => new ApiError(409, code, undefined, ANSWER_MESSAGES[code]);
 
 async function requireScheduler(ctx: ActionContext, unitId: string) {
-  if (!(await allowed(ctx.actor.profiles, SCHEDULE, unitId))) throw new ApiError(403, "no_permission");
+  if (!(await allowed(ctx.actor.permissions, SCHEDULE, unitId))) throw new ApiError(403, "no_permission");
 }
 
 async function sessionWithUnit(db: TenantDatabase, sessionId: string) {

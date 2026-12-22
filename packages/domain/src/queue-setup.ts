@@ -18,7 +18,7 @@ export type QueueSetup = {
   channels: { channel: Channel; releaseBefore: ReleaseBefore }[];
   /** Classificação de risco: só o enfermeiro atende (RN-PERF-05). */
   classifiesRisk: boolean;
-  /** As ocupações que chamam nas salas desta fila. */
+  /** As profissões que chamam nas salas desta fila. */
   occupations: Occupation[];
   /** As filas para onde a pessoa pode ir ao terminar aqui; vazio, o atendimento termina aqui. */
   destinations: string[];
