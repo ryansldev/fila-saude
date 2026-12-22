@@ -35,6 +35,7 @@ export function RoomPicker({
         onChange={setSearch}
         label="Buscar sala ou fila"
         placeholder="buscar sala ou fila, como consultório 12 ou cardiologia"
+        className="sm:w-md"
       />
       <Notice text={error} />
       {g.empty ? (

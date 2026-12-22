@@ -492,7 +492,7 @@ function Summary({ m, name }: { m: Indicators; name: string }) {
           {summaryHeadline(name, m)}
         </h2>
         {/* As pílulas dos 4 números comparam com o período anterior: a data dele aparece uma vez só, aqui. */}
-        <p className="text-sm text-muted-foreground">Variações: {versus(m)}.</p>
+        <p className="text-sm text-muted-foreground">Variações: {versus(m).replace(/\.$/, "")}.</p>
       </div>
       <section aria-label="Números do período" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {KPIS.map((c) => {
