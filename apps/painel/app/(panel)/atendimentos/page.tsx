@@ -1,25 +1,45 @@
 "use client";
 
 import { attendanceInputSchema, type TodayItem, type TodayList } from "@fila-saude/schemas/queue";
+import { StatusDot } from "@fila-saude/ui/components/badge";
 import { Button } from "@fila-saude/ui/components/button";
 import { Card } from "@fila-saude/ui/components/card";
-import { Empty, EmptyDescription } from "@fila-saude/ui/components/empty";
 import { Filters } from "@fila-saude/ui/components/filters";
 import { SearchField } from "@fila-saude/ui/components/input-group";
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@fila-saude/ui/components/item";
 import { PageHeader } from "@fila-saude/ui/components/shell";
-import { ArmchairIcon, CheckIcon, HouseIcon, MegaphoneIcon, StethoscopeIcon, TriangleAlertIcon } from "lucide-react";
+import { notify } from "@fila-saude/ui/components/sonner";
+import { Stat, StatGroup } from "@fila-saude/ui/components/stat";
+import { Segmented } from "@fila-saude/ui/components/toggle-group";
+import { CircleStopIcon, DoorOpenIcon, ListIcon, PlayIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useAsk, useConfirm } from "@/components/dialogs";
+import { useConfirm } from "@/components/dialogs";
 import { Notice } from "@/components/form";
-import { SessionState } from "@/components/page";
-import { QueueGroup } from "@/components/queue/queue-group";
-import { QueueRow } from "@/components/queue/queue-row";
+import { type AttendanceAnswer, PersonPanel } from "@/components/queue/person-panel";
+import { QueueTable } from "@/components/queue/queue-table";
 import { useApi } from "@/lib/api-context";
 import { useCurrentUnit } from "@/lib/current-unit";
 import { errorMessage, validateClient } from "@/lib/forms/errors";
-import { emptyQueue, groupQueue, queueActions, searchQueue, sessionPill, validFilter } from "@/lib/queue";
+import {
+  emptyQueue,
+  type Place,
+  queueActions,
+  queueByPlace,
+  roomText,
+  searchQueue,
+  sessionPill,
+  validFilter,
+  waitNumbers,
+} from "@/lib/queue";
 import { useMe } from "@/lib/session";
 import { useQuery } from "@/lib/use-query";
+
+const NOBODY: Record<Exclude<Place, "all">, string> = {
+  check: "Ninguém para conferir.",
+  unit: "Ninguém na unidade agora.",
+  home: "Ninguém em casa esperando a vez.",
+  gone: "Ninguém saiu ainda.",
+};
 
 const FILTER_KEY = "fila-painel:filtro-da-fila";
 
@@ -32,14 +52,13 @@ function readFilter(): string | null {
 }
 
 /**
- * Atendimentos do dia (caminho C do design system): a unidade inteira numa fila só, para a recepção no
- * balcão — busca por nome, senha ou CPF, pílulas por serviço e, em cada linha, há quanto tempo a
- * pessoa espera. Abrir e encerrar sessão só aparece com um serviço escolhido.
+ * Atendimentos do dia: a unidade inteira numa fila só, para a recepção no balcão. As pílulas escolhem o serviço (e só
+ * com um escolhido dá para abrir e encerrar a sessão); a lista filtra por lugar; a busca olha o dia todo, sem os
+ * filtros, para ninguém "sumir"; cada linha abre a gaveta da pessoa, onde a presença é marcada.
  */
 export default function TodayListPage() {
   const api = useApi();
   const confirm = useConfirm();
-  const ask = useAsk();
   const me = useMe();
   const { current, unit } = useCurrentUnit([
     "open_cancel_close_session",
@@ -51,13 +70,26 @@ export default function TodayListPage() {
     live: true,
   });
   const [filter, setFilter] = useState<string>("todas");
+  const [place, setPlace] = useState<Place>("all");
   const [term, setTerm] = useState("");
-  // AD-087: o erro fica onde a pessoa agiu: na linha da pessoa (`id` do item) ou na faixa da sessão (`session`).
+  // `key` nova a cada abertura: a gaveta começa do zero. Ela segue montada ao fechar, até a animação acabar.
+  const [opened, setOpened] = useState<{ person: TodayItem; key: number } | null>(null);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [moved, setMoved] = useState<string | null>(null);
+  // AD-087: o erro fica onde a pessoa agiu: na gaveta da pessoa (`id` do item) ou no topo (`session`).
   const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
   const errorFor = (id: string) => (rowError?.id === id ? rowError.text : null);
-  // O erro é da unidade em que aconteceu: trocar de unidade o apaga.
+  // O erro e a gaveta são da unidade em que se abriram: trocar de unidade os apaga.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `current` é o gatilho.
-  useEffect(() => setRowError(null), [current]);
+  useEffect(() => {
+    setRowError(null);
+    setPanelOpen(false);
+  }, [current]);
+  useEffect(() => {
+    if (!moved) return;
+    const t = setTimeout(() => setMoved(null), 1800);
+    return () => clearTimeout(t);
+  }, [moved]);
 
   const sessions = queue.detail?.sessions ?? [];
   // O filtro guardado só vale se a sessão ainda está entre as de hoje.
@@ -69,6 +101,8 @@ export default function TodayListPage() {
 
   function chooseFilter(id: string) {
     setFilter(id);
+    setPlace("all");
+    setTerm("");
     try {
       localStorage.setItem(FILTER_KEY, id);
     } catch {
@@ -83,194 +117,246 @@ export default function TodayListPage() {
   const canAttendance = can("open").attendance;
   const now = queue.detail ? Date.parse(queue.detail.now) : Date.now();
 
-  async function act(where: string, path: string, body: unknown, question?: Parameters<typeof confirm>[0]) {
-    if (question && !(await confirm(question))) return;
+  async function act(where: string, path: string, body: unknown): Promise<boolean> {
     try {
       await api.post(path, body);
       setRowError(null);
       queue.reload();
+      return true;
     } catch (e) {
       setRowError({ id: where, text: errorMessage(e) });
+      return false;
     }
   }
 
-  async function attendance(i: TodayItem, body: { result: "matches" | "does_not_match"; reason?: string }) {
-    const request = { entryId: i.entryId, ...body };
+  async function changeSession(id: string, event: "open" | "close") {
+    const question =
+      event === "open"
+        ? { title: "Abrir a sessão agora?", action: "Abrir", icon: PlayIcon }
+        : {
+            title: "Encerrar a sessão?",
+            description: "Quem ainda está na fila vai ser remanejado ou levar falta.",
+            action: "Encerrar",
+            icon: CircleStopIcon,
+            danger: true,
+          };
+    if (!(await confirm(question))) return;
+    if (await act("session", `/v1/panel/sessions/${id}/${event}`, {}))
+      notify.ok(event === "open" ? "Sessão aberta." : "Sessão encerrada.");
+  }
+
+  async function answer(i: TodayItem, a: AttendanceAnswer) {
+    const request = { entryId: i.entryId, ...a };
     const invalid = validateClient(attendanceInputSchema, request);
     if (invalid)
       return setRowError({
         id: i.id,
         text: invalid.general ?? Object.values(invalid.fields)[0] ?? "Confira os dados.",
       });
-    await act(i.id, `/v1/panel/sessions/${i.sessionId}/attendance`, request);
+    if (!(await act(i.id, `/v1/panel/sessions/${i.sessionId}/attendance`, request))) return;
+    setPanelOpen(false);
+    setMoved(i.id);
+    notify.ok(a.result === "matches" ? `Presença de ${i.name} marcada.` : `${i.name} saiu da fila de hoje, sem falta.`);
   }
 
-  async function notMatches(i: TodayItem) {
-    // AD-039: recusar tira da fila de hoje, sem falta; sempre com motivo.
-    const reason = await ask({
-      title: "Documentos não conferem",
-      description: "A pessoa sai da fila de hoje, sem falta.",
-      label: "Motivo",
-      action: "Não confere",
-    });
-    if (reason) await attendance(i, { result: "does_not_match", reason });
+  function openPerson(person: TodayItem) {
+    setRowError(null);
+    setOpened((o) => ({ person, key: (o?.key ?? 0) + 1 }));
+    setPanelOpen(true);
   }
 
-  const fromFilter = (queue.detail?.items ?? []).filter((i) => filter === "todas" || i.sessionId === filter);
-  const found = searchQueue(fromFilter, term);
-  const g = groupQueue(found);
-  const totalInQueue = sessions.reduce((n, s) => n + s.counts.inQueue, 0);
-  const options = [
-    { id: "todas", label: "Todas", detail: String(totalInQueue) },
-    ...sessions.map((s) => ({ id: s.id, icon: StethoscopeIcon, ...sessionPill(s, timeZone) })),
+  const items = queue.detail?.items ?? [];
+  const mine = items.filter((i) => filter === "todas" || i.sessionId === filter);
+  const rooms = (queue.detail?.rooms ?? []).filter((r) => filter === "todas" || r.sessionId === filter);
+  const numbers = waitNumbers(mine, now);
+  const byPlace = queueByPlace(mine);
+  const searching = term.trim() !== "";
+  const found = queueByPlace(searchQueue(items, term));
+  const shown = searching ? [...found.all, ...found.gone] : byPlace[place];
+  const pending = !searching && place === "all" ? byPlace.check : [];
+  const person = opened && (items.find((i) => i.id === opened.person.id) ?? opened.person);
+  const places: { id: Place; label: string }[] = [
+    { id: "all", label: `Todos ${byPlace.all.length}` },
+    { id: "check", label: `Para conferir ${byPlace.check.length}` },
+    { id: "unit", label: `Na unidade ${byPlace.unit.length}` },
+    { id: "home", label: `Em casa ${byPlace.home.length}` },
+    { id: "gone", label: `Já saíram ${byPlace.gone.length}` },
   ];
+  const options = [
+    { id: "todas", label: "Todas", detail: String(sessions.reduce((n, s) => n + s.counts.inQueue, 0)) },
+    ...sessions.map((s) => ({ id: s.id, ...sessionPill(s, timeZone) })),
+  ];
+  const nobody = searching
+    ? `Ninguém com "${term.trim()}" na fila de hoje.`
+    : place !== "all"
+      ? NOBODY[place]
+      : mine.length > 0
+        ? "Todos já saíram da fila."
+        : emptyQueue(session ? [session] : sessions, timeZone, !session && can("planned").open);
+  const allowed = session ? can(session.state) : null;
 
   return (
-    <div className="flex w-full flex-col gap-5">
+    <div className="flex w-full flex-col gap-6">
       <PageHeader
         title="Atendimentos do dia"
         description={unit?.name}
         actions={
-          <SearchField label="Buscar na fila" placeholder="Buscar nome, senha ou CPF" value={term} onChange={setTerm} />
+          session && allowed?.open ? (
+            <Button icon={PlayIcon} onClick={() => void changeSession(session.id, "open")}>
+              Abrir sessão
+            </Button>
+          ) : session && allowed?.close ? (
+            <Button
+              variant="outlineDanger"
+              icon={CircleStopIcon}
+              onClick={() => void changeSession(session.id, "close")}
+            >
+              Encerrar sessão
+            </Button>
+          ) : null
         }
       />
       <Notice text={queue.error} />
+      <Notice text={errorFor("session")} />
 
       {queue.detail && sessions.length === 0 ? (
         <p className="text-neutral-600">Nenhuma sessão hoje nesta unidade.</p>
       ) : null}
 
       {sessions.length > 0 ? (
-        <Filters label="Serviço" options={options} current={filter} change={chooseFilter} />
-      ) : null}
-
-      {session && (can(session.state).open || can(session.state).close) ? (
-        <Card size="sm" className="flex-row flex-wrap items-center gap-3 px-4">
-          <SessionState state={session.state} />
-          <span className="text-sm text-neutral-700">
-            <strong>{session.taken}</strong>
-            {session.slots === null ? " inscritos" : ` de ${session.slots} vagas ocupadas`}
-          </span>
-          {session.reserve > 0 ? (
-            <span className="text-sm text-muted-foreground">{session.reserve} na reserva</span>
-          ) : null}
-          <div className="flex-1" />
-          {can(session.state).open ? (
-            <Button
-              size="compact"
-              onClick={() =>
-                act(
-                  "session",
-                  `/v1/panel/sessions/${session.id}/open`,
-                  {},
-                  {
-                    title: "Abrir a sessão agora?",
-                    action: "Abrir",
-                  },
-                )
-              }
-            >
-              Abrir sessão
-            </Button>
-          ) : null}
-          {can(session.state).close ? (
-            <Button
-              size="compact"
-              variant="outlineDanger"
-              onClick={() =>
-                act(
-                  "session",
-                  `/v1/panel/sessions/${session.id}/close`,
-                  {},
-                  {
-                    title: "Encerrar a sessão?",
-                    description: "Quem ainda está na fila vai ser remanejado ou levar falta.",
-                    action: "Encerrar",
-                    danger: true,
-                  },
-                )
-              }
-            >
-              Encerrar sessão
-            </Button>
-          ) : null}
-          {errorFor("session") ? (
-            <div className="basis-full">
-              <Notice text={errorFor("session")} />
-            </div>
-          ) : null}
-        </Card>
-      ) : null}
-
-      {sessions.length > 0 && fromFilter.length === 0 ? (
-        <Empty>
-          <EmptyDescription>
-            {emptyQueue(session ? [session] : sessions, timeZone, !session && can("planned").open)}
-          </EmptyDescription>
-        </Empty>
-      ) : null}
-      {fromFilter.length > 0 && found.length === 0 ? (
-        <p className="text-neutral-600">Ninguém com &quot;{term.trim()}&quot; na fila de hoje.</p>
-      ) : null}
-
-      <div className="flex flex-col gap-4">
-        <QueueGroup title="Esperando a recepção" icon={TriangleAlertIcon} total={g.reception.length} tone="alert">
-          {g.reception.map((i) => (
-            <QueueRow
-              key={i.id}
-              i={i}
-              now={now}
-              document={canAttendance}
-              error={errorFor(i.id)}
-              actions={
-                canAttendance ? (
+        <>
+          <Filters label="Serviço" options={options} current={filter} change={chooseFilter} />
+          <StatGroup
+            aria-label="Números de agora"
+            className={
+              session ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-3 lg:grid-cols-3 xl:grid-cols-3 max-sm:[&>*]:px-3"
+            }
+          >
+            <Stat label="Esperando" value={numbers.waiting} />
+            <Stat label="Espera média" value={numbers.average} unit="min" />
+            <Stat label="Maior espera" value={numbers.longest} unit="min" />
+            {session ? (
+              <Stat
+                label={session.slots === null ? "Inscritos" : "Vagas ocupadas"}
+                value={session.taken}
+                unit={[
+                  session.slots === null ? "" : `de ${session.slots}`,
+                  session.reserve > 0 ? `+ ${session.reserve} na reserva` : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+              />
+            ) : null}
+          </StatGroup>
+          <div className="grid items-start gap-6 min-[1400px]:grid-cols-[minmax(0,1fr)_17rem]">
+            <Card role="region" aria-label="Fila de agora" className="gap-0 py-0">
+              <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 max-sm:px-4">
+                {/* No celular, o filtro rola para o lado em vez de quebrar. */}
+                <div className="max-w-full overflow-x-auto [&>*]:w-max [&>*]:max-w-none [&>*]:flex-nowrap">
+                  <Segmented
+                    label="Onde a pessoa está"
+                    options={places}
+                    current={searching ? ("" as Place) : place}
+                    change={(p) => {
+                      setPlace(p);
+                      setTerm("");
+                    }}
+                  />
+                </div>
+                {/* Enter abre a pessoa quando só sobrou uma. */}
+                <form
+                  className="max-sm:w-full"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const [only, other] = shown;
+                    if (searching && only && !other) openPerson(only);
+                  }}
+                >
+                  <SearchField
+                    className="sm:w-56"
+                    label="Buscar no dia todo"
+                    placeholder="Nome, senha ou CPF"
+                    value={term}
+                    onChange={setTerm}
+                  />
+                </form>
+              </div>
+              <p
+                role="status"
+                className={
+                  searching && shown.length > 0 ? "px-5 pb-3 text-sm text-muted-foreground max-sm:px-4" : "sr-only"
+                }
+              >
+                {searching
+                  ? `${shown.length} ${shown.length === 1 ? "pessoa encontrada" : "pessoas encontradas"} no dia todo`
+                  : ""}
+              </p>
+              <QueueTable
+                pending={pending}
+                rest={shown.slice(pending.length)}
+                longest={waitNumbers(items, now).longest ?? 0}
+                now={now}
+                moved={moved}
+                onOpen={openPerson}
+                empty={
                   <>
-                    <Button size="compact" variant="dangerText" onClick={() => notMatches(i)}>
-                      Não confere
-                    </Button>
-                    <Button size="compact" variant="success" onClick={() => attendance(i, { result: "matches" })}>
-                      Confere, marcar presença
-                    </Button>
+                    <p>{nobody}</p>
+                    {searching || place !== "all" || session ? (
+                      <Button
+                        variant="secondary"
+                        size="compact"
+                        icon={ListIcon}
+                        className="mt-3"
+                        onClick={() => chooseFilter("todas")}
+                      >
+                        Ver a fila toda
+                      </Button>
+                    ) : null}
                   </>
-                ) : null
-              }
-            />
-          ))}
-        </QueueGroup>
-        <QueueGroup title="Chamado agora" icon={MegaphoneIcon} total={g.called.length} tone="called">
-          {g.called.map((i) => (
-            <QueueRow key={i.id} i={i} now={now} document={false} />
-          ))}
-        </QueueGroup>
-        <QueueGroup title="Na unidade" icon={ArmchairIcon} total={g.inUnit.length}>
-          {g.inUnit.map((i) => (
-            <QueueRow key={i.id} i={i} now={now} document={false} />
-          ))}
-        </QueueGroup>
-        <QueueGroup title="A caminho" icon={HouseIcon} total={g.onTheWay.length}>
-          {g.onTheWay.map((i) => (
-            <QueueRow
-              key={i.id}
-              i={i}
-              now={now}
-              document={canAttendance}
-              error={errorFor(i.id)}
-              actions={
-                canAttendance ? (
-                  <Button size="compact" variant="secondary" onClick={() => attendance(i, { result: "matches" })}>
-                    Marcar presença
-                  </Button>
-                ) : null
-              }
-            />
-          ))}
-        </QueueGroup>
-        <QueueGroup title="Atendidos e encerrados" icon={CheckIcon} total={g.closed.length} collapsed>
-          {g.closed.map((i) => (
-            <QueueRow key={i.id} i={i} now={now} document={false} />
-          ))}
-        </QueueGroup>
-      </div>
+                }
+              />
+            </Card>
+            <Card role="region" aria-label="Salas agora" className="gap-0 py-0">
+              <h2 className="border-b px-5 py-4 text-base font-semibold">Salas agora</h2>
+              {rooms.length === 0 ? <p className="px-5 py-4 text-muted-foreground">Nenhuma sala agora.</p> : null}
+              <ul className="p-2 empty:hidden">
+                {rooms.map((r) => {
+                  const now = roomText(r, timeZone);
+                  return (
+                    <li key={r.id}>
+                      <Item>
+                        <ItemMedia variant="tile">
+                          <DoorOpenIcon aria-hidden />
+                        </ItemMedia>
+                        <ItemContent>
+                          <ItemTitle className="text-base">{r.name}</ItemTitle>
+                          <ItemDescription className="ds-num flex items-center gap-1.5">
+                            <StatusDot tone={now.tone} />
+                            {now.text}
+                          </ItemDescription>
+                        </ItemContent>
+                      </Item>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Card>
+          </div>
+        </>
+      ) : null}
+
+      {opened && person ? (
+        <PersonPanel
+          key={opened.key}
+          person={person}
+          open={panelOpen}
+          now={now}
+          canAttendance={canAttendance}
+          error={errorFor(person.id)}
+          onClose={() => setPanelOpen(false)}
+          onAnswer={answer}
+        />
+      ) : null}
     </div>
   );
 }

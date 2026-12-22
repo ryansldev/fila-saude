@@ -29,6 +29,7 @@ import { ApiError } from "infra/errors";
 import { type ActionContext, runAction } from "infra/panel/action";
 import { conditionsInUnit } from "infra/panel/guard";
 import { buildDay, inSession, readDay } from "./day";
+import { roomsToday } from "./occupancy";
 import { stageOf } from "./path";
 
 // "52998224725" → "•••.982.247-••": o bastante para conferir com o documento sem expor o CPF inteiro.
@@ -382,5 +383,9 @@ export async function todayList(ctx: ActionContext, unitId: string): Promise<Tod
       });
     }
   }
-  return { now: new Date(ctx.now).toISOString(), sessions, items };
+  const open = loaded
+    .filter(({ s }) => s.state === "open")
+    .map(({ s, day }) => ({ id: s.id, roomIds: s.rooms.map((r) => r.roomId), day }));
+  const rooms = await roomsToday(ctx.db, today.rooms, open, ctx.now);
+  return { now: new Date(ctx.now).toISOString(), sessions, items, rooms };
 }

@@ -1,16 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
-  documentText,
+  documentFacts,
   emptyQueue,
   groupQueue,
   guardianText,
   minutesSince,
   queueActions,
+  queueByPlace,
+  roomText,
   rowContext,
   searchQueue,
   sessionPill,
+  situation,
   stopwatch,
   validFilter,
+  waitNumbers,
 } from "@/lib/queue";
 
 describe("atendimentos do dia no painel (T3.4, T3.7)", () => {
@@ -33,12 +37,64 @@ describe("atendimentos do dia no painel (T3.4, T3.7)", () => {
 
 describe("presença pela recepção (RN-PRES-03, RN-FILA-05), revisão 2026-11-13", () => {
   it("CPF mascarado e nascimento em dd/mm/aaaa para comparar com o documento", () => {
-    // Duas informações, duas partes na linha (nada de "Info · Info").
-    expect(documentText({ birthDate: "1990-05-05", cpf: "•••.982.247-••" })).toEqual([
-      "nasc. 05/05/1990",
-      "CPF •••.982.247-••",
+    expect(documentFacts({ birthDate: "1990-05-05", cpf: "•••.982.247-••" })).toEqual([
+      ["Nascimento", "05/05/1990"],
+      ["CPF", "•••.982.247-••"],
     ]);
-    expect(documentText({ birthDate: "1990-05-05", cpf: null })).toEqual(["nasc. 05/05/1990", "sem CPF"]);
+    expect(documentFacts({ birthDate: "1990-05-05", cpf: null })[1]).toEqual(["CPF", "Não informado"]);
+  });
+});
+
+describe("atendimentos do dia em tabela (redesenho 2026-12-21)", () => {
+  const ago = (min: number) => new Date(NOW - min * 60_000).toISOString();
+  const p = (ticket: string, state: string, since: string | null = null, pendingChecks: string[] = []) => ({
+    ticket,
+    state,
+    since,
+    pendingChecks,
+  });
+  const items = [
+    p("A-1", "present", ago(5)),
+    p("A-2", "present", null),
+    p("A-3", "present", ago(40)),
+    p("A-4", "called", ago(1)),
+    p("A-5", "remote"),
+    p("A-6", "remote", null, ["account"]),
+    p("A-7", "done_in_queue"),
+  ];
+  const tickets = (l: { ticket: string }[]) => l.map((i) => i.ticket);
+
+  it("por lugar: na unidade, os chamados e quem espera há mais tempo; 'todos' não conta quem já saiu", () => {
+    const g = queueByPlace(items);
+    expect(tickets(g.check)).toEqual(["A-6"]);
+    expect(tickets(g.unit)).toEqual(["A-4", "A-3", "A-1", "A-2"]);
+    expect(tickets(g.home)).toEqual(["A-5"]);
+    expect(tickets(g.gone)).toEqual(["A-7"]);
+    expect(tickets(g.all)).toEqual([...tickets(g.check), ...tickets(g.unit), ...tickets(g.home)]);
+  });
+
+  it("os números: conta quem espera, mas só mede quem tem hora; sem ninguém, sem medida", () => {
+    expect(waitNumbers(items, NOW)).toEqual({ waiting: 3, average: 23, longest: 40 });
+    expect(waitNumbers([], NOW)).toEqual({ waiting: 0, average: null, longest: null });
+  });
+
+  it("a situação sempre tem palavra; o chamado leva a sala", () => {
+    const s = (state: string, pendingChecks: string[] = []) => situation({ state, pendingChecks, room: "Sala 1" });
+    expect(s("called")).toEqual({ label: "Chamado", detail: "Sala 1", tone: "success" });
+    expect(s("remote", ["account"]).label).toBe("Para conferir");
+    expect([s("remote").label, s("present").label, s("left_queue").label]).toEqual([
+      "Em casa",
+      "Esperando",
+      "Saiu da fila",
+    ]);
+  });
+
+  it("a sala: a senha de quem está nela, a volta da pausa no fuso da unidade, livre ou vazia", () => {
+    const r = (state: "serving" | "paused" | "ready" | "empty", x = {}) =>
+      roomText({ state, ticket: null, until: null, ...x }, "America/Sao_Paulo").text;
+    expect(r("serving", { ticket: "A-006" })).toBe("Com A-006");
+    expect(r("paused", { until: "2026-12-21T12:30:00.000Z" })).toBe("Pausa até 09:30");
+    expect([r("paused"), r("ready"), r("empty")]).toEqual(["Em pausa", "Livre para chamar", "Vazia"]);
   });
 });
 
@@ -140,6 +196,9 @@ describe("linha de Atendimentos do dia", () => {
       time: null,
       tone: "alert",
     });
+    expect(rowContext({ ...base, pendingChecks: ["account", "priority"] }, NOW).text).toBe(
+      "conferir a conta e a prioridade",
+    );
     expect(rowContext({ ...base, state: "present", since: null }, NOW).time).toBeNull();
   });
 });

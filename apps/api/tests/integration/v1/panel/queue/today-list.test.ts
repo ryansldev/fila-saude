@@ -96,4 +96,24 @@ describe("fila de hoje da unidade inteira (Fila do dia, caminho C)", () => {
     expect(ana.since).toEqual(expect.any(String));
     expect(r.body.sessions.find((s: { queue: string }) => s.queue === "Clínico").counts.called).toBe(1);
   });
+
+  it("as salas com a situação e a senha, sem o nome de ninguém, também para a recepção", async () => {
+    // A enfermeira está na Sala 1 com a Ana chamada (caso acima); as outras salas estão vazias.
+    const r = await todayList(reception);
+    const byName = Object.fromEntries(r.body.rooms.map((x: { name: string }) => [x.name, x]));
+    const ticket = r.body.items.find((i: { name: string }) => i.name === "Ana Clínico").ticket;
+    expect(byName["Sala 1"]).toEqual({
+      id: c.e1,
+      name: "Sala 1",
+      sessionId: c.sessionId,
+      state: "serving",
+      ticket,
+      until: null,
+    });
+    expect(byName["Sala de procedimentos"]).toMatchObject({ sessionId: dressingsId, state: "empty", ticket: null });
+
+    await c.request("POST", `/v1/panel/rooms/${c.e1}/finish`, c.nurse, {});
+    const ready = (await todayList(reception)).body.rooms.find((x: { id: string }) => x.id === c.e1);
+    expect(ready).toMatchObject({ state: "ready", ticket: null });
+  });
 });

@@ -114,6 +114,7 @@ export type Option = { value: string; label: string };
 
 /** Lista de escolha (Select do shadcn). Valor vazio = nada escolhido, mostra o `placeholder`. */
 export function Selection({
+  label,
   value,
   onChange,
   options,
@@ -121,6 +122,8 @@ export function Selection({
   disabled,
   className,
 }: {
+  /** O nome para o leitor de tela, quando não há um `FormField` em volta (um filtro). */
+  label?: string;
   value: string;
   onChange: (v: string) => void;
   options: Option[];
@@ -136,7 +139,12 @@ export function Selection({
       items={options.map((o) => ({ value: o.value, label: o.label }))}
       disabled={disabled ?? false}
     >
-      <SelectTrigger id={field?.id} aria-invalid={field?.invalid || undefined} className={className ?? "w-full"}>
+      <SelectTrigger
+        id={field?.id}
+        aria-label={label}
+        aria-invalid={field?.invalid || undefined}
+        className={className ?? "w-full"}
+      >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>

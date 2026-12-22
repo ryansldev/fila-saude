@@ -10,7 +10,7 @@ import {
   pausedAt,
   type SessionDay,
 } from "@fila-saude/domain";
-import type { EnteredRoom, RoomOccupancy, StationRooms } from "@fila-saude/schemas/queue";
+import type { EnteredRoom, RoomOccupancy, StationRooms, TodayRoom } from "@fila-saude/schemas/queue";
 import { and, asc, count, desc, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import { CONFIGURE, requireUnit } from "infra/config/common";
 import { requireRoom } from "infra/config/rooms";
@@ -583,6 +583,36 @@ export async function stationRooms(ctx: ActionContext, unitId: string): Promise<
     takeOversLastHour: takeOvers,
     rooms: list,
   };
+}
+
+/**
+ * As salas em Atendimentos do dia, para quem está no balcão: a situação e a senha, sem nenhum nome. `open` são as
+ * sessões abertas, da mais antiga para a mais recente, com o dia já lido (com duas na sala, vale a mais recente).
+ */
+export async function roomsToday(
+  db: TenantDatabase,
+  rooms: { id: string; name: string }[],
+  open: { id: string; roomIds: string[]; day: SessionDay | null }[],
+  now: number,
+): Promise<TodayRoom[]> {
+  const ids = rooms.map((r) => r.id);
+  const rows =
+    ids.length === 0
+      ? []
+      : await db.select({ id: roomOccupant.roomId }).from(roomOccupant).where(inArray(roomOccupant.roomId, ids));
+  const occupied = new Set(rows.map((o) => o.id));
+  return Promise.all(
+    rooms.map(async ({ id, name }) => {
+      const cur = open.findLast((s) => s.roomIds.includes(id));
+      const state = roomNow(cur?.day ?? null, id, now);
+      const base = { id, name, sessionId: cur?.id ?? null, ticket: null, until: null };
+      if (state.called) return { ...base, state: "serving" as const, ticket: state.called.item.ticket };
+      if (!occupied.has(id) || !(await occupantOf(db, id, now))) return { ...base, state: "empty" as const };
+      if (!state.paused) return { ...base, state: "ready" as const };
+      const until = state.pausedUntil === null ? null : new Date(state.pausedUntil).toISOString();
+      return { ...base, state: "paused" as const, until };
+    }),
+  );
 }
 
 function startOfLocalDay(now: number, timeZone: string): number {

@@ -595,6 +595,12 @@ Você, 2026-12-21, com imagens de painéis de referência: "se inspira nesse lay
 
 **Por quê:** o quadro separa o que é navegação do que é trabalho e deixa o cabeçalho de cada tela no mesmo lugar; o cartão grande dá ao número principal o gráfico que dá para ler.
 
+### AD-109 · Atendimentos do dia em tabela com gaveta, e a saída segura com o foco
+2026-12-21 · ativa · Muda: a lista em grupos do [fila-do-dia](features/design-system/fila-do-dia.md), o verde para confirmar e a posição do "Voltar" nas confirmações
+Você, 2026-12-21, no protótipo da tela: "siga o DS"; "futuramente, vai ter foto de rg e etc entao talvez valha a pena pensar em um drawer"; "talvez colocar o success como azul normal"; "deixa o nao confere como autofocus e a direita (cancelar sempre como acao primária)"; e "aprovado, pode aplicar". **Fica:** uma tabela só, com quem falta conferir num grupo no topo; toda linha abre uma gaveta, onde a recepção compara o documento e marca a presença; a busca olha o dia todo, sem os filtros; ao lado, as salas com a situação e a senha, para toda a equipe da unidade, sem o nome do paciente nem de quem está na sala. Nas decisões (confirmações e a gaveta), a saída segura ("Não confere", "Cancelar", "Voltar") fica à direita e com o foco, e confirmar é o azul da ação principal, à esquerda. Os formulários (salvar) seguem como estavam.
+
+**Por quê:** a busca presa ao filtro dizia "ninguém" para quem estava na fila de outro serviço; a gaveta tem lugar para a foto do documento; e um Enter apressado não marca presença nem encerra sessão. **Custo:** pelo teclado, "Confere" fica um Shift+Tab antes.
+
 ## Arquitetura
 
 As decisões PD-01..PD-13 estão na tabela de decisões do [plan](features/mvp-filas/plan.md#1-decisões-de-arquitetura), com o porquê de cada uma. Todas ativas.

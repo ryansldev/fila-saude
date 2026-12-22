@@ -508,8 +508,23 @@ export const todayListSchema = z.object({
       room: z.string().nullable(),
     }),
   ),
+  /** As salas da unidade, para a recepção dizer se vai demorar: sem o nome do paciente nem de quem está na sala. */
+  rooms: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      /** A sessão aberta em que a sala chama agora; `null` sem nenhuma. */
+      sessionId: z.uuid().nullable(),
+      state: z.enum(["serving", "paused", "ready", "empty"]),
+      /** A senha de quem está chamado (`serving`). */
+      ticket: z.string().nullable(),
+      /** A volta da pausa (`paused`), quando se sabe. */
+      until: z.iso.datetime().nullable(),
+    }),
+  ),
 });
 export type TodayList = z.infer<typeof todayListSchema>;
+export type TodayRoom = TodayList["rooms"][number];
 export type TodaySession = TodayList["sessions"][number];
 export type TodayItem = TodayList["items"][number];
 
