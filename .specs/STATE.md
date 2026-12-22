@@ -5,12 +5,13 @@ Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha c
 ## Onde estamos (2026-12-22)
 
 - **v0.1 na `main`** (PR #33, fatias 0 a 4).
-- **Pré-cadastro** (fatia 5, AD-111, [plano arquivado](arquivo/planos/pre-cadastro/plano.md)): pronto em `feat/pre-registration`, esperando a sua revisão da PR. Em produção, a API pede a `DOCUMENT_KEY` (ver o README).
+- **Pré-cadastro** (fatia 5, AD-111, [plano arquivado](arquivo/planos/pre-cadastro/plano.md)): na `main` (PR #69). Em produção, a API pede a `DOCUMENT_KEY` (ver o README).
+- **Balcão** (AD-112, AD-113): a recepção inclui quem está sem o app, na fila de hoje ou na lista de espera, com uma pergunta curta por vez e o papel da senha. Pronto, esperando a sua revisão da PR #70.
 - **Docs públicas da API na `main`** (PR #34; AD-066 a AD-069): guias e a referência da API v1 em `/docs` do `apps/web`, gerada das rotas (`npm run docs:openapi`).
 - **Revisão de UI com o design system:** feita tela a tela no painel e no app ([features/design-system/](features/design-system/)); o site novo na `main` (PR #54).
 - **Revisão de UI da jornada da demo** (painel do gestor, app, TV) na `main` (PR #66; AD-101, AD-102).
 - **Design system completo da web** (AD-103, [plano arquivado](arquivo/planos/ds-web/plano.md)) e **acesso da equipe por funções com permissões** (AD-110, [desenho arquivado](arquivo/planos/acesso-simples/spec.md)): na `main` (PR #67).
-- **Testes (2026-12-22):** API 672, domínio 800, painel 384, app 231, schemas 110, design 19, web 20, ui 2; lint limpo. **Processo (AD-092, AD-093):** a IA decide com critério e lista o que decidiu ("Decidi sem perguntar") no relatório da entrega; perguntas só de produto, todas no começo.
+- **Testes (2026-12-22):** API 689, domínio 802, painel 399, app 231, schemas 110, design 19, web 20, ui 2; lint limpo. **Processo (AD-092, AD-093):** a IA decide com critério e lista o que decidiu ("Decidi sem perguntar") no relatório da entrega; perguntas só de produto, todas no começo.
 
 ## Esperando você
 
@@ -31,7 +32,7 @@ Ordem aprovada (você, 2026-12-09, pela matriz de Eisenhower; o critério de urg
 4. **Duas chamadas** (substitui a PA5, AD-100): na `main` (PR #65).
 5. **Salas:** a fatia 7 (transferência) e a limpeza do [plano](features/mvp-filas/plano-salas.md).
 6. **Segurança** (AD-086: pentest simulado, stress e correções). Vira urgente com um piloto assinado.
-7. **Pré-cadastro** (fatia 5): pronto (acima). O cadastro na recepção, para quem não tem celular, vem com o Balcão.
+7. **Pré-cadastro** (fatia 5): na `main`. O **Balcão** (T7.1): pronto (acima). Em seguida, o ensaio completo da demo, com os dois pacientes: com e sem celular.
 8. **Canais de entrada** (fatia 8 das salas): espera a D6.
 
 ## Fora do código

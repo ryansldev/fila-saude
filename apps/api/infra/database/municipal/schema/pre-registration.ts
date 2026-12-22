@@ -7,7 +7,8 @@ const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 
 export const preRegistrationState = pgEnum("pre_registration_state", ["sent", "validated", "refused"]);
 
-// RN-PRE-01..04: um por pessoa em cada unidade. `sent_by` é a conta (no central, sem chave estrangeira) que enviou.
+// RN-PRE-01..04: um por pessoa em cada unidade. `sent_by` é a conta (no central, sem chave estrangeira) que
+// enviou; nulo, feito na recepção (AD-112).
 export const preRegistration = pgTable(
   "pre_registration",
   {
@@ -18,10 +19,11 @@ export const preRegistration = pgTable(
     localPersonId: uuid("local_person_id")
       .notNull()
       .references(() => localPerson.id),
-    sentBy: text("sent_by").notNull(),
+    sentBy: text("sent_by"),
     code: text("code").notNull(),
     state: preRegistrationState("state").notNull(),
-    address: jsonb("address").$type<Address>().notNull(),
+    /** Nulo: sem endereço fixo, ou a unidade não pede. */
+    address: jsonb("address").$type<Address>(),
     susCard: text("sus_card"),
     sentAt: timestamp("sent_at", { withTimezone: true }).notNull(),
     /** Quem conferiu e quando, para validar ou recusar. */

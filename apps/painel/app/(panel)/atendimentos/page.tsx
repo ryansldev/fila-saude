@@ -11,10 +11,11 @@ import { PageHeader } from "@fila-saude/ui/components/shell";
 import { notify } from "@fila-saude/ui/components/sonner";
 import { Stat, StatGroup } from "@fila-saude/ui/components/stat";
 import { Segmented } from "@fila-saude/ui/components/toggle-group";
-import { CircleStopIcon, DoorOpenIcon, IdCardIcon, ListIcon, PlayIcon } from "lucide-react";
+import { CircleStopIcon, DoorOpenIcon, IdCardIcon, ListIcon, PlayIcon, UserPlusIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import { Notice } from "@/components/form";
+import { DeskPanel } from "@/components/queue/desk-panel";
 import { type AttendanceAnswer, PersonPanel } from "@/components/queue/person-panel";
 import { PreRegistrationPanel } from "@/components/queue/pre-registration";
 import { QueueTable } from "@/components/queue/queue-table";
@@ -77,7 +78,9 @@ export default function TodayListPage() {
   // `key` nova a cada abertura: a gaveta começa do zero. Ela segue montada ao fechar, até a animação acabar.
   const [opened, setOpened] = useState<{ person: TodayItem; key: number } | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
-  const [checkingId, setCheckingId] = useState(false);
+  /** O ID a conferir: vazio, a recepção digita; `null`, fechado. */
+  const [checkingId, setCheckingId] = useState<string | null>(null);
+  const [desk, setDesk] = useState({ open: false, key: 0 });
   const [moved, setMoved] = useState<string | null>(null);
   // AD-087: o erro fica onde a pessoa agiu: na gaveta da pessoa (`id` do item) ou no topo (`session`).
   const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
@@ -87,7 +90,8 @@ export default function TodayListPage() {
   useEffect(() => {
     setRowError(null);
     setPanelOpen(false);
-    setCheckingId(false);
+    setCheckingId(null);
+    setDesk({ open: false, key: 0 });
   }, [current]);
   useEffect(() => {
     if (!moved) return;
@@ -207,9 +211,18 @@ export default function TodayListPage() {
         actions={
           <>
             {canAttendance ? (
-              <Button variant="secondary" icon={IdCardIcon} onClick={() => setCheckingId(true)}>
-                Conferir pré-cadastro
-              </Button>
+              <>
+                <Button variant="secondary" icon={IdCardIcon} onClick={() => setCheckingId("")}>
+                  Conferir pré-cadastro
+                </Button>
+                <Button
+                  variant="secondary"
+                  icon={UserPlusIcon}
+                  onClick={() => setDesk((d) => ({ open: true, key: d.key + 1 }))}
+                >
+                  Incluir na recepção
+                </Button>
+              </>
             ) : null}
             {session && allowed?.open ? (
               <Button icon={PlayIcon} onClick={() => void changeSession(session.id, "open")}>
@@ -367,21 +380,37 @@ export default function TodayListPage() {
           error={errorFor(person.id)}
           onClose={() => setPanelOpen(false)}
           onAnswer={answer}
+          onCheckDocument={(code) => {
+            setPanelOpen(false);
+            setCheckingId(code);
+          }}
         />
       ) : null}
-      {checkingId && current ? (
+      {desk.key > 0 && current ? (
+        <DeskPanel
+          key={`desk-${desk.key}`}
+          unitId={current}
+          unit={unit?.name ?? ""}
+          timeZone={timeZone}
+          open={desk.open}
+          onClose={() => setDesk((d) => ({ ...d, open: false }))}
+          onInclude={queue.reload}
+        />
+      ) : null}
+      {checkingId !== null && current ? (
         <PreRegistrationPanel
           unitId={current}
-          onClose={() => setCheckingId(false)}
+          initialCode={checkingId}
+          onClose={() => setCheckingId(null)}
           inQueue={(code) => {
             const person = entryByCode(items, sessions, code);
             if (!person) return false;
-            setCheckingId(false);
+            setCheckingId(null);
             openPerson(person);
             return true;
           }}
           onCheck={(text) => {
-            setCheckingId(false);
+            setCheckingId(null);
             notify.ok(text);
             queue.reload();
           }}

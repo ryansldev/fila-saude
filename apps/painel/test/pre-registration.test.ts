@@ -23,9 +23,16 @@ describe("pré-cadastro na recepção (RN-PRE-03)", () => {
     ]);
   });
 
+  it("sem endereço fixo", () => {
+    const d = { birthDate: "1950-05-05", cpf: null, phone: null, address: null, susCard: null };
+    expect(preRegistrationFacts(d).at(-1)).toEqual(["Endereço", "Não informado"]);
+  });
+
   it("depois de conferido, diz o que aconteceu", () => {
     expect(checkedText("sent")).toBeNull();
     expect(checkedText("validated")).toContain("apagada");
+    expect(checkedText("validated", true)).not.toContain("foto");
+    expect(checkedText("refused", true)).toContain("recepção");
     expect(checkedText("refused")).toContain("enviar de novo");
   });
 });

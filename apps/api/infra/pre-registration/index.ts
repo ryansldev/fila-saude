@@ -10,6 +10,7 @@ import type {
   PreRegistrationDetails,
   PreRegistrationInput,
 } from "@fila-saude/schemas/pre-registration";
+import type { Address } from "@fila-saude/schemas/unit";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { attemptErrors, SlidingLimit } from "infra/auth/attempts";
 import type { AuthenticatedPatient } from "infra/auth/patient-session";
@@ -181,16 +182,19 @@ function openPhoto(content: Buffer | null, id: string): string | null {
 }
 
 async function details({ r, p, photo }: Row): Promise<PreRegistrationDetails> {
-  const [account] = await database.select({ phone: patient.phone }).from(patient).where(eq(patient.id, r.sentBy));
+  const [account] = r.sentBy
+    ? await database.select({ phone: patient.phone }).from(patient).where(eq(patient.id, r.sentBy))
+    : [];
   return {
     code: r.code,
     state: r.state,
     person: p.name,
     birthDate: p.birthDate,
     cpf: p.cpf,
-    phone: account?.phone ?? null,
+    phone: account?.phone ?? p.phone,
     address: r.address,
     susCard: r.susCard,
+    atDesk: r.sentBy === null,
     photo: openPhoto(photo, r.id),
   };
 }
@@ -229,8 +233,37 @@ export async function resolvePreRegistration(
     .returning({ id: preRegistration.id, sentBy: preRegistration.sentBy });
   if (!row) return false;
   await tx.delete(preRegistrationPhoto).where(eq(preRegistrationPhoto.preRegistrationId, row.id));
-  await notifyPatient(tx, row.sentBy);
+  if (row.sentBy) await notifyPatient(tx, row.sentBy);
   return true;
+}
+
+/**
+ * AD-112: o cadastro feito na recepção, sem foto. Com o documento visto, já nasce validado (e resolve o que a pessoa
+ * tinha enviado pelo app); sem ele, fica para conferir pelo ID. `address` indefinido mantém o que havia.
+ */
+export async function registerAtDesk(
+  tx: TenantDatabase,
+  target: { unitId: string; localPersonId: string },
+  address: Address | null | undefined,
+  hasDocument: boolean,
+  ctx: ActionContext,
+): Promise<string> {
+  const at = new Date(ctx.now);
+  const checked = hasDocument
+    ? { state: "validated" as const, checkedBy: ctx.actor.userId, checkedAt: at }
+    : { state: "sent" as const };
+  const [row] = await tx
+    .insert(preRegistration)
+    .values({ ...target, code: await freeCode(tx), address: address ?? null, sentAt: at, ...checked })
+    .onConflictDoUpdate({
+      target: [preRegistration.unitId, preRegistration.localPersonId],
+      set: { ...checked, ...(address === undefined ? {} : { address }) },
+    })
+    .returning({ id: preRegistration.id, code: preRegistration.code, sentBy: preRegistration.sentBy });
+  if (!row) throw new Error("pré-cadastro não gravado");
+  await tx.delete(preRegistrationPhoto).where(eq(preRegistrationPhoto.preRegistrationId, row.id));
+  if (row.sentBy) await notifyPatient(tx, row.sentBy);
+  return row.code;
 }
 
 /** RN-ID-05: o documento visto pela recepção; a conta da própria pessoa fica verificada também na central. */
@@ -248,12 +281,25 @@ export async function verifyAccount(patientId: string, municipalityId: string | 
     .where(and(eq(patient.id, patientId), isNull(patient.verifiedAt)));
 }
 
+/** O CPF visto só na conferência. shortcut: não junta dois cadastros da mesma pessoa; fazer se o piloto pedir. */
+async function addCpf(tx: TenantDatabase, personId: string, cpf: string): Promise<void> {
+  const taken = await tx.select({ id: localPerson.id }).from(localPerson).where(eq(localPerson.cpf, cpf));
+  if (taken.length > 0)
+    throw new ApiError(
+      409,
+      "cpf_in_use",
+      undefined,
+      "Esse CPF já está em outro cadastro. Deixe o CPF em branco para conferir só este.",
+    );
+  await tx.update(localPerson).set({ cpf }).where(eq(localPerson.id, personId));
+}
+
 /** RN-PRE-03: a recepção confere pelo ID, fora da fila (é como se valida quem precisa de vínculo). */
 export async function checkPreRegistration(
   ctx: ActionContext,
   unitId: string,
   code: string,
-  data: { result: "matches" | "does_not_match"; reason?: string },
+  data: { result: "matches" | "does_not_match"; reason?: string; cpf?: string | null | undefined },
   municipalityId: string | null,
 ): Promise<PreRegistrationDetails> {
   const row = await runAction(
@@ -271,6 +317,7 @@ export async function checkPreRegistration(
       const state = data.result === "matches" ? "validated" : "refused";
       if (!(await resolvePreRegistration(tx, r, state, ctx)))
         throw new ApiError(409, "pre_registration_checked", undefined, "Este pré-cadastro já foi conferido.");
+      if (state === "validated" && data.cpf && !p.cpf) await addCpf(tx, p.id, data.cpf);
       if (state === "validated" && !(p.patientId && p.patientId === r.sentBy)) await verifyDocument(tx, p.id, ctx);
       return byCode(tx, unitId, code);
     },

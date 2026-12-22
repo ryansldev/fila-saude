@@ -83,6 +83,7 @@ async function read(ctx: ActionContext, units: { id: string; timeZone: string }[
             id: entry.id,
             createdAt: entry.createdAt,
             guardian: entry.guardianPatientId,
+            atDesk: entry.atDesk,
             personId: entry.localPersonId,
             birthDate: localPerson.birthDate,
           })
@@ -135,7 +136,7 @@ async function read(ctx: ActionContext, units: { id: string; timeZone: string }[
       date: localDate(r.start.getTime(), zone.get(r.unitId) ?? "UTC"),
       day: r.day,
     })),
-    viaApp: new Set(entries.filter((e) => e.guardian !== null).map((e) => e.id)),
+    viaApp: new Set(entries.filter((e) => e.guardian !== null && !e.atDesk).map((e) => e.id)),
     enteredAt: new Map(entries.map((e) => [e.id, e.createdAt.getTime()])),
     people: new Map(
       entries.flatMap((e) => (e.personId ? [[e.id, { personId: e.personId, birthDate: e.birthDate }] as const] : [])),

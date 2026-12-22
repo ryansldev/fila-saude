@@ -47,6 +47,8 @@ const comparableFirstName = (name: string) =>
     .toLowerCase()
     .split(/\s+/)[0] ?? "";
 
+export const sameFirstName = (a: string, b: string) => comparableFirstName(a) === comparableFirstName(b);
+
 /**
  * Quem informa um CPF já cadastrado precisa conhecer a pessoa: mesma data de nascimento e, para
  * "outra pessoa", mesmo primeiro nome. Senão, um CPF bastaria para ver o nome de alguém, ocupar a vaga
@@ -61,7 +63,7 @@ export async function personByCpf(db: TenantDatabase, p: InformedPerson) {
   // da conta: dados errados digitados por outra pessoa não o trancam fora.
   if (p.patientId && !existing.patientId) return existing;
   const otherAccount = p.patientId && existing.patientId && existing.patientId !== p.patientId;
-  const nameDiverges = !p.patientId && comparableFirstName(existing.name) !== comparableFirstName(p.name);
+  const nameDiverges = !p.patientId && !sameFirstName(existing.name, p.name);
   if (otherAccount || existing.birthDate !== p.birthDate || nameDiverges) {
     throw new ApiError(
       409,
@@ -120,6 +122,7 @@ export async function insertEntry(
   e: Entry,
   localPersonId: string,
   relationship: Relationship | null = null,
+  atDesk = false,
 ): Promise<void> {
   await db.insert(entry).values({
     id: e.id,
@@ -127,6 +130,7 @@ export async function insertEntry(
     localPersonId,
     guardianPatientId: e.guardianId,
     guardianRelationship: relationship,
+    atDesk,
     state: e.state,
     originalEntryDate: new Date(e.originalEntryDate),
     classification: e.classification,

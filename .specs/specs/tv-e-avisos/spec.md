@@ -17,7 +17,7 @@ Uma tela e uma fila por unidade no MVP, com todos os serviços.
 Botão **Iniciar painel** ao abrir, para liberar o som; depois, um som de aviso a cada chamada. Sem voz.
 
 **RN-TV-05 · Só senhas**
-A TV NÃO DEVE mostrar nomes de pacientes, nem o primeiro nome, só senhas. Quem é incluído no balcão recebe da recepção um papel com a senha, para conferir com a TV.
+A TV NÃO DEVE mostrar nomes de pacientes, nem o primeiro nome, só senhas. Quem é incluído no balcão recebe da recepção um papel com a senha, para conferir com a TV. O papel traz a unidade, o atendimento, o dia e a hora, onde esperar, o que fazer quando a senha aparecer e o ID de atendimento, sem o nome da pessoa; cabe em uma folha A4 ou na bobina de 80 mm.
 *Decisões: AD-012.*
 
 **RN-TV-06 · TV fraca**

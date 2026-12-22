@@ -1,6 +1,6 @@
 import type { Classification, LegalPriority } from "@fila-saude/domain";
 import { sql } from "drizzle-orm";
-import { integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { localPerson } from "./local-person";
 import { queue } from "./queue";
 import { session } from "./session";
@@ -40,6 +40,8 @@ export const entry = pgTable(
     guardianPatientId: text("guardian_patient_id"),
     /** Outra pessoa (2026-11-16): o que o responsável é dela (`legal_guardian`, `caregiver`, `family_or_friend`). */
     guardianRelationship: guardianRelationship("guardian_relationship"),
+    /** Incluída pela recepção (AD-112): não entrou pelo app, mesmo que a pessoa tenha conta. */
+    atDesk: boolean("at_desk").notNull().default(false),
     state: entryState("state").notNull(),
     originalEntryDate: timestamp("original_entry_date", { withTimezone: true }).notNull(),
     classification: jsonb("classification").$type<Classification>().notNull(),

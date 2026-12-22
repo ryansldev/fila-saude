@@ -1,4 +1,5 @@
 import z from "zod";
+import { cpfSchema } from "./cpf.ts";
 import { signUpInputSchema } from "./queue.ts";
 import { addressSchema } from "./unit.ts";
 
@@ -16,7 +17,7 @@ export const PHOTO_MAX_BASE64 = Math.ceil(PHOTO_MAX_BYTES / 3) * 4;
 // O endereço da unidade, escrito pela gestão, não tem limite; o que vem de uma conta de paciente, sim.
 export const STREET_MAX = 200;
 export const NEIGHBORHOOD_MAX = 100;
-const patientAddressSchema = addressSchema.extend({
+export const patientAddressSchema = addressSchema.extend({
   street: addressSchema.shape.street.max(STREET_MAX),
   neighborhood: addressSchema.shape.neighborhood.max(NEIGHBORHOOD_MAX),
 });
@@ -57,14 +58,18 @@ export const preRegistrationDetailsSchema = z.object({
   birthDate: z.string(),
   cpf: z.string().nullable(),
   phone: z.string().nullable(),
-  address: addressSchema,
+  /** `null`: sem endereço fixo, ou a unidade não pede. */
+  address: addressSchema.nullable(),
   susCard: z.string().nullable(),
+  /** Feito na recepção, para quem não usou o app: nunca teve foto. */
+  atDesk: z.boolean(),
   /** `data:image/...;base64,...` */
   photo: z.string().nullable(),
 });
 export type PreRegistrationDetails = z.infer<typeof preRegistrationDetailsSchema>;
 
 export const preRegistrationCheckSchema = z.discriminatedUnion("result", [
-  z.object({ result: z.literal("matches") }),
+  // `cpf`: visto no documento, para quem foi incluído na recepção sem ele.
+  z.object({ result: z.literal("matches"), cpf: cpfSchema.nullable().optional() }),
   z.object({ result: z.literal("does_not_match"), reason: z.string().trim().min(1).max(500) }),
 ]);

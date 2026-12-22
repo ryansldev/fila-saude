@@ -91,7 +91,12 @@ export default function Scheduling() {
       // Trocou de sessão durante o pedido: a vista é da anterior e não vai para a tela (a nova recarrega).
       if (sessionIdRef.current === asked) allocation.setDetail(r);
       setRowError(null);
-      notify.ok(`Vaga marcada para ${name}. O app pede a confirmação; se não responder, ligue.`);
+      const withoutApp = allocation.detail?.suggestion.find((x) => x.entryId === entryId)?.withoutApp;
+      notify.ok(
+        withoutApp
+          ? `Vaga marcada para ${name}. Ligue para avisar: não usa o app.`
+          : `Vaga marcada para ${name}. O app pede a confirmação; se não responder, ligue.`,
+      );
       callList.reload();
       list.reload();
       announceCallListChange();

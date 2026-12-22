@@ -4,3 +4,16 @@
 /* O tema do design system da web (AD-103, AD-104): tokens, Inter e as classes do `@fila-saude/ui`. */
 @import "@fila-saude/design/web.css";
 @source "../../../packages/ui/src";
+
+/* O papel da senha (recepção): na impressão sai só ele, sem o painel em volta nem o cabeçalho do navegador. */
+@page ticket {
+  margin: 0;
+}
+@media print {
+  body:has(> .print-paper) > :not(.print-paper) {
+    display: none;
+  }
+  .print-paper {
+    page: ticket;
+  }
+}

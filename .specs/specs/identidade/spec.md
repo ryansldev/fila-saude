@@ -53,4 +53,7 @@ O cadastro validado vale para todas as próximas idas àquela unidade, até ser 
 QUANDO o município ativar "uma unidade por vez" e o cadastro for validado numa unidade nova, O SISTEMA DEVE desativar o da antiga, arquivar as entradas dela e avisar o paciente para se inscrever de novo na nova unidade, com data nova. Não há fluxo próprio de transferência. Se o paciente tiver alocação ou consulta confirmada na unidade antiga, a validação na nova só é liberada depois dessa sessão ou se ele cancelar.
 
 **RN-PRE-06 · Sem app**
-Quem não tem app faz o pré-cadastro na recepção, que preenche os dados e fotografa os documentos.
+Quem está sem o app é cadastrado pela recepção, **sem foto**: ela vê o documento na hora, e o cadastro já nasce **validado**, com quem conferiu e quando. SE a pessoa não trouxe documento, a recepção marca isso, o CPF não é pedido e ela **entra na fila do mesmo jeito**; o cadastro fica por conferir, e a recepção confere depois, na gaveta da pessoa ou pelo ID de atendimento, podendo acrescentar o CPF visto no documento.
+O endereço é obrigatório onde a unidade exige pré-cadastro (RN-PRE-01), sem comprovante; quem não tem endereço fixo é dispensado dele. O CPF de quem já veio preenche o formulário. O documento corrige um nome ou nascimento nunca conferido; o que já foi conferido, ou é de uma conta, não muda por aqui.
+- *Dado* seu José sem celular e sem o RG, *quando* a recepção o inclui marcando "não trouxe documento", *então* ele entra presente, com senha, e o nome dele fica com "conferir documento" até alguém conferir.
+*Decisões: AD-112.*

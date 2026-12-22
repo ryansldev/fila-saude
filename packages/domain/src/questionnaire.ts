@@ -51,6 +51,11 @@ export function classify(answers: Answers, ageYears: number): Classification {
   return { level: "routine", rule: "Sem sinais de risco", support: false };
 }
 
+/** RN-RISCO-02: ter alguma condição de saúde muda o nível? Se não muda, a recepção não pergunta (AD-113). */
+export const conditionsMatter = (answers: Answers, ageYears: number): boolean =>
+  classify({ ...answers, conditions: [] }, ageYears).level !==
+  classify({ ...answers, conditions: ["diabetes"] }, ageYears).level;
+
 /**
  * Marca ou desmarca `option`. A opção `exclusiva` ("Nenhum destes", "Nenhuma") desmarca
  * todas as outras ao ser marcada, e é desmarcada quando outra é marcada. Não altera `checked`.

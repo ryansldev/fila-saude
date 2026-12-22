@@ -11,6 +11,8 @@ export const localPerson = pgTable(
     birthDate: date("birth_date").notNull(),
     cpf: text("cpf"),
     patientId: text("patient_id"),
+    /** O telefone dado na recepção (o de quem tem conta fica na central). */
+    phone: text("phone"),
     documentVerifiedBy: text("document_verified_by"),
     documentVerifiedAt: timestamp("document_verified_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

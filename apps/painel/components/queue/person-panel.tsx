@@ -13,10 +13,17 @@ import {
 } from "@fila-saude/ui/components/sheet";
 import { Textarea } from "@fila-saude/ui/components/textarea";
 import { Ticket } from "@fila-saude/ui/components/ticket";
-import { ArrowLeftIcon, CheckIcon, UserMinusIcon, XIcon } from "lucide-react";
+import { ArrowLeftIcon, CheckIcon, IdCardIcon, UserMinusIcon, XIcon } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Notice } from "@/components/form";
-import { documentFacts, guardianText, minutesSince, preRegistrationToCheck, rowContext } from "@/lib/queue";
+import {
+  documentFacts,
+  documentToCheck,
+  guardianText,
+  minutesSince,
+  preRegistrationToCheck,
+  rowContext,
+} from "@/lib/queue";
 import { PreRegistrationByCode } from "./pre-registration";
 import { rowId, Situation } from "./queue-table";
 
@@ -38,6 +45,7 @@ export function PersonPanel({
   error,
   onClose,
   onAnswer,
+  onCheckDocument,
 }: {
   person: TodayItem;
   unitId: string;
@@ -47,6 +55,7 @@ export function PersonPanel({
   error: string | null;
   onClose: () => void;
   onAnswer: (i: TodayItem, answer: AttendanceAnswer) => Promise<void>;
+  onCheckDocument: (code: string) => void;
 }) {
   // Enquanto a gaveta fecha, ela mostra a pessoa como estava ao decidir.
   const [i, setPerson] = useState(person);
@@ -64,6 +73,7 @@ export function PersonPanel({
   const deciding = canAttendance && i.state === "remote";
   // Enviado e ainda não conferido: a mesma conferência valida o pré-cadastro (AD-111), com ou sem o QR recusado.
   const sentCode = deciding ? preRegistrationToCheck(i) : null;
+  const documentCode = canAttendance ? documentToCheck(i) : null;
   const pending = i.pendingChecks.length > 0 || sentCode !== null;
   const guardian = guardianText(i.guardian);
   const minutes = i.since ? minutesSince(i.since, now) : null;
@@ -130,6 +140,12 @@ export function PersonPanel({
                 {i.priority ? <Badge variant="info">Prioridade</Badge> : null}
               </div>
             )}
+            {documentCode ? (
+              <Alert variant="warning" role="note" className="shrink-0">
+                <AlertTitle>Falta conferir o documento</AlertTitle>
+                <AlertDescription>A pessoa segue na fila normalmente.</AlertDescription>
+              </Alert>
+            ) : null}
             {facts.length > 0 ? (
               <dl className="flex flex-wrap gap-x-10 gap-y-4">
                 {facts.map(([label, value]) => (
@@ -193,6 +209,15 @@ export function PersonPanel({
                 onClick={stepBack}
               >
                 {refusing ? "Voltar" : pending ? "Não confere" : "Cancelar"}
+              </Button>
+            </SheetFooter>
+          ) : documentCode ? (
+            <SheetFooter className="flex-row items-center justify-end border-t px-6 py-4">
+              <Button icon={IdCardIcon} onClick={() => onCheckDocument(documentCode)}>
+                Conferir documento
+              </Button>
+              <Button variant="secondary" onClick={onClose}>
+                Fechar
               </Button>
             </SheetFooter>
           ) : null}

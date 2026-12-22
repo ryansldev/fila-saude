@@ -1,0 +1,1 @@
+ALTER TABLE "entry" ADD COLUMN "at_desk" boolean DEFAULT false NOT NULL;
