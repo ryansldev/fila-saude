@@ -46,6 +46,8 @@ export const queueItemSchema = z.object({
    * da relação existir). `null` quando foi a própria pessoa.
    */
   guardian: z.object({ name: z.string(), relationship: relationshipSchema.nullable() }).nullable(),
+  /** O pré-cadastro na unidade, só para quem vê documentos; a foto e os dados abrem pelo ID. */
+  preRegistration: z.object({ code: z.string(), state: z.enum(["sent", "validated", "refused"]) }).nullable(),
 });
 
 export const sessionListSchema = z.object({
@@ -555,6 +557,8 @@ export const checkInSchema = z.array(
     ticket: z.string(),
     result: z.enum(["present", "pending_check", "already_in_unit", "called"]),
     pendingChecks: z.array(pendingCheckSchema),
+    /** RN-PRE-02: o ID de atendimento, para mostrar na recepção; `null` sem pré-cadastro. */
+    code: z.string().nullable(),
   }),
 );
 export type CheckIn = z.infer<typeof checkInSchema>;

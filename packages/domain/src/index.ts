@@ -146,6 +146,13 @@ export type {
   Permission,
 } from "./permissions.ts";
 export { can, cellText, conditions, GRANTABLE, MATRIX, OPERATE_CAVEAT, TEAM_CAVEAT } from "./permissions.ts";
+export {
+  newPreRegistrationCode,
+  normalizePreRegistrationCode,
+  type PreRegistrationState,
+  preRegistrationNeed,
+  preRegistrationPending,
+} from "./pre-registration.ts";
 export type { GivePriorityContext, Group, LegalPriority } from "./priority.ts";
 export {
   canGivePriority,
