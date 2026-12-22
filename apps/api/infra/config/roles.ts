@@ -55,6 +55,8 @@ export async function removeRole(ctx: ActionContext, id: string): Promise<void> 
     { action: ROLES, target: { kind: "role", id }, data: (r: Record<string, unknown>) => r },
     async (tx) => {
       if (isFixedRole(id)) throw new ApiError(409, "fixed_role");
+      // Trava o papel antes de tirá-lo das pessoas, na mesma ordem de quem o está dando agora.
+      await tx.select({ id: staffRole.id }).from(staffRole).where(eq(staffRole.id, id)).for("update");
       const lost = await tx.delete(userRole).where(eq(userRole.roleId, id)).returning({ userId: userRole.userId });
       const [r] = await tx.delete(staffRole).where(eq(staffRole.id, id)).returning(COLUMNS);
       if (!r) throw new ApiError(404, "not_found");

@@ -6,12 +6,13 @@ import { staffRole, userRole } from "infra/database/municipal/schema/staff";
 import type { TenantDatabase } from "infra/database/tenants";
 import { notifyUnit } from "infra/live/notify";
 
-/** Os papéis do município, na ordem em que foram criados (RN-PERF-06). */
-export async function staffRoles(db: TenantDatabase): Promise<StaffRole[]> {
-  return db
+/** Os papéis do município, na ordem em que foram criados (RN-PERF-06). `lock`: ninguém os muda até o fim da transação. */
+export async function staffRoles(db: TenantDatabase, lock = false): Promise<StaffRole[]> {
+  const q = db
     .select({ id: staffRole.id, name: staffRole.name, permissions: staffRole.permissions })
     .from(staffRole)
     .orderBy(asc(staffRole.createdAt), asc(staffRole.id));
+  return lock ? await q.for("share") : await q;
 }
 
 /** A profissão e os papéis de várias pessoas em duas consultas (a tela Equipe lista todo o município). */

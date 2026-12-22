@@ -52,11 +52,13 @@ function targetUnit(ctx: ActionContext, ...targets: Assignments[]): string | nul
 
 const isManager = (g: RoleGrant) => g.roleId === READY_ROLES.sms_management.id;
 
-async function userWithAssignments(db: TenantDatabase, id: string): Promise<StaffUser> {
-  const [u] = await db
+/** `lock`: ninguém mais muda o acesso da pessoa até o fim da transação (quem só a referencia, como a auditoria, passa). */
+async function userWithAssignments(db: TenantDatabase, id: string, lock = false): Promise<StaffUser> {
+  const q = db
     .select()
     .from(staffUser)
     .where(and(eq(staffUser.id, id), isNull(staffUser.removedAt)));
+  const [u] = lock ? await q.for("no key update") : await q;
   if (!u) throw new ApiError(404, "not_found");
   return { id: u.id, login: u.username ?? "", name: u.name, ...(await userAssignments(db, id)) };
 }
@@ -66,16 +68,21 @@ export async function createUser(ctx: ActionContext, data: StaffUserInput): Prom
   const target: Assignments = { occupation: data.occupation, roles: data.roles };
   const roles = await staffRoles(ctx.db);
   await validateAssignments(ctx.db, target, roles);
+  const register = (now: StaffRole[]) => canRegister(ctx.actor.permissions, target, now);
   return runAction(
     ctx,
     {
       action: STAFF,
       target: { kind: "user", id: (u) => u.id },
       unitId: targetUnit(ctx, target),
-      caveats: { [TEAM_CAVEAT]: () => canRegister(ctx.actor.permissions, target, roles) },
+      caveats: { [TEAM_CAVEAT]: () => register(roles) },
       data: (u) => ({ occupation: u.occupation, roles: u.roles }),
     },
     async (tx) => {
+      // Um papel pode ter mudado depois da conferência: vale o de agora.
+      const now = await staffRoles(tx, true);
+      await validateAssignments(tx, target, now);
+      if (!register(now)) throw new ApiError(403, "no_permission");
       const { id } = await createStaffUser(tx, { login: data.login, name: data.name, password: data.password });
       await grantAssignments(tx, id, target, ctx.actor.userId);
       return userWithAssignments(tx, id);
@@ -124,22 +131,28 @@ export async function switchAssignments(
   fresh: AssignmentsInput,
 ): Promise<StaffUser> {
   if (userId === ctx.actor.userId) throw new ApiError(409, "own_access");
-  const current = await userWithAssignments(ctx.db, userId);
-  const roles = await staffRoles(ctx.db);
-  const target = mergeAssignments(ctx.actor.permissions, current, fresh, roles);
-  if (!target) throw new ApiError(403, "no_permission");
-  await validateAssignments(ctx.db, target, roles);
+  const resolve = async (db: TenantDatabase, lock: boolean) => {
+    const current = await userWithAssignments(db, userId, lock);
+    const roles = await staffRoles(db, lock);
+    const target = mergeAssignments(ctx.actor.permissions, current, fresh, roles);
+    if (!target) throw new ApiError(403, "no_permission");
+    await validateAssignments(db, target, roles);
+    return { current, target };
+  };
+  const seen = await resolve(ctx.db, false);
   return runAction(
     ctx,
     {
       action: STAFF,
       target: { kind: "user", id: userId },
-      unitId: targetUnit(ctx, current, target),
+      unitId: targetUnit(ctx, seen.current, seen.target),
       // `mergeAssignments` já conferiu a pessoa.
       caveats: { [TEAM_CAVEAT]: () => true },
       data: (u) => ({ occupation: u.occupation, roles: u.roles }),
     },
     async (tx) => {
+      // De novo, com a pessoa travada: outra mudança no meio seria desfeita por esta, que regrava o acesso inteiro.
+      const { current, target } = await resolve(tx, true);
       if (current.roles.some(isManager) && !target.roles.some(isManager)) await requireAnotherManager(tx);
       await replaceAssignments(tx, userId, target, ctx.actor.userId);
       return userWithAssignments(tx, userId);
@@ -153,17 +166,20 @@ export async function removeUser(ctx: ActionContext, userId: string): Promise<vo
   if (userId === ctx.actor.userId) throw new ApiError(409, "remove_self");
   const current = await userWithAssignments(ctx.db, userId);
   const roles = await staffRoles(ctx.db);
+  const register = (who: Assignments, now: StaffRole[]) => canRegister(ctx.actor.permissions, who, now);
   await runAction(
     ctx,
     {
       action: STAFF,
       target: { kind: "user", id: userId },
       unitId: targetUnit(ctx, current),
-      caveats: { [TEAM_CAVEAT]: () => canRegister(ctx.actor.permissions, current, roles) },
+      caveats: { [TEAM_CAVEAT]: () => register(current, roles) },
       data: () => ({ removed: true }),
     },
     async (tx) => {
-      if (current.roles.some(isManager)) await requireAnotherManager(tx);
+      const locked = await userWithAssignments(tx, userId, true);
+      if (!register(locked, await staffRoles(tx, true))) throw new ApiError(403, "no_permission");
+      if (locked.roles.some(isManager)) await requireAnotherManager(tx);
       await replaceAssignments(tx, userId, { occupation: null, roles: [] }, ctx.actor.userId);
       await tx.delete(panelSession).where(eq(panelSession.userId, userId));
       await tx.delete(panelAccount).where(eq(panelAccount.userId, userId));
