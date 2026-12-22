@@ -5,9 +5,15 @@
 @import "@fila-saude/design/web.css";
 @source "../../../packages/ui/src";
 
-/* O papel da senha (recepção): na impressão sai só ele, sem o painel em volta. */
+/* O papel da senha (recepção): na impressão sai só ele, sem o painel em volta nem o cabeçalho do navegador. */
+@page ticket {
+  margin: 0;
+}
 @media print {
   body:has(> .print-paper) > :not(.print-paper) {
     display: none;
+  }
+  .print-paper {
+    page: ticket;
   }
 }

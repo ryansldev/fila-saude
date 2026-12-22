@@ -1,101 +1,165 @@
-import { markMultiple, NONE, type PartialAnswers, QUESTIONS, type Screen, screensOf } from "@fila-saude/domain";
+import { ageAt, QUESTIONS } from "@fila-saude/domain";
 import type { DeskKnownPerson, DeskOptions, DeskResult } from "@fila-saude/schemas/desk";
 import { maskCpf, maskData, maskPhone, maskPostalCode, onlyDigits } from "@fila-saude/schemas/masks";
 import { Alert, AlertDescription, AlertTitle } from "@fila-saude/ui/components/alert";
 import { Button } from "@fila-saude/ui/components/button";
-import { FieldError, FieldLegend, FieldSet } from "@fila-saude/ui/components/field";
+import { Kbd } from "@fila-saude/ui/components/kbd";
 import { Skeleton } from "@fila-saude/ui/components/skeleton";
-import { Ticket, TicketText } from "@fila-saude/ui/components/ticket";
-import { PrinterIcon } from "lucide-react";
-import { type ComponentProps, useEffect, useRef, useState } from "react";
+import { Ticket } from "@fila-saude/ui/components/ticket";
+import { TicketPaper } from "@fila-saude/ui/components/ticket-paper";
+import { Toggle } from "@fila-saude/ui/components/toggle";
+import { CheckIcon, PencilIcon, PrinterIcon } from "lucide-react";
+import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Box, Choice, FormField, Notice, Section, SidePanel, Text } from "@/components/form";
+import { Box, FormField, Notice, SidePanel, Text } from "@/components/form";
 import { useApi } from "@/lib/api-context";
 import {
   asksAddress,
   type DeskForm,
+  type DeskStep,
   deskRequest,
+  deskSteps,
   deskTargets,
   EMPTY_DESK,
   fillKnown,
   forgetKnown,
-  isEmergency,
+  stepDone,
 } from "@/lib/forms/desk";
 import { errorMessage, type SendingErrors, sendingErrors } from "@/lib/forms/errors";
 
-const TITLES: Record<Screen, string> = {
-  alarms: "Está com algum destes agora?",
-  reason: "Por que veio?",
-  severity: "Como está esse problema?",
-  conditions: "Tem alguma destas condições?",
-  groups: "É de algum destes grupos? Marque só o que você viu ou conferiu.",
+const LABELS: Record<DeskStep, string> = {
+  alarm: "Sinal de emergência",
+  harm: "Pensa em se machucar",
+  target: "Atendimento",
+  person: "Pessoa",
+  problem: "Problema novo ou que piorou",
+  bother: "Atrapalha o dia",
+  stuck: "Quase não consegue fazer nada",
+  groups: "Prioridade da lei",
+  conditions: "Condições de saúde",
 };
+/** O que a recepção lê em voz alta. As respostas são sempre "Não" e "Sim", nesta ordem. */
+const SPOKEN = {
+  alarm:
+    "Você está com falta de ar forte, dor no peito, desmaio, fraqueza ou boca torta de repente, sangramento que não para ou convulsão?",
+  harm: "Você tem pensado em se machucar ou em tirar a própria vida?",
+  problem: "Está com algum problema novo ou que piorou?",
+  bother: "Isso atrapalha o seu dia?",
+  stuck: "Está quase sem conseguir fazer nada?",
+} as const;
 const NO_ERRORS: SendingErrors = { general: null, fields: {} };
 const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const optionLabel = (step: "groups" | "conditions", value: string) =>
+  capital(QUESTIONS[step].options.find(([v]) => v === value)?.[1] ?? value);
+type Arrival = { date: string; time: string };
 type TextKey = { [K in keyof DeskForm]: DeskForm[K] extends string ? K : never }[keyof DeskForm];
 
-function Question({
-  screen,
-  form,
-  change,
-  error,
-}: {
-  screen: Screen;
-  form: DeskForm;
-  change: (part: Partial<DeskForm>) => void;
-  error: string | undefined;
-}) {
-  const q = QUESTIONS[screen];
-  const value = form.answers[screen];
-  const set = (v: unknown) => ({ answers: { ...form.answers, [screen]: v } as PartialAnswers });
-  if (!Array.isArray(value))
-    return (
-      <FormField label={TITLES[screen]} error={error}>
-        <Choice
-          value={value ?? ""}
-          options={q.options.map(([v, label]) => ({ value: v, label: capital(label) }))}
-          onChange={(v) => change(set(v))}
-        />
-      </FormField>
-    );
-  const none = form.none.includes(screen);
-  const toggle = (option: string) => {
-    const r = markMultiple(value, none, option);
-    change({ ...set(r.answers), none: [...form.none.filter((s) => s !== screen), ...(r.none ? [screen] : [])] });
-  };
+function Say({ children, quietly = false }: { children: ReactNode; quietly?: boolean }) {
   return (
-    <FieldSet className="gap-3" data-invalid={error ? true : undefined}>
-      <FieldLegend className="mb-3 data-[variant=legend]:text-sm">{TITLES[screen]}</FieldLegend>
-      <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-        {q.options.map(([v, label]) => (
-          <Box key={v} label={capital(label)} checked={(value as string[]).includes(v)} onChange={() => toggle(v)} />
-        ))}
-        <Box label={capital(q.none ?? "nenhum")} checked={none} onChange={() => toggle(NONE)} />
-      </div>
-      {error ? <FieldError>{error}</FieldError> : null}
-    </FieldSet>
+    <div>
+      <p className="text-sm text-muted-foreground">{quietly ? "Pergunte em voz baixa" : "Pergunte"}</p>
+      <p className="mt-1 text-xl leading-snug font-semibold text-pretty text-foreground">“{children}”</p>
+    </div>
   );
 }
 
-/** O papel da senha: só ele sai na impressão (ver `globals.css`). Sem o nome, como na TV. */
-function Paper({ result, unit, date }: { result: DeskResult; unit: string; date: string }) {
+/** Uma resposta de um toque. O número também responde, pelo teclado (`data-key`). */
+function Answer({
+  number,
+  detail,
+  disabled = false,
+  onClick,
+  children,
+}: {
+  number: number;
+  detail?: string | undefined;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      size="large"
+      data-key={number}
+      disabled={disabled}
+      onClick={onClick}
+      className="h-auto min-h-11 w-full justify-start py-2 text-left whitespace-normal"
+    >
+      <Kbd aria-hidden>{number}</Kbd>
+      <span>
+        {children}
+        {detail ? <span className="block text-sm font-normal text-muted-foreground">{detail}</span> : null}
+      </span>
+    </Button>
+  );
+}
+
+function Several({
+  step,
+  value,
+  onChange,
+  onDone,
+}: {
+  step: "groups" | "conditions";
+  value: string[];
+  onChange: (value: string[]) => void;
+  onDone: () => void;
+}) {
+  return (
+    <>
+      <div className="flex flex-wrap gap-2">
+        {QUESTIONS[step].options.map(([v]) => {
+          const on = value.includes(v);
+          return (
+            <Toggle
+              key={v}
+              variant="outline"
+              size="lg"
+              pressed={on}
+              onPressedChange={() => onChange(on ? value.filter((x) => x !== v) : [...value, v])}
+              className="h-auto min-h-11 py-2 text-left whitespace-normal data-pressed:border-primary data-pressed:bg-info-bg data-pressed:text-info-ink"
+            >
+              {on ? <CheckIcon aria-hidden /> : null}
+              {optionLabel(step, v)}
+            </Toggle>
+          );
+        })}
+      </div>
+      <Button
+        type="button"
+        size="large"
+        variant={value.length > 0 ? "primary" : "secondary"}
+        data-key={0}
+        onClick={onDone}
+        className="self-start"
+      >
+        <Kbd aria-hidden>0</Kbd>
+        {value.length > 0 ? "Continuar" : "Nenhuma destas"}
+      </Button>
+    </>
+  );
+}
+
+/** O papel da senha: só ele sai na impressão (ver `globals.css`). */
+function Paper({ result, unit, arrival }: { result: DeskResult; unit: string; arrival: Arrival }) {
   return createPortal(
-    <div className="print-paper hidden flex-col items-center gap-2 p-4 text-center text-black print:flex">
-      <p className="text-lg font-semibold">{unit}</p>
-      <p>{result.queue}</p>
-      <p className="ds-num text-6xl font-bold">
-        <TicketText>{result.ticket ?? ""}</TicketText>
-      </p>
-      <p>Acompanhe a sua senha pela TV.</p>
-      <p className="ds-num text-sm">
-        {date}. ID de atendimento: {result.code}
-      </p>
+    <div className="print-paper hidden print:block">
+      <TicketPaper
+        unit={unit}
+        service={result.queue}
+        ticket={result.ticket ?? ""}
+        arrival={arrival}
+        code={result.code}
+        bringDocument={!result.hasDocument}
+      />
     </div>,
     document.body,
   );
 }
 
-function Included({ result, unit, date }: { result: DeskResult; unit: string; date: string }) {
+function Included({ result, unit, arrival }: { result: DeskResult; unit: string; arrival: Arrival }) {
   return (
     <>
       {result.support ? (
@@ -125,7 +189,7 @@ function Included({ result, unit, date }: { result: DeskResult; unit: string; da
           </AlertDescription>
         </Alert>
       )}
-      {result.ticket ? <Paper result={result} unit={unit} date={date} /> : null}
+      {result.ticket ? <Paper result={result} unit={unit} arrival={arrival} /> : null}
     </>
   );
 }
@@ -150,18 +214,28 @@ export function DeskPanel({
   const path = `/v1/panel/units/${unitId}/desk`;
   const [options, setOptions] = useState<DeskOptions | null>(null);
   const [f, setForm] = useState(EMPTY_DESK);
-  // Os erros da API valem até a próxima mudança; os do formulário, depois do 1º envio, somem ao corrigir o campo.
+  // Os erros da API valem até a próxima mudança; os dos dados aparecem ao continuar e somem ao corrigir o campo.
   const [apiErrors, setErrors] = useState(NO_ERRORS);
-  const [attempt, setAttempt] = useState(0);
+  /** Uma etapa já respondida que a recepção abriu para mudar. */
+  const [editing, setEditing] = useState<DeskStep | null>(null);
+  const [personAttempt, setPersonAttempt] = useState(0);
+  /** Abriu os campos de quem já tem cadastro. */
+  const [correcting, setCorrecting] = useState(false);
   const [sending, setSending] = useState(false);
   /** O CPF de quem preencheu o formulário. */
   const [known, setKnown] = useState<string | null>(null);
   const [result, setResult] = useState<DeskResult | null>(null);
-  const body = useRef<HTMLDivElement>(null);
+  const [arrival, setArrival] = useState<Arrival>({ date: "", time: "" });
+  const question = useRef<HTMLElement>(null);
   const change = (part: Partial<DeskForm>) => {
     setErrors(NO_ERRORS);
     setForm((o) => ({ ...o, ...part }));
   };
+  const answer = (part: Partial<DeskForm>) => {
+    change(part);
+    setEditing(null);
+  };
+  const confirm = (step: DeskStep) => answer({ confirmed: [...f.confirmed.filter((s) => s !== step), step] });
 
   useEffect(() => {
     let active = true;
@@ -184,6 +258,7 @@ export function DeskPanel({
   useEffect(() => {
     if (known !== null && known !== cpf) {
       setKnown(null);
+      setCorrecting(false);
       setForm(forgetKnown);
     }
   }, [known, cpf]);
@@ -206,17 +281,28 @@ export function DeskPanel({
 
   const time = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { timeZone, timeStyle: "short" });
   const address = options ? asksAddress(options, f) : false;
-  const emergency = isEmergency(f);
-  const request = deskRequest(f, address);
-  const errors = attempt > 0 && "errors" in request ? request.errors : apiErrors;
+  const steps = deskSteps(f, Date.now(), timeZone);
+  const request = deskRequest(f, address, steps);
+  const current = editing ?? steps.find((s) => !stepDone(f, s, request.fields)) ?? null;
+  const emergency = f.alarm === "yes";
+  const age = f.birthDate.length === 10 ? ageAt(f.birthDate.split("/").reverse().join("-"), Date.now(), timeZone) : 0;
 
-  // Cada envio recusado leva ao primeiro campo com erro.
+  // A próxima pergunta recebe o foco: o primeiro campo dos dados, ou o bloco, onde os números respondem.
   useEffect(() => {
-    if (attempt === 0) return;
-    const field = body.current?.querySelector('[data-invalid="true"]');
+    if (!options) return;
+    const field =
+      current === "person" ? question.current?.querySelector<HTMLElement>("input:not([type=checkbox])") : null;
+    const last = current ? null : question.current?.closest("form")?.querySelector<HTMLElement>("[type=submit]");
+    (field ?? (emergency ? null : last) ?? question.current)?.focus();
+  }, [current, emergency, options]);
+  // Cada tentativa recusada de continuar leva ao primeiro campo com erro.
+  useEffect(() => {
+    if (personAttempt === 0) return;
+    const field = question.current?.querySelector('[data-invalid="true"]');
     field?.scrollIntoView({ block: "center" });
-    field?.querySelector<HTMLElement>("input, button, [role=radio], [role=checkbox]")?.focus({ preventScroll: true });
-  }, [attempt]);
+    field?.querySelector<HTMLElement>("input")?.focus({ preventScroll: true });
+  }, [personAttempt]);
+
   // A recusa da API (CPF de outra pessoa, sem vaga) fica no fim do formulário: a tela vai até ela.
   const refusal = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -224,16 +310,31 @@ export function DeskPanel({
   }, [apiErrors]);
 
   async function send() {
-    if (!options || sending) return;
-    if (emergency) return;
-    if ("errors" in request) return setAttempt((n) => n + 1);
+    if (!options || sending || emergency) return;
+    if (current === "person") {
+      if (stepDone({ ...f, confirmed: ["person"] }, "person", request.fields)) return confirm("person");
+      setCorrecting(true);
+      return setPersonAttempt((n) => n + 1);
+    }
+    if (current) return;
     setSending(true);
     setErrors(NO_ERRORS);
     try {
       setResult(await api.post<DeskResult>(path, request.body));
+      const now = new Date();
+      setArrival({
+        date: now.toLocaleDateString("pt-BR", { timeZone, dateStyle: "short" }),
+        time: time(now.toISOString()),
+      });
       onInclude();
     } catch (e) {
-      setErrors(sendingErrors(e));
+      const refused = sendingErrors(e);
+      setErrors(refused);
+      // A API recusou um dado da pessoa: a etapa dela abre com o campo marcado.
+      if (Object.keys(refused.fields).some((k) => k.startsWith("person."))) {
+        setCorrecting(true);
+        setEditing("person");
+      }
     } finally {
       setSending(false);
     }
@@ -242,7 +343,7 @@ export function DeskPanel({
   const text = (k: TextKey, extra: Omit<ComponentProps<typeof Text>, "value" | "onChange"> = {}) => (
     <Text value={f[k]} onChange={(v) => change({ [k]: v })} autoComplete="off" {...extra} />
   );
-  const error = (k: string) => errors.fields[k];
+  const error = (k: string) => apiErrors.fields[k] ?? (personAttempt > 0 ? request.fields[k] : undefined);
   const targets = options ? deskTargets(options, f.when, time) : [];
 
   if (result)
@@ -265,88 +366,87 @@ export function DeskPanel({
           </>
         }
       >
-        <Included
-          result={result}
-          unit={unit}
-          date={new Date().toLocaleDateString("pt-BR", { timeZone, dateStyle: "short" })}
-        />
+        <Included result={result} unit={unit} arrival={arrival} />
       </SidePanel>
     );
 
-  return (
-    <SidePanel
-      open={open}
-      onClose={onClose}
-      title="Incluir na recepção"
-      description="Para quem está sem o app."
-      onSend={() => void send()}
-      action={f.when === "today" ? "Incluir na fila" : "Incluir na lista"}
-      sending={sending || !options || emergency}
-    >
-      {options ? (
-        <div ref={body} className="flex flex-col gap-8">
-          <Section title="Pessoa">
-            <Box
-              label="Não trouxe documento"
-              checked={f.withoutDocument}
-              onChange={(withoutDocument) => change({ withoutDocument })}
-            />
-            {f.withoutDocument ? (
-              <p className="text-sm text-muted-foreground">Ela entra normalmente. O documento é conferido depois.</p>
-            ) : (
-              <FormField
-                label="CPF"
-                error={error("person.cpf")}
-                hint={
-                  known ? "Já tem cadastro. Compare os dados com o documento." : "Se não tiver CPF, deixe em branco."
-                }
-                className="sm:w-72"
-              >
-                {text("cpf", { mask: maskCpf, inputMode: "numeric", autoFocus: true })}
-              </FormField>
-            )}
-            <div className="grid gap-5 sm:grid-cols-[1fr_11rem]">
-              <FormField label="Nome completo" error={error("person.name")}>
-                {text("name")}
-              </FormField>
-              <FormField label="Nascimento" error={error("person.birthDate")}>
-                {text("birthDate", { mask: maskData, inputMode: "numeric", placeholder: "dd/mm/aaaa" })}
-              </FormField>
-            </div>
-            <FormField
-              label={f.when === "today" ? "Telefone (opcional)" : "Telefone"}
-              error={error("person.phone")}
-              hint={f.when === "today" ? undefined : "A equipe avisa da vaga por aqui. Pode ser de recado."}
-              className="sm:w-72"
-            >
-              {text("phone", { mask: maskPhone, inputMode: "tel" })}
+  const yesNo = (v: string) => (v === "yes" ? "Sim" : "Não");
+  const summary = (step: DeskStep): string => {
+    switch (step) {
+      case "target":
+        return `${targets.find((t) => t.value === f.target)?.label ?? ""}, ${f.when === "today" ? "hoje" : "lista de espera"}`;
+      case "person":
+        return `${f.name}, ${age} ${age === 1 ? "ano" : "anos"}${f.withoutDocument ? ", sem documento" : ""}`;
+      case "groups":
+        return (
+          [
+            ...(age >= 60 ? [age >= 80 ? "80 anos ou mais" : "60 anos ou mais"] : []),
+            ...f.groups.map((g) => optionLabel("groups", g)),
+          ].join(", ") || "Nenhuma"
+        );
+      case "conditions":
+        return f.conditions.map((c) => optionLabel("conditions", c)).join(", ") || "Nenhuma";
+      default:
+        return yesNo(f[step]);
+    }
+  };
+
+  const person = (
+    <>
+      {f.withoutDocument ? null : (
+        <FormField
+          label="CPF"
+          error={error("person.cpf")}
+          hint={known ? undefined : "Se não tiver CPF, deixe em branco."}
+          className="sm:w-72"
+        >
+          {text("cpf", { mask: maskCpf, inputMode: "numeric" })}
+        </FormField>
+      )}
+      {known && !correcting ? (
+        <Alert variant="success" role="status">
+          <AlertTitle>Já tem cadastro. Compare com o documento.</AlertTitle>
+          <AlertDescription>
+            <span className="block text-lg font-semibold text-foreground">{f.name}</span>
+            <span className="block">
+              Nascimento: {f.birthDate} ({age} {age === 1 ? "ano" : "anos"})
+            </span>
+            {f.phone ? <span className="block">Telefone: {f.phone}</span> : null}
+            {address && f.street ? (
+              <span className="block">
+                Endereço: {f.street}, {f.number}, {f.neighborhood}
+              </span>
+            ) : null}
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <>
+          <Box
+            label="Não trouxe documento"
+            checked={f.withoutDocument}
+            onChange={(withoutDocument) => change({ withoutDocument })}
+          />
+          {f.withoutDocument ? (
+            <p className="text-sm text-muted-foreground">Ela entra normalmente. O documento é conferido depois.</p>
+          ) : null}
+          <div className="grid gap-5 sm:grid-cols-[1fr_11rem]">
+            <FormField label="Nome completo" error={error("person.name")}>
+              {text("name")}
             </FormField>
-          </Section>
-          <Section title="Atendimento">
-            <FormField label="Quando">
-              <Choice
-                value={f.when}
-                options={[
-                  { value: "today", label: "Hoje", description: "Entra na fila agora, como presente." },
-                  { value: "waitlist", label: "Outro dia", description: "Fica na lista de espera." },
-                ]}
-                onChange={(when) => change({ when: when as DeskForm["when"], target: "" })}
-              />
+            <FormField label="Nascimento" error={error("person.birthDate")}>
+              {text("birthDate", { mask: maskData, inputMode: "numeric", placeholder: "dd/mm/aaaa" })}
             </FormField>
-            {targets.length > 0 ? (
-              <FormField label={f.when === "today" ? "Fila de hoje" : "Lista de espera"} error={error("to")}>
-                <Choice value={f.target} options={targets} onChange={(target) => change({ target })} />
-              </FormField>
-            ) : (
-              <p className="text-base text-neutral-600">
-                {f.when === "today"
-                  ? "Nenhuma fila de hoje recebe pessoas pela recepção."
-                  : "Nenhuma lista de espera recebe pessoas pela recepção. Se o serviço é marcado pela regulação, oriente a pessoa."}
-              </p>
-            )}
-          </Section>
+          </div>
+          <FormField
+            label={f.when === "today" ? "Telefone (opcional)" : "Telefone"}
+            error={error("person.phone")}
+            hint={f.when === "today" ? undefined : "A equipe avisa da vaga por aqui. Pode ser de recado."}
+            className="sm:w-72"
+          >
+            {text("phone", { mask: maskPhone, inputMode: "tel" })}
+          </FormField>
           {address ? (
-            <Section title="Endereço" description="Não precisa de comprovante.">
+            <>
               <Box
                 label="Sem endereço fixo"
                 checked={f.noFixedAddress}
@@ -372,27 +472,188 @@ export function DeskPanel({
                 </div>
               )}
               {error("person.address.postalCode") ? null : <Notice text={error("person.address") ?? null} />}
-            </Section>
+            </>
           ) : null}
-          <Section title="Perguntas de saúde" description="Pergunte em voz baixa. As respostas mudam a ordem da fila.">
-            {screensOf(f.answers).map((s) => (
-              <div key={s} className="flex flex-col gap-5">
-                <Question screen={s} form={f} change={change} error={error(`answers.${s}`)} />
-                {s === "alarms" && emergency ? (
-                  <Alert variant="danger" role="alert">
-                    <AlertTitle>Sinal de emergência: não inclua na fila</AlertTitle>
-                    <AlertDescription>Chame a equipe agora. Se precisar, ligue para o SAMU: 192.</AlertDescription>
-                  </Alert>
-                ) : null}
-              </div>
-            ))}
-          </Section>
+        </>
+      )}
+      <div className="flex gap-2">
+        <Button type="submit" size="large">
+          {known && !correcting ? "Confere" : "Continuar"}
+        </Button>
+        {known && !correcting ? (
+          <Button type="button" size="large" variant="text" onClick={() => setCorrecting(true)}>
+            Corrigir dados
+          </Button>
+        ) : null}
+      </div>
+    </>
+  );
+
+  const target = (
+    <>
+      <Say>{f.when === "today" ? "Veio para qual atendimento?" : "Quer vaga em qual atendimento?"}</Say>
+      {targets.length > 0 ? (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {targets.map((t, i) => (
+            <Answer
+              key={t.value}
+              number={i + 1}
+              detail={t.description}
+              disabled={t.disabled}
+              onClick={() => answer({ target: t.value })}
+            >
+              {t.label}
+            </Answer>
+          ))}
         </div>
-      ) : errors.general ? null : (
+      ) : (
+        <p className="text-base text-neutral-600">
+          {f.when === "today"
+            ? "Nenhuma fila de hoje recebe pessoas pela recepção."
+            : "Nenhuma lista de espera recebe pessoas pela recepção. Se o serviço é marcado pela regulação, oriente a pessoa."}
+        </p>
+      )}
+      <Button
+        type="button"
+        variant="text"
+        className="self-start"
+        onClick={() => {
+          change({ when: f.when === "today" ? "waitlist" : "today", target: "" });
+          setEditing("target");
+        }}
+      >
+        {f.when === "today" ? "É para outro dia" : "É para hoje"}
+      </Button>
+    </>
+  );
+
+  const ask = (step: DeskStep) => {
+    switch (step) {
+      case "target":
+        return target;
+      case "person":
+        return person;
+      case "groups":
+        return (
+          <>
+            <Say>Você tem alguma prioridade por lei?</Say>
+            <p className="-mt-2 text-sm text-muted-foreground">
+              Marque só o que você viu ou conferiu.{" "}
+              {age >= 60 ? `Os ${age} anos já dão prioridade.` : "A idade já é contada."}
+            </p>
+            <Several
+              step={step}
+              value={f.groups}
+              onChange={(v) => change({ groups: v as DeskForm["groups"] })}
+              onDone={() => confirm(step)}
+            />
+          </>
+        );
+      case "conditions":
+        return (
+          <>
+            <Say>Você trata diabetes, pressão alta, coração, asma, câncer ou imunidade baixa?</Say>
+            <Several
+              step={step}
+              value={f.conditions}
+              onChange={(v) => change({ conditions: v as DeskForm["conditions"] })}
+              onDone={() => confirm(step)}
+            />
+          </>
+        );
+      default:
+        return (
+          <>
+            <Say quietly={step === "harm"}>{SPOKEN[step]}</Say>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Answer number={1} onClick={() => answer({ [step]: "no" })}>
+                Não
+              </Answer>
+              <Answer number={2} onClick={() => answer({ [step]: "yes" })}>
+                Sim
+              </Answer>
+            </div>
+          </>
+        );
+    }
+  };
+  const answered = steps.filter((s) => s !== current && stepDone(f, s, request.fields));
+
+  return (
+    <SidePanel
+      open={open}
+      onClose={onClose}
+      title="Incluir na recepção"
+      description="Para quem está sem o app."
+      onSend={() => void send()}
+      action={f.when === "today" ? "Incluir na fila" : "Incluir na lista"}
+      sending={sending || !options || emergency || current !== null}
+    >
+      {options ? (
+        <>
+          {/* A pergunta fica sempre no mesmo lugar; o que já foi respondido desce para a lista. */}
+          <section
+            ref={question}
+            tabIndex={-1}
+            aria-label={current ? LABELS[current] : "Conferir e incluir"}
+            className="flex flex-col gap-5 outline-none"
+            // Clique duplo ou tecla presa não responde também a pergunta seguinte, que aparece no mesmo lugar.
+            onClickCapture={(e) => {
+              if (e.detail > 1 && (e.target as HTMLElement).closest("[data-key]")) e.stopPropagation();
+            }}
+            onKeyDown={(e) => {
+              if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest("input")) return;
+              const option = /^\d$/.test(e.key)
+                ? e.currentTarget.querySelector<HTMLElement>(`[data-key="${e.key}"]`)
+                : null;
+              if (option) {
+                e.preventDefault();
+                option.click();
+              }
+            }}
+          >
+            {emergency ? (
+              <>
+                <Alert variant="danger" role="alert">
+                  <AlertTitle>Sinal de emergência: não inclua na fila</AlertTitle>
+                  <AlertDescription>Chame a equipe agora. Se precisar, ligue para o SAMU: 192.</AlertDescription>
+                </Alert>
+                <Button type="button" variant="text" className="self-start" onClick={() => answer({ alarm: "" })}>
+                  Voltar à pergunta
+                </Button>
+              </>
+            ) : current ? (
+              ask(current)
+            ) : (
+              <p className="text-lg font-semibold">Tudo respondido. Confira e inclua.</p>
+            )}
+          </section>
+          {answered.length > 0 && !emergency ? (
+            <ul aria-label="Já respondido" className="border-t border-border">
+              {answered.map((s) => (
+                <li key={s} className="flex items-center gap-3 border-b border-border py-1">
+                  <p className="min-w-0 flex-1 text-base">
+                    <span className="text-muted-foreground">{LABELS[s]}: </span>
+                    {summary(s)}
+                  </p>
+                  <Button
+                    type="button"
+                    size="iconCompact"
+                    variant="text"
+                    aria-label={`Mudar: ${LABELS[s]}`}
+                    icon={PencilIcon}
+                    onClick={() => setEditing(s)}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </>
+      ) : apiErrors.general ? null : (
         <Skeleton className="h-72 w-full" />
       )}
       <div ref={refusal}>
-        <Notice text={errors.general} />
+        <Notice text={apiErrors.general} />
       </div>
     </SidePanel>
   );

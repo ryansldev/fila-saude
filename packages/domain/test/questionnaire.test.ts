@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Alarm } from "../src/kinds.ts";
-import { alarmOutcome, classify, toggleOption } from "../src/questionnaire.ts";
+import type { Alarm, Answers } from "../src/kinds.ts";
+import { alarmOutcome, classify, conditionsMatter, toggleOption } from "../src/questionnaire.ts";
 import { answers, newProblem } from "./fixtures.ts";
 
 describe("classificação de risco (RN-RISCO)", () => {
@@ -86,5 +86,23 @@ describe("alarmOutcome (tela 1)", () => {
     expect(alarmOutcome(["chest_pain", "self_harm"])).toBe("emergency");
     expect(alarmOutcome(["self_harm"])).toBe("support");
     expect(alarmOutcome([])).toBeNull();
+  });
+});
+
+describe("quando as condições de saúde mudam a classificação", () => {
+  const mild: Answers = { alarms: [], reason: "new", severity: "mild", conditions: [], groups: [] };
+  it("só no problema novo e leve, de 2 a 59 anos, sem gestação", () => {
+    expect(conditionsMatter(mild, 40)).toBe(true);
+    expect(conditionsMatter(mild, 2)).toBe(true);
+    expect(conditionsMatter(mild, 1)).toBe(false);
+    expect(conditionsMatter(mild, 59)).toBe(true);
+    expect(conditionsMatter(mild, 60)).toBe(false);
+    expect(conditionsMatter({ ...mild, severity: "moderate" }, 40)).toBe(false);
+    expect(conditionsMatter({ ...mild, groups: ["pregnant"] }, 40)).toBe(false);
+    expect(conditionsMatter({ ...mild, alarms: ["self_harm"] }, 40)).toBe(false);
+    expect(conditionsMatter({ ...mild, reason: "exam", severity: null }, 40)).toBe(false);
+  });
+  it("não depende das condições já marcadas", () => {
+    expect(conditionsMatter({ ...mild, conditions: ["diabetes"] }, 40)).toBe(true);
   });
 });

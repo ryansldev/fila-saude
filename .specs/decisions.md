@@ -619,6 +619,12 @@ Você, 2026-12-22: "se tá fazendo cadastro no balcao, nao precisa de foto do RG
 
 **Por quê:** a foto existe para comparar com a pessoa, que já está ali; e falta de documento não pode barrar o atendimento. Sem documento não se pede o CPF, porque um CPF só dito poderia cair no cadastro de outra pessoa. **Custo:** quem entra sem documento e volta com ele noutro dia pode ficar com dois cadastros; juntar cadastros fica para quando o piloto pedir.
 
+### AD-113 · Na recepção, uma pergunta curta por vez
+2026-12-22 · ativa · Muda: RN-RISCO-02 (só na recepção); completa a AD-112
+Você, 2026-12-22: "Precisa ser rápido e ainda obter as informacoes corretas"; sobre "por que veio hoje": "parece pouco prática"; e "talvez dividir em mais perguntas". **Fica:** a recepção lê em voz alta uma pergunta de "Não" ou "Sim" por vez, primeiro a de emergência, antes de digitar. O motivo sai: a fila já diz por que a pessoa veio, e só importa se há problema novo ou que piorou e quanto atrapalha. As condições de saúde só são perguntadas quando mudam a classificação, ou na lista de espera, onde quem agenda as lê. O app não muda.
+
+**Por quê:** a mesma classificação com menos leitura e sem rolar a tela. **Custo:** quem entra na fila de hoje pela recepção fica sem as condições registradas quando elas não mudam a ordem, e exame, receita e acompanhamento viram "rotina". As frases, sobretudo a que junta os sinais de emergência, precisam da validação de um enfermeiro (D8).
+
 ## Arquitetura
 
 As decisões PD-01..PD-13 estão na tabela de decisões do [plan](features/mvp-filas/plan.md#1-decisões-de-arquitetura), com o porquê de cada uma. Todas ativas.

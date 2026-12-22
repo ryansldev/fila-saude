@@ -1,7 +1,20 @@
-import { alarmOutcome, complete, EMPTY_ANSWERS, type PartialAnswers, type Screen, screensOf } from "@fila-saude/domain";
+import { type Answers, ageAt, conditionsMatter } from "@fila-saude/domain";
 import { type DeskInput, type DeskKnownPerson, type DeskOptions, deskInputSchema } from "@fila-saude/schemas/desk";
 import { maskData, maskPhone, maskPostalCode, onlyDigits } from "@fila-saude/schemas/masks";
-import { type SendingErrors, validateClient } from "./errors";
+import { validateClient } from "./errors";
+
+type YesNo = "" | "no" | "yes";
+/** As perguntas da recepção, uma por vez (AD-113). */
+export type DeskStep =
+  | "alarm"
+  | "harm"
+  | "target"
+  | "person"
+  | "problem"
+  | "bother"
+  | "stuck"
+  | "groups"
+  | "conditions";
 
 export type DeskForm = {
   withoutDocument: boolean;
@@ -18,9 +31,16 @@ export type DeskForm = {
   when: "today" | "waitlist";
   /** A sessão de hoje ou a fila da lista de espera. */
   target: string;
-  answers: PartialAnswers;
-  /** As perguntas de várias respostas em que a recepção marcou "nenhum": contam como respondidas. */
-  none: Screen[];
+  /** Algum sinal de emergência: não entra na fila. */
+  alarm: YesNo;
+  harm: YesNo;
+  problem: YesNo;
+  bother: YesNo;
+  stuck: YesNo;
+  groups: Answers["groups"];
+  conditions: Answers["conditions"];
+  /** As etapas que a recepção encerrou em "Continuar" ou "Nenhuma destas". */
+  confirmed: DeskStep[];
 };
 
 export const EMPTY_DESK: DeskForm = {
@@ -37,12 +57,22 @@ export const EMPTY_DESK: DeskForm = {
   neighborhood: "",
   when: "today",
   target: "",
-  answers: EMPTY_ANSWERS,
-  none: [],
+  alarm: "",
+  harm: "",
+  problem: "",
+  bother: "",
+  stuck: "",
+  groups: [],
+  conditions: [],
+  confirmed: [],
 };
 
 /** Para onde dá para incluir: hoje, só sessão aberta e com vaga; as outras aparecem com o motivo. */
-export function deskTargets(o: DeskOptions, when: DeskForm["when"], time: (iso: string) => string) {
+export function deskTargets(
+  o: DeskOptions,
+  when: DeskForm["when"],
+  time: (iso: string) => string,
+): { value: string; label: string; description?: string; disabled?: boolean }[] {
   if (when === "waitlist") return o.queues.map((q) => ({ value: q.id, label: q.name }));
   return o.sessions.map((s) => {
     const detail =
@@ -61,8 +91,6 @@ export function deskTargets(o: DeskOptions, when: DeskForm["when"], time: (iso: 
 
 export const asksAddress = (o: DeskOptions, f: Pick<DeskForm, "when" | "target">): boolean =>
   f.when === "today" ? (o.sessions.find((s) => s.id === f.target)?.asksAddress ?? o.asksAddress) : o.asksAddress;
-
-export const isEmergency = (f: Pick<DeskForm, "answers">): boolean => alarmOutcome(f.answers.alarms) === "emergency";
 
 /** O cadastro achado pelo CPF preenche o formulário, sem apagar o que ele não tem. */
 export function fillKnown(f: DeskForm, p: NonNullable<DeskKnownPerson["person"]>): DeskForm {
@@ -97,19 +125,61 @@ const MESSAGES: Record<string, string> = {
   birth_date_too_old: "Confira o ano.",
 };
 
-const answered = (f: DeskForm, s: Screen): boolean => {
-  const a = f.answers[s];
-  return Array.isArray(a) ? a.length > 0 || f.none.includes(s) : a !== null;
-};
+const isoDate = (birthDate: string) => maskData(birthDate).split("/").reverse().join("-");
 
-/** O corpo do envio, ou os erros por campo. A API confere tudo de novo. */
-export function deskRequest(f: DeskForm, address: boolean): { body: DeskInput } | { errors: SendingErrors } {
+/** As respostas no formato do questionário do app. Sem problema novo, tudo é rotina: o motivo já é a fila. */
+function answersOf(f: DeskForm): Answers {
+  const fresh = f.problem === "yes";
+  return {
+    alarms: f.harm === "yes" ? ["self_harm"] : [],
+    reason: fresh ? "new" : "exam",
+    severity: !fresh ? null : f.bother !== "yes" ? "mild" : f.stuck === "yes" ? "severe" : "moderate",
+    conditions: f.conditions,
+    groups: f.groups,
+  };
+}
+
+/**
+ * As etapas, na ordem. A emergência vem antes de digitar; a fila, antes dos dados, porque decide o que é obrigatório.
+ * As condições de saúde só entram quando mudam a ordem, ou na lista de espera, onde quem agenda as lê.
+ */
+export function deskSteps(f: DeskForm, now: number, timeZone: string): DeskStep[] {
+  const steps: DeskStep[] = ["alarm", "harm", "target", "person", "problem"];
+  if (f.problem === "yes") steps.push("bother");
+  if (f.problem === "yes" && f.bother === "yes") steps.push("stuck");
+  steps.push("groups");
+  const asks =
+    f.when === "waitlist" ||
+    (f.birthDate.length === 10 && conditionsMatter(answersOf(f), ageAt(isoDate(f.birthDate), now, timeZone)));
+  if (asks) steps.push("conditions");
+  return steps;
+}
+
+/** Os dados só valem confirmados e sem erro: trocar a fila pode tornar o telefone ou o endereço obrigatório. */
+export function stepDone(f: DeskForm, step: DeskStep, errors: Record<string, string>): boolean {
+  switch (step) {
+    case "alarm":
+      return f.alarm === "no";
+    case "target":
+      return f.target !== "";
+    case "person":
+      return f.confirmed.includes(step) && !Object.keys(errors).some((k) => k.startsWith("person."));
+    case "groups":
+    case "conditions":
+      return f.confirmed.includes(step);
+    default:
+      return f[step] !== "";
+  }
+}
+
+/** O corpo do envio e o que falta, por campo. A API confere tudo de novo. */
+export function deskRequest(f: DeskForm, address: boolean, steps: DeskStep[]) {
   const typed = [f.postalCode, f.street, f.number, f.neighborhood].some((t) => t.trim() !== "");
   const cpf = f.withoutDocument ? null : onlyDigits(f.cpf);
-  const body = {
+  const body: DeskInput = {
     person: {
       name: f.name,
-      birthDate: maskData(f.birthDate).split("/").reverse().join("-"),
+      birthDate: isoDate(f.birthDate),
       cpf: cpf || null,
       phone: f.phone.trim() ? f.phone : null,
       hasDocument: !f.withoutDocument,
@@ -126,18 +196,15 @@ export function deskRequest(f: DeskForm, address: boolean): { body: DeskInput } 
           : null,
     },
     to: f.when === "today" ? { kind: "today", sessionId: f.target } : { kind: "waitlist", queueId: f.target },
-    answers: { ...f.answers, severity: f.answers.reason === "new" ? f.answers.severity : null },
+    // Uma condição marcada antes de mudar outra resposta não vai se a pergunta saiu da tela.
+    answers: { ...answersOf(f), conditions: steps.includes("conditions") ? f.conditions : [] },
   };
   const fields: Record<string, string> = {};
   for (const [k, v] of Object.entries(validateClient(deskInputSchema, body)?.fields ?? {}))
     fields[k] = MESSAGES[v] ?? v;
-  if (!f.target) fields.to = f.when === "today" ? "Escolha o atendimento." : "Escolha a fila.";
   if (address && !f.noFixedAddress && !typed)
     fields["person.address"] = "Preencha o endereço ou marque “Sem endereço fixo”.";
   if (f.when === "waitlist" && !f.phone.trim())
     fields["person.phone"] = "Escreva um telefone para avisar da vaga. Pode ser de recado.";
-  for (const s of screensOf(f.answers)) if (!answered(f, s)) fields[`answers.${s}`] = "Responda esta pergunta.";
-  if (Object.keys(fields).length > 0 || !complete(f.answers))
-    return { errors: { general: "Confira os campos destacados.", fields } };
-  return { body: deskInputSchema.parse(body) };
+  return { body, fields };
 }

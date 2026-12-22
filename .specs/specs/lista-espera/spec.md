@@ -86,7 +86,7 @@ O nível calculado pelo app é sempre **sugerido** (pré-triagem). QUANDO o enfe
 *Decisões: AD-036, AD-056.*
 
 **RN-RISCO-02 · Sem agendador**
-Em sessão pública e no balcão não há agendador: o nível fica sugerido até a triagem confirmar, e em serviço sem triagem permanece sugerido. No balcão, a recepção aplica o mesmo questionário com o paciente; QUANDO o resultado for emergência, O SISTEMA DEVE orientar encaminhá-lo à emergência.
+Em sessão pública e no balcão não há agendador: o nível fica sugerido até a triagem confirmar, e em serviço sem triagem permanece sugerido. No balcão, a recepção faz as perguntas em voz alta, uma por vez, com as mesmas regras de classificação: primeiro os sinais de emergência; o motivo não é perguntado; as condições de saúde, só quando mudam o nível ou na lista de espera (AD-113). QUANDO o resultado for emergência, O SISTEMA DEVE orientar encaminhá-lo à emergência.
 
 **RN-RISCO-03 · Refazer o questionário**
 O paciente PODE refazer o questionário enquanto espera, na lista ou na fila do dia ainda em casa. A 1ª pergunta DEVE avisar que as respostas mudam a ordem da fila e que informar sintoma falso pode ser crime (falsidade ideológica). QUANDO subir para urgente, O SISTEMA DEVE alertar o agendador; QUANDO cair em emergência, orientar ligar para o SAMU (192). Prioridade legal nova declarada por quem já está presente só vale depois que a recepção conferir; até lá ele segue no lugar, sem ela. Quem já está presente não muda o risco pelo app (RN-PIORA-01).

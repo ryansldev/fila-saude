@@ -4,11 +4,12 @@ import {
   asksAddress,
   type DeskForm,
   deskRequest,
+  deskSteps,
   deskTargets,
   EMPTY_DESK,
   fillKnown,
   forgetKnown,
-  isEmergency,
+  stepDone,
 } from "@/lib/forms/desk";
 
 const SESSION = "11111111-1111-4111-8111-111111111111";
@@ -19,18 +20,20 @@ const form = (extra: Partial<DeskForm> = {}): DeskForm => ({
   name: "José Alves",
   birthDate: "05/05/1950",
   target: SESSION,
-  answers: { ...EMPTY_DESK.answers, reason: "follow_up" },
-  none: ["alarms", "conditions", "groups"],
+  alarm: "no",
+  harm: "no",
+  problem: "no",
+  confirmed: ["person", "groups"],
   ...extra,
 });
-const errors = (f: DeskForm, address = false) => {
-  const r = deskRequest(f, address);
-  return "errors" in r ? r.errors.fields : {};
-};
+const NOW = Date.parse("2026-12-22T15:00:00Z");
+const steps = (f: DeskForm) => deskSteps(f, NOW, "America/Fortaleza");
+const request = (f: DeskForm, address = false) => deskRequest(f, address, steps(f));
+const errors = (f: DeskForm, address = false) => request(f, address).fields;
 
 describe("incluir na recepção (AD-112)", () => {
   it("monta o envio com o CPF só em dígitos e a data no formato da API", () => {
-    const r = deskRequest(form(), false);
+    const r = request(form());
     expect(r).toMatchObject({
       body: {
         person: { cpf: "52998224725", birthDate: "1950-05-05", hasDocument: true, address: null, phone: null },
@@ -40,7 +43,7 @@ describe("incluir na recepção (AD-112)", () => {
   });
 
   it("sem documento: o CPF já digitado não vai", () => {
-    expect(deskRequest(form({ withoutDocument: true }), false)).toMatchObject({
+    expect(request(form({ withoutDocument: true }))).toMatchObject({
       body: { person: { cpf: null, hasDocument: false } },
     });
   });
@@ -48,7 +51,7 @@ describe("incluir na recepção (AD-112)", () => {
   it("endereço só onde a unidade pede, e sem endereço fixo dispensa", () => {
     expect(errors(form(), true)["person.address"]).toContain("Sem endereço fixo");
     expect(errors(form({ street: "Rua A" }), true)["person.address.postalCode"]).toBeDefined();
-    expect(deskRequest(form({ noFixedAddress: true, street: "Rua A" }), true)).toMatchObject({
+    expect(request(form({ noFixedAddress: true, street: "Rua A" }), true)).toMatchObject({
       body: { person: { address: null, noFixedAddress: true } },
     });
   });
@@ -58,19 +61,49 @@ describe("incluir na recepção (AD-112)", () => {
     expect(errors(form({ when: "waitlist", target: QUEUE, phone: "(83) 99999-0000" }))).toEqual({});
   });
 
-  it("cada pergunta precisa de resposta, e “nenhum” conta; as mensagens saem em português", () => {
-    const e = errors(form({ none: [], birthDate: "31/02/1950", cpf: "111", answers: { ...EMPTY_DESK.answers } }));
-    expect(Object.keys(e)).toEqual(
-      expect.arrayContaining(["answers.alarms", "answers.reason", "answers.conditions", "answers.groups"]),
-    );
+  it("os erros dos dados saem em português", () => {
+    const e = errors(form({ birthDate: "31/02/1950", cpf: "111" }));
     expect(e["person.birthDate"]).toContain("Data inválida");
     expect(e["person.cpf"]).toContain("CPF inválido");
-    expect(errors(form({ answers: { ...EMPTY_DESK.answers, reason: "new" } }))["answers.severity"]).toBeDefined();
+  });
+
+  it("cada “sim” abre a pergunta seguinte, e as respostas viram a gravidade do app", () => {
+    const adult = { birthDate: "05/05/1980" };
+    expect(steps(form(adult))).toEqual(["alarm", "harm", "target", "person", "problem", "groups"]);
+    expect(request(form(adult)).body.answers).toMatchObject({ reason: "exam", severity: null });
+    const mild = form({ ...adult, problem: "yes", bother: "no" });
+    expect(steps(mild)).toEqual(["alarm", "harm", "target", "person", "problem", "bother", "groups", "conditions"]);
+    expect(request(mild).body.answers).toMatchObject({ reason: "new", severity: "mild" });
+    const moderate = form({ ...adult, problem: "yes", bother: "yes", stuck: "no" });
+    expect(steps(moderate)).toContain("stuck");
+    expect(request(moderate).body.answers.severity).toBe("moderate");
+    expect(request(form({ ...moderate, stuck: "yes" })).body.answers.severity).toBe("severe");
+    // Voltou e disse que não é problema novo: a gravidade respondida antes não vai.
+    expect(request(form({ ...moderate, stuck: "yes", problem: "no" })).body.answers.severity).toBeNull();
+  });
+
+  it("as condições de saúde: quando mudam a ordem e sempre na lista de espera", () => {
+    const mild = form({ problem: "yes", bother: "no", conditions: ["diabetes"] });
+    // 76 anos: a idade já sobe o nível.
+    expect(steps(mild)).not.toContain("conditions");
+    expect(request(mild).body.answers.conditions).toEqual([]);
+    const list = form({ when: "waitlist", target: QUEUE, phone: "(83) 99999-0000", conditions: ["diabetes"] });
+    expect(steps(list)).toContain("conditions");
+    expect(request(list).body.answers.conditions).toEqual(["diabetes"]);
   });
 
   it("emergência trava; pensamento de se machucar, não", () => {
-    expect(isEmergency(form({ answers: { ...EMPTY_DESK.answers, alarms: ["chest_pain"] } }))).toBe(true);
-    expect(isEmergency(form({ answers: { ...EMPTY_DESK.answers, alarms: ["self_harm"] } }))).toBe(false);
+    expect(stepDone(form({ alarm: "yes" }), "alarm", {})).toBe(false);
+    const harm = form({ harm: "yes" });
+    expect(stepDone(harm, "harm", {})).toBe(true);
+    expect(request(harm).body.answers.alarms).toEqual(["self_harm"]);
+  });
+
+  it("dados já confirmados voltam a ser pedidos se a nova fila exige mais", () => {
+    expect(stepDone(form(), "person", errors(form()))).toBe(true);
+    expect(stepDone(form(), "person", errors(form(), true))).toBe(false);
+    const list = form({ when: "waitlist", target: QUEUE });
+    expect(stepDone(list, "person", errors(list))).toBe(false);
   });
 
   it("só deixa escolher sessão aberta e com vaga; a sessão pode dispensar o endereço", () => {

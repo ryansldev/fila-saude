@@ -167,7 +167,7 @@ export {
   toVerify,
 } from "./priority.ts";
 export { tokenQr, validateQr } from "./qr.ts";
-export { alarmOutcome, classify, toggleOption } from "./questionnaire.ts";
+export { alarmOutcome, classify, conditionsMatter, toggleOption } from "./questionnaire.ts";
 export {
   complete,
   EMPTY_ANSWERS,
