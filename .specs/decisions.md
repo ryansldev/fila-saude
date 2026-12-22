@@ -601,6 +601,12 @@ Você, 2026-12-21, no protótipo da tela: "siga o DS"; "futuramente, vai ter fot
 
 **Por quê:** a busca presa ao filtro dizia "ninguém" para quem estava na fila de outro serviço; a gaveta tem lugar para a foto do documento; e um Enter apressado não marca presença nem encerra sessão. **Custo:** pelo teclado, "Confere" fica um Shift+Tab antes.
 
+### AD-110 · Acesso da equipe por papéis com permissões, e a profissão à parte
+2026-12-22 · ativa · Muda: RN-PERF-04, RN-PERF-05, RN-PERF-06, RN-PERF-07 e a matriz; ocupação + função de gestão + "Agendar" dão lugar a papéis
+Você, 2026-12-22: "precisamos simplificar"; "essa funcao nao seria role? reveja pra fazer um RBAC padrao"; "parece muito específico" (um papel por profissão); "o cara que gerencia vai poder criar as roles que quiser né?"; "pode liberar a funcao de excluir. Mas aí avisa que vao ficar sem as permissoes aqueles que tem ela"; e "show de bola, pode desenvolver". **Fica:** a pessoa tem um ou mais papéis em cada unidade, que se somam; as 7 permissões ficam só no papel. Seis papéis vêm prontos; a gestão municipal, e só ela, cria, ajusta e exclui os que não são do município, mesmo em uso, com o aviso de quem perde o quê. A profissão é uma por pessoa, sozinha não abre nada, e decide as filas que a pessoa chama e os atos reservados (classificar, encaminhar, respostas do questionário).
+
+**Por quê:** ocupação, função e "Agendar" eram três nomes para a mesma ideia, com 9 perfis por baixo que ninguém via; e só o gerente abria sessão, sem jeito de mudar. **Custo:** uma exceção para uma pessoa pede outro papel; ajustar um papel muda o acesso de todos que o têm. Desenho em [acesso-simples](features/acesso-simples/spec.md).
+
 ## Arquitetura
 
 As decisões PD-01..PD-13 estão na tabela de decisões do [plan](features/mvp-filas/plan.md#1-decisões-de-arquitetura), com o porquê de cada uma. Todas ativas.

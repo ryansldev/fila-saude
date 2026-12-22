@@ -1,6 +1,6 @@
-# Acesso da equipe: RBAC padrão (desenho, à espera de aprovação)
+# Acesso da equipe: RBAC padrão (aprovado e feito em 2026-12-22, AD-110)
 
-**Pessoa → papel (role) → permissões.** A pessoa recebe um ou mais papéis em cada unidade; as permissões ficam só no papel, nunca na pessoa. A **profissão** é um dado da pessoa, separado do papel. Substitui ocupação + função de gestão + "Agendar". Ao aprovar, muda RN-PERF-04, a matriz de [permissões](../../specs/permissoes/spec.md), o [modelo](../../specs/modelo/spec.md) e os [nomes no código](../../specs/nomes-no-codigo.md), e vira uma AD.
+**Pessoa → papel (role) → permissões.** A pessoa recebe um ou mais papéis em cada unidade; as permissões ficam só no papel, nunca na pessoa. A **profissão** é um dado da pessoa, separado do papel. Substitui ocupação + função de gestão + "Agendar". As regras de hoje estão em [permissões](../../specs/permissoes/spec.md) (RN-PERF-04, 06 e 07); este arquivo guarda o porquê.
 
 No código, `role`; na tela, "função", que é a palavra da UBS.
 
@@ -8,7 +8,8 @@ No código, `role`; na tela, "função", que é a palavra da UBS.
 
 - Primeiro pedido: "altere o modelo de rbac. precisamos simplificar... talvez ter apenas uma role e um conjunto de permissoes configurável pelo admin".
 - Depois de ver o desenho com caixas por pessoa: "essa funcao nao seria role? reveja pra fazer um RBAC padrao".
-- Depois de ver um papel por profissão: "parece muito específico" e "o cara que gerencia vai poder criar as roles que quiser né?". Os papéis por profissão saíram, e a gestão municipal cria papéis (se o gerente da UBS também cria, falta confirmar).
+- Depois de ver um papel por profissão: "parece muito específico" e "o cara que gerencia vai poder criar as roles que quiser né?". Os papéis por profissão saíram, e só a gestão municipal cria papéis, como recomendado.
+- Aprovação do desenho revisado: "show de bola, pode desenvolver".
 - Sobre excluir papel em uso: "pode liberar a funcao de excluir. Mas aí avisa que vao ficar sem as permissoes aqueles que tem ela".
 
 | Resposta anterior | Agora |
@@ -70,7 +71,7 @@ Uma por pessoa, opcional (médico, enfermeiro, dentista…). Sozinha não abre n
 - **Quem cuida da equipe** (o gerente) dá e tira papéis só na unidade dele, menos os do município e os que têm "Cuidar da equipe". Não mexe em quem também cuida da equipe, nem cria ou ajusta papéis. Muda a profissão só de quem trabalha apenas na unidade dele.
 - **Ninguém muda o próprio acesso.** O município mantém ao menos uma pessoa na gestão municipal.
 - O gerente **tira da unidade**. A conta só é excluída quando ele tira a pessoa da última unidade, ou pela gestão municipal.
-- Quem fica sem "Chamar pacientes", ou muda para uma profissão que a fila não aceita, sai da sala que ocupava (AD-086).
+- Quem fica sem "Chamar pacientes", ou muda de profissão, sai da sala que ocupava (AD-086).
 - Dar, tirar, ajustar ou excluir papel fica na auditoria, com quem fez.
 - A API confere tudo de novo; a tela só evita mostrar o que seria recusado.
 
@@ -83,17 +84,20 @@ Uma por pessoa, opcional (médico, enfermeiro, dentista…). Sozinha não abre n
 
 ## Como fica por dentro
 
-- **Banco:** `role` (`id`, `key` nos que vêm prontos, `name`, `permissions[]`); `user_role` (`user_id`, `role_id`, `unit_id` nulo no município); `occupation` passa para `staff_user`, e `unit_link` sai.
-- **Domínio:** `PERMISSIONS` (permissão e ações), os papéis de partida, o que cada profissão pode e `can(access, action, unitId)`. Saem `Profile` e `rolesOf`. O paciente sai da matriz da equipe; o acesso dele já é conferido pela conta.
+- **Banco:** `staff_role` (`id`, `name`, `permissions[]`; os seis prontos têm o mesmo `id` em todo município); `user_role` (`user_id`, `role_id`, `unit_id` nulo no município); `occupation` passa para `staff_user`, e `unit_link` sai.
+- **Domínio:** a matriz por permissão (`permissions.ts`), os papéis prontos, a profissão e a soma dos papéis (`accessOf`, em `staff.ts`). Saem `Profile` e `rolesOf`. O paciente sai da matriz da equipe; o acesso dele já é conferido pela conta.
 - **API:** `occupation` e `roles: [{ roleId, unitId }]` no cadastro da equipe; o `me` traz as permissões já somadas por unidade. Rotas novas para listar, criar, ajustar e excluir papéis. Ao salvar, o papel de unidade que o ator não gerencia fica como está.
 - **Dados de hoje:** a ocupação vira a profissão. Quem chama pacientes recebe Atendimento; recepção, gerente, agendar e gestão viram o papel de mesmo nome. Agente comunitário e saúde bucal, que hoje não acessam nada, ficam sem papel. Se alguém tiver duas ocupações, a migração para e avisa (nenhum dado de exemplo tem). Não há produção.
 
-## Ordem do trabalho
+## Decidido na execução
 
-1. Domínio e schemas, com testes antes, incluindo uma tabela que compara o acesso antigo e o novo para cada papel.
-2. Banco, migração, conferência de acesso, cadastro da equipe e dados de exemplo.
-3. Painel: menu, unidade atual, Atendimentos do dia, estação, filas, a tela de Equipe e a de papéis (só gestão municipal).
-4. Specs, referência da API e a AD.
+- **Trocar de profissão tira a pessoa da sala em qualquer caso**, sem conferir se a fila aceita a nova; ela escolhe a sala de novo.
+- **O aviso de excluir diz também** que quem está numa sala e não puder mais chamar sai dela.
+- **Quem fica sem função** consegue entrar, mas só vê "Você está sem função no painel", com a quem pedir.
+- **Sem profissão que alguma fila aceite**, "Chamar pacientes" mostra um aviso no cadastro, mas não impede salvar.
+- **Mais de 4 lugares para dar acesso** viram uma lista, no lugar dos botões.
+- **O gerente vê "Outra unidade"** no lugar do nome quando a pessoa trabalha numa unidade que não é dele.
+- **As mensagens de sucesso do painel** aparecem embaixo, à esquerda, para não cobrir o "Salvar".
 
 ## Fica de fora
 

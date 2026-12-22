@@ -2,18 +2,18 @@
 
 Só onde estamos e o próximo passo; o histórico está no `git log`. Mantenha curto (ver "Limpeza" no `CLAUDE.md` da raiz).
 
-## Onde estamos (2026-12-19)
+## Onde estamos (2026-12-22)
 
 - **v0.1 na `main`** (PR #33, fatias 0 a 4). Falta a fatia 5 (pré-cadastro).
 - **Docs públicas da API na `main`** (PR #34; AD-066 a AD-069): guias e a referência da API v1 em `/docs` do `apps/web`, gerada das rotas (`npm run docs:openapi`).
 - **Revisão de UI com o design system:** feita tela a tela no painel e no app ([features/design-system/](features/design-system/)); o site novo na `main` (PR #54).
 - **Revisão de UI da jornada da demo** (painel do gestor, app, TV) na `main` (PR #66; AD-101, AD-102).
 - **Design system completo da web** (AD-103), em `feat/design-system-web`: [plano](features/ds-web/plano.md). Tarefas 0 a 8 prontas: o kit `packages/ui` (direção "B", AD-104), a vitrine `/design-system` (só em dev) e a troca nas telas (painel, TV, site e o app alinhado pelos tokens), com as telas do painel montadas com as peças do kit e a página inicial do site refeita com elas. Próximo: a tarefa 9 (`/review`, `/qa`, `/gstack-ship`).
-- **Testes (2026-12-21):** API 645, domínio 773, painel 381, app 226, schemas 107, design 19, web 20, ui 2; lint limpo. **Processo (AD-092, AD-093):** a IA decide com critério e lista o que decidiu ("Decidi sem perguntar") no relatório da entrega; perguntas só de produto, todas no começo.
+- **Acesso da equipe por papéis com permissões** (AD-110), na mesma branch: [acesso-simples](features/acesso-simples/spec.md). Pronto; entra na tarefa 9 junto com o design system.
+- **Testes (2026-12-22):** API 655, domínio 794, painel 380, app 226, schemas 107, design 19, web 20, ui 2; lint limpo. **Processo (AD-092, AD-093):** a IA decide com critério e lista o que decidiu ("Decidi sem perguntar") no relatório da entrega; perguntas só de produto, todas no começo.
 
 ## Esperando você
 
-- **Aprovar o desenho do acesso da equipe** (RBAC padrão: a gestão cria papéis com permissões e os dá por unidade; a profissão fica à parte): [acesso-simples](features/acesso-simples/spec.md).
 - Clicar no [roteiro](features/mvp-filas/roteiro-v01.md) os formulários com erro por campo (cadastro, login, unidade, sessão), porque todas as rotas mudaram por dentro; revisar DA1 a DA12 em [decisoes-para-revisar](features/mvp-filas/decisoes-para-revisar.md).
 - Revisar as decisões provisórias em [decisoes-para-revisar](features/mvp-filas/decisoes-para-revisar.md) (I1–I8, I10, DS, QU, ES, TV, AU, EN, CA, HO, IN, NC, CP). Tentativas de login e captcha prontos (AD-062 a AD-065; valores de partida, a reajustar com o piloto). Alinhamento de 2026-11-19: aprovadas na AD-070; as que você comentou (G9/G10, H4, I10, E3, P1, DA1…) estão anotadas no topo do arquivo, sem mudança no código.
 - **Turnstile:** widget criado (2026-11-18); as chaves estão no seu cofre. No deploy de produção, `TURNSTILE_SITE_KEY` e `TURNSTILE_SECRET_KEY` na API, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` no painel e `EXPO_PUBLIC_TURNSTILE_SITE_KEY` no app. Em dev seguem as chaves de teste.

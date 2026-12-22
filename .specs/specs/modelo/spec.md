@@ -2,9 +2,9 @@
 
 A hierarquia é **Município → Unidade → Serviço → Sessão**. O paciente tem uma identidade central e se relaciona com cada unidade por meio de cadastro, entradas e filas. Termos no [glossário](../glossario.md).
 
-## Atores e perfis
+## Atores e papéis
 
-Cada pessoa do painel tem **ocupações** (o que ela é em cada unidade, alinhado ao CBO do vínculo no CNES) e pode ter **funções de gestão** ou a permissão **Agendar**. Disso saem os papéis de permissão da [matriz](../permissoes/spec.md). Toda ação administrativa fica registrada em auditoria.
+Cada pessoa do painel tem um ou mais **papéis** ("função", na tela) em cada unidade, e o papel tem as permissões da [matriz](../permissoes/spec.md) (AD-110). A **profissão** é um dado da pessoa, à parte: decide as filas que ela chama e os atos reservados. A tabela mostra os papéis que já vêm prontos e o que a profissão muda; a gestão municipal cria outros. Toda ação administrativa fica registrada em auditoria.
 
 | Ator | Escopo | Papel |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Cada pessoa do painel tem **ocupações** (o que ela é em cada unidade, alinhad
 | Gestão municipal (SMS) | Município | Cria unidades, define regras do município, cadastra a equipe, vê relatórios e métricas |
 | Regulação (SMS) | Município | Lança pacientes de serviço regulado (vaga vinda da central de regulação) |
 | Gerente da UBS | Unidade | Configura serviços, sessões, TV e estações; abre, cancela e encerra sessões; cadastra a equipe da unidade |
-| Agendar (permissão) | Unidade | Valida requisições, aloca pacientes, liga e registra confirmações. O gerente liga para quem faz isso na UBS |
+| Agendamento | Unidade | Valida requisições, aloca pacientes, liga e registra confirmações. O gerente dá a quem faz isso na UBS |
 | Recepção / auxiliar administrativo | Unidade | Balcão, conferência de documentos e prioridade, presença, ajustes, contingência |
 | Enfermeiro(a) | Unidade | Classifica e confirma o risco; chama na triagem e no atendimento de enfermagem |
 | Técnico(a) de enfermagem | Unidade | Acolhimento e sinais vitais na estação de triagem, sem classificar risco |
@@ -43,7 +43,8 @@ Cada pessoa do painel tem **ocupações** (o que ela é em cada unidade, alinhad
 | Sinal de vida | Unidade | TV ou estação, horário; histórico usado na contingência e no modo manual |
 | Ocorrência de falta | Pessoa atendida, pessoa local ou responsável × Unidade | data, tipo (faltou sem avisar, não compareceu à chamada), anulada (por quem, motivo) |
 | Período de contingência | Unidade | início, fim, motivo, registrado por |
-| Usuário do painel | Município | nome, login, perfis com escopo |
+| Usuário do painel | Município | nome, login, profissão, papéis por unidade |
+| Papel | Município | nome, permissões; os dois do município são fixos |
 | Evento de auditoria | Município | quem, o quê, quando, sobre qual registro, motivo (quando exigido) |
 | Evento de fila | Município | sessão, entrada, tipo (check-in, "Vou sair", chamada, atendido, pulo, falta), estação, horário; sem dado clínico |
 
