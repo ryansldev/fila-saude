@@ -1,4 +1,5 @@
 import type { PreRegistrationDetails as Details } from "@fila-saude/schemas/pre-registration";
+import { Alert, AlertDescription, AlertTitle } from "@fila-saude/ui/components/alert";
 import { Button } from "@fila-saude/ui/components/button";
 import { Field, FieldDescription, FieldLabel } from "@fila-saude/ui/components/field";
 import { Skeleton } from "@fila-saude/ui/components/skeleton";
@@ -134,17 +135,19 @@ export function PreRegistrationPanel({
         )
       }
       title={data ? data.person : "Conferir pré-cadastro"}
-      description={
-        !data
-          ? "Peça o ID de atendimento, que aparece no app."
-          : data.state === "sent"
-            ? "Compare com o documento da pessoa."
-            : "Pré-cadastro"
-      }
+      description={data ? "Pré-cadastro" : "Peça o ID de atendimento, que aparece no app."}
     >
       {data ? (
         <>
           <Ticket className="self-start text-base">{data.code}</Ticket>
+          {data.state === "sent" ? (
+            <Alert variant="warning" role="note" className="shrink-0">
+              <AlertTitle>Falta conferir</AlertTitle>
+              <AlertDescription>
+                Compare a foto e os dados com o documento da pessoa e escolha “Confere” ou “Não confere”.
+              </AlertDescription>
+            </Alert>
+          ) : null}
           <PreRegistrationData data={data} />
           {refusing ? (
             <Field>

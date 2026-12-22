@@ -5,6 +5,7 @@ import {
   groupQueue,
   guardianText,
   minutesSince,
+  preRegistrationToCheck,
   queueActions,
   queueByPlace,
   roomText,
@@ -202,6 +203,14 @@ describe("linha de Atendimentos do dia", () => {
     );
     expect(rowContext({ ...base, state: "present", since: null }, NOW).time).toBeNull();
   });
+});
+
+it("falta conferir o pré-cadastro só de quem enviou e ainda não chegou (AD-111)", () => {
+  const sent = { code: "GC3PFX", state: "sent" };
+  expect(preRegistrationToCheck({ state: "remote", preRegistration: sent })).toBe("GC3PFX");
+  expect(preRegistrationToCheck({ state: "present", preRegistration: sent })).toBeNull();
+  expect(preRegistrationToCheck({ state: "remote", preRegistration: { ...sent, state: "validated" } })).toBeNull();
+  expect(preRegistrationToCheck({ state: "remote", preRegistration: null })).toBeNull();
 });
 
 describe("pílulas de serviço de Atendimentos do dia", () => {

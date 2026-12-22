@@ -1,4 +1,5 @@
 import type { TodayItem } from "@fila-saude/schemas/queue";
+import { Alert, AlertDescription, AlertTitle } from "@fila-saude/ui/components/alert";
 import { Badge } from "@fila-saude/ui/components/badge";
 import { Button } from "@fila-saude/ui/components/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@fila-saude/ui/components/field";
@@ -15,7 +16,7 @@ import { Ticket } from "@fila-saude/ui/components/ticket";
 import { ArrowLeftIcon, CheckIcon, UserMinusIcon, XIcon } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Notice } from "@/components/form";
-import { documentFacts, guardianText, minutesSince, rowContext } from "@/lib/queue";
+import { documentFacts, guardianText, minutesSince, preRegistrationToCheck, rowContext } from "@/lib/queue";
 import { PreRegistrationByCode } from "./pre-registration";
 import { rowId, Situation } from "./queue-table";
 
@@ -62,7 +63,7 @@ export function PersonPanel({
   const context = rowContext(i, now);
   const deciding = canAttendance && i.state === "remote";
   // Enviado e ainda não conferido: a mesma conferência valida o pré-cadastro (AD-111), com ou sem o QR recusado.
-  const sentCode = deciding && i.preRegistration?.state === "sent" ? i.preRegistration.code : null;
+  const sentCode = deciding ? preRegistrationToCheck(i) : null;
   const pending = i.pendingChecks.length > 0 || sentCode !== null;
   const guardian = guardianText(i.guardian);
   const minutes = i.since ? minutesSince(i.since, now) : null;
@@ -113,11 +114,16 @@ export function PersonPanel({
         <form className="flex min-h-0 flex-1 flex-col" onSubmit={refuse}>
           <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 py-5">
             {deciding ? (
-              <p className="text-base text-neutral-600">
-                {pending
-                  ? `Falta ${i.pendingChecks.length > 0 ? context.text : "conferir o pré-cadastro"}. Compare com o documento da pessoa; se conferir, a presença já fica marcada.`
-                  : "Compare com o documento da pessoa."}
-              </p>
+              pending ? (
+                <Alert variant="warning" role="note" className="shrink-0">
+                  <AlertTitle>Falta {i.pendingChecks.length > 0 ? context.text : "conferir o pré-cadastro"}</AlertTitle>
+                  <AlertDescription>
+                    Compare com o documento da pessoa. Se conferir, a presença já fica marcada.
+                  </AlertDescription>
+                </Alert>
+              ) : (
+                <p className="text-base text-neutral-600">Compare com o documento da pessoa.</p>
+              )
             ) : (
               <div className="flex flex-wrap gap-2">
                 <Situation i={i} />

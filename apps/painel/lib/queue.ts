@@ -106,6 +106,12 @@ export function situation(i: { state: string; pendingChecks: string[]; room: str
   return { label: i.state === "remote" ? "Em casa" : stateLabel(i.state), detail: null, tone: "outline" as const };
 }
 
+/** O ID do pré-cadastro que a recepção ainda vai conferir quando a pessoa chegar (AD-111); `null` se não falta. */
+export const preRegistrationToCheck = (i: {
+  state: string;
+  preRegistration: { code: string; state: string } | null;
+}): string | null => (i.state === "remote" && i.preRegistration?.state === "sent" ? i.preRegistration.code : null);
+
 /** O que cada sala faz agora, para a recepção: a senha, nunca o nome. */
 export function roomText(r: Pick<TodayRoom, "state" | "ticket" | "until">, timeZone: string) {
   if (r.state === "serving") return { text: `Com ${r.ticket}`, tone: "success" as const };
