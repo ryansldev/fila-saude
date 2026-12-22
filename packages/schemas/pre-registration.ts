@@ -13,10 +13,18 @@ export function validSusCard(text: string): boolean {
 export const PHOTO_MAX_BYTES = 8 * 1024 * 1024;
 export const PHOTO_MAX_BASE64 = Math.ceil(PHOTO_MAX_BYTES / 3) * 4;
 
+// O endereço da unidade, escrito pela gestão, não tem limite; o que vem de uma conta de paciente, sim.
+export const STREET_MAX = 200;
+export const NEIGHBORHOOD_MAX = 100;
+const patientAddressSchema = addressSchema.extend({
+  street: addressSchema.shape.street.max(STREET_MAX),
+  neighborhood: addressSchema.shape.neighborhood.max(NEIGHBORHOOD_MAX),
+});
+
 /** RN-PRE-01: o que o app envia. O telefone é o da conta; o nome e o nascimento, de quem vai ser atendido. */
 export const preRegistrationInputSchema = z.object({
   forWhom: signUpInputSchema.shape.forWhom,
-  address: addressSchema,
+  address: patientAddressSchema,
   susCard: z
     .string()
     .transform((t) => t.replace(/\D/g, ""))

@@ -1686,10 +1686,10 @@
                     "type": "object",
                     "properties": {
                       "postalCode": { "type": "string" },
-                      "street": { "type": "string", "minLength": 1 },
+                      "street": { "type": "string", "minLength": 1, "maxLength": 200 },
                       "number": { "type": "string", "minLength": 1, "maxLength": 10 },
                       "complement": { "anyOf": [{ "type": "string", "maxLength": 60 }, { "type": "null" }] },
-                      "neighborhood": { "type": "string", "minLength": 1 }
+                      "neighborhood": { "type": "string", "minLength": 1, "maxLength": 100 }
                     },
                     "required": ["postalCode", "street", "number", "neighborhood"]
                   },

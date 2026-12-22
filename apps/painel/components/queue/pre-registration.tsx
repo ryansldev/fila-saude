@@ -20,6 +20,9 @@ export function PreRegistrationData({ data }: { data: Details }) {
   const checked = checkedText(data.state);
   return (
     <div className="flex flex-col gap-5">
+      {!data.photo && data.state === "sent" ? (
+        <Notice text="A foto não abriu. Confira pelos dados ou escolha “Não confere” para a pessoa enviar outra." />
+      ) : null}
       {data.photo ? (
         // biome-ignore lint/performance/noImgElement: vem no corpo da resposta (data:), sem endereço para otimizar nem guardar.
         <img
@@ -63,10 +66,13 @@ export function PreRegistrationByCode({ unitId, code }: { unitId: string; code: 
 /** RN-PRE-03: conferir pelo ID de atendimento, sem a pessoa estar na fila. */
 export function PreRegistrationPanel({
   unitId,
+  inQueue,
   onClose,
   onCheck,
 }: {
   unitId: string;
+  /** Abre a gaveta de quem está na fila com esse ID; `false` se ninguém está. */
+  inQueue: (code: string) => boolean;
   onClose: () => void;
   onCheck: (text: string) => void;
 }) {
@@ -92,6 +98,7 @@ export function PreRegistrationPanel({
   }
 
   const search = () => {
+    if (inQueue(code)) return;
     if (code.trim()) void run(async () => setData(await api.get<Details>(path(unitId, code))));
   };
 

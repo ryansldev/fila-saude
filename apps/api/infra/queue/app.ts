@@ -154,6 +154,8 @@ export async function municipalityUnits(db: TenantDb, now: number): Promise<Publ
  */
 // RN-ID-07: CPFs de outras pessoas que uma conta informa por hora (inscrição, lista e conferência).
 const cpfLookups = new SlidingLimit({ name: "cpf-lookup", max: 20, windowMs: 3_600_000 });
+// O mesmo CPF de novo não ensina nada: a conferência, o pré-cadastro e a inscrição da mesma pessoa contam uma vez.
+const cpfSeen = new SlidingLimit({ name: "cpf-seen", max: 1, windowMs: 3_600_000 });
 
 export async function personFromRequest(
   p: AuthenticatedPatient,
@@ -172,13 +174,16 @@ export async function personFromRequest(
   if (digits) {
     // RN-ID-07: a resposta diz se o CPF tem conta; sem limite, uma conta varreria CPFs (oráculo).
     const key = `cpf:${p.patientId}`;
-    if (!(await cpfLookups.take(key, Date.now())))
+    const now = Date.now();
+    const lookup = await cpfLookups.reserve(key, now);
+    if (lookup === null)
       throw new ApiError(
         429,
         "cpf_lookup_limit",
         undefined,
         "Muitas pessoas informadas em pouco tempo. Tente de novo mais tarde ou procure a recepção.",
       );
+    if (!(await cpfSeen.take(`${key}:${digits}`, now))) await cpfLookups.drop(key, lookup, now);
     const [owner] = await database.select({ id: patient.id }).from(patient).where(eq(patient.cpf, digits));
     if (owner?.id === p.patientId)
       throw new ApiError(409, "own_account_cpf", undefined, 'Esse é o seu CPF. Para se inscrever, escolha "para mim".');

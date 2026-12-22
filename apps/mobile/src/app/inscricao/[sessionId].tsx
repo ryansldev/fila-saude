@@ -257,14 +257,9 @@ export default function SignUp() {
       if (missing) {
         setForWhom(q);
         setNeed(missing);
-        // As perguntas vêm antes da foto: quem está em emergência vê o SAMU sem fotografar nada.
-        if (missing.kind !== "linked_only") return setStep({ kind: "intro" });
-        const list = await s.api
-          .get<MyPreRegistration[]>(`/v1/municipalities/${s.municipality}/pre-registrations`)
-          .catch(() => []);
-        const who = q === "other" ? { name: other.name, birthDate: dataIso(other.birthDate) } : null;
-        const sent = sentCode(list, missing.unitId, who);
-        return setStep(sent ? { kind: "linked_sent", code: sent } : { kind: "pre_registration", linked: true });
+        // As perguntas vêm antes da foto: quem está em emergência vê o SAMU sem fotografar nada. Quem ainda não pode
+        // entrar (vínculo) responde só a primeira, a dos sinais de alarme.
+        return setStep(missing.kind === "linked_only" ? { kind: "question", index: 0 } : { kind: "intro" });
       }
       const e = checkError(err);
       setForWhomError(e);
@@ -276,12 +271,31 @@ export default function SignUp() {
     }
   }
 
+  /** Vínculo: quem já enviou vê o ID de novo; quem não, envia. */
+  async function linkedStep(unitId: string) {
+    setChecking(true);
+    const list = await s.api
+      .get<MyPreRegistration[]>(`/v1/municipalities/${s.municipality}/pre-registrations`)
+      .catch(() => []);
+    setChecking(false);
+    const who = forWhom === "other" ? { name: other.name, birthDate: dataIso(other.birthDate) } : null;
+    const sent = sentCode(list, unitId, who);
+    setStep(sent ? { kind: "linked_sent", code: sent } : { kind: "pre_registration", linked: true });
+  }
+
+  /** Depois dos sinais de alarme. */
+  function afterAlarms() {
+    if (need?.kind === "linked_only") return void linkedStep(need.unitId);
+    setStep({ kind: "question", index: 1 });
+  }
+
   function advance() {
     if (step.kind !== "question") return;
     if (screens[step.index] === "alarms") {
       const d = questionnaireOutcome(r);
       if (d === "emergency") return setStep({ kind: "emergency" });
       if (d === "support") return setStep({ kind: "support" });
+      return afterAlarms();
     }
     if (step.index + 1 < screens.length) return setStep({ kind: "question", index: step.index + 1 });
     submit();
@@ -388,7 +402,7 @@ export default function SignUp() {
           name={forWhom === "other" ? shortName : null}
           linked={step.linked}
           progress={{ current: step.linked ? 2 : total, total: total + 1 }}
-          onBack={() => setStep(step.linked ? { kind: "who" } : { kind: "question", index: screens.length - 1 })}
+          onBack={() => setStep({ kind: "question", index: step.linked ? 0 : screens.length - 1 })}
           onSent={(p) => {
             if (step.linked && p.state !== "validated") return setStep({ kind: "linked_sent", code: p.code });
             setNeed(null);
@@ -451,11 +465,7 @@ export default function SignUp() {
           <>
             <CallButton text="ligar para o CVV (188)" number="188" />
             <CallButton text="ligar para o SAMU (192)" number="192" variant="secondary" />
-            <Button
-              variant="text"
-              text="continuar a inscrição"
-              onPress={() => setStep({ kind: "question", index: 1 })}
-            />
+            <Button variant="text" text="continuar a inscrição" loading={checking} onPress={afterAlarms} />
           </>
         }
       >
@@ -816,7 +826,7 @@ export default function SignUp() {
             }
             onPress={advance}
             disabled={!answered}
-            loading={sending}
+            loading={sending || checking}
           />
         )
       }

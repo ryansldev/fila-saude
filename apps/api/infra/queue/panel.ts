@@ -286,7 +286,8 @@ export async function markAttendanceInQueue(
       if (row) {
         // AD-111: a mesma conferência resolve o pré-cadastro e apaga a foto do documento.
         const target = { unitId: queue.unitId, localPersonId: row.personId };
-        await resolvePreRegistration(tx, target, matches ? "validated" : "refused", ctx);
+        if (matches) await resolvePreRegistration(tx, target, "validated", ctx, ["sent", "refused"]);
+        else await resolvePreRegistration(tx, target, "refused", ctx);
         if (matches && row.patientId && row.patientId === row.guardian) verifiedAccount = row.patientId;
         else if (matches) await verifyDocument(tx, row.personId, ctx);
       }

@@ -23,6 +23,7 @@ import { useCurrentUnit } from "@/lib/current-unit";
 import { errorMessage, validateClient } from "@/lib/forms/errors";
 import {
   emptyQueue,
+  entryByCode,
   type Place,
   queueActions,
   queueByPlace,
@@ -372,6 +373,13 @@ export default function TodayListPage() {
         <PreRegistrationPanel
           unitId={current}
           onClose={() => setCheckingId(false)}
+          inQueue={(code) => {
+            const person = entryByCode(items, sessions, code);
+            if (!person) return false;
+            setCheckingId(false);
+            openPerson(person);
+            return true;
+          }}
           onCheck={(text) => {
             setCheckingId(false);
             notify.ok(text);

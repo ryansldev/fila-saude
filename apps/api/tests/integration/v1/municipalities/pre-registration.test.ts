@@ -128,6 +128,25 @@ describe("envio (RN-PRE-01, RN-PRE-02, RNF-LGPD-03)", () => {
     expect(await mine(await newPatient("Outra Pessoa"))).toEqual([]);
   });
 
+  it("outra conta não troca o que já foi enviado e espera conferência; recusado, qualquer responsável reenvia", async () => {
+    const cpf = orchestrator.generateCpf();
+    const child = { ...BIA, name: "Caio Reis", cpf };
+    const { code } = (await send(ana, { forWhom: child })).body;
+    const zeca = await newPatient("Zeca Reis");
+    const other = { forWhom: child, address: { ...address, street: "Rua B" } };
+    expect((await send(zeca, other)).body).toMatchObject({ code, state: "sent" });
+    expect((await panel(code)).body.address.street).toBe("Rua A");
+    expect(await mine(ana)).toMatchObject([{ code }]);
+    await panel(`${code}/check`, reception, "POST", { result: "does_not_match", reason: "foto ruim" });
+    expect((await send(zeca, other)).body.state).toBe("sent");
+    expect((await panel(code)).body.address.street).toBe("Rua B");
+  });
+
+  it("endereço sem fim é recusado", async () => {
+    for (const field of ["street", "neighborhood"])
+      expect((await send(ana, { address: { ...address, [field]: "a".repeat(1000) } })).status).toBe(400);
+  });
+
   it("a foto fica cifrada no banco", async () => {
     const { code } = (await send(ana)).body;
     const [row] = await db().select().from(preRegistration).where(eq(preRegistration.code, code));
@@ -196,6 +215,30 @@ describe("conferência na recepção (RN-PRE-03, AD-111)", () => {
     expect(r.body).toMatchObject({ state: "refused", photo: null });
     expect((await signUp(ana)).body.error).toBe("pre_registration_required");
     expect((await send(ana)).body).toMatchObject({ state: "sent", code });
+  });
+
+  it("foto que não abre (chave trocada) não impede ver os dados e responder", async () => {
+    const { code } = (await send(ana)).body;
+    const [row] = await db().select().from(preRegistration).where(eq(preRegistration.code, code));
+    await db()
+      .update(preRegistrationPhoto)
+      .set({ content: Buffer.alloc(64) })
+      .where(eq(preRegistrationPhoto.preRegistrationId, row?.id as string));
+    expect(await panel(code)).toMatchObject({ status: 200, body: { state: "sent", person: "Ana Lima", photo: null } });
+    expect((await panel(`${code}/check`, reception, "POST", { result: "matches" })).status).toBe(200);
+  });
+
+  it("recusado pelo ID e depois conferido na fila: fica validado", async () => {
+    const { code } = (await send(ana)).body;
+    const { entryId } = (await signUp(ana)).body;
+    await panel(`${code}/check`, reception, "POST", { result: "does_not_match", reason: "foto ruim" });
+    await c.request("POST", `/v1/panel/sessions/${c.sessionId}/open`, c.admin);
+    const r = await c.request("POST", `/v1/panel/sessions/${c.sessionId}/attendance`, reception, {
+      entryId,
+      result: "matches",
+    });
+    expect(r.status).toBe(200);
+    expect(await mine(ana)).toMatchObject([{ state: "validated" }]);
   });
 
   it("RN-FILA-05: no QR fica pendente com o ID; a recepção confere na fila e valida na mesma ação", async () => {

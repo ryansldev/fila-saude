@@ -1,11 +1,12 @@
 import { maskPostalCode } from "@fila-saude/schemas/masks";
-import type { MyPreRegistration } from "@fila-saude/schemas/pre-registration";
+import { type MyPreRegistration, NEIGHBORHOOD_MAX, STREET_MAX } from "@fila-saude/schemas/pre-registration";
 import type { SignUpInput } from "@fila-saude/schemas/queue";
 import { CameraView, useCameraPermissions } from "expo-camera";
+import { File } from "expo-file-system";
 import { Lock, Trash2 } from "lucide-react-native";
 import QRCode from "qrcode";
-import { useRef, useState } from "react";
-import { Image, Linking, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Image, Linking, Platform, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { Banner, Button, COLOR, Field, FONT, LinoBubble, Pill, Screen, Small } from "@/components/ui";
 import { type AddressForm, addressErrors, EMPTY_ADDRESS, preRegistrationBody } from "@/lib/pre-registration";
@@ -14,12 +15,22 @@ import { errorMessage } from "@/lib/texts";
 
 const FIELDS = [
   { id: "postalCode", label: "CEP", keyboardType: "number-pad", maxLength: 9, placeholder: "00000-000" },
-  { id: "street", label: "rua", autoCapitalize: "words" },
+  { id: "street", label: "rua", autoCapitalize: "words", maxLength: STREET_MAX },
   { id: "number", label: "número", maxLength: 10 },
   { id: "complement", label: "complemento (se tiver)", maxLength: 60 },
-  { id: "neighborhood", label: "bairro", autoCapitalize: "words" },
+  { id: "neighborhood", label: "bairro", autoCapitalize: "words", maxLength: NEIGHBORHOOD_MAX },
   { id: "susCard", label: "número do cartão SUS (se tiver)", keyboardType: "number-pad", maxLength: 18 },
 ] as const;
+
+/** A câmera sempre grava a foto num arquivo do aparelho: apaga logo, para o documento não ficar lá. */
+function forget(uri: string) {
+  if (Platform.OS === "web") return;
+  try {
+    new File(uri).delete();
+  } catch {
+    // Já não existe, ou o aparelho não deixou: não impede o envio.
+  }
+}
 
 /** RN-PRE-01: o endereço, a foto do documento e o envio. A foto fica só na memória até ser enviada. */
 export function PreRegistrationSteps({
@@ -51,6 +62,14 @@ export function PreRegistrationSteps({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const errors = addressErrors(form);
+  // Quem saiu durante o envio (voltou ou fechou) não é inscrito quando ele termina.
+  const active = useRef(true);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
 
   if (step === "address")
     return (
@@ -91,8 +110,13 @@ export function PreRegistrationSteps({
     setError(null);
     try {
       const p = await camera.current?.takePictureAsync({ base64: true, quality: 0.4, exif: false });
-      if (p?.base64) setPhoto({ uri: p.uri, base64: p.base64 });
-      else setError("a foto não saiu. tente de novo.");
+      if (p?.base64) {
+        forget(p.uri);
+        const uri = p.base64.startsWith("data:") ? p.base64 : `data:image/jpeg;base64,${p.base64}`;
+        // A câmera sai da tela; a próxima avisa de novo quando estiver pronta.
+        setReady(false);
+        setPhoto({ uri, base64: p.base64 });
+      } else setError("a foto não saiu. tente de novo.");
     } catch {
       setError("a foto não saiu. tente de novo.");
     } finally {
@@ -105,12 +129,11 @@ export function PreRegistrationSteps({
     setBusy(true);
     setError(null);
     try {
-      onSent(
-        await s.api.post<MyPreRegistration>(
-          `/v1/municipalities/${s.municipality}/units/${unitId}/pre-registrations`,
-          preRegistrationBody(forWhom, form, photo.base64),
-        ),
+      const sent = await s.api.post<MyPreRegistration>(
+        `/v1/municipalities/${s.municipality}/units/${unitId}/pre-registrations`,
+        preRegistrationBody(forWhom, form, photo.base64),
       );
+      if (active.current) onSent(sent);
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);
@@ -121,7 +144,12 @@ export function PreRegistrationSteps({
   return (
     <Screen
       progress={progress}
-      onBack={() => (photo ? setPhoto(null) : setStep("address"))}
+      onBack={() => {
+        if (busy) return;
+        if (photo) return setPhoto(null);
+        setReady(false);
+        setStep("address");
+      }}
       actions={
         photo ? (
           <>

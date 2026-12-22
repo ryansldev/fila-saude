@@ -76,6 +76,13 @@ describe("RN-ID-07: consultas de CPF por conta", () => {
       status: 429,
       code: "cpf_lookup_limit",
     });
+    // Um CPF que a conta já informou na última hora não gasta outra consulta: a mesma pessoa em dois serviços.
+    const known = account("conta-repetida");
+    const same = other("Repetida", orchestrator.generateCpf()).forWhom;
+    for (let i = 0; i < 25; i++) await personFromRequest(known, same);
+    for (let i = 0; i < 19; i++) await personFromRequest(known, other(`P ${i}`, orchestrator.generateCpf()).forWhom);
+    const refused = other("Vigésima primeira", orchestrator.generateCpf()).forWhom;
+    for (let i = 0; i < 2; i++) await expect(personFromRequest(known, refused)).rejects.toMatchObject({ status: 429 });
     // Sem CPF não consulta a base de contas: não conta.
     await expect(personFromRequest(p, other("Sem CPF").forWhom)).resolves.toMatchObject({ cpf: null });
     // Outra conta não é afetada.

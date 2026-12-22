@@ -10,8 +10,8 @@ import type {
   PreRegistrationDetails,
   PreRegistrationInput,
 } from "@fila-saude/schemas/pre-registration";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
-import { SlidingLimit } from "infra/auth/attempts";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { attemptErrors, SlidingLimit } from "infra/auth/attempts";
 import type { AuthenticatedPatient } from "infra/auth/patient-session";
 import database from "infra/database";
 import { patient } from "infra/database/central/schema/auth";
@@ -64,7 +64,10 @@ export async function requirePreRegistration(
   if (need) throw new ApiError(409, need, undefined, NEED_MESSAGES[need], { unitId: u.id });
 }
 
-/** RN-PRE-01/02: envia ou reenvia; o ID é o mesmo. Quem já foi validado continua, e a foto nova não é guardada. */
+/**
+ * RN-PRE-01/02: envia ou reenvia; o ID é o mesmo. Quem já foi validado continua, e a foto nova não é guardada. O que
+ * espera conferência só é trocado por quem enviou ou pela própria pessoa: outra conta recebe o ID do que já existe.
+ */
 export async function sendPreRegistration(
   db: TenantDb,
   p: AuthenticatedPatient,
@@ -103,7 +106,7 @@ export async function sendPreRegistration(
       .onConflictDoUpdate({
         target: [preRegistration.unitId, preRegistration.localPersonId],
         set: sent,
-        setWhere: sql`${preRegistration.state} <> 'validated'`,
+        setWhere: sql`${preRegistration.state} = 'refused' or (${preRegistration.state} = 'sent' and (${preRegistration.sentBy} = ${p.patientId} or ${person.patientId !== null}))`,
       })
       .returning();
     if (row) {
@@ -166,6 +169,17 @@ async function byCode(db: TenantDatabase, unitId: string, text: string) {
   return row;
 }
 
+/** A foto, ou `null` se já foi apagada ou não abre (chave trocada): os dados ainda servem para conferir. */
+function openPhoto(content: Buffer | null, id: string): string | null {
+  if (!content) return null;
+  try {
+    return photoDataUrl(content, id);
+  } catch (error) {
+    attemptErrors.log(error, "foto do pré-cadastro");
+    return null;
+  }
+}
+
 async function details({ r, p, photo }: Row): Promise<PreRegistrationDetails> {
   const [account] = await database.select({ phone: patient.phone }).from(patient).where(eq(patient.id, r.sentBy));
   return {
@@ -177,7 +191,7 @@ async function details({ r, p, photo }: Row): Promise<PreRegistrationDetails> {
     phone: account?.phone ?? null,
     address: r.address,
     susCard: r.susCard,
-    photo: photo ? photoDataUrl(photo, r.id) : null,
+    photo: openPhoto(photo, r.id),
   };
 }
 
@@ -192,13 +206,15 @@ export async function viewPreRegistration(ctx: ActionContext, unitId: string, co
 
 /**
  * RN-PRE-03 / AD-111: marca o enviado como validado ou recusado e apaga a foto, na transação de quem chama.
- * Devolve `false` quando não havia nada enviado para conferir.
+ * Devolve `false` quando não havia nada para conferir. `from`: na fila, com a pessoa ali, quem foi recusado também
+ * pode ser validado (ele não consegue reenviar enquanto está inscrito).
  */
 export async function resolvePreRegistration(
   tx: TenantDatabase,
   target: { unitId: string; localPersonId: string },
   state: "validated" | "refused",
   ctx: ActionContext,
+  from: PreRegistrationState[] = ["sent"],
 ): Promise<boolean> {
   const [row] = await tx
     .update(preRegistration)
@@ -207,7 +223,7 @@ export async function resolvePreRegistration(
       and(
         eq(preRegistration.unitId, target.unitId),
         eq(preRegistration.localPersonId, target.localPersonId),
-        eq(preRegistration.state, "sent"),
+        inArray(preRegistration.state, from),
       ),
     )
     .returning({ id: preRegistration.id, sentBy: preRegistration.sentBy });
