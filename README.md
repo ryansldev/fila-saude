@@ -75,6 +75,8 @@ PANEL_ORIGIN_TEMPLATE=http://{slug}.localhost:3000
 
 **Captcha (Cloudflare Turnstile, AD-062):** `TURNSTILE_SITE_KEY` e `TURNSTILE_SECRET_KEY` na API, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` no painel e `EXPO_PUBLIC_TURNSTILE_SITE_KEY` no app. Sem elas, valem as chaves de teste da Cloudflare (sempre passam); em produção, a API não sobe com as de teste.
 
+**Fotos de documento (AD-111):** `DOCUMENT_KEY` na API cifra a foto do pré-cadastro. Gere com `openssl rand -hex 32` e guarde no cofre: sem ela, as fotos ainda não conferidas não abrem. Em desenvolvimento vale uma chave de teste, que a produção recusa.
+
 `POSTGRES_DB` é o banco central (`fila_central`); cada município tem o próprio banco `fila_t_<slug>`, cuja URL sai de `TENANT_DATABASE_URL_TEMPLATE`.
 
 ### 3. Subir o banco de dados

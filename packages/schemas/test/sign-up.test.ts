@@ -50,6 +50,7 @@ describe("a relação de quem inscreve outra pessoa (2026-11-16)", () => {
 
   it("a Fila do dia diz quem inscreveu e a relação, ou nada quando foi a própria pessoa", () => {
     const item = {
+      preRegistration: null,
       id: "i1",
       entryId: "8f5b7c1e-2d3a-4b5c-9d6e-7f8a9b0c1d2e",
       ticket: "A1",

@@ -1,10 +1,18 @@
-import { type Action, checkIn, type PendingCheck, tokenQr, validateQr } from "@fila-saude/domain";
+import {
+  type Action,
+  checkIn,
+  type PendingCheck,
+  preRegistrationPending,
+  tokenQr,
+  validateQr,
+} from "@fila-saude/domain";
 import type { CheckIn, UnitQr } from "@fila-saude/schemas/queue";
 import { and, eq, inArray } from "drizzle-orm";
 import type { AuthenticatedPatient } from "infra/auth/patient-session";
 import { requireUnit } from "infra/config/common";
 import { entry } from "infra/database/municipal/schema/entry";
 import { localPerson } from "infra/database/municipal/schema/local-person";
+import { preRegistration } from "infra/database/municipal/schema/pre-registration";
 import { queue } from "infra/database/municipal/schema/queue";
 import { session } from "infra/database/municipal/schema/session";
 import { sessionDay } from "infra/database/municipal/schema/session-day";
@@ -12,6 +20,7 @@ import type { TenantDatabase, TenantDb } from "infra/database/tenants";
 import { ApiError } from "infra/errors";
 import type { ActionContext } from "infra/panel/action";
 import { conditionsInUnit } from "infra/panel/guard";
+import { rulesOf } from "infra/pre-registration";
 import { inSession, storedDay } from "./day";
 
 // Quem cuida da tela do QR na recepção (até a TV pareada da fatia 2).
@@ -102,9 +111,15 @@ export async function patientCheckIn(
       name: localPerson.name,
       patientId: localPerson.patientId,
       verified: localPerson.documentVerifiedAt,
+      preRegistration: preRegistration.state,
+      code: preRegistration.code,
     })
     .from(entry)
     .innerJoin(localPerson, eq(entry.localPersonId, localPerson.id))
+    .leftJoin(
+      preRegistration,
+      and(eq(preRegistration.localPersonId, localPerson.id), eq(preRegistration.unitId, unitId)),
+    )
     .where(and(eq(entry.guardianPatientId, p.patientId), inArray(entry.sessionId, valid)));
   const exit: CheckIn = [];
   for (const sessionId of valid) {
@@ -114,7 +129,7 @@ export async function patientCheckIn(
       for (const person of people) {
         const item = day.items.find((i) => i.entryId === person.id);
         if (!item) continue;
-        const base = { entryId: person.id, person: person.name, ticket: item.ticket };
+        const base = { entryId: person.id, person: person.name, ticket: item.ticket, code: person.code };
         if (item.state !== "remote") {
           if (item.state === "present") exit.push({ ...base, result: "already_in_unit", pendingChecks: [] });
           // Já chamado: a pessoa precisa ir para a sala, não ouvir "você não tem senha".
@@ -125,6 +140,8 @@ export async function patientCheckIn(
         const pendingChecks: PendingCheck[] = [];
         if (owner && !p.verified) pendingChecks.push("account");
         if (!owner && person.verified === null) pendingChecks.push("attended_person");
+        if (preRegistrationPending(rulesOf(c.rowUnit), c.row.waivesPreRegistration, person.preRegistration))
+          pendingChecks.push("pre_registration");
         const withPendingChecks = {
           ...day,
           items: day.items.map((i) => (i.id === item.id ? { ...i, pendingChecks } : i)),

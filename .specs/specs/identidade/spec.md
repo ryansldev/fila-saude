@@ -36,14 +36,15 @@ O SISTEMA DEVE limitar tentativas e exigir captcha na inscrição em sessão pú
 ## Pré-cadastro na unidade
 
 **RN-PRE-01 · Dados**
-Por padrão, toda unidade exige pré-cadastro; o município pode desligar por unidade (AD-053). QUANDO a unidade exigir pré-cadastro, O SISTEMA DEVE pedir: nome completo, data de nascimento, telefone, endereço, número do Cartão SUS, foto de **documento com foto** e foto do **Cartão SUS**.
+Por padrão, toda unidade exige pré-cadastro; o município pode desligar por unidade (AD-053). QUANDO a unidade exigir pré-cadastro, O SISTEMA DEVE pedir: nome completo, data de nascimento, telefone (os três já vêm da conta ou do "para quem é"), endereço e foto de **documento com foto** (criança sem ele: a certidão de nascimento). O número do Cartão SUS é **opcional** e a foto dele não é pedida: o CPF basta (Lei 14.534/2023). O pedido vem depois das perguntas de saúde, antes de confirmar a inscrição, para quem está em emergência ver o SAMU antes.
+*Decisões: AD-053, AD-111.*
 
 **RN-PRE-02 · ID de atendimento**
-O SISTEMA DEVE gerar um **ID de atendimento** de 6 caracteres, também em QR.
+O SISTEMA DEVE gerar um **ID de atendimento** de 6 caracteres, também em QR, sem os que se confundem ao ler (0, O, 1, I, L). Reenviar mantém o ID. Enquanto espera a conferência, só quem enviou ou a própria pessoa troca o que foi enviado.
 
 **RN-PRE-03 · Validação**
-QUANDO o paciente mostrar o ID e o documento, a recepção confere a pessoa e O SISTEMA DEVE marcar o cadastro como **validado**.
-*Decisões: AD-054.*
+QUANDO o paciente mostrar o ID e o documento, a recepção confere a pessoa e O SISTEMA DEVE marcar o cadastro como **validado** e **apagar a foto** na mesma gravação; fica quem conferiu e quando. SE não conferir (com motivo), a foto também é apagada e a pessoa envia de novo. A conferência é na fila (RN-FILA-05) ou, fora dela, pelo ID; o ID de quem está numa sessão aberta abre a conferência da fila, que já marca a presença. Quem foi recusado e está na fila pode ser validado ali.
+*Decisões: AD-054, AD-111.*
 
 **RN-PRE-04 · Validade**
 O cadastro validado vale para todas as próximas idas àquela unidade, até ser revogado.

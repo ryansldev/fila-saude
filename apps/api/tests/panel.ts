@@ -25,11 +25,15 @@ export const UNIT = {
   time: { "1": [{ opens: "07:00", closes: "17:00" }] },
 };
 
-// Município com gestor logado e uma unidade criada pela rota.
+// Município com gestor logado e uma unidade criada pela rota. Sem exigir pré-cadastro (o padrão exige, AD-053), que tem
+// os próprios testes: os outros entram na fila direto.
 export async function municipalityWithUnit() {
   const { slug } = await orchestrator.createMunicipality();
   const manager = await orchestrator.loginManager(slug);
-  const r = await orchestrator.panelRequest(slug, "POST", "/v1/panel/units", { cookie: manager, body: UNIT });
+  const r = await orchestrator.panelRequest(slug, "POST", "/v1/panel/units", {
+    cookie: manager,
+    body: { ...UNIT, config: { requiresPreRegistration: false } },
+  });
   if (r.status !== 201) throw new Error(`unidade: ${r.status} ${JSON.stringify(r.body)}`);
   return { slug, manager, unitId: r.body.id as string };
 }

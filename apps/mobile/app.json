@@ -29,7 +29,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "O Fila Saúde usa a câmera para ler o QR de entrada da unidade.",
+          "cameraPermission": "O Fila Saúde usa a câmera para ler o QR de entrada da unidade e fotografar o documento do pré-cadastro.",
           "barcodeScannerEnabled": true
         }
       ],

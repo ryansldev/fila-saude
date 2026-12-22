@@ -109,14 +109,15 @@ export const SIGN_UP_PATH: Record<Exclude<SignUpMode, "session">, string> = { li
 export const signUpMode = (sessionId: string | undefined): SignUpMode =>
   sessionId === SIGN_UP_PATH.list ? "list" : sessionId === SIGN_UP_PATH.redo ? "redo" : "session";
 
-/** Para onde a tela manda as respostas; só a sessão confere antes, no passo "para quem". */
+/** Para onde a tela manda as respostas; a sessão e a lista conferem antes, no passo "para quem". */
 export function signUpRequest(
   mode: SignUpMode,
   municipality: string,
   ids: { sessionId?: string | undefined; queueId?: string | undefined; entryId?: string | undefined },
 ): { send: string; check: string | null } {
   const m = `/v1/municipalities/${municipality}`;
-  if (mode === "list") return { send: `${m}/queues/${ids.queueId}/entries`, check: null };
+  if (mode === "list")
+    return { send: `${m}/queues/${ids.queueId}/entries`, check: `${m}/queues/${ids.queueId}/entries/check` };
   if (mode === "redo") return { send: `${m}/entries/${ids.entryId}/questionnaire`, check: null };
   return {
     send: `${m}/sessions/${ids.sessionId}/sign-ups`,

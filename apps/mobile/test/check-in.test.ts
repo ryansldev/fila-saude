@@ -63,6 +63,7 @@ const result = (over: Partial<CheckIn[number]> = {}): CheckIn[number] => ({
   ticket: "C-012",
   result: "present",
   pendingChecks: [],
+  code: null,
   ...over,
 });
 const view = (results: CheckIn, mine: MyEntry[], account: string | null = "bruno lima") =>
@@ -131,6 +132,14 @@ describe("depois de ler o QR (RN-PRES-01, design de 2026-11-26)", () => {
     expect(
       checkInView({ results: [], mine: [elsewhere], qrUnitId: HERE, qrUnitName: null, account: null, now: NOW }),
     ).toMatchObject({ lines: ["este QR é de outra unidade.", "o seu atendimento é na UBS Centro."] });
+  });
+
+  it("RN-PRE-02: com o pré-cadastro para conferir, leva também o ID de atendimento", () => {
+    const r = result({ result: "pending_check", pendingChecks: ["pre_registration"], code: "K7M2PQ" });
+    expect(view([r], [])).toMatchObject({
+      kind: "reception",
+      bring: expect.arrayContaining(["o ID de atendimento K7M2PQ"]),
+    });
   });
 
   it("nenhuma senha em lugar nenhum hoje: não manda para outra unidade", () => {

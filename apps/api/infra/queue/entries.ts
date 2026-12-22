@@ -8,12 +8,14 @@ import {
   modeOf,
   properName,
   type Result,
+  samePerson,
 } from "@fila-saude/domain";
 import type { Relationship } from "@fila-saude/schemas/queue";
-import { and, eq, inArray, notInArray } from "drizzle-orm";
+import { and, eq, inArray, isNull, notInArray } from "drizzle-orm";
 import { PgTransaction } from "drizzle-orm/pg-core";
 import { entry } from "infra/database/municipal/schema/entry";
 import { localPerson } from "infra/database/municipal/schema/local-person";
+import { preRegistration } from "infra/database/municipal/schema/pre-registration";
 import { queue } from "infra/database/municipal/schema/queue";
 import { unit } from "infra/database/municipal/schema/unit";
 import type { TenantDatabase, TenantDb, TenantTx } from "infra/database/tenants";
@@ -27,6 +29,8 @@ export type InformedPerson = {
   patientId: string | null;
   /** Outra pessoa: a relação declarada por quem inscreve. */
   relationship?: Relationship | null;
+  /** Outra pessoa pelo app: a conta que informa. */
+  informedBy?: string;
 };
 
 const FINAL_STATES = INACTIVE_ENTRY_STATES;
@@ -69,10 +73,26 @@ export async function personByCpf(db: TenantDatabase, p: InformedPerson) {
   return existing;
 }
 
+/**
+ * A pessoa já cadastrada: pelo CPF ou, sem CPF, a que esta mesma conta já pré-cadastrou (nome e nascimento). Outra
+ * conta não a encontra: sem CPF, os dados não provam que é a mesma pessoa.
+ */
+export async function findPerson(db: TenantDatabase, p: InformedPerson) {
+  if (p.cpf || !p.informedBy) return personByCpf(db, p);
+  const rows = await db
+    .selectDistinct({ person: localPerson })
+    .from(localPerson)
+    .innerJoin(preRegistration, eq(preRegistration.localPersonId, localPerson.id))
+    .where(
+      and(eq(preRegistration.sentBy, p.informedBy), isNull(localPerson.cpf), eq(localPerson.birthDate, p.birthDate)),
+    );
+  return rows.find((r) => samePerson(r.person, p))?.person ?? null;
+}
+
 // RN-LE-02 / AD-035: com CPF, a mesma pessoa local; o dono da conta fica ligado pelo `patient_id`.
 // O nome é gravado com maiúscula (regra dos nomes), então a fila, a estação e a TV já o recebem certo.
 export async function attendedPerson(db: TenantDatabase, p: InformedPerson): Promise<{ id: string }> {
-  const existing = await personByCpf(db, p);
+  const existing = await findPerson(db, p);
   if (existing) {
     if (p.patientId && !existing.patientId) {
       await db

@@ -1,9 +1,16 @@
+import { getDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
 import { turnstileVerify } from "infra/captcha";
 import { describe, expect, it } from "vitest";
 
 const answer = (body: unknown) => async () => new Response(JSON.stringify(body));
 
 describe("AD-062: conferência do Turnstile na Cloudflare", () => {
+  // Com os 250 ms do Node por endereço, uma rede lenta virava "fora do ar" em 0,5 s, sem usar os 5 s do pedido.
+  it("cada endereço tem tempo para uma retransmissão (1 s), e dois deles cabem nos 5 s do pedido", () => {
+    expect(getDefaultAutoSelectFamilyAttemptTimeout()).toBeGreaterThan(1_000);
+    expect(getDefaultAutoSelectFamilyAttemptTimeout() * 2).toBeLessThan(5_000);
+  });
+
   it("manda segredo, token e IP, e aceita só quando a Cloudflare diz que passou", async () => {
     let sent: URLSearchParams | undefined;
     const fetcher = (async (_url: string, init: RequestInit) => {

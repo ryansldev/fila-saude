@@ -1,4 +1,11 @@
-import { type Action, can, instantToLocal, type ScopedPermission, type SessionState } from "@fila-saude/domain";
+import {
+  type Action,
+  can,
+  instantToLocal,
+  normalizePreRegistrationCode,
+  type ScopedPermission,
+  type SessionState,
+} from "@fila-saude/domain";
 import type { Relationship, TodayRoom } from "@fila-saude/schemas/queue";
 import { accessInUnit } from "@/lib/navigation";
 
@@ -104,6 +111,24 @@ export function situation(i: { state: string; pendingChecks: string[]; room: str
   if (i.state === "remote" && i.pendingChecks.length > 0)
     return { label: "Para conferir", detail: null, tone: "warning" as const };
   return { label: i.state === "remote" ? "Em casa" : stateLabel(i.state), detail: null, tone: "outline" as const };
+}
+
+/** O ID do pré-cadastro que a recepção ainda vai conferir quando a pessoa chegar (AD-111); `null` se não falta. */
+export const preRegistrationToCheck = (i: {
+  state: string;
+  preRegistration: { code: string; state: string } | null;
+}): string | null => (i.state === "remote" && i.preRegistration?.state === "sent" ? i.preRegistration.code : null);
+
+/**
+ * Quem está na fila com esse ID e falta conferir, numa sessão aberta: a recepção confere ali, e a presença já fica
+ * marcada. Só pelo pré-cadastro, a pessoa continuaria "em casa" e não seria chamada.
+ */
+export function entryByCode<
+  T extends { state: string; sessionId: string; preRegistration: { code: string; state: string } | null },
+>(items: T[], sessions: { id: string; state: string }[], text: string): T | null {
+  const code = normalizePreRegistrationCode(text);
+  const open = new Set(sessions.filter((s) => s.state === "open").map((s) => s.id));
+  return (code && items.find((i) => open.has(i.sessionId) && preRegistrationToCheck(i) === code)) || null;
 }
 
 /** O que cada sala faz agora, para a recepção: a senha, nunca o nome. */

@@ -18,7 +18,7 @@ A prefeitura é a **dona dos dados (controladora)** e a empresa é a **operadora
 - **RNF-LGPD-01:** a base legal provável é execução de política pública e tutela da saúde, e não só consentimento. O termo do app deve refletir isso.
 - **RNF-LGPD-02:** Relatório de Impacto à Proteção de Dados (RIPD) antes da primeira implantação.
 - **RNF-LGPD-03:** fotos de documentos ficam criptografadas, acessíveis só aos perfis autorizados, e **cada visualização é registrada**.
-- **RNF-LGPD-04:** retenção das fotos enquanto o cadastro estiver ativo; prazo de exclusão após inatividade a definir no D5.
+- **RNF-LGPD-04:** a foto do documento é apagada quando a recepção confere a pessoa (AD-111); o prazo para apagar a de quem enviou e nunca foi conferido fica para o D5.
 - **RNF-LGPD-05:** minimização: o questionário guarda respostas estruturadas, sem texto livre.
 - **RNF-LGPD-06:** o paciente pode ver, corrigir e pedir exclusão dos seus dados pelo app, respeitadas as obrigações legais da prefeitura.
 

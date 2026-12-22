@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   documentFacts,
   emptyQueue,
+  entryByCode,
   groupQueue,
   guardianText,
   minutesSince,
+  preRegistrationToCheck,
   queueActions,
   queueByPlace,
   roomText,
@@ -202,6 +204,24 @@ describe("linha de Atendimentos do dia", () => {
     );
     expect(rowContext({ ...base, state: "present", since: null }, NOW).time).toBeNull();
   });
+});
+
+it("falta conferir o pré-cadastro só de quem enviou e ainda não chegou (AD-111)", () => {
+  const sent = { code: "GC3PFX", state: "sent" };
+  expect(preRegistrationToCheck({ state: "remote", preRegistration: sent })).toBe("GC3PFX");
+  expect(preRegistrationToCheck({ state: "present", preRegistration: sent })).toBeNull();
+  expect(preRegistrationToCheck({ state: "remote", preRegistration: { ...sent, state: "validated" } })).toBeNull();
+  expect(preRegistrationToCheck({ state: "remote", preRegistration: null })).toBeNull();
+});
+
+it("pelo ID, acha quem está na fila de uma sessão aberta e falta conferir", () => {
+  const p = { state: "remote", sessionId: "s1", preRegistration: { code: "GC3PFX", state: "sent" } };
+  const open = [{ id: "s1", state: "open" }];
+  expect(entryByCode([p], open, " gc3-pfx ")).toBe(p);
+  expect(entryByCode([p], [{ id: "s1", state: "planned" }], "GC3PFX")).toBeNull();
+  expect(entryByCode([{ ...p, state: "present" }], open, "GC3PFX")).toBeNull();
+  expect(entryByCode([p], open, "ZZZZZZ")).toBeNull();
+  expect(entryByCode([p], open, "")).toBeNull();
 });
 
 describe("pílulas de serviço de Atendimentos do dia", () => {

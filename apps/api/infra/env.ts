@@ -19,6 +19,8 @@ function validProxy(entry: string): boolean {
   return /^\d+$/.test(prefix) && Number(prefix) <= (family === 4 ? 32 : 128);
 }
 
+const DEV_DOCUMENT_KEY = "0".repeat(64);
+
 const envFields = z.object({
   NODE_ENV: z.enum(["development", "production", "test", "staging"]).default("development"),
   // Porta da API. Os testes usam outra (3334) para rodar com o `npm run dev` no ar.
@@ -62,6 +64,12 @@ const envFields = z.object({
   // passam; em produção são recusadas.
   TURNSTILE_SITE_KEY: z.string().min(1).default("1x00000000000000000000AA"),
   TURNSTILE_SECRET_KEY: z.string().min(1).default("1x0000000000000000000000000000000AA"),
+  // RNF-LGPD-03: chave (32 bytes em hexadecimal, `openssl rand -hex 32`) que cifra as fotos de documento.
+  // O padrão é só para dev e teste; em produção é recusado. Perdida a chave, as fotos não abrem mais.
+  DOCUMENT_KEY: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/i, "DOCUMENT_KEY: 32 bytes em hexadecimal")
+    .default(DEV_DOCUMENT_KEY),
   // AD-064: proxies reversos (Caddy, nginx) cujo X-Forwarded-For a API aceita, separados por vírgula (IP ou
   // faixa). Vazio: nenhum, e vale o IP da conexão. Atrás de um proxy sem isso, todos parecem o proxy.
   TRUSTED_PROXIES: z
@@ -94,6 +102,13 @@ export const envSchema = envFields.superRefine((values, ctx) => {
           message: `${key} de teste não vale em produção nem em staging (AD-062)`,
         });
     }
+  }
+  if ((values.NODE_ENV === "production" || values.NODE_ENV === "staging") && values.DOCUMENT_KEY === DEV_DOCUMENT_KEY) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["DOCUMENT_KEY"],
+      message: "DOCUMENT_KEY de desenvolvimento não vale em produção nem em staging",
+    });
   }
   if ((values.NODE_ENV === "production" || values.NODE_ENV === "staging") && values.APP_WEB_ORIGIN) {
     ctx.addIssue({

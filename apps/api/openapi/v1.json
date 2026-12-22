@@ -143,9 +143,10 @@
                           "type": "string",
                           "enum": ["account", "attended_person", "pre_registration", "priority"]
                         }
-                      }
+                      },
+                      "code": { "type": ["string", "null"] }
                     },
-                    "required": ["entryId", "person", "ticket", "result", "pendingChecks"],
+                    "required": ["entryId", "person", "ticket", "result", "pendingChecks", "code"],
                     "additionalProperties": false
                   }
                 }
@@ -165,7 +166,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -219,7 +220,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -273,7 +274,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -330,7 +331,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -452,7 +453,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -506,7 +507,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -817,6 +818,64 @@
         }
       }
     },
+    "/v1/municipalities/{slug}/pre-registrations": {
+      "get": {
+        "summary": "Meus pré-cadastros no município",
+        "tags": ["Paciente"],
+        "parameters": [
+          {
+            "schema": { "type": "string" },
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "description": "Município (ex.: exemplo)"
+          }
+        ],
+        "security": [{ "patientBearer": [] }, { "patientCookie": [] }],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "unitId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "unit": { "type": "string" },
+                      "person": { "type": "string" },
+                      "birthDate": { "type": "string" },
+                      "forMe": { "type": "boolean" },
+                      "state": { "type": "string", "enum": ["sent", "validated", "refused"] },
+                      "code": { "type": "string" }
+                    },
+                    "required": ["unitId", "unit", "person", "birthDate", "forMe", "state", "code"],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "municipality_mismatch",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          },
+          "401": {
+            "description": "not_authenticated",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          },
+          "404": {
+            "description": "unknown_municipality",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          }
+        }
+      }
+    },
     "/v1/municipalities/{slug}/queues/{queueId}/entries": {
       "post": {
         "summary": "Entrar na lista de espera do serviço",
@@ -967,7 +1026,106 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          },
+          "429": {
+            "description": "cpf_lookup_limit",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          }
+        }
+      }
+    },
+    "/v1/municipalities/{slug}/queues/{queueId}/entries/check": {
+      "post": {
+        "summary": "Conferir a entrada na lista antes do questionário",
+        "tags": ["Paciente"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "forWhom": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": { "kind": { "type": "string", "enum": ["me"] } },
+                        "required": ["kind"]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": { "type": "string", "enum": ["other"] },
+                          "name": { "type": "string", "minLength": 3, "maxLength": 200 },
+                          "birthDate": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "cpf": { "type": ["string", "null"] },
+                          "relationship": {
+                            "type": "string",
+                            "enum": ["legal_guardian", "caregiver", "family_or_friend"]
+                          },
+                          "declared": { "type": "boolean", "enum": [true] }
+                        },
+                        "required": ["kind", "name", "birthDate", "cpf", "relationship", "declared"]
+                      }
+                    ]
+                  }
+                },
+                "required": ["forWhom"]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": { "type": "string" },
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "description": "Município (ex.: exemplo)"
+          },
+          {
+            "schema": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+            "in": "path",
+            "name": "queueId",
+            "required": true,
+            "description": "uuid"
+          }
+        ],
+        "security": [{ "patientBearer": [] }, { "patientCookie": [] }],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "ok": { "type": "boolean", "enum": [true] } },
+                  "required": ["ok"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "municipality_mismatch, invalid_input",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          },
+          "401": {
+            "description": "not_authenticated",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          },
+          "404": {
+            "description": "unknown_municipality, not_found",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          },
+          "409": {
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "429": {
@@ -1257,7 +1415,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "429": {
@@ -1360,7 +1518,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "429": {
@@ -1485,6 +1643,130 @@
         }
       }
     },
+    "/v1/municipalities/{slug}/units/{unitId}/pre-registrations": {
+      "post": {
+        "summary": "Enviar o pré-cadastro na unidade",
+        "tags": ["Paciente"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "forWhom": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": { "kind": { "type": "string", "enum": ["me"] } },
+                        "required": ["kind"]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": { "type": "string", "enum": ["other"] },
+                          "name": { "type": "string", "minLength": 3, "maxLength": 200 },
+                          "birthDate": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "cpf": { "type": ["string", "null"] },
+                          "relationship": {
+                            "type": "string",
+                            "enum": ["legal_guardian", "caregiver", "family_or_friend"]
+                          },
+                          "declared": { "type": "boolean", "enum": [true] }
+                        },
+                        "required": ["kind", "name", "birthDate", "cpf", "relationship", "declared"]
+                      }
+                    ]
+                  },
+                  "address": {
+                    "type": "object",
+                    "properties": {
+                      "postalCode": { "type": "string" },
+                      "street": { "type": "string", "minLength": 1, "maxLength": 200 },
+                      "number": { "type": "string", "minLength": 1, "maxLength": 10 },
+                      "complement": { "anyOf": [{ "type": "string", "maxLength": 60 }, { "type": "null" }] },
+                      "neighborhood": { "type": "string", "minLength": 1, "maxLength": 100 }
+                    },
+                    "required": ["postalCode", "street", "number", "neighborhood"]
+                  },
+                  "susCard": { "type": ["string", "null"] },
+                  "photo": { "type": "string", "minLength": 1, "maxLength": 11184812 }
+                },
+                "required": ["forWhom", "address", "susCard", "photo"]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": { "type": "string" },
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "description": "Município (ex.: exemplo)"
+          },
+          {
+            "schema": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+            "in": "path",
+            "name": "unitId",
+            "required": true,
+            "description": "uuid"
+          }
+        ],
+        "security": [{ "patientBearer": [] }, { "patientCookie": [] }],
+        "responses": {
+          "201": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "unitId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "unit": { "type": "string" },
+                    "person": { "type": "string" },
+                    "birthDate": { "type": "string" },
+                    "forMe": { "type": "boolean" },
+                    "state": { "type": "string", "enum": ["sent", "validated", "refused"] },
+                    "code": { "type": "string" }
+                  },
+                  "required": ["unitId", "unit", "person", "birthDate", "forMe", "state", "code"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "municipality_mismatch, invalid_input",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          },
+          "401": {
+            "description": "not_authenticated",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          },
+          "404": {
+            "description": "unknown_municipality, not_found",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          },
+          "409": {
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          },
+          "429": {
+            "description": "cpf_lookup_limit, pre_registration_limit",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          }
+        }
+      }
+    },
     "/v1/municipalities/{slug}/units/{unitId}/queues": {
       "get": {
         "summary": "Serviços da unidade",
@@ -1598,7 +1880,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -2611,7 +2893,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -2714,7 +2996,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -2747,7 +3029,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -2852,7 +3134,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -3302,7 +3584,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "422": {
@@ -3756,7 +4038,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -3824,7 +4106,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -4274,7 +4556,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "422": {
@@ -4313,7 +4595,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -4763,7 +5045,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -4798,7 +5080,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -5624,7 +5906,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -6074,7 +6356,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -6524,7 +6806,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -7005,7 +7287,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -7455,7 +7737,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -7905,7 +8187,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -8355,7 +8637,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -8805,7 +9087,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -9036,7 +9318,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -9236,7 +9518,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -9640,6 +9922,20 @@
                               },
                               { "type": "null" }
                             ]
+                          },
+                          "preRegistration": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "code": { "type": "string" },
+                                  "state": { "type": "string", "enum": ["sent", "validated", "refused"] }
+                                },
+                                "required": ["code", "state"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -9655,7 +9951,8 @@
                           "roomId",
                           "pendingChecks",
                           "document",
-                          "guardian"
+                          "guardian",
+                          "preRegistration"
                         ],
                         "additionalProperties": false
                       }
@@ -9685,7 +9982,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -9847,7 +10144,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -10057,6 +10354,20 @@
                               },
                               { "type": "null" }
                             ]
+                          },
+                          "preRegistration": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "code": { "type": "string" },
+                                  "state": { "type": "string", "enum": ["sent", "validated", "refused"] }
+                                },
+                                "required": ["code", "state"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -10072,7 +10383,8 @@
                           "roomId",
                           "pendingChecks",
                           "document",
-                          "guardian"
+                          "guardian",
+                          "preRegistration"
                         ],
                         "additionalProperties": false
                       }
@@ -10098,7 +10410,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -10308,6 +10620,20 @@
                               },
                               { "type": "null" }
                             ]
+                          },
+                          "preRegistration": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "code": { "type": "string" },
+                                  "state": { "type": "string", "enum": ["sent", "validated", "refused"] }
+                                },
+                                "required": ["code", "state"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -10323,7 +10649,8 @@
                           "roomId",
                           "pendingChecks",
                           "document",
-                          "guardian"
+                          "guardian",
+                          "preRegistration"
                         ],
                         "additionalProperties": false
                       }
@@ -10555,6 +10882,20 @@
                               },
                               { "type": "null" }
                             ]
+                          },
+                          "preRegistration": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "code": { "type": "string" },
+                                  "state": { "type": "string", "enum": ["sent", "validated", "refused"] }
+                                },
+                                "required": ["code", "state"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -10570,7 +10911,8 @@
                           "roomId",
                           "pendingChecks",
                           "document",
-                          "guardian"
+                          "guardian",
+                          "preRegistration"
                         ],
                         "additionalProperties": false
                       }
@@ -10596,7 +10938,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -10778,7 +11120,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -11904,7 +12246,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -12516,6 +12858,168 @@
           },
           "404": {
             "description": "unknown_municipality, not_found",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          }
+        }
+      }
+    },
+    "/v1/panel/units/{unitId}/pre-registrations/{code}": {
+      "get": {
+        "summary": "Ver o pré-cadastro pelo ID de atendimento",
+        "tags": ["Painel"],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+            "in": "path",
+            "name": "unitId",
+            "required": true,
+            "description": "uuid"
+          },
+          { "schema": { "type": "string", "maxLength": 20 }, "in": "path", "name": "code", "required": true }
+        ],
+        "security": [{ "panelCookie": [] }],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "string" },
+                    "state": { "type": "string", "enum": ["sent", "validated", "refused"] },
+                    "person": { "type": "string" },
+                    "birthDate": { "type": "string" },
+                    "cpf": { "type": ["string", "null"] },
+                    "phone": { "type": ["string", "null"] },
+                    "address": {
+                      "type": "object",
+                      "properties": {
+                        "postalCode": { "type": "string", "pattern": "^\\d{8}$" },
+                        "street": { "type": "string", "minLength": 1 },
+                        "number": { "type": "string", "minLength": 1, "maxLength": 10 },
+                        "complement": { "anyOf": [{ "type": "string", "maxLength": 60 }, { "type": "null" }] },
+                        "neighborhood": { "type": "string", "minLength": 1 }
+                      },
+                      "required": ["postalCode", "street", "number", "neighborhood"],
+                      "additionalProperties": false
+                    },
+                    "susCard": { "type": ["string", "null"] },
+                    "photo": { "type": ["string", "null"] }
+                  },
+                  "required": ["code", "state", "person", "birthDate", "cpf", "phone", "address", "susCard", "photo"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not_authenticated",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          },
+          "403": {
+            "description": "no_permission",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          },
+          "404": {
+            "description": "unknown_municipality, not_found",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          }
+        }
+      }
+    },
+    "/v1/panel/units/{unitId}/pre-registrations/{code}/check": {
+      "post": {
+        "summary": "Conferir o pré-cadastro",
+        "tags": ["Painel"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": { "result": { "type": "string", "enum": ["matches"] } },
+                    "required": ["result"]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "result": { "type": "string", "enum": ["does_not_match"] },
+                      "reason": { "type": "string", "minLength": 1, "maxLength": 500 }
+                    },
+                    "required": ["result", "reason"]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+            "in": "path",
+            "name": "unitId",
+            "required": true,
+            "description": "uuid"
+          },
+          { "schema": { "type": "string", "maxLength": 20 }, "in": "path", "name": "code", "required": true }
+        ],
+        "security": [{ "panelCookie": [] }],
+        "responses": {
+          "200": {
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": { "type": "string" },
+                    "state": { "type": "string", "enum": ["sent", "validated", "refused"] },
+                    "person": { "type": "string" },
+                    "birthDate": { "type": "string" },
+                    "cpf": { "type": ["string", "null"] },
+                    "phone": { "type": ["string", "null"] },
+                    "address": {
+                      "type": "object",
+                      "properties": {
+                        "postalCode": { "type": "string", "pattern": "^\\d{8}$" },
+                        "street": { "type": "string", "minLength": 1 },
+                        "number": { "type": "string", "minLength": 1, "maxLength": 10 },
+                        "complement": { "anyOf": [{ "type": "string", "maxLength": 60 }, { "type": "null" }] },
+                        "neighborhood": { "type": "string", "minLength": 1 }
+                      },
+                      "required": ["postalCode", "street", "number", "neighborhood"],
+                      "additionalProperties": false
+                    },
+                    "susCard": { "type": ["string", "null"] },
+                    "photo": { "type": ["string", "null"] }
+                  },
+                  "required": ["code", "state", "person", "birthDate", "cpf", "phone", "address", "susCard", "photo"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_input",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          },
+          "401": {
+            "description": "not_authenticated",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          },
+          "403": {
+            "description": "no_permission",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          },
+          "404": {
+            "description": "unknown_municipality, not_found",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+          },
+          "409": {
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -13320,7 +13824,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -14059,6 +14563,20 @@
                               { "type": "null" }
                             ]
                           },
+                          "preRegistration": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "code": { "type": "string" },
+                                  "state": { "type": "string", "enum": ["sent", "validated", "refused"] }
+                                },
+                                "required": ["code", "state"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "sessionId": {
                             "type": "string",
                             "format": "uuid",
@@ -14091,6 +14609,7 @@
                           "pendingChecks",
                           "document",
                           "guardian",
+                          "preRegistration",
                           "sessionId",
                           "queue",
                           "since",
@@ -14591,7 +15110,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -14711,7 +15230,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }
@@ -14870,7 +15389,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           },
           "409": {
-            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
+            "description": "birth_date_verified, closes_queue, closes_session, cpf_in_use, duplicate, email_in_use, emergency, entry_closed, fixed_role, forbidden_transition, invalid_destination, invalid_qr, last_manager, limit_per_account, linked_only, login_in_use, municipality_exists, no_permission, no_show_up, no_slot, none_eligible, outdated_version, outside_place_required, own_access, own_account_cpf, past_deadline, pause_back_before_start, pause_during_outage, pause_has_waiting, pending_check, person_has_account, person_mismatch, pre_registration_checked, pre_registration_not_needed, pre_registration_required, prefix_in_use, private_session, queue_has_entries, referral_coming_soon, referral_pending, regulated_queue, remove_self, role_name_in_use, room_already_paused, room_busy, room_has_call, room_in_use, room_not_entered, room_not_yours, room_occupied, room_paused, session_break, session_channel_slots, session_closed, session_has_patients, session_open, session_path, slots_below_taken, take_over_limit, unit_has_entries, unit_has_sessions",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
           }
         }

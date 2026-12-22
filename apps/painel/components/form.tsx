@@ -402,6 +402,7 @@ export function SidePanel({
   action = "Salvar",
   sending = false,
   danger,
+  footer,
   children,
 }: {
   open: boolean;
@@ -412,6 +413,8 @@ export function SidePanel({
   action?: string;
   sending?: boolean;
   danger?: { label: string; onClick: () => void };
+  /** No lugar de "Cancelar" e da ação, quando o painel é uma decisão e não um formulário. */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -429,7 +432,11 @@ export function SidePanel({
           }}
         >
           <div className="flex flex-1 flex-col gap-8 overflow-y-auto px-6 py-7">{children}</div>
-          {onSend || danger ? (
+          {footer ? (
+            <SheetFooter className="flex-row items-center justify-end border-t border-border px-6 py-4">
+              {footer}
+            </SheetFooter>
+          ) : onSend || danger ? (
             <SheetFooter className="flex-row items-center border-t border-border px-6 py-4">
               {danger ? (
                 <Button type="button" variant="dangerText" onClick={danger.onClick}>

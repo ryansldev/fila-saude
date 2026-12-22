@@ -60,7 +60,7 @@ Cada nível herda o padrão do nível acima quando não define o seu.
 | Município | Ordem entre risco e prioridade legal | Risco antes |
 | Unidade | Tipo | UBS |
 | Unidade | Endereço, coordenadas, fuso horário e horário de funcionamento | — (obrigatório); o horário nasce do tipo (RN-HOR-02) |
-| Unidade | Exige pré-cadastro (com foto do documento e do Cartão SUS) | Ligado (AD-053) |
+| Unidade | Exige pré-cadastro (com foto do documento) | Ligado (AD-053) |
 | Unidade | Só atende pacientes com cadastro validado na unidade (vínculo) | Desligado |
 | Unidade | Prazo de chegada: o "venha agora" sai a esse tempo da vez e a pessoa tem esse prazo para chegar (AD-080) | 30 min |
 | Unidade | Tolerância de chamada | 5 min |

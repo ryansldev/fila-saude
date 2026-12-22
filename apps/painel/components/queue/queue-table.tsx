@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Ticket } from "@fila-saude/ui/components/ticket";
 import { ChevronRightIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { minutesSince, situation } from "@/lib/queue";
+import { minutesSince, preRegistrationToCheck, situation } from "@/lib/queue";
 import { cn } from "@/lib/utils";
 
 /** O id da linha: a gaveta devolve o foco a ela, mesmo depois de a pessoa mudar de lugar na fila. */
@@ -117,6 +117,10 @@ function PersonRow({
           <span className="flex flex-col">
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-foreground">
               {i.name}
+              {/* Com o QR recusado, a situação já diz "Para conferir". */}
+              {preRegistrationToCheck(i) && i.pendingChecks.length === 0 ? (
+                <Badge variant="warning">Conferir ao chegar</Badge>
+              ) : null}
               {i.priority ? <Badge variant="info">Prioridade</Badge> : null}
               {i.skips > 0 ? <Badge variant="warning">{i.skips === 1 ? "1 pulo" : `${i.skips} pulos`}</Badge> : null}
             </span>
