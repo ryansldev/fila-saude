@@ -41,7 +41,7 @@ describe("lista de espera no app (fatia 4)", () => {
     expect(signUpMode("00000000-0000-4000-8000-000000000009")).toBe("session");
   });
 
-  it("cada modo envia para a sua rota; só a sessão confere antes ('/verificar')", () => {
+  it("cada modo envia para a sua rota; a sessão e a lista conferem antes", () => {
     const ids = { sessionId: "s1", queueId: "v1", entryId: "e1" };
     expect(signUpRequest("session", "exemplo", ids)).toEqual({
       send: "/v1/municipalities/exemplo/sessions/s1/sign-ups",
@@ -49,7 +49,7 @@ describe("lista de espera no app (fatia 4)", () => {
     });
     expect(signUpRequest("list", "exemplo", ids)).toEqual({
       send: "/v1/municipalities/exemplo/queues/v1/entries",
-      check: null,
+      check: "/v1/municipalities/exemplo/queues/v1/entries/check",
     });
     expect(signUpRequest("redo", "exemplo", ids)).toEqual({
       send: "/v1/municipalities/exemplo/entries/e1/questionnaire",

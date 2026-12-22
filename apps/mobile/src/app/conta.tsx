@@ -4,6 +4,7 @@ import {
   BellRing,
   ChevronRight,
   CircleQuestionMark,
+  IdCard,
   Lightbulb,
   LogOut,
   type LucideIcon,
@@ -104,6 +105,14 @@ export default function Account() {
                   }
                 }
           }
+        />
+        <Divider />
+        <Row
+          Icon={IdCard}
+          tone="blue"
+          label="pré-cadastros"
+          description="o seu ID de atendimento em cada unidade"
+          onPress={() => router.push("/pre-cadastros")}
         />
         <Divider />
         <Row

@@ -4,13 +4,15 @@ export class ApiError extends Error {
   readonly status: number;
   readonly error: string;
   readonly userMessage: string | undefined;
+  readonly data: Record<string, unknown> | undefined;
 
-  constructor(status: number, error: string, message?: string) {
+  constructor(status: number, error: string, message?: string, data?: Record<string, unknown>) {
     super(message ?? error);
     this.name = "ApiError";
     this.status = status;
     this.error = error;
     this.userMessage = message;
+    this.data = data;
   }
 }
 
@@ -60,7 +62,8 @@ async function requestRaw(
   if (!answer.ok) {
     const error = typeof data?.error === "string" ? data.error : "invalid_response";
     const message = typeof data?.message === "string" ? data.message : undefined;
-    throw new ApiError(answer.status, error, message);
+    const extra = data?.data as Record<string, unknown> | undefined;
+    throw new ApiError(answer.status, error, message, extra);
   }
   return { answer, data };
 }

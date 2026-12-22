@@ -89,6 +89,10 @@ export function checkInView(p: {
         tickets.length === 1
           ? `a senha ${tickets[0]}`
           : `as senhas ${tickets.slice(0, -1).join(", ")} e ${tickets.at(-1)}`,
+        // RN-PRE-02: o ID de quem tem o pré-cadastro para conferir.
+        ...[
+          ...new Set(pending.flatMap((r) => (r.pendingChecks.includes("pre_registration") && r.code ? [r.code] : []))),
+        ].map((code) => `o ID de atendimento ${code}`),
       ],
       others: pending.length < p.results.length,
     };

@@ -1,10 +1,12 @@
 import { maskCpf, maskData } from "@fila-saude/schemas/masks";
+import type { MyPreRegistration } from "@fila-saude/schemas/pre-registration";
 import type { MyEntry, Relationship, ScheduleSession, SignUpInput } from "@fila-saude/schemas/queue";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
-import { Building2, CalendarDays, Lock, Stethoscope, Timer, UserRound } from "lucide-react-native";
+import { Building2, CalendarDays, Camera, Lock, Stethoscope, Timer, UserRound } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { CaptchaSheet } from "@/components/captcha-sheet";
+import { IdCard, PreRegistrationSteps } from "@/components/pre-registration";
 import {
   Badge,
   Banner,
@@ -28,6 +30,7 @@ import { firstName, properName } from "@/lib/account";
 import { ApiError, captchaHeader } from "@/lib/api";
 import { needsCaptcha } from "@/lib/captcha";
 import { shortDay } from "@/lib/dates";
+import { type PreRegistrationNeed, preRegistrationNeed, sentCode } from "@/lib/pre-registration";
 import {
   type AppAnswers,
   complete,
@@ -68,6 +71,10 @@ type Step =
   | { kind: "intro" }
   | { kind: "question"; index: number }
   | { kind: "emergency" }
+  /** RN-PRE-01: o endereço e a foto do documento, antes de entrar. `linked`: não entra ainda, só leva à recepção. */
+  | { kind: "pre_registration"; linked: boolean }
+  /** Vínculo (RN-LE-01): enviado, falta a recepção conferir. */
+  | { kind: "linked_sent"; code: string }
   | { kind: "support" }
   | { kind: "signed_up" }
   | { kind: "reserve" }
@@ -180,9 +187,17 @@ export default function SignUp() {
 
   // RN-ID-07 / AD-062: a inscrição em sessão pede o captcha; a gaveta abre no "inscrever" e envia ao resolver.
   const [captcha, setCaptcha] = useState(false);
+  // O pré-cadastro que a unidade pede; o ID, depois de enviado, aparece no fim.
+  const [need, setNeed] = useState<PreRegistrationNeed | null>(null);
+  const [code, setCode] = useState<string | null>(null);
 
   function submit() {
     if (!complete(r) || sendingRef.current || !forWhom) return;
+    if (need) return setStep({ kind: "pre_registration", linked: false });
+    enroll();
+  }
+
+  function enroll() {
     if (needsCaptcha(mode)) setCaptcha(true);
     else void send();
   }
@@ -212,6 +227,11 @@ export default function SignUp() {
         kind: res.state === "in_reserve" ? "reserve" : res.state === "awaiting_referral" ? "request" : "signed_up",
       });
     } catch (err) {
+      const missing = preRegistrationNeed(err);
+      if (missing) {
+        setNeed(missing);
+        return setStep({ kind: "pre_registration", linked: missing.kind === "linked_only" });
+      }
       setError({ text: errorMessage(err), duplicate: err instanceof ApiError && err.error === "duplicate" });
     } finally {
       sendingRef.current = false;
@@ -224,14 +244,28 @@ export default function SignUp() {
     if (checking) return;
     setChecking(true);
     setForWhomError(null);
+    setCode(null);
     try {
-      // A lista de espera não tem o "/verificar": as recusas vêm no envio, no fim do questionário.
       const pq = buildForWhom(q);
       if (!pq) return;
       if (endpoints.check) await s.api.post(endpoints.check, { forWhom: pq });
       setForWhom(q);
+      setNeed(null);
       setStep({ kind: "intro" });
     } catch (err) {
+      const missing = preRegistrationNeed(err);
+      if (missing) {
+        setForWhom(q);
+        setNeed(missing);
+        // As perguntas vêm antes da foto: quem está em emergência vê o SAMU sem fotografar nada.
+        if (missing.kind !== "linked_only") return setStep({ kind: "intro" });
+        const list = await s.api
+          .get<MyPreRegistration[]>(`/v1/municipalities/${s.municipality}/pre-registrations`)
+          .catch(() => []);
+        const who = q === "other" ? { name: other.name, birthDate: dataIso(other.birthDate) } : null;
+        const sent = sentCode(list, missing.unitId, who);
+        return setStep(sent ? { kind: "linked_sent", code: sent } : { kind: "pre_registration", linked: true });
+      }
       const e = checkError(err);
       setForWhomError(e);
       // Recusa de um dado da outra pessoa: volta para a tela dele, com a mensagem no campo.
@@ -333,10 +367,54 @@ export default function SignUp() {
             {forWhom === "other" ? <Pill text={properName(other.name)} Icon={UserRound} tone="blue" /> : null}
           </View>
         ) : null}
+        {code ? <IdCard code={code} /> : null}
+        {code ? (
+          <SoftText style={{ textAlign: "center" }}>
+            na primeira ida, mostre este ID e o documento na recepção. ele também fica na aba conta.
+          </SoftText>
+        ) : null}
         {after[end] ? <SoftText style={{ textAlign: "center" }}>{after[end]}</SoftText> : null}
       </Screen>
     );
   }
+
+  if (step.kind === "pre_registration" && need && forWhom) {
+    const who = buildForWhom(forWhom);
+    if (who)
+      return (
+        <PreRegistrationSteps
+          unitId={need.unitId}
+          forWhom={who}
+          name={forWhom === "other" ? shortName : null}
+          linked={step.linked}
+          progress={{ current: step.linked ? 2 : total, total: total + 1 }}
+          onBack={() => setStep(step.linked ? { kind: "who" } : { kind: "question", index: screens.length - 1 })}
+          onSent={(p) => {
+            if (step.linked && p.state !== "validated") return setStep({ kind: "linked_sent", code: p.code });
+            setNeed(null);
+            setCode(p.state === "sent" ? p.code : null);
+            if (step.linked) return setStep({ kind: "intro" });
+            // De volta à última pergunta, que tem o captcha e mostra um erro do envio.
+            setStep({ kind: "question", index: screens.length - 1 });
+            enroll();
+          }}
+        />
+      );
+  }
+
+  if (step.kind === "linked_sent")
+    return (
+      <Screen back={false} actions={<Button text="entendi" onPress={goToSchedule} />}>
+        <View style={{ alignItems: "center", gap: 4, marginTop: 8 }}>
+          <Mascot size={140} frame={false} />
+          <Title style={{ textAlign: "center" }}>agora, passe na recepção</Title>
+          <BodyText style={{ textAlign: "center" }}>
+            esta unidade atende quem já foi conferido nela. mostre o ID e o documento; depois, é só se inscrever.
+          </BodyText>
+        </View>
+        <IdCard code={step.code} />
+      </Screen>
+    );
 
   if (step.kind === "emergency")
     return (
@@ -678,6 +756,7 @@ export default function SignUp() {
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           <Pill text="1 minuto" Icon={Timer} tone="blue" />
           <Pill text="só a equipe da unidade vê" Icon={Lock} tone="blue" />
+          {need ? <Pill text="no fim, a foto do documento" Icon={Camera} tone="blue" /> : null}
         </View>
       </Screen>
     );
@@ -727,7 +806,7 @@ export default function SignUp() {
         ) : (
           <Button
             text={
-              !last
+              !last || need
                 ? "continuar"
                 : mode === "list"
                   ? "entrar na lista"
