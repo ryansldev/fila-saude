@@ -94,7 +94,7 @@ function Group({
       <h3 className="font-semibold text-neutral-700">
         {title} ({rooms.length})
       </h3>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(250px,100%),1fr))] gap-4">
         {rooms.slice(0, shown).map((r) => {
           const t = cardText(r, group, list.timeZone);
           const lock = lockText(r.occupancy, list.timeZone);

@@ -49,7 +49,7 @@ export function SessionSlots({
                 key={a.entryId}
                 className="flex flex-wrap items-center gap-3 border-t border-neutral-100 px-5 py-3 first:border-t-0"
               >
-                <div className="min-w-0 flex-1">
+                <div className="min-w-40 flex-1">
                   <span className="font-bold text-foreground">{a.name}</span>
                   <span className="text-muted-foreground"> · {a.age} anos</span>
                   {a.deadline ? (

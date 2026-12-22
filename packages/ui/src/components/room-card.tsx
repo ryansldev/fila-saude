@@ -38,7 +38,11 @@ function RoomCard({
         <span className="text-base font-semibold text-foreground">{name}</span>
         {queue || locked ? (
           <span className="flex flex-wrap gap-1.5">
-            {queue ? <Badge variant="info">{queue}</Badge> : null}
+            {queue ? (
+              <Badge variant="info" className="h-auto shrink whitespace-normal">
+                {queue}
+              </Badge>
+            ) : null}
             {locked ? <Badge variant="warning">{locked.pill}</Badge> : null}
           </span>
         ) : null}

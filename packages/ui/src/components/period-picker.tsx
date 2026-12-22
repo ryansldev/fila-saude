@@ -33,7 +33,7 @@ function PeriodPicker<T extends string>({
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger render={<Button variant="secondary" icon={CalendarIcon} />}>
         <span>{label}</span>
-        <span className="ds-num text-muted-foreground">{range}</span>
+        <span className="ds-num text-muted-foreground max-sm:hidden">{range}</span>
         <ChevronDownIcon aria-hidden />
       </PopoverTrigger>
       <PopoverContent

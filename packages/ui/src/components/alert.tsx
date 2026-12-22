@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import type * as React from "react";
 
 const alertVariants = cva(
-  "group/alert relative grid w-full gap-0.5 overflow-hidden rounded-lg border px-4 py-3 text-left text-base text-foreground has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-neutral-600 *:[svg:not([class*='size-'])]:size-4",
+  "group/alert relative grid w-full gap-0.5 overflow-hidden rounded-lg border px-4 py-3 text-left text-base text-foreground has-data-[slot=alert-action]:relative sm:has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-neutral-600 *:[svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -57,7 +57,13 @@ function AlertDescription({ className, ...props }: React.ComponentProps<"div">) 
 }
 
 function AlertAction({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="alert-action" className={cn("absolute top-2 right-2", className)} {...props} />;
+  return (
+    <div
+      data-slot="alert-action"
+      className={cn("mt-2 group-has-[>svg]/alert:col-start-2 sm:absolute sm:top-2 sm:right-2 sm:mt-0", className)}
+      {...props}
+    />
+  );
 }
 
 export { Alert, AlertAction, AlertDescription, AlertTitle };
