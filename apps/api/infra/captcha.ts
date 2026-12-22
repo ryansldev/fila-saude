@@ -1,3 +1,4 @@
+import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
 import { attemptErrors } from "infra/auth/attempts";
 import env from "infra/env";
 
@@ -5,6 +6,10 @@ export { CAPTCHA_HEADER } from "@fila-saude/schemas/captcha";
 
 // PD-19: com NODE_ENV=test, a API aceita este token sem ir à Cloudflare (fora dos testes, nunca).
 const TEST_TOKEN = "teste-captcha-ok";
+
+// O Node desiste de cada endereço em 250 ms: numa rede lenta, a Cloudflare parecia fora do ar em 0,5 s. Vale para o
+// processo todo (o `fetch` não tem opção por pedido), o que também ajuda o envio dos avisos.
+setDefaultAutoSelectFamilyAttemptTimeout(1_500);
 
 const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
