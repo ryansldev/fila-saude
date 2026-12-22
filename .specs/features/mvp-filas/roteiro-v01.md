@@ -133,7 +133,7 @@ O seed põe Ana, Bruno, Carla (urgente sugerida) e José (sem app) na lista da *
 | # | Quem | Onde | O que fazer | O que se vê |
 | --- | --- | --- | --- | --- |
 | 1 | Recepção | Painel → QR de entrada | Abrir a tela com uma sessão aberta | O QR (pontos pretos, coração azul) com a barrinha de troca, as sessões abertas e o Dr. Lino explicando a quem atende, em 4 passos, como o QR funciona |
-| 2 | Recepção | QR de entrada | "Abrir para o paciente (tela cheia)" | Abre `/qr-paciente` numa aba nova: QR grande, o Dr. Lino falando com o paciente e os 3 passos; arraste a aba para o monitor do balcão |
+| 2 | Recepção | QR de entrada | "Abrir no monitor" | Abre `/qr-paciente` numa aba nova: QR grande, o Dr. Lino falando com o paciente e os 3 passos; arraste a aba para o monitor do balcão |
 | 3 | Paciente | Monitor do balcão | Ler o QR com o celular | A pessoa passa a "na unidade" na Fila do dia |
 | 4 | Gestor | Menu → cartão da unidade | Tocar no cartão | "Em qual unidade você está?": as 4 unidades com endereço, CEP, tipo, CNES e o que acontece hoje; escolher troca o painel inteiro |
 | 5 | Recepção | Menu | Olhar o topo do menu | Só o cartão "UBS Centro" (uma unidade, sem troca); as páginas não têm mais seletor de unidade |
