@@ -16,7 +16,16 @@ import { SearchField } from "@fila-saude/ui/components/input-group";
 import { PageHeader } from "@fila-saude/ui/components/shell";
 import { notify } from "@fila-saude/ui/components/sonner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@fila-saude/ui/components/table";
-import { EllipsisVerticalIcon, PlusIcon, SettingsIcon, Trash2Icon, XIcon } from "lucide-react";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  EllipsisVerticalIcon,
+  ListIcon,
+  PlusIcon,
+  SettingsIcon,
+  Trash2Icon,
+  XIcon,
+} from "lucide-react";
 import { Fragment, type ReactNode, useState } from "react";
 import { useConfirm } from "@/components/dialogs";
 import {
@@ -35,8 +44,11 @@ import { errorMessage, type SendingErrors, sendingErrors, validateClient } from 
 import {
   ALL_OCCUPATIONS,
   type Assignments,
-  accessPills,
+  accessLines,
+  accessOptions,
   assignableUnits,
+  canRegister,
+  filterStaff,
   grantableRoles,
   initials,
   OCCUPATIONS,
@@ -44,7 +56,9 @@ import {
   ROLES,
   type Role,
   registrationProblems,
-  searchStaff,
+  type StaffFilter,
+  staffPage,
+  unitsText,
 } from "@/lib/forms/user";
 import { useMe } from "@/lib/session";
 import { useList } from "@/lib/use-list";
@@ -54,6 +68,9 @@ type Unit = { id: string; name: string };
 
 const WITHOUT_ERRORS: SendingErrors = { general: null, fields: {} };
 const EMPTY: Assignments = { unitLinks: [], roles: [] };
+const NO_FILTER: StaffFilter = { term: "", unit: "", access: "" };
+/** O valor de "todas" nos filtros: o Select não marca uma opção de valor vazio. */
+const ALL = "all";
 const OCCUPATION_OPTIONS = ALL_OCCUPATIONS.map((o) => ({ value: o, label: OCCUPATIONS[o].label }));
 // Só o que o login aceita (sem acento, espaço ou hífen): a pessoa vê na hora.
 const loginMask = (t: string) => t.toLowerCase().replace(/[^a-z0-9_.]/g, "");
@@ -232,13 +249,14 @@ export default function Staff() {
   // AD-087: o erro de excluir fica na linha da pessoa.
   const [rowError, setRowError] = useState<{ id: string; text: string } | null>(null);
   const [creating, setCreating] = useState(false);
-  const [term, setTerm] = useState("");
+  const [filter, setFilter] = useState<StaffFilter>(NO_FILTER);
+  const [pageIndex, setPageIndex] = useState(0);
   const [sending, setSending] = useState(false);
   const confirm = useConfirm();
 
   if (me.state !== "authenticated") return null;
   const actor: Assignments = { unitLinks: me.me.unitLinks, roles: me.me.roles };
-  const unitName = (id: string | null) => (id ? (units.find((u) => u.id === id)?.name ?? "?") : "");
+  const unitName = (id: string) => units.find((u) => u.id === id)?.name ?? "?";
 
   async function create() {
     const target = clear(assignments);
@@ -305,128 +323,219 @@ export default function Staff() {
   }
 
   const nameOf = (id: string) => users.items.find((u) => u.id === id)?.name ?? "";
-  const shown = searchStaff(users.items, term);
+  const filtering = Boolean(filter.term.trim() || filter.unit || filter.access);
+  const shown = filterStaff(users.items, filter);
+  const page = staffPage(shown, pageIndex);
+  const change = (f: Partial<StaffFilter>) => {
+    setFilter({ ...filter, ...f });
+    setPageIndex(0);
+  };
 
   return (
     <div className="flex w-full flex-col gap-6">
-      <PageHeader title="Equipe" description="Quem entra no painel e o que cada pessoa faz em cada unidade." />
+      <PageHeader
+        title="Equipe"
+        description="Quem entra no painel e o que cada pessoa faz em cada unidade."
+        actions={
+          <Button
+            icon={PlusIcon}
+            onClick={() => {
+              setErrors(WITHOUT_ERRORS);
+              setCreating(true);
+            }}
+          >
+            Adicionar usuário
+          </Button>
+        }
+      />
       <Notice text={users.error} />
-      <Card role="region" aria-label="Toda a equipe" className="gap-0 py-0">
+      <Card role="region" aria-label="Usuários" className="gap-0 py-0">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <h2 className="text-base font-semibold">
-            Toda a equipe <span className="ds-num font-normal text-muted-foreground">{users.items.length}</span>
+            Usuários{" "}
+            <span role="status" className="ds-num font-normal text-muted-foreground">
+              {filtering ? `${shown.length} de ${users.items.length}` : users.items.length}
+            </span>
           </h2>
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            {units.length > 1 ? (
+              <Selection
+                label="Filtrar por unidade"
+                className="w-full sm:w-52"
+                value={filter.unit || ALL}
+                options={[
+                  { value: ALL, label: "Todas as unidades" },
+                  ...units.map((u) => ({ value: u.id, label: u.name })),
+                ]}
+                onChange={(unit) => change({ unit: unit === ALL ? "" : unit })}
+              />
+            ) : null}
+            <Selection
+              label="Filtrar por função"
+              className="w-full sm:w-52"
+              value={filter.access || ALL}
+              options={[{ value: ALL, label: "Todas as funções" }, ...accessOptions(users.items)]}
+              onChange={(access) => change({ access: access === ALL ? "" : access })}
+            />
             <SearchField
               label="Buscar na equipe"
-              placeholder="Buscar nome ou login"
-              value={term}
-              onChange={setTerm}
-              className="w-full sm:w-64"
+              placeholder="Nome ou login"
+              value={filter.term}
+              onChange={(term) => change({ term })}
+              className="w-full sm:w-52"
             />
-            <Button
-              size="compact"
-              icon={PlusIcon}
-              onClick={() => {
-                setErrors(WITHOUT_ERRORS);
-                setCreating(true);
-              }}
-            >
-              Adicionar usuário
-            </Button>
           </div>
         </div>
         <Table>
           <TableHeader>
-            <TableRow className="bg-neutral-50">
-              <TableHead className="pl-5">Pessoa</TableHead>
-              <TableHead>Acesso</TableHead>
+            <TableRow className="border-t bg-neutral-50">
+              <TableHead className="pl-5">Nome</TableHead>
+              <TableHead className="max-xl:hidden">Login</TableHead>
+              <TableHead>Função</TableHead>
+              {units.length > 1 ? <TableHead className="max-xl:hidden">Unidade</TableHead> : null}
               <TableHead className="pr-5">
                 <span className="sr-only">Ações</span>
               </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {shown.map((u) => (
-              <Fragment key={u.id}>
-                <TableRow>
-                  <TableCell className="py-3 pl-5">
-                    <span className="flex items-center gap-3">
-                      <Avatar>
-                        <AvatarFallback className="bg-brand-50 font-medium text-brand-700">
-                          {initials(u.name)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span className="flex flex-col">
-                        <span className="font-medium text-foreground">{u.name}</span>
-                        <span className="text-sm text-muted-foreground">{u.login}</span>
+            {page.rows.map((u) => {
+              const lines = accessLines(u, unitName);
+              return (
+                <Fragment key={u.id}>
+                  <TableRow className="bg-card">
+                    <TableCell className="py-3 pl-5">
+                      <span className="flex items-center gap-3">
+                        <Avatar>
+                          <AvatarFallback className="bg-brand-50 font-medium text-brand-700">
+                            {initials(u.name)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span className="flex flex-col">
+                          <span className="flex items-center gap-2 font-medium text-foreground">
+                            {u.name}
+                            {u.id === me.me.id ? <Badge variant="neutral">Você</Badge> : null}
+                          </span>
+                          <span className="text-sm text-muted-foreground xl:hidden">{u.login}</span>
+                        </span>
                       </span>
-                    </span>
-                  </TableCell>
-                  <TableCell className="whitespace-normal">
-                    <span className="flex flex-wrap gap-1.5">
-                      {accessPills(u, unitName, units.length > 1).map((p) => (
-                        <Badge key={p.key} variant={p.kind === "occupation" ? "info" : "success"}>
-                          {p.label}
-                          {p.unit ? <span className="font-normal opacity-75">{p.unit}</span> : null}
-                        </Badge>
-                      ))}
-                    </span>
-                  </TableCell>
-                  <TableCell className="w-0 pr-5">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={
-                          <Button
-                            variant="text"
-                            size="iconCompact"
-                            icon={EllipsisVerticalIcon}
-                            aria-label={`Ações de ${u.name}`}
-                          />
-                        }
-                      />
-                      <DropdownMenuContent align="end" className="min-w-60">
-                        <DropdownMenuItem
-                          onClick={() =>
-                            setEditing({
-                              id: u.id,
-                              value: { unitLinks: u.unitLinks, roles: u.roles },
-                              errors: WITHOUT_ERRORS,
-                            })
-                          }
+                    </TableCell>
+                    <TableCell className="text-muted-foreground max-xl:hidden">{u.login}</TableCell>
+                    <TableCell className="whitespace-normal">
+                      {/* Cada função e a unidade dela na mesma altura, nas duas colunas; em tela estreita, a unidade embaixo. */}
+                      {lines.map((l) => (
+                        <span
+                          key={l.key}
+                          className="flex flex-col items-start justify-center py-0.5 text-foreground xl:h-7 xl:py-0"
                         >
-                          <SettingsIcon aria-hidden />
-                          Editar ocupações e funções
-                        </DropdownMenuItem>
-                        {u.id !== me.me.id ? (
-                          <DropdownMenuItem variant="danger" onClick={() => remove(u)}>
-                            <Trash2Icon aria-hidden />
-                            Excluir da equipe
-                          </DropdownMenuItem>
-                        ) : null}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-                <ErrorRow colSpan={3} text={rowError?.id === u.id ? rowError.text : null} />
-              </Fragment>
-            ))}
-            {users.items.length === 0 && !users.error ? (
-              <TableRow>
-                <TableCell colSpan={3} className="py-8 text-center text-muted-foreground">
-                  Ninguém na equipe ainda. Use "Adicionar usuário".
-                </TableCell>
-              </TableRow>
-            ) : null}
-            {users.items.length > 0 && shown.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={3} className="py-8 text-center text-muted-foreground">
-                  Ninguém com &quot;{term.trim()}&quot; na equipe.
+                          {l.management ? <Badge variant="info">{l.label}</Badge> : l.label}
+                          {units.length > 1 ? (
+                            <span className="text-sm text-muted-foreground xl:hidden">{unitsText(l.units)}</span>
+                          ) : null}
+                        </span>
+                      ))}
+                    </TableCell>
+                    {units.length > 1 ? (
+                      <TableCell className="max-xl:hidden">
+                        {lines.map((l) => (
+                          <span key={l.key} className="flex h-7 items-center text-muted-foreground">
+                            <span className="sr-only">{l.label}: </span>
+                            {unitsText(l.units)}
+                          </span>
+                        ))}
+                      </TableCell>
+                    ) : null}
+                    <TableCell className="sticky right-0 w-0 bg-inherit pr-5">
+                      {/* RN-PERF-04: nos outros, a API recusa editar e excluir. */}
+                      {canRegister(actor, u) ? (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger
+                            render={
+                              <Button
+                                variant="text"
+                                size="iconCompact"
+                                icon={EllipsisVerticalIcon}
+                                aria-label={`Ações de ${u.name}`}
+                              />
+                            }
+                          />
+                          <DropdownMenuContent align="end" className="min-w-60">
+                            <DropdownMenuItem
+                              onClick={() =>
+                                setEditing({
+                                  id: u.id,
+                                  value: { unitLinks: u.unitLinks, roles: u.roles },
+                                  errors: WITHOUT_ERRORS,
+                                })
+                              }
+                            >
+                              <SettingsIcon aria-hidden />
+                              Editar ocupações e funções
+                            </DropdownMenuItem>
+                            {u.id !== me.me.id ? (
+                              <DropdownMenuItem variant="danger" onClick={() => remove(u)}>
+                                <Trash2Icon aria-hidden />
+                                Excluir da equipe
+                              </DropdownMenuItem>
+                            ) : null}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      ) : null}
+                    </TableCell>
+                  </TableRow>
+                  <ErrorRow colSpan={5} text={rowError?.id === u.id ? rowError.text : null} />
+                </Fragment>
+              );
+            })}
+            {!users.error && users.loaded && shown.length === 0 ? (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={5} className="py-10 text-center whitespace-normal text-muted-foreground">
+                  {filtering ? (
+                    <>
+                      <p>Ninguém na equipe com essa busca e esses filtros.</p>
+                      <Button
+                        variant="secondary"
+                        size="compact"
+                        icon={ListIcon}
+                        className="mt-3"
+                        onClick={() => change(NO_FILTER)}
+                      >
+                        Ver toda a equipe
+                      </Button>
+                    </>
+                  ) : (
+                    'Ninguém na equipe ainda. Use "Adicionar usuário".'
+                  )}
                 </TableCell>
               </TableRow>
             ) : null}
           </TableBody>
         </Table>
+        {page.last > 0 ? (
+          <nav aria-label="Páginas" className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3">
+            <p className="ds-num text-sm text-muted-foreground">{page.text}</p>
+            <div className="flex gap-2">
+              <Button
+                variant="secondary"
+                size="compact"
+                icon={ChevronLeftIcon}
+                disabled={page.current === 0}
+                onClick={() => setPageIndex(page.current - 1)}
+              >
+                Anterior
+              </Button>
+              <Button
+                variant="secondary"
+                size="compact"
+                icon={ChevronRightIcon}
+                disabled={page.current === page.last}
+                onClick={() => setPageIndex(page.current + 1)}
+              >
+                Próxima
+              </Button>
+            </div>
+          </nav>
+        ) : null}
       </Card>
 
       <SidePanel

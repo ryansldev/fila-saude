@@ -6,6 +6,8 @@ import {
   EMPTY_DRAFT,
   type QueueDraft,
   queueBody,
+  queueGroups,
+  queuePath,
   STEPS_LABEL,
   steps,
   TEMPLATES,
@@ -110,5 +112,40 @@ describe("criar a fila, uma pergunta por tela (AD-085)", () => {
     expect(queueBody(initial)).toEqual({ ...q, id: undefined, description: null });
     expect(changedFields(initial, { ...initial, averageTimeMin: 7, name: "Acolhimento" })).toEqual(["name", "time"]);
     expect(duplicateDraft(q)).toMatchObject({ name: "Triagem (cópia)", prefix: "" });
+  });
+});
+
+describe("a lista de filas", () => {
+  const queue = (id: string, channels: ("app" | "desk" | "forward")[], destinations: string[] = []) => ({
+    id,
+    name: id.toUpperCase(),
+    channels: channels.map((channel) => ({ channel, releaseBefore: "opening" as const })),
+    destinations,
+    mostCommon: null as string | null,
+  });
+  const triage = { ...queue("triage", ["app", "desk"], ["dressing", "consult"]), mostCommon: "consult" };
+  const dressing = queue("dressing", ["app", "forward"]);
+  const consult = queue("consult", ["forward"]);
+  const lost = queue("lost", ["forward"]);
+  const all = [consult, triage, lost, dressing];
+
+  it("separa por onde a pessoa entra das que só recebem de outra fila, na ordem em que vieram", () => {
+    const g = queueGroups(all);
+    expect(g.entry.map((q) => q.id)).toEqual(["triage", "dressing"]);
+    expect(g.internal.map((q) => q.id)).toEqual(["consult", "lost"]);
+  });
+
+  it("mostra quem encaminha e para onde vai, com a mais comum primeiro", () => {
+    expect(queuePath(consult, all).from).toEqual(["TRIAGE"]);
+    expect(queuePath(triage, all).to.map((d) => [d.name, d.mostCommon])).toEqual([
+      ["CONSULT", true],
+      ["DRESSING", false],
+    ]);
+  });
+
+  it("avisa só quando a fila espera encaminhamento e ninguém encaminha", () => {
+    expect(queuePath(lost, all).unreachable).toBe(true);
+    expect(queuePath(consult, all).unreachable).toBe(false);
+    expect(queuePath(triage, all).unreachable).toBe(false);
   });
 });

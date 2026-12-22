@@ -197,3 +197,22 @@ export function changedFields(before: QueueDraft, after: QueueDraft): Step[] {
   ];
   return by.filter(([, changed]) => changed).map(([s]) => s);
 }
+
+type Listed = Pick<Queue, "id" | "name" | "channels" | "destinations" | "mostCommon">;
+
+/** A lista em dois grupos: por onde a pessoa entra e as internas, que só recebem de outra fila. */
+export function queueGroups<Q extends Listed>(queues: Q[]): { entry: Q[]; internal: Q[] } {
+  const internal = (q: Q) => q.channels.length > 0 && q.channels.every((c) => c.channel === "forward");
+  return { entry: queues.filter((q) => !internal(q)), internal: queues.filter(internal) };
+}
+
+/** O caminho de uma fila nos dois sentidos: quem encaminha para ela e para onde ela manda (a mais comum primeiro). */
+export function queuePath<Q extends Listed>(q: Q, all: Q[]) {
+  const from = all.filter((o) => o.destinations.includes(q.id)).map((o) => o.name);
+  const to = q.destinations
+    .map((id) => ({ id, name: all.find((o) => o.id === id)?.name ?? "?", mostCommon: id === q.mostCommon }))
+    .sort((a, b) => Number(b.mostCommon) - Number(a.mostCommon));
+  /** Espera encaminhamento, mas nenhuma fila manda para cá: ninguém chega por esse caminho. */
+  const unreachable = from.length === 0 && q.channels.some((c) => c.channel === "forward");
+  return { from, to, unreachable };
+}

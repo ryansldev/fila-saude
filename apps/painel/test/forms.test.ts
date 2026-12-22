@@ -23,15 +23,17 @@ import {
 } from "@/lib/forms/session";
 import { configForSending, inheritedField } from "@/lib/forms/unit";
 import {
-  type Assignments,
-  accessPills,
+  accessLines,
+  accessOptions,
   assignableUnits,
+  canRegister,
+  filterStaff,
   grantableRoles,
   initials,
-  OCCUPATIONS,
-  ROLES,
   registrationProblems,
   searchStaff,
+  staffPage,
+  unitsText,
 } from "@/lib/forms/user";
 import { panelMenu } from "@/lib/navigation";
 
@@ -461,18 +463,59 @@ describe("sessão provisória com caminho (AD-085)", async () => {
 });
 
 describe("lista da equipe", () => {
-  const nurse: Assignments = {
-    unitLinks: [{ unitId: "u1", occupation: "nurse" }],
-    roles: [{ role: "scheduler", unitId: "u1" }],
-  };
-  const name = (id: string | null) => (id === "u1" ? "UBS Centro" : "?");
-
-  it("o acesso em pílulas: ocupações e funções; a unidade só com mais de uma no município", () => {
-    expect(accessPills(nurse, name, false)).toEqual([
-      { key: "o0", label: OCCUPATIONS.nurse.label, unit: null, kind: "occupation" },
-      { key: "r0", label: ROLES.scheduler.label, unit: null, kind: "role" },
+  it("o acesso, uma linha por função: a gestão primeiro e a mesma função em duas unidades numa linha só", () => {
+    const both = {
+      unitLinks: [
+        { unitId: "u1", occupation: "nurse" as const },
+        { unitId: "u2", occupation: "nurse" as const },
+      ],
+      roles: [
+        { role: "scheduler" as const, unitId: "u1" },
+        { role: "sms_regulation" as const, unitId: null },
+      ],
+    };
+    const lines = accessLines(both, (id) => (id === "u1" ? "UBS Centro" : "Unidade Mista"));
+    expect(lines.map((l) => [l.key, l.management, unitsText(l.units)])).toEqual([
+      ["sms_regulation", true, "Todo o município"],
+      ["nurse", false, "UBS Centro e Unidade Mista"],
+      ["scheduler", false, "UBS Centro"],
     ]);
-    expect(accessPills(nurse, name, true).map((p) => p.unit)).toEqual(["UBS Centro", "UBS Centro"]);
+    expect(unitsText(["A", "B", "C"])).toBe("A e mais 2");
+  });
+
+  it("a lista em ordem alfabética, com filtro de unidade e de função", () => {
+    const person = (name: string, unitId: string, occupation: "nurse" | "reception") => ({
+      name,
+      login: name.toLowerCase(),
+      unitLinks: [{ unitId, occupation }],
+      roles: [],
+    });
+    const team = [person("Zeca", "u1", "nurse"), person("Ágata", "u2", "nurse"), person("Bia", "u1", "reception")];
+    const names = (f: object) => filterStaff(team, { term: "", unit: "", access: "", ...f }).map((u) => u.name);
+    expect(names({})).toEqual(["Ágata", "Bia", "Zeca"]);
+    expect(names({ unit: "u1" })).toEqual(["Bia", "Zeca"]);
+    expect(names({ unit: "u1", access: "nurse" })).toEqual(["Zeca"]);
+    expect(accessOptions(team).map((o) => o.value)).toEqual(["nurse", "reception"]);
+  });
+
+  it("a página da lista volta para a última que existe quando a lista encolhe", () => {
+    const list = Array.from({ length: 41 }, (_, i) => i);
+    expect(staffPage(list, 1)).toMatchObject({ current: 1, last: 2, text: "Mostrando 21 a 40 de 41" });
+    expect(staffPage(list, 9)).toMatchObject({ rows: [40], current: 2, text: "Mostrando 41 a 41 de 41" });
+    expect(staffPage([], 3)).toMatchObject({ rows: [], current: 0, last: 0 });
+  });
+
+  it("RN-PERF-04: o gerente não muda a si mesmo nem quem também trabalha fora das unidades dele", () => {
+    const manager = { unitLinks: [], roles: [{ role: "unit_manager" as const, unitId: "u1" }] };
+    const at = (...ids: string[]) => ({
+      unitLinks: ids.map((unitId) => ({ unitId, occupation: "nurse" as const })),
+      roles: [],
+    });
+    expect([
+      canRegister(manager, at("u1")),
+      canRegister(manager, at("u1", "u2")),
+      canRegister(manager, manager),
+    ]).toEqual([true, false, false]);
   });
 
   it("a busca acha pelo nome sem acento e pelo login", () => {

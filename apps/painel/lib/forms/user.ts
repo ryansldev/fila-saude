@@ -9,7 +9,7 @@ import {
 } from "@fila-saude/domain";
 
 export type { Assignments, Occupation, Role };
-export { OCCUPATIONS, ROLES };
+export { canRegister, OCCUPATIONS, ROLES };
 
 const ALL_ROLES = Object.keys(ROLES) as Role[];
 export const ALL_OCCUPATIONS = Object.keys(OCCUPATIONS) as Occupation[];
@@ -38,29 +38,58 @@ export function registrationProblems(actor: Assignments, target: Assignments): R
   return {};
 }
 
-/** Resumo legível: "Enfermeiro(a) · UBS Centro; Gerente da UBS · UBS Centro". */
-export type AccessPill = { key: string; label: string; unit: string | null; kind: "occupation" | "role" };
+/** Uma função da pessoa e onde ela vale; `units: null` é o município todo. */
+export type AccessLine = { key: Occupation | Role; label: string; management: boolean; units: string[] | null };
 
-/**
- * O acesso de uma pessoa em pílulas: cada ocupação (azul) e cada função (verde). A unidade só aparece quando o
- * município tem mais de uma (com uma só, ela não diz nada).
- */
-export function accessPills(a: Assignments, unitName: (id: string | null) => string, manyUnits: boolean): AccessPill[] {
-  const unit = (id: string | null) => (manyUnits && id ? unitName(id) : null);
-  return [
-    ...a.unitLinks.map((v, i) => ({
-      key: `o${i}`,
-      label: OCCUPATIONS[v.occupation].label,
-      unit: unit(v.unitId),
-      kind: "occupation" as const,
-    })),
-    ...a.roles.map((f, i) => ({
-      key: `r${i}`,
-      label: ROLES[f.role].label,
-      unit: unit(f.unitId),
-      kind: "role" as const,
-    })),
-  ];
+/** O acesso de uma pessoa, uma linha por função: a mesma função em duas unidades é uma linha só. */
+export function accessLines(a: Assignments, unitName: (id: string) => string): AccessLine[] {
+  const lines = new Map<string, AccessLine>();
+  const add = (key: Occupation | Role, label: string, management: boolean, unitId: string | null) => {
+    const line = lines.get(key) ?? { key, label, management, units: unitId ? [] : null };
+    if (unitId) line.units?.push(unitName(unitId));
+    lines.set(key, line);
+  };
+  for (const r of a.roles.filter((r) => ROLES[r.role].management)) add(r.role, ROLES[r.role].label, true, r.unitId);
+  for (const l of a.unitLinks) add(l.occupation, OCCUPATIONS[l.occupation].label, false, l.unitId);
+  for (const r of a.roles.filter((r) => !ROLES[r.role].management)) add(r.role, ROLES[r.role].label, false, r.unitId);
+  return [...lines.values()];
+}
+
+/** As unidades numa linha só: até duas pelo nome; com mais, a primeira e quantas faltam. */
+export function unitsText(units: string[] | null): string {
+  if (!units) return "Todo o município";
+  const [first, second, ...rest] = units;
+  if (!second) return first ?? "";
+  return rest.length === 0 ? `${first} e ${second}` : `${first} e mais ${units.length - 1}`;
+}
+
+export type StaffFilter = { term: string; unit: string; access: string };
+
+/** A lista da equipe em ordem alfabética, com a busca e os filtros (vazio = todos). */
+export function filterStaff<T extends Assignments & { name: string; login: string }>(users: T[], f: StaffFilter): T[] {
+  return searchStaff(users, f.term)
+    .filter((u) => !f.unit || [...u.unitLinks, ...u.roles].some((x) => x.unitId === f.unit))
+    .filter((u) => !f.access || accessLines(u, String).some((l) => l.key === f.access))
+    .toSorted((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+}
+
+/** As funções que alguém da equipe tem, para o filtro. */
+export function accessOptions(users: Assignments[]): { value: string; label: string }[] {
+  const all = new Map(users.flatMap((u) => accessLines(u, String).map((l) => [l.key as string, l.label] as const)));
+  return [...all]
+    .map(([value, label]) => ({ value, label }))
+    .toSorted((a, b) => a.label.localeCompare(b.label, "pt-BR"));
+}
+
+export const STAFF_PAGE = 20;
+
+/** Um pedaço da lista; a página volta para a última que existe quando a lista encolhe. */
+export function staffPage<T>(list: T[], page: number) {
+  const last = Math.max(0, Math.ceil(list.length / STAFF_PAGE) - 1);
+  const current = Math.min(page, last);
+  const from = current * STAFF_PAGE;
+  const rows = list.slice(from, from + STAFF_PAGE);
+  return { rows, current, last, text: `Mostrando ${from + 1} a ${from + rows.length} de ${list.length}` };
 }
 
 const plain = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();

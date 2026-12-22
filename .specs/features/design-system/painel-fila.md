@@ -6,6 +6,10 @@
 
 Com as salas genéricas (AD-085) não há mais etapa fixa de triagem e atendimento: o que a fila é (por onde se entra, se classifica risco, quem atende, para onde manda) vira configuração. São muitas escolhas para quem monta a unidade uma vez e quase nunca mexe; num formulário único, as dependências entre elas (classificação de risco só com enfermeiro, fila interna sem senha própria) ficariam escondidas.
 
+## A lista
+
+Uma tabela num cartão, como a Equipe e as Sessões, com "nova fila" no topo e as filas em dois grupos: **A pessoa entra por aqui** (com a letra da senha) e **Só por encaminhamento** (internas, sem letra própria). Cada linha mostra o caminho nos dois sentidos: "como chega" traz os caminhos de fora e o nome das filas que encaminham para ela; "depois", os destinos, com o mais comum primeiro. Fila que espera encaminhamento e não é destino de nenhuma outra ganha o aviso "Nenhuma fila encaminha". Editar e duplicar ficam no menu de três pontos.
+
 ## O desenho
 
 No jeito Duolingo, como o cadastro do app: **uma pergunta por tela**, o Dr. Lino perguntando num balão (sobre o branco), barra de progresso com "n de m", **X** para sair sem salvar, **voltar** e **continuar** no rodapé (Enter continua). Um elogio curto ("boa!") ao continuar; som sintetizado, que o botão de alto-falante desliga (guardado no navegador); confete ao criar. Sem animação com "reduzir movimento".
