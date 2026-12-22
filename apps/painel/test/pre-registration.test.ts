@@ -32,6 +32,7 @@ describe("pré-cadastro na recepção (RN-PRE-03)", () => {
     expect(checkedText("sent")).toBeNull();
     expect(checkedText("validated")).toContain("apagada");
     expect(checkedText("validated", true)).not.toContain("foto");
+    expect(checkedText("refused", true)).toContain("recepção");
     expect(checkedText("refused")).toContain("enviar de novo");
   });
 });

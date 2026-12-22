@@ -122,6 +122,7 @@ export async function insertEntry(
   e: Entry,
   localPersonId: string,
   relationship: Relationship | null = null,
+  atDesk = false,
 ): Promise<void> {
   await db.insert(entry).values({
     id: e.id,
@@ -129,6 +130,7 @@ export async function insertEntry(
     localPersonId,
     guardianPatientId: e.guardianId,
     guardianRelationship: relationship,
+    atDesk,
     state: e.state,
     originalEntryDate: new Date(e.originalEntryDate),
     classification: e.classification,

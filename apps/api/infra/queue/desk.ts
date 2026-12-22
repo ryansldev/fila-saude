@@ -32,7 +32,8 @@ const MESSAGES: Record<string, string> = {
   session_closed: "A sessão não está aberta. Abra a sessão antes de incluir.",
   emergency: "Sinal de emergência: não entra na fila. Chame a equipe agora ou ligue para o SAMU (192).",
   desk_not_allowed: "Esta fila não recebe pessoas pela recepção. A gestão da unidade muda isso em Filas.",
-  person_mismatch: "Esse CPF já tem cadastro conferido com outro nome ou nascimento. Compare com o documento.",
+  person_mismatch:
+    "Esse CPF já tem cadastro com outro nome ou nascimento. Compare com o documento. Se ele estiver certo, deixe o CPF em branco.",
 };
 const conflict = (code: string) => new ApiError(409, code, undefined, MESSAGES[code]);
 
@@ -167,7 +168,7 @@ export async function addAtDesk(
       const asks = requiresPreRegistration || onlyLinked;
 
       const save = async (e: Entry, id: string, q: QueueRow, ticket: string | null): Promise<DeskResult> => {
-        await insertEntry(tx, e, id);
+        await insertEntry(tx, e, id, null, true);
         const address = person.noFixedAddress ? null : (person.address ?? undefined);
         const code = await registerAtDesk(tx, { unitId, localPersonId: id }, address, person.hasDocument, ctx);
         if (person.hasDocument) await verifyDocument(tx, id, ctx);

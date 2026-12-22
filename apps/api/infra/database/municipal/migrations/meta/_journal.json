@@ -113,6 +113,13 @@
       "when": 1797977061210,
       "tag": "0015_front_desk",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797977681917,
+      "tag": "0016_entry_at_desk",
+      "breakpoints": true
     }
   ]
 }

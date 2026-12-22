@@ -125,6 +125,12 @@ describe("incluir na fila de hoje (RN-FILA-03, AD-112)", () => {
     const [row] = await db().select().from(entry).where(eq(entry.id, r0.body.entryId));
     const [p] = await database.select().from(patient).where(eq(patient.cpf, data.cpf));
     expect(row?.guardianPatientId).toBe(p?.id);
+    // Entrou pelo balcão: mesmo com conta, não conta como "pelo app" nos indicadores.
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+    const numbers = await c.request("GET", path(`/indicators?from=${day}&to=${day}`), c.admin);
+    expect(numbers.status).toBe(200);
+    expect(JSON.stringify(numbers.body)).toContain('"viaApp":0');
+    expect(JSON.stringify(numbers.body)).not.toMatch(/"viaApp":[1-9]/);
     expect(p?.verifiedAt).not.toBeNull();
 
     // Conta criada por outra pessoa com esse CPF: não recebe a senha nem fica verificada.

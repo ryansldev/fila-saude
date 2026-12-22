@@ -31,5 +31,7 @@ export const checkedText = (state: PreRegistrationDetails["state"], atDesk = fal
       ? "Já conferido nesta unidade."
       : "Já conferido nesta unidade. A foto do documento foi apagada."
     : state === "refused"
-      ? "Não conferiu. A pessoa precisa enviar de novo pelo app."
+      ? atDesk
+        ? "Não conferiu. Para voltar à fila, inclua a pessoa de novo na recepção."
+        : "Não conferiu. A pessoa precisa enviar de novo pelo app."
       : null;
